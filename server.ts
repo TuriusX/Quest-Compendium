@@ -72,7 +72,7 @@ import { QUICK_PROMPTS, isQuickId } from './src/utils/quickQuestions';
 import { CARD_SUMMARY_PROMPT, CARD_SUMMARY_IMMERSIVE, CARD_SUMMARY_MODEL, CARD_SUMMARY_MAX_TOKENS, summaryInput, cleanSummary } from './src/utils/cardSummary';
 import { SAVE_STATE_PROMPT, saveStateInput, parseSaveState } from './src/utils/saveState';
 import { cleanTombstones, removeUndefinedFields, sanitizeTabsForCloud } from './src/hooks/tabMerge';
-import { liveTabs, sharedTurns, tabFor, withTurn } from './src/utils/accountTurns';
+import { liveTabs, sharedTalk, sharedTurns, tabFor, withTalk, withTurn } from './src/utils/accountTurns';
 import { SESSION_NOTE_PROMPT, sessionNoteInput, cleanSessionNote, cleanNoteRequest } from './src/utils/earlierSessions';
 import { decidePremium, stripeViewFor, cachedStripeView, forgetStripeView } from './premium';
 import { recordDailyCost, recordLimitHit, recordAnswerGame } from './searchGuard';
@@ -2781,6 +2781,31 @@ percentages:
     }
   });
 
+  /** The Deck's Talk on the account (owner, Dec 1 2026, Deck Talk-first): messages added to the game's Talk, by id. */
+  app.post('/api/account/talk', requireAuth, async (req, res) => {
+    const uid = accountUid(req, res);
+    if (!uid) return;
+    try {
+      const game = accountGame(req.body?.game);
+      const add = (Array.isArray(req.body?.messages) ? req.body.messages : []).slice(0, 10)
+        .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && String(m.text || '').trim() && /^[\w-]{3,60}$/.test(String(m.id || '')))
+        .map((m: any) => ({ id: String(m.id), role: m.role, text: String(m.text).slice(0, 4000), timestamp: Math.min(Number(m.timestamp) || Date.now(), Date.now() + 60_000) }));
+      if (!game || !add.length) return res.status(400).json({ error: 'Missing the game or the messages.' });
+      const ref = getFirestore().collection('users').doc(uid);
+      await getFirestore().runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const data: any = snap.exists ? snap.data() : {};
+        const now = Date.now();
+        const r = withTalk({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game, add as any, [], now);
+        if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), deletedTabs: r.deleted, updatedAt: now }), { mergeFields: ['tabs', 'deletedTabs', 'updatedAt'] });
+      });
+      return res.json({ ok: true });
+    } catch (err: any) {
+      console.log('[account] talk not saved:', err?.message);
+      return res.status(500).json({ error: 'Not saved to your account.' });
+    }
+  });
+
   app.post('/api/account/turns', requireAuth, async (req, res) => {
     const uid = accountUid(req, res);
     if (!uid) return;
@@ -2791,7 +2816,7 @@ percentages:
       const data: any = snap.exists ? snap.data() : {};
       const tab = tabFor(liveTabs({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }), game);
       const max = Math.max(1, Math.min(40, Number(req.body?.max) || 20));
-      return res.json({ ok: true, turns: sharedTurns(tab, max), place: tab?.place?.name ? { name: String(tab.place.name).slice(0, 80) } : null });
+      return res.json({ ok: true, turns: sharedTurns(tab, max), talk: sharedTalk(tab, max), place: tab?.place?.name ? { name: String(tab.place.name).slice(0, 80) } : null });
     } catch (err: any) {
       console.log('[account] turns not read:', err?.message);
       return res.status(500).json({ error: "Couldn't read your account." });

@@ -1,6 +1,6 @@
 // Run: npx tsx tests/accountTurns.test.ts   (the Deck's questions on the account, owner Dec 1 2026)
 import assert from "node:assert/strict";
-import { sharedTurns, tabFor, withTurn } from "../src/utils/accountTurns";
+import { sharedTalk, sharedTurns, tabFor, withTalk, withTurn } from "../src/utils/accountTurns";
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -56,6 +56,17 @@ test("a game's questions from any device, oldest first, without limit replies", 
   assert.equal(turns[1].sources?.[0].url, "https://example.com/v");
   assert.equal(sharedTurns(undefined).length, 0);
   assert.equal(sharedTurns(tabFor(r.tabs, { name: "FINAL FANTASY VI" }), 1).length, 1);
+});
+
+test("Talk from the Deck joins the game's Talk by id, once, oldest first", () => {
+  const withOld = { tabs: [{ ...desktop, talk: [{ id: "k1-q", role: "user", text: "Hi", timestamp: 10 }, { id: "k1-a", role: "assistant", text: "Hello.", timestamp: 11 }] }, other], deleted: {} };
+  const add: any[] = [{ id: "dk5-q", role: "user", text: "Vargas?", timestamp: 500 }, { id: "dk5-a", role: "assistant", text: "Blitz.", timestamp: 501 }];
+  const r = withTalk(withOld as any, { name: "FINAL FANTASY VI" }, add, [], 600);
+  assert.equal(r.changed, true);
+  const again = withTalk({ tabs: r.tabs, deleted: r.deleted }, { name: "FINAL FANTASY VI" }, add, [], 700);
+  const talk = sharedTalk(tabFor(again.tabs, { name: "FINAL FANTASY VI" }));
+  assert.deepEqual(talk.map((m) => m.id), ["k1-q", "k1-a", "dk5-q", "dk5-a"]);
+  assert.equal(sharedTalk(undefined).length, 0);
 });
 
 console.log(`\n${passed} tests passed`);

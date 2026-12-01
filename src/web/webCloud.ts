@@ -7,10 +7,10 @@
  */
 import { doc, getDoc, runTransaction } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { cleanTombstones, mergeTabState, mergeTalk, removeUndefinedFields, sanitizeTabsForCloud, type TabState } from '../hooks/tabMerge';
+import { cleanTombstones, removeUndefinedFields, sanitizeTabsForCloud, type TabState } from '../hooks/tabMerge';
 import type { ChatMessage, GameTab } from '../types';
 import type { Game, Place, Turn } from './webApi';
-import { newTab, tabFor, withTurn as withTurnShared } from '../utils/accountTurns';
+import { tabFor, withTalk as withTalkShared, withTurn as withTurnShared } from '../utils/accountTurns';
 
 export { tabFor };
 
@@ -68,15 +68,8 @@ export function talkOf(tab?: GameTab): ChatMessage[] {
  * The account's spaces with Talk messages added to this game's space (made if there's none), or its Talk cleared
  * (`clear`: those ids, recorded as deleted so another device's copy doesn't bring them back). Pure.
  */
-export function withTalk(cloud: TabState, game: Game, add: ChatMessage[], clear: string[] = [], now = Date.now()): { tabs: GameTab[]; deleted: TabState['deleted']; changed: boolean } {
-  const live = cloud.tabs.filter((t) => t && t.id && (cloud.deleted[t.id] === undefined || (t.lastActive || 0) > cloud.deleted[t.id]));
-  const base = tabFor(live, game) || newTab(game, now);
-  const deleted = { ...cloud.deleted };
-  for (const id of clear) deleted[id] = now;
-  const gone = new Set(clear);
-  const talk = (mergeTalk(talkOf(base), add) || []).filter((m) => !gone.has(m.id));
-  const result = mergeTabState({ tabs: [{ ...base, talk, lastActive: now }], deleted }, cloud);
-  return { tabs: result.merged.tabs, deleted: result.merged.deleted, changed: result.cloudChanged };
+export function withTalk(cloud: TabState, game: Game, add: ChatMessage[], clear: string[] = [], now = Date.now()) {
+  return withTalkShared(cloud, game, add, clear, now);
 }
 
 /** Talk messages saved to (or cleared from) this game's space on the account. Never throws. */

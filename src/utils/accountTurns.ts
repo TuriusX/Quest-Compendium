@@ -4,7 +4,7 @@
  * Deck (owner, Dec 1 2026: "The web app, decky app and Desktop app still are not syncing playthroughs with each other").
  * Pure, so it can be checked without the account.
  */
-import { mergeTabState, removeUndefinedFields, type TabState } from '../hooks/tabMerge';
+import { mergeTabState, mergeTalk, removeUndefinedFields, type TabState } from '../hooks/tabMerge';
 import type { ChatMessage, GameTab, QuestStep } from '../types';
 
 export type AccountGame = { name: string; appId?: number; art?: string };
@@ -107,4 +107,27 @@ export function sharedTurns(tab: GameTab | undefined, max = 20): SharedTurn[] {
     }));
   }
   return out.sort((a, b) => a.at - b.at).slice(-max);
+}
+
+/**
+ * The account's spaces with Talk messages added to this game's space (made if there's none), or some cleared (`clear`:
+ * those ids, recorded as deleted so another device's copy doesn't bring them back). Merged by id. Pure.
+ */
+export function withTalk(cloud: TabState, game: AccountGame, add: ChatMessage[], clear: string[] = [], now = Date.now()): { tabs: GameTab[]; deleted: TabState['deleted']; changed: boolean } {
+  const base = tabFor(liveTabs(cloud), game) || newTab(game, now);
+  const deleted = { ...cloud.deleted };
+  for (const id of clear) deleted[id] = now;
+  const gone = new Set(clear);
+  const talk = (mergeTalk(Array.isArray(base.talk) ? base.talk : [], add) || []).filter((m) => !gone.has(m.id));
+  const result = mergeTabState({ tabs: [{ ...base, talk, lastActive: now }], deleted }, cloud);
+  return { tabs: result.merged.tabs, deleted: result.merged.deleted, changed: result.cloudChanged };
+}
+
+/** A space's latest Talk messages (any device's), oldest first. */
+export function sharedTalk(tab: GameTab | undefined, max = 20): { id: string; role: 'user' | 'assistant'; text: string; at: number }[] {
+  return (Array.isArray(tab?.talk) ? tab!.talk! : [])
+    .filter((m) => m && m.id && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && m.text.trim())
+    .map((m) => ({ id: String(m.id), role: m.role as 'user' | 'assistant', text: String(m.text), at: Number(m.timestamp) || 0 }))
+    .sort((a, b) => a.at - b.at)
+    .slice(-max);
 }
