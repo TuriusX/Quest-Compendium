@@ -15,7 +15,7 @@ import { isAdmin } from './reviewQueue';
 import { ADMIN_THEME_HEAD, ADMIN_THEME_BUTTON } from './adminTheme';
 import {
   whoToLeaveOut, isLeftOut, realAccounts, siteSignups, activity, returningOf, topGames, feedbackIn, locates, limitsIn,
-  trialsIn, answerCostDays, playerHash, dayOf, type Who,
+  trialsIn, answerCostDays, playerHash, dayOf, talkIn, type Who,
 } from './ownerStats';
 import { siteAskWindow } from './siteAskStats';
 import { improverMonth } from './autoChanges';
@@ -41,7 +41,7 @@ async function ownersOf(w: Who): Promise<Set<string>> {
 /** Day by day (Central days, the last 30): questions, players, platforms, sign-ups, locate checks, site questions. */
 async function series(now: number, owners: Set<string>, signups: number[]) {
   const days = Array.from({ length: SERIES_DAYS }, (_, i) => dayOf(now - (SERIES_DAYS - 1 - i) * DAY));
-  const by = new Map(days.map((d) => [d, { day: d, q: 0, players: new Set<string>(), guests: new Set<string>(), desktop: 0, deck: 0, web: 0, signups: 0, loc: 0, locFound: 0, site: 0, limitRefused: 0 }]));
+  const by = new Map(days.map((d) => [d, { day: d, q: 0, players: new Set<string>(), guests: new Set<string>(), desktop: 0, deck: 0, web: 0, signups: 0, loc: 0, locFound: 0, site: 0, limitRefused: 0, talk: 0, talkSpoken: 0, talkPlayers: new Set<string>() }]));
   const from = now - SERIES_DAYS * DAY - DAY;
   const hours = (await getFirestore().collection('statsHours').where('at', '>=', from).get()).docs.map((d) => d.data() as any);
   for (const h of hours) {
@@ -51,6 +51,8 @@ async function series(now: number, owners: Set<string>, signups: number[]) {
       if (owners.has(who)) continue;
       row.q += Number(p.q) || 0;
       (p.g ? row.guests : row.players).add(who);
+      // Talk replies (counted from Dec 1 2026; before that they were in q).
+      if (Number(p.t) > 0) { row.talk += Number(p.t) || 0; row.talkSpoken += Number(p.tv) || 0; row.talkPlayers.add(who); }
       for (const [a, n] of Object.entries((p.a || {}) as Record<string, number>)) if (a === 'desktop' || a === 'deck' || a === 'web') row[a] += Number(n) || 0;
     }
     for (const [who, l] of Object.entries((h.loc || {}) as Record<string, any>)) {
@@ -67,7 +69,7 @@ async function series(now: number, owners: Set<string>, signups: number[]) {
   const costBy = new Map(costs.map((c) => [c.day, c]));
   return [...by.values()].map((r) => {
     const c = costBy.get(r.day);
-    return { day: r.day, q: r.q, players: r.players.size, guests: r.guests.size, desktop: r.desktop, deck: r.deck, web: r.web, signups: r.signups, loc: r.loc, locFound: r.locFound, site: r.site, limitRefused: r.limitRefused, costQ: c?.q || 0, dollars: c?.dollars || 0, searched: c?.searched ?? null };
+    return { day: r.day, q: r.q, players: r.players.size, guests: r.guests.size, desktop: r.desktop, deck: r.deck, web: r.web, signups: r.signups, loc: r.loc, locFound: r.locFound, site: r.site, limitRefused: r.limitRefused, talk: r.talk, talkSpoken: r.talkSpoken, talkPlayers: r.talkPlayers.size, costQ: c?.q || 0, dollars: c?.dollars || 0, searched: c?.searched ?? null };
   });
 }
 
@@ -82,7 +84,7 @@ export async function statsData(win: Win, now = Date.now()) {
     db.collection('playerCosts').doc(month).collection('players').get(),
   ]);
   const signedUp = (from: number, to: number) => created.filter((t) => t >= from && t < to).length;
-  const [cur, prev, lim, fb, games, loc, site, trials, days, imp, sm, facts, worth, subs] = await Promise.all([
+  const [cur, prev, lim, fb, games, loc, site, trials, days, imp, sm, facts, worth, subs, talk, talkPrev] = await Promise.all([
     activity(now - ms, now, w, owners),
     activity(now - 2 * ms, now - ms, w, owners),
     limitsIn(now - ms, now, owners),
@@ -97,6 +99,8 @@ export async function statsData(win: Win, now = Date.now()) {
     factsDays(30).catch(() => []),
     worthDays(31).catch(() => []),
     premium.empty ? Promise.resolve(0) : getAuth().getUsers(premium.docs.map((d) => ({ uid: d.id }))).then((r) => r.users.filter((u) => !isLeftOut(u, w)).length),
+    talkIn(now - ms, now, owners).catch(() => null),
+    talkIn(now - 2 * ms, now - ms, owners).catch(() => null),
   ]);
   const returning = await returningOf(cur.ids, now - ms);
   // Cost is kept by Central day: today for 24 hours, else the last 7 or 30 days, today included.
@@ -112,7 +116,7 @@ export async function statsData(win: Win, now = Date.now()) {
     at: now, window: win,
     now: { ...strip(cur), returning, signups: signedUp(now - ms, now), fromSite: siteCreated.filter((t) => t >= now - ms && t < now).length },
     prev: { ...strip(prev), signups: signedUp(now - 2 * ms, now - ms) },
-    limits: lim, feedback: fb, games, locate: loc,
+    limits: lim, feedback: fb, games, locate: loc, talk, talkPrev,
     site: { ...site, homePremium, homeSignups },
     cost: { q: costRows.reduce((n, r) => n + r.costQ, 0), dollars: costRows.reduce((n, r) => n + r.dollars, 0), searched: costRows.reduce((n, r) => n + (r.searched || 0), 0) },
     facts: { answers: factRows.reduce((n, r) => n + r.answers, 0), searched: factRows.reduce((n, r) => n + r.searched, 0), flagged: factRows.reduce((n, r) => n + r.flagged, 0), confirmed: factRows.reduce((n, r) => n + r.confirmed, 0), corrected: factRows.reduce((n, r) => n + r.corrected, 0), disputed: factRows.reduce((n, r) => n + r.disputed, 0) },
@@ -227,6 +231,28 @@ export function page(firebaseConfig: Record<string, string>): string {
     tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
   });
 
+  // Talk (owner, Dec 1 2026: "include talk statistics"): counted from Dec 1 2026, apart from questions.
+  function talkCard(d) {
+    const t = d.talk, users = t.players + t.guests, all = d.now.players + d.now.guests;
+    const pct = (a, b) => (b ? Math.round(100 * a / b) + '%' : '–');
+    const apps = [['Desktop', t.apps.desktop || 0], ['Deck', t.apps.deck || 0], ['Web', t.apps.web || 0]];
+    const amax = Math.max(1, ...apps.map((x) => x[1]));
+    // The last 14 days (counted from Dec 1 2026; days before that show as none).
+    const days = d.series.slice(-14);
+    return '<div class="grid2">' +
+      '<div class="card"><h2>Talk · ' + LABEL[d.window] + '</h2>' + rows([
+        ['Replies', t.replies + ' · ' + pct(t.spoken, t.replies) + ' spoken, ' + pct(t.replies - t.spoken, t.replies) + ' typed'],
+        ['Players using Talk', users + ' (' + t.players + ' signed in, ' + t.guests + ' guest' + (t.guests === 1 ? '' : 's') + ') · ' + pct(users, all) + ' of active players'],
+        ['Replies a player', users ? (t.replies / users).toFixed(1) : '–'],
+        ['Also asked in Ask', t.askedToo + ' of ' + users + ' (' + pct(t.askedToo, users) + ')'],
+        ['Cost', money(t.dollars) + (t.replies ? ' · ' + money(t.dollars / t.replies, 4) + ' a reply' : '') + ' · ' + pct(t.searched, t.replies) + ' searched'],
+        ['Ran out of Talk replies', t.limited.players + ' player' + (t.limited.players === 1 ? '' : 's') + ' · ' + t.limited.refused + ' refused'],
+      ]) + '<h2 style="margin-top:16px">Talk by platform</h2>' + rows(apps.map(([a, v]) => [a + '<div class="bar" style="width:' + (100 * v / amax) + '%"></div>', v])) +
+      '<p class="note">Counted from Dec 1 2026. Before that, Talk replies were counted as questions.</p></div>' +
+      '<div class="card"><h2>Talk replies a day</h2>' + (days.length ? bars(days.map((x) => ({ ...x, talkTyped: x.talk - x.talkSpoken })), ['talkSpoken', 'talkTyped'], ['var(--accent)', 'var(--bar2)'], { w: 380, h: 170, small: true, label: 'Talk replies a day', tip: (x) => '<b>' + x.day + '</b><br>' + x.talk + ' replies (' + x.talkSpoken + ' spoken) · ' + x.talkPlayers + ' player(s)' }) + '<div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Spoken</span><span><i class="sw" style="background:var(--bar2)"></i>Typed</span></div>' : '<p class="dim">No days yet.</p>') + '</div>' +
+    '</div>';
+  }
+
   function render(d) {
     const n = d.now, p = d.prev, all = n.players + n.guests, pAll = p.players + p.guests;
     const perQ = d.cost.q ? money(d.cost.dollars / d.cost.q, 3) : '–';
@@ -237,6 +263,7 @@ export function page(firebaseConfig: Record<string, string>): string {
       kpi('New vs returning', (all - n.returning) + ' / ' + n.returning, 'new / returning players'),
       kpi('Sign-ups', n.signups, delta(n.signups, p.signups) + (n.fromSite ? ' · ' + n.fromSite + ' from the site' : '')),
       kpi('Cost per question', perQ, (d.window === '24h' ? 'today: ' : '') + d.cost.q + ' questions, ' + money(d.cost.dollars) + (d.cost.q ? ' · ' + Math.round(100 * d.cost.searched / d.cost.q) + '% searched' : '')),
+      ...(d.talk ? [kpi('Talk replies', d.talk.replies, delta(d.talk.replies, d.talkPrev ? d.talkPrev.replies : 0) + ' · ' + (d.talk.players + d.talk.guests) + ' player' + (d.talk.players + d.talk.guests === 1 ? '' : 's'))] : []),
       kpi('Hit the daily limit', limTotal, 'free ' + d.limits.free.players + ' · guests ' + d.limits.guest.players + ' · Premium ' + d.limits.premium.players),
     ].join('');
     const s = d.series;
@@ -254,6 +281,7 @@ export function page(firebaseConfig: Record<string, string>): string {
         '<div class="card"><h2>Answer cost per question</h2>' + bars(s.map((x) => ({ ...x, per: x.costQ ? x.dollars / x.costQ : 0 })), ['per'], ['var(--warn)'], { w: 380, h: 170, small: true, money: true, label: 'Cost per question', tip: (x) => '<b>' + x.day + '</b><br>' + (x.costQ ? money(x.dollars / x.costQ, 3) + ' a question<br>' + x.costQ + ' questions, ' + money(x.dollars) + (x.searched !== null ? ', ' + Math.round(100 * x.searched / x.costQ) + '% searched' : '') : 'no questions') }) + '</div>' +
         '<div class="card"><h2>Website ask box a day</h2>' + bars(s, ['site'], ['var(--bar2)'], { w: 380, h: 170, small: true, label: 'Website questions a day', tip: (x) => '<b>' + x.day + '</b><br>' + x.site + ' question(s)' }) + '</div>' +
       '</div>' +
+      (d.talk ? talkCard(d) : '') +
       '<div class="grid2">' +
         '<div class="card"><h2>Top games · ' + LABEL[d.window] + ' (yours included)</h2>' + (d.games.length ? rows(d.games.map((g) => [esc(g.name) + '<div class="bar" style="width:' + (100 * g.q / gmax) + '%"></div>', g.q])) : '<p class="dim">No questions.</p>') + '</div>' +
         '<div class="card"><h2>Questions by platform</h2>' + rows(plat.map(([a, v]) => [a + '<div class="bar" style="width:' + (100 * v / pmax) + '%"></div>', v])) +

@@ -631,6 +631,45 @@ export function recordLimitHit(userId: string, tier: PlayerTier, email?: string)
   }, { merge: true }).catch(() => {});
 }
 
+/**
+ * One Talk reply (owner, Dec 1 2026: "update the quest compendium stats website to include talk statistics"), counted
+ * apart from questions: statsHours/{UTC hour}.p.{player} { t: replies, tv: spoken, tc: dollars, ts: searched,
+ * ta: { app: replies }, g } beside the questions' q, for /stats' Talk section (ownerStats.ts talkIn). An owner's
+ * account is listed in stats/{day}.owners like a question's. Test traffic isn't counted. Counted from Dec 1 2026
+ * (before that, Talk replies were counted as questions).
+ */
+export function recordTalkActivity(userId: string, isGuest: boolean, userAgent: string | undefined, appHeader = '', o: { voice?: boolean; dollars?: number; searched?: boolean } = {}, email?: string): void {
+  const d = db();
+  if (!d || !userId || isTestTraffic(userId)) return;
+  const who = playerHashOf(userId);
+  const ua = String(userAgent || '');
+  const app = /QuestCompendiumDeck/i.test(ua) ? 'deck' : appHeader === 'desktop' || /Electron/i.test(ua) ? 'desktop' : 'web';
+  const hour = new Date().toISOString().slice(0, 13);
+  d.collection('statsHours').doc(hour).set({
+    at: Date.parse(`${hour}:00:00Z`),
+    p: { [who]: {
+      t: FieldValue.increment(1), g: isGuest, ta: { [app]: FieldValue.increment(1) },
+      ...(o.voice ? { tv: FieldValue.increment(1) } : {}),
+      ...(o.searched ? { ts: FieldValue.increment(1) } : {}),
+      tc: FieldValue.increment(Math.max(0, Number(o.dollars) || 0)),
+    } },
+  }, { merge: true }).catch(() => {});
+  if (email && ownerEmails().includes(String(email).toLowerCase())) {
+    d.collection('stats').doc(statsDay()).set({ owners: FieldValue.arrayUnion(who) }, { merge: true }).catch(() => {});
+  }
+}
+
+/** A player out of today's Talk replies (the 429 "You've used today's … Talk replies"): statsHours/{UTC hour}.tl.{player} { t: tier, n }. */
+export function recordTalkLimit(userId: string, tier: PlayerTier): void {
+  const d = db();
+  if (!d || !userId || isTestTraffic(userId)) return;
+  const hour = new Date().toISOString().slice(0, 13);
+  d.collection('statsHours').doc(hour).set({
+    at: Date.parse(`${hour}:00:00Z`),
+    tl: { [playerHashOf(userId)]: { t: tier, n: FieldValue.increment(1) } },
+  }, { merge: true }).catch(() => {});
+}
+
 export function recordDailyActivity(userId: string, isGuest: boolean, userAgent: string | undefined, appHeader = '', from = ''): void {
   const d = db();
   if (!d || !userId || isTestTraffic(userId)) return; // test scripts and local servers aren't players

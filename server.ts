@@ -76,7 +76,7 @@ import { liveTabs, sharedTalk, sharedTurns, tabFor, withTalk, withTurn } from '.
 import { SESSION_NOTE_PROMPT, sessionNoteInput, cleanSessionNote, cleanNoteRequest } from './src/utils/earlierSessions';
 import { decidePremium, stripeViewFor, cachedStripeView, forgetStripeView } from './premium';
 import { recordDailyCost, recordLimitHit, recordAnswerGame } from './searchGuard';
-import { searchAllowed, recordSearches, countSearches, getGameFacts, factsForPrompt, saveGameFacts, extractFacts, searchSources, monthlyBudgetOk, recordMonthly, playerSearchesToday, recordPlayerSearches, groundedText, factsBackedBySearch, recordGameDemand, recordDailyActivity } from './searchGuard';
+import { searchAllowed, recordSearches, countSearches, getGameFacts, factsForPrompt, saveGameFacts, extractFacts, searchSources, monthlyBudgetOk, recordMonthly, playerSearchesToday, recordPlayerSearches, groundedText, factsBackedBySearch, recordGameDemand, recordDailyActivity, recordTalkActivity, recordTalkLimit } from './searchGuard';
 /**
  * User records (users/{uid}) are read and written by the server with its own trusted access (Admin SDK), which the
  * Firestore security rules don't restrict. That's what lets the rules lock Premium and quota fields so that players
@@ -1346,6 +1346,7 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
         talkPerDay = ta[isGuest || free.limited ? 'guest' : isPremium ? 'premium' : 'free'];
         talkUse = await readTalkUse(userId, isGuest);
         if (talkLeft(talkUse, talkPerDay, talkToday) <= 0) {
+          recordTalkLimit(userId, isGuest || free.limited ? 'guest' : isPremium ? 'premium' : 'free');
           return res.status(429).json({
             text: isGuest || free.limited
               ? `You've used today's ${ta.guest} Talk replies. Sign in to get ${ta.free} a day. You can still ask in Ask.`
@@ -2436,7 +2437,8 @@ percentages:
       if (searchesUsed > 0 && !site) recordSearches(searchCtx, searchesUsed, false);
       if (chargedBucket && !site) recordPlayerCost({ uid: userId, premium: isPremium, guest: isGuest, dollars: costScope.dollars, searches: costScope.searches });
       // The same cost by day, for the weekly player report (free, Premium or guest).
-      if (chargedBucket && !site) recordDailyCost(userId, isGuest ? 'guest' : isPremium ? 'premium' : 'free', costScope.dollars, (req as any).user?.email, { searched: searchesUsed > 0, shot: !!imageBase64 });
+      // (Talk replies are counted apart, with their own cost: recordTalkActivity below. Dec 1 2026.)
+      if (chargedBucket && !site && !chatMode) recordDailyCost(userId, isGuest ? 'guest' : isPremium ? 'premium' : 'free', costScope.dollars, (req as any).user?.email, { searched: searchesUsed > 0, shot: !!imageBase64 });
       // A Deck answer updates the stored save record in the background, as the desktop does after each answer (about $0.001).
       if (deckSaveGame && chargedBucket && String(responseText || '').trim().length >= 40) {
         void computeSaveState({
@@ -2447,7 +2449,7 @@ percentages:
           .catch((e: any) => console.log('[deck save] not updated:', String(e?.message || e).slice(0, 120)));
       }
       // By game, for the Monday summary: how many answers needed a search.
-      if (chargedBucket && !site) recordAnswerGame(effectiveGame?.name, userId, (req as any).user?.email, { question: true, searched: searchesUsed > 0 });
+      if (chargedBucket && !site && !chatMode) recordAnswerGame(effectiveGame?.name, userId, (req as any).user?.email, { question: true, searched: searchesUsed > 0 });
       // One line per answer, for the search rate per question (searchPolicy.ts).
       console.log(`[chat-search] mode=${searchMode} allowed=${searchOk} asked=${searchAsked} searches=${searchesUsed} model=${chargedBucket || '-'}${newRelease ? ' new-release' : ''} build=${modelStartedAt - startedAt}ms answer=${Date.now() - modelStartedAt}ms${site ? ' site' : ''}`);
       // Only file a fact under a place or story point that's actually known: confirmed by the player, or settled on
@@ -2462,7 +2464,9 @@ percentages:
         const reason = !guidePage ? 'no-page' : !guidePage.verified ? 'unchecked' : !guideParsed.used.length ? 'not-used' : null;
         if (reason) recordGroundingMiss({ uid: userId, key: gk, page: guidePage?.slug, qtype, reason });
       })();
-      if (!site) recordDailyActivity(userId, isGuest, req.headers['user-agent'], String(req.headers['x-qc-app'] || ''), cleanTag(req.headers['x-qc-from'])); // daily questions, players vs guests, which app, and where the player came from
+      // Talk replies are counted as Talk, not questions (owner, Dec 1 2026: Talk statistics on /stats).
+      if (!site && chatMode) recordTalkActivity(userId, isGuest, req.headers['user-agent'], String(req.headers['x-qc-app'] || ''), { voice: !!req.body.audioBase64, dollars: costScope.dollars, searched: searchesUsed > 0 }, (req as any).user?.email);
+      else if (!site) recordDailyActivity(userId, isGuest, req.headers['user-agent'], String(req.headers['x-qc-app'] || ''), cleanTag(req.headers['x-qc-from'])); // daily questions, players vs guests, which app, and where the player came from
       // The confirmed place only counts while the player is still there: if this answer is about a different place,
       // the player has moved on, and facts go under the new place only if something on screen settled it.
       const factsPlace = (() => {

@@ -104,6 +104,53 @@ export async function activity(from: number, to: number, w: Who, owners: Set<str
   return { questions, players: players.size, guests: guests.size, apps, approx, ids: new Set([...players, ...guests]) };
 }
 
+/** Talk in a window (owner, Dec 1 2026; counted from that day: searchGuard.ts recordTalkActivity / recordTalkLimit). */
+export type TalkTally = {
+  replies: number; spoken: number; searched: number; dollars: number;
+  players: number; guests: number; askedToo: number; apps: Record<string, number>;
+  limited: { players: number; refused: number };
+};
+/** Talk from the hourly counts (pure, for tests): replies, spoken ones, cost, who used it, and who also asked. */
+export function tallyTalk(hours: any[], owners: Set<string>): TalkTally {
+  const t: TalkTally = { replies: 0, spoken: 0, searched: 0, dollars: 0, players: 0, guests: 0, askedToo: 0, apps: {}, limited: { players: 0, refused: 0 } };
+  const players = new Set<string>(), guests = new Set<string>(), asked = new Set<string>(), limited = new Set<string>();
+  for (const h of hours) {
+    for (const [who, p] of Object.entries((h.p || {}) as Record<string, any>)) {
+      if (owners.has(who)) continue;
+      if (Number(p.q) > 0) asked.add(who);
+      const n = Number(p.t) || 0;
+      if (!n) continue;
+      t.replies += n;
+      t.spoken += Number(p.tv) || 0;
+      t.searched += Number(p.ts) || 0;
+      t.dollars += Number(p.tc) || 0;
+      (p.g ? guests : players).add(who);
+      for (const [a, k] of Object.entries((p.ta || {}) as Record<string, number>)) t.apps[a] = (t.apps[a] || 0) + (Number(k) || 0);
+    }
+    for (const [who, l] of Object.entries((h.tl || {}) as Record<string, any>)) {
+      if (owners.has(who)) continue;
+      limited.add(who);
+      t.limited.refused += Number(l?.n) || 0;
+    }
+  }
+  t.players = players.size;
+  t.guests = guests.size;
+  t.askedToo = [...players, ...guests].filter((w) => asked.has(w)).length;
+  t.limited.players = limited.size;
+  return t;
+}
+export async function talkIn(from: number, to: number, owners: Set<string>): Promise<TalkTally> {
+  const hours = (await getFirestore().collection('statsHours').where('at', '>=', from - HOUR + 1).get()).docs.map((d) => d.data() as any).filter((h) => h.at < to);
+  return tallyTalk(hours, owners);
+}
+/** One line for /stats in Discord. */
+export function talkLine(t: TalkTally): string {
+  if (!t.replies && !t.limited.refused) return 'Talk: no replies';
+  const users = t.players + t.guests;
+  return `Talk: ${t.replies} replies (${t.replies ? Math.round(100 * t.spoken / t.replies) : 0}% spoken) from ${users} player${users === 1 ? '' : 's'}, $${t.dollars.toFixed(2)}` +
+    (t.limited.players ? ` · ${t.limited.players} ran out` : '');
+}
+
 /** How many of `ids` were seen before `from` (in the daily counts): the window's returning players. */
 export async function returningOf(ids: Set<string>, from: number): Promise<number> {
   if (!ids.size) return 0;
@@ -292,6 +339,9 @@ export async function statsText(window: '24h' | '7d' | '30d' | '' = '', now = Da
   // Players who hit their daily question limit (counted from Nov 17 2026): shows when they regularly run out.
   const [lim24, lim7] = await Promise.all([limitsIn(now - DAY, now, owners), limitsIn(now - 7 * DAY, now, owners)]).catch(() => [null, null]);
   if (lim24 && lim7) parts.push(`**Hit the daily question limit** (players, questions refused after it)\n${limitLine('Last 24 hours', lim24)}\n${limitLine('Last 7 days', lim7)}`);
+  // Talk (counted from Dec 1 2026, apart from questions).
+  const talk = await talkIn(now - talkMs, now, owners).catch(() => null);
+  if (talk) parts.push(`**Talk** (${talkLabel}):${talkLine(talk).replace(/^Talk:/, '')}`);
   if (fb) parts.push(`**Answer feedback** (${talkLabel}): 👍 ${fb.up} · 👎 ${fb.down}${fb.up + fb.down ? ` (${Math.round((100 * fb.up) / (fb.up + fb.down))}% positive)` : ''} · ${fb.reports} report(s)${fb.open ? `, ${fb.open} still open` : ''}`);
   const site = await siteAskWindow(now - siteMs, now);
   // The homepage's app (scripts/guides/homeApp.ts): tries, sign-ups and Premium starts from it.
