@@ -3249,7 +3249,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         // was taken for the Ask topic).
         history: q.history.slice(-6),
         // The Talk tab's Immersive switch, not Settings' (owner, Nov 30 2026): the game's narrator, in character.
-        aiMode: settings.talkImmersive ? 'roleplay' : 'standard',
+        // (On unless switched off: owner, Dec 1 2026, "the immersive mode in talk is so much better ... I want it to be
+        // the default voice mode in talk".)
+        aiMode: settings.talkImmersive !== false ? 'roleplay' : 'standard',
         answerModel: 'fast',
         timeZone: deviceTimeZone(),
         isGameRunningLocally: runningOpen,
@@ -3299,7 +3301,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     addTalk(tab.id, [q, a]);
     api?.answerArrived?.({
       id: a.id, question: q.text.slice(0, 200), title: '', text: reply.slice(0, 6000), steps: [], model: tr('main.talk'),
-      place: tab.place?.name || '', combat: false, picture: null, immersive: settings.talkImmersive === true,
+      place: tab.place?.name || '', combat: false, picture: null, immersive: settings.talkImmersive !== false,
+      // Talk reads its replies aloud unless Talk's own mute is on (TalkView's speaker button).
+      readAloud: (() => { try { return localStorage.getItem('qc_talk_muted') !== '1'; } catch { return true; } })(),
     });
   };
   /** Clear a game's Talk conversation (recorded as deleted, so another device's copy doesn't bring it back). */
@@ -4463,7 +4467,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                 onTalkAdd={addTalk}
                 onTalkClear={clearTalk}
                 onTalkSpoken={(audio) => void talkFromOrb(audio)}
-                talkImmersive={settings.talkImmersive === true}
+                talkImmersive={settings.talkImmersive !== false}
                 talkVoice={settings.talkVoice || settings.ttsVoice || 'device'}
                 onTalkSettings={(p) => setSettings((s) => ({ ...s, ...p }))}
                 aiMode={settings.aiMode}

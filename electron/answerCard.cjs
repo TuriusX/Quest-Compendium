@@ -638,6 +638,9 @@ function createAnswerCard(opts) {
         ...readFrom,
         // Immersive mode (Nov 20 2026): the card's storybook look.
         immersive: !!a.immersive,
+        // A Talk reply (owner, Dec 1 2026: "always default read aloud ... unless that feature is muted by a toggle since
+        // it's talk mode anyway"): read even with the pop-up's reading off; Talk's own mute sends readAloud false.
+        talk: a.readAloud === true,
         at: Date.now(),
       };
       last = current;
@@ -646,7 +649,7 @@ function createAnswerCard(opts) {
       showFor(readingMs(`${current.title} ${current.text.split(/\s+/).slice(0, 180).join(' ')}`, steps.some((s) => s.kind === 'warning')), 'answer');
       send('card-show', { ...current, ...look() });
       if (again) paintRead();
-      else speak();
+      else speak(current.talk);
     },
     /** The same answer, updated (its picture arrived later): the card redraws without restarting its time. */
     update(a) {

@@ -266,7 +266,8 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   const [state, setState] = useState(() => loadGame(game));
   // Talk: this device's conversation, merged with the account's when signed in.
   const [talk, setTalk] = useState<ChatMessage[]>(() => loadTalk(game));
-  const [talkImmersive, setTalkImmersive] = useState(() => LS.get('qcw_talk_immersive') === '1');
+  // Immersive on unless switched off (owner, Dec 1 2026).
+  const [talkImmersive, setTalkImmersive] = useState(() => LS.get('qcw_talk_immersive') !== '0');
   const [talkVoice, setTalkVoice] = useState(() => LS.get('qcw_talk_voice') || 'device');
   const [play, setPlay] = useState<Playthrough>(emptyPlaythrough());
   const [text, setText] = useState('');

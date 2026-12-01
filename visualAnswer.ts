@@ -88,6 +88,11 @@ export async function choose(ai: Gen, cost: Cost, game: string, question: string
     '  Also "how do I get / unlock / find / obtain X" when, by the answer, getting X takes a QUESTLINE (several steps ' +
     'or NPC visits), a ROUTE (a path through an area), a PUZZLE or a FIGHT (a boss or enemy that drops it): owner, ' +
     'Nov 14 2026, "how do I get the Nagakiba" is Yura\'s questline, so a video. The subject is X itself.\n' +
+    '  Also a question about ONE named place to explore (a dungeon, cave, catacomb, castle, mine, tower or area) that ' +
+    'asks what is in it, what to get or find there, or how to get through it ("what items can I get in X", "what ' +
+    'should I grab in X", "walk me through X", "what\'s in X"): a walkthrough video of X shows the route and where each ' +
+    'thing is (owner, Dec 1 2026: "What items should I be getting in the Abandoned Cave" got nothing, while Gemini ' +
+    'found the cave\'s walkthrough). The subject is the place; the search is the game name, the place and "walkthrough".\n' +
     '- "picture": the player asks what something LOOKS LIKE, or WHERE EXACTLY a thing is (an item, a character, an ' +
     'enemy, a chest, lever or door, a place), and "how do I get X" only when X is simply picked up or bought at one spot.\n' +
     '- "thing": the player asks ABOUT one specific NAMED thing: an item, weapon, armor, spell, NPC, enemy, boss or place, ' +
@@ -95,7 +100,7 @@ export async function choose(ai: Gen, cost: Cost, game: string, question: string
     'named character): they get its picture and a link to its wiki page (owner, Nov 14 2026: "Give me a description ' +
     'of the Nagakiba"). If the question is also about GETTING X, beating X or getting to X, the video rules above win.\n' +
     '- "none": general lore and story with no one named thing ("why did ...", "what happened to ..."), builds, ' +
-    'comparisons of several things, choices, opinions, general advice.\n' +
+    'comparisons of several things, choices, opinions, general advice not about one named place.\n' +
     'Be strict: if the question is not clearly one of the first three, it is "none".\n' +
     'Reply with JSON only: {' + (shotOnly ? '"question": "the one question the player most likely meant, in their words; else empty", ' : '') +
     '"game": "the game the question is about, by its usual name", ' +
@@ -539,8 +544,9 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
 
 /** The rules' version in saved results' keys (2: Nov 14 2026, "how do I get X" questlines and the question's own game;
  * 3: questions about a named thing get its picture and wiki page; 4: Nov 23 2026, where-questions find guide pages'
- * location pictures, so a week-old "nothing found" is looked for again). */
-export const RULES_V = 'r4';
+ * location pictures, so a week-old "nothing found" is looked for again; 5: Dec 1 2026, what's in / getting through a
+ * named place gets its walkthrough video). */
+export const RULES_V = 'r5';
 /** Two names for the same game ("ELDEN RING" / "Elden Ring", "The Witcher 3: Wild Hunt" / "Witcher 3")? */
 export function sameGameName(a: string, b: string): boolean {
   const n = (s: string) => s.toLowerCase().replace(/[™®©]/g, '').replace(/\b(the|game of the year|goty|complete|definitive|remastered|special|enhanced|edition)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
