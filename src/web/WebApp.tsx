@@ -196,25 +196,32 @@ function Start({ who, onPick, onAccount }: { who: Who; onPick: (g: Game) => void
 
 // ---------------------------------------------------------------- one question and its answer
 
-function Waiting() {
+function Waiting({ step = '' }: { step?: string }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => { const id = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(id); }, []);
   return (
     <div className="w-card" style={{ padding: 16, display: 'grid', gap: 8 }} aria-live="polite">
       <div className="w-dots" aria-label="Looking it up"><span /><span /><span /></div>
-      <div style={{ fontSize: 13.5, color: 'var(--w-dim)' }}>{slow ? 'Checking it against sources. Good answers take up to half a minute.' : 'Looking it up…'}</div>
+      {/* What it's doing before it writes (Dec 1 2026): "Tracking Barcus's travels…". */}
+      <div key={step} className={step ? 'w-step-in' : undefined} style={{ fontSize: 13.5, color: 'var(--w-dim)' }}>{step ? `${step}…` : slow ? 'Checking it against sources. Good answers take up to half a minute.' : 'Looking it up…'}</div>
     </div>
   );
 }
 
-function TurnView({ turn, busy, onSignIn }: { turn: Turn; busy: boolean; onSignIn: () => void }) {
+function TurnView({ turn, busy, soFar = '', step = '', onSignIn }: { turn: Turn; busy: boolean; soFar?: string; step?: string; onSignIn: () => void }) {
   return (
     <article id={turn.id} style={{ display: 'grid', gap: 10, scrollMarginTop: 80 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
         {turn.thumb && <img src={turn.thumb} alt="Your screenshot" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 8, flex: 'none' }} />}
         <h2 className="w-head" style={{ fontSize: 18, margin: 0, paddingTop: 2 }}>{turn.voice ? 'Your voice question' : turn.q}</h2>
       </div>
-      {busy && !turn.answer && !turn.problem && <Waiting />}
+      {busy && !turn.answer && !turn.problem && !soFar && <Waiting step={step} />}
+      {/* The answer as it's written (Dec 1 2026); the finished answer replaces it. */}
+      {busy && !turn.answer && !turn.problem && soFar && (
+        <div className="w-card w-answer" style={{ padding: '14px 16px' }} aria-busy="true">
+          <ReactMarkdown remarkPlugins={MD_PLUGINS} components={{ a: Link }}>{soFar}</ReactMarkdown>
+        </div>
+      )}
       {turn.problem && (
         <div className="w-card" style={{ padding: 16, display: 'grid', gap: 12, borderColor: 'var(--w-acc-line)' }}>
           <div style={{ fontSize: 14.5 }}>{turn.problem.text}</div>
@@ -273,6 +280,8 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   const [text, setText] = useState('');
   const [shot, setShot] = useState<{ full: string; thumb: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [soFar, setSoFar] = useState(''); // the answer as it's written
+  const [step, setStep] = useState(''); // what it's doing before it writes
   const [recording, setRecording] = useState(false);
   const rec = useRef<{ r: MediaRecorder; chunks: Blob[]; stream: MediaStream; cancel?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -372,11 +381,16 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
     setText('');
     setShot(null);
     setBusy(true);
+    setSoFar('');
+    setStep('');
     const r = await ask(who, {
       game, question: o.audio ? t('chat.voiceMessage') : question, image, audio: o.audio, quick: o.quick, history, place: state.place, language,
       model: style, guideKey: guide?.key, playthrough: playthroughForRequest(playRef.current) || undefined, done: state.done,
+      onText: setSoFar, onStep: setStep,
     });
     setBusy(false);
+    setSoFar('');
+    setStep('');
     onAnswered();
     if (r.problem) { update(turn.id, { problem: r.problem }); return; }
     const done = { ...turn, answer: r.answer, sources: r.sources, guideRefs: r.guideRefs };
@@ -506,7 +520,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
             </section>
           )}
           {state.turns.map((turn, i) => (
-            <TurnView key={turn.id} turn={turn} busy={busy && i === state.turns.length - 1} onSignIn={() => setTab('me')} />
+            <TurnView key={turn.id} turn={turn} busy={busy && i === state.turns.length - 1} soFar={busy && i === state.turns.length - 1 ? soFar : ''} step={busy && i === state.turns.length - 1 ? step : ''} onSignIn={() => setTab('me')} />
           ))}
           {!busy && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

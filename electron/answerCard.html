@@ -406,15 +406,31 @@
     $('sum').hidden = true;
     paintSpeaker(null);
     $('steps').innerHTML = '';
-    $('body').hidden = true;
     const st = $('stages');
+    // The answer so far, as it's written (Dec 1 2026): it takes the stages' place; the whole answer replaces it.
+    const so = plain(d.partial || '').trim();
+    if (so) {
+      clearTimeout(proTimer);
+      st.hidden = true;
+      const body = $('body');
+      body.textContent = so;
+      body.hidden = false;
+      body.style.maxHeight = `calc(${Math.round(14 * 1.5 * 15)}px * var(--s))`;
+      $('timerBar').hidden = true;
+      paintFoot();
+      report();
+      return;
+    }
+    $('body').hidden = true;
     st.hidden = false;
     st.innerHTML = '';
     const row = (cls, text) => { const s = document.createElement('span'); s.className = cls; const b = document.createElement('b'); s.append(b, document.createTextNode(text)); st.append(s); };
     if (d.screen) row('done', S.gotScreen || '');
     if (d.sent) {
       const asking = fmt(S.asking, { model: d.model || '' });
-      if (d.model === 'Pro' && d.proLong) { row('done', asking); row('now', S.proChecking || ''); }
+      // What it's doing before it writes (Dec 1 2026), in place of "checking": "Tracking Barcus's travels…".
+      if (d.step) { row('done', asking); row('now', `${d.step}…`); }
+      else if (d.model === 'Pro' && d.proLong) { row('done', asking); row('now', S.proChecking || ''); }
       else row('now', asking);
     } else row('now', d.screen ? S.sending || '' : S.thinking || '');
     clearTimeout(proTimer);

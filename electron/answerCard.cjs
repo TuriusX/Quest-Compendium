@@ -6,7 +6,8 @@
  * its buttons (More / Open / ✕) work without taking focus either. Cards never mention markers (owner, Nov 17).
  *
  *   thinking({ question, mode, place })   asked: the question and what's happening ("Got your screen", "Asking Pro"…)
- *   stage({ screen } | { sent, model })   what's happening, as the app learns it
+ *   stage({ screen } | { sent, model } | { partial } | { step })   what's happening, as the app learns it (partial: the answer
+ *        so far; step: what it's doing before it writes)
  *   answer(payload)   the answer: title, steps, warnings in amber, one picture (or none), the text behind More
  *   update(payload)   the same answer with its picture, arrived later
  *   more()   the rest of the answer in place, then its next part (the quick menu's "More of this answer")
@@ -610,6 +611,10 @@ function createAnswerCard(opts) {
         thinkingNow.model = s.model === 'Pro' || s.model === 'Fast' ? s.model : '';
       }
       if (typeof s.place === 'string' && s.place) thinkingNow.place = s.place;
+      // The answer so far, as it's written (Dec 1 2026): shown in place of the stages until the whole answer comes.
+      if (typeof s.partial === 'string') thinkingNow.partial = s.partial.slice(0, 6000);
+      // What it's doing before it writes (a thought headline): the stage under "Asking Pro".
+      if (typeof s.step === 'string') thinkingNow.step = s.step.slice(0, 120);
       send('card-show', { ...thinkingNow, ...look() });
     },
     /** An answer (the newest while the card is up): it replaces whatever the card showed. */

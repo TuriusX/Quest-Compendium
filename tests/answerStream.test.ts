@@ -1,6 +1,6 @@
 // Run: npm run test:sync   (or: npx tsx tests/answerStream.test.ts)
 import assert from "node:assert/strict";
-import { visiblePart, nextPiece, collectStream } from "../answerStream";
+import { visiblePart, nextPiece, collectStream, limitUnlessWriting, thoughtHeadline } from "../answerStream";
 import { countSearches, searchSources, groundedText } from "../searchGuard";
 
 let passed = 0;
@@ -85,6 +85,39 @@ await test("a stream with no search has no search details", async () => {
   const r = await collectStream(pieces(), () => {});
   assert.equal(countSearches(r), 0);
   assert.equal((r.candidates[0] as any).groundingMetadata, undefined);
+});
+
+await test("the time limit: an answer not yet showing is given up on, one being read gets time to finish", async () => {
+  const later = (ms: number, v: string) => new Promise<string>((r) => setTimeout(() => r(v), ms));
+  await assert.rejects(limitUnlessWriting(later(80, "x"), 20, 200, () => false, "Pro query"), /Pro query timed out after 20ms/);
+  assert.equal(await limitUnlessWriting(later(80, "done"), 20, 200, () => true, "Pro query"), "done");
+  await assert.rejects(limitUnlessWriting(later(300, "x"), 20, 40, () => true, "Pro query"), /timed out after 60ms/);
+  assert.equal(await limitUnlessWriting(later(5, "fast"), 50, 0, () => false, "Pro query"), "fast");
+});
+
+await test("what it's doing: the latest thought headline, never one about our own instructions", () => {
+  const th = "**Clarifying The Scenario**\n\nI'm trying...**Confirming Barcus's Act 3**\n\nI've established...";
+  assert.equal(thoughtHeadline(th), "Confirming Barcus's Act 3");
+  assert.equal(thoughtHeadline(th + "**Integrating the qc-steps Tags**\n\nNow..."), "Confirming Barcus's Act 3");
+  assert.equal(thoughtHeadline(th + "**Reviewing the System Prompt**\n\n"), "Confirming Barcus's Act 3");
+  assert.equal(thoughtHeadline(th + "**Crafting a Pro Answer**\n\n"), "Confirming Barcus's Act 3");
+  assert.equal(thoughtHeadline("**Charting the Elevator Route**"), "Charting the Elevator Route");
+  for (const meta of ["Analyzing the Request", "Clarifying the Search Strategy", "Confirming Information Completeness", "Structuring the Answer"]) {
+    assert.equal(thoughtHeadline(`**Refining Battle Strategies**\n\n**${meta}**`), "Refining Battle Strategies", meta);
+  }
+  assert.equal(thoughtHeadline("**Half a headl"), "");
+  assert.equal(thoughtHeadline(""), "");
+});
+
+await test("thought summaries reach onThought, never the answer's text", async () => {
+  async function* pieces() {
+    yield { candidates: [{ content: { parts: [{ thought: true, text: "**Locating the Cave**\n\n" }] } }] };
+    yield { text: "Go north.", candidates: [{ content: { parts: [{ text: "Go north." }] }, finishReason: "STOP" }] };
+  }
+  const thoughts: string[] = [];
+  const r = await collectStream(pieces(), () => {}, (t) => thoughts.push(t));
+  assert.equal(r.text, "Go north.");
+  assert.deepEqual(thoughts, ["**Locating the Cave**\n\n"]);
 });
 
 console.log(`\n${passed} tests passed`);

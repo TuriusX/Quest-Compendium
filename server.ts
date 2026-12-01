@@ -54,7 +54,7 @@ import { registerContributions } from './contributions';
 import { registerAnswerReports } from './answerReports';
 import { registerAnswerFeedback, recordMarkerCheck } from './answerFeedback';
 import { registerDiscord } from './discord';
-import { collectStream, nextPiece, SEARCH_NUMBERS, visiblePart } from './answerStream';
+import { collectStream, limitUnlessWriting, nextPiece, SEARCH_NUMBERS, thoughtHeadline, visiblePart } from './answerStream';
 import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractHeard, wantsChat } from './chatMode';
 import { readTalkUse, saveTalkUse, spendTalk, talkAllowance, talkLeft, type TalkUse } from './talkAllowance';
 import { registerSiteAsk, SITE_ABANDONED_DOLLARS, type SiteAnswerOpts, type SiteAnswerOut, appGuideLines } from './siteAsk';
@@ -1247,8 +1247,9 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       // Chat mode (chatMode.ts, owner Nov 30 2026): a quick conversational reply from the question only.
       const chatMode = wantsChat(req.body, !!site);
       if (chatMode) chatOnlyBody(req.body);
-      // The app's chat reply shown as it's written (the /api/chat route below sets this when the app asks to stream).
-      const appStream: SiteAnswerOpts['stream'] | null = chatMode ? (req as any).appStream || null : null;
+      // The app's answer shown as it's written, Talk and Ask alike (the /api/chat route below sets this when the app asks
+      // to stream; owner, Dec 1 2026: as good as the Gemini app, which shows its words as they come).
+      const appStream: SiteAnswerOpts['stream'] | null = site ? null : (req as any).appStream || null;
       const streamOut = site?.stream || appStream || null;
       const startedAt = Date.now();
       // Everything this answer costs (usage.ts), for the per-player cost report.
@@ -2097,6 +2098,9 @@ percentages:
           const thinkLevel = usePro ? THINK[routingCfg.geminiProThinking || 'low'] : appFastModel && targetModel === appFastModel ? THINK[routingCfg.geminiFastThinking || 'low'] : ThinkingLevel.LOW;
           const modelOf = (_r: any) => answerModel;
           const geminiCall = (sys: string, withSearch: boolean): Promise<any> => ai.models.generateContent(answerParams(sys, withSearch));
+          // The app's Ask answers say what they're doing while they think (owner, Dec 1 2026: "Build the thinking line"):
+          // the thought summaries' headlines (answerStream.ts thoughtHeadline). They're written in English, so English only.
+          const showSteps = !!appStream && !chatMode && language === 'English';
           const answerParams = (sys: string, withSearch: boolean) => ({
             model: answerModel,
             contents: contentsPayload,
@@ -2112,7 +2116,7 @@ percentages:
               temperature: 0.7,
               // The website thinks less before it writes: the first words in 1-9 s instead of 14-28, with answers as full (Nov 3 2026).
               // Pro thinks low (owner, Nov 5 2026: about 15 s is the goal, 30 s the limit): with the Pro rules, search and guide lines it holds up; medium took 36-50 s.
-              ...(usePro || targetModel === MAIN_MODEL || (appFastModel && targetModel === appFastModel) ? { thinkingConfig: { thinkingLevel: thinkLevel } } : {}),
+              ...(usePro || targetModel === MAIN_MODEL || (appFastModel && targetModel === appFastModel) ? { thinkingConfig: { thinkingLevel: thinkLevel, ...(showSteps ? { includeThoughts: true } : {}) } } : {}),
               ...(chatMode ? { maxOutputTokens: CHAT_MAX_TOKENS } : {}),
             }
           });
@@ -2121,8 +2125,21 @@ percentages:
             if (!streamOut) return geminiCall(sys, withSearch);
             const mine = ++attempt;
             if (mine > 1) streamOut({ reset: true });
-            return ai.models.generateContentStream(answerParams(sys, withSearch)).then((st) => collectStream(st, (all) => { if (mine === attempt) streamOut({ raw: all }); }));
+            return ai.models.generateContentStream(answerParams(sys, withSearch)).then((st) => collectStream(st, (all) => {
+              if (mine !== attempt) return;
+              streamOut({ raw: all });
+              if (writingAttempt !== mine && visiblePart(all).trim()) writingAttempt = mine;
+            }, showSteps ? (thoughts) => {
+              if (mine !== attempt || writingAttempt === mine) return;
+              const h = thoughtHeadline(thoughts);
+              if (h && h !== lastStep) { lastStep = h; streamOut({ step: h }); }
+            } : undefined));
           };
+          let lastStep = '';
+          // The app's answer, once the player is reading it, isn't cut off at the time limit: up to 30 s more to finish
+          // (the app waits 100 s in all). Before its first words, the limit is as it was.
+          let writingAttempt = 0;
+          const answerWait = (p: Promise<any>, ms: number, label: string) => (appStream ? limitUnlessWriting(p, ms, 30000, () => writingAttempt === attempt, label) : withTimeout(p, ms, label));
           // Pro: no longer than this, then the Flash fallback below answers. It took 50-53 s through the server in the test: 60 s, with the
           // desktop versions already out stopping at 75 s (raise this once they wait 100 s).
           const proWait = Math.max(routingCfg.proTimeoutMs, 60000);
@@ -2136,7 +2153,7 @@ percentages:
             fs.appendFileSync(String(process.env.QC_EVAL_CAPTURE), JSON.stringify({ id: req.body.evalId, model: answerModel, contents: contentsPayload, systemInstruction: firstSystem, retrySystem: systemInstruction, withSearch: !!searchTools, searchMode, factsUsed, temperature: 0.7, qtype }) + String.fromCharCode(10));
             return res.json({ text: 'captured', modelUsed: 'eval' });
           }
-          let response = await withTimeout(answerCall(firstSystem, searchTools), usePro ? proWait : flashWait, usePro ? 'Pro query' : 'Flash query') as any;
+          let response = await answerWait(answerCall(firstSystem, searchTools), usePro ? proWait : flashWait, usePro ? 'Pro query' : 'Flash query') as any;
           logUsage(usePro ? `chat-pro:${qtype}` : 'chat', modelOf(response), response);
           // A new release must be answered from a search: if the model skipped it, once more, told to search first.
           // (Flash only: Pro follows the instruction, and a second Pro call would run past the app's wait.)
@@ -2154,7 +2171,7 @@ percentages:
             // The model needs a search for this one: the same question again, with search when it's allowed.
             searchAsked = true;
             streamOut?.({ searching: true });
-            response = await withTimeout(answerCall(systemInstruction, searchOk), usePro ? (searchOk ? Math.max(routingCfg.proTimeoutMs, 45000) : routingCfg.proTimeoutMs) : flashWait, 'Answer after asking to search') as any;
+            response = await answerWait(answerCall(systemInstruction, searchOk), usePro ? (searchOk ? Math.max(routingCfg.proTimeoutMs, 45000) : routingCfg.proTimeoutMs) : flashWait, 'Answer after asking to search') as any;
             logUsage(usePro ? 'chat-pro-searched' : 'chat-searched', modelOf(response), response);
           }
           // A player never gets a blank answer: nothing readable (the model tried a search it wasn't given, or only
@@ -2590,27 +2607,32 @@ percentages:
     }
   };
   /**
-   * A chat reply shown as it's written (chatMode.ts; the website's way, answerStream.ts): lines of JSON, "text" pieces
-   * ({add} or {replace}), "reset" when an attempt starts over, "searching", and last "done" with the status and the same
-   * body as without streaming. Only for chat replies the app asks to stream; everything else is answered as before.
+   * An answer shown as it's written (the website's way, answerStream.ts): lines of JSON, "text" pieces ({add} or
+   * {replace}), "reset" when an attempt starts over, "searching", and last "done" with the status and the same body as
+   * without streaming. Talk replies (chatMode.ts) since Nov 30 2026, Ask answers since Dec 1 2026 (only the readable
+   * text streams: markers, steps and the rest come with "done"). Only when the app asks to stream; older versions
+   * don't, and are answered as before.
    */
   const chatRoute = (req: express.Request, res: express.Response) => {
-    if (!(wantsChat(req.body, false) && req.body?.stream === true)) return chatHandler(req, res);
+    if (req.body?.stream !== true) return chatHandler(req, res);
+    const talk = wantsChat(req.body, false);
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.flushHeaders();
     let shown = '', ended = false, heard = '';
     const line = (o: object) => { if (!ended) res.write(`${JSON.stringify(o)}\n`); };
-    (req as any).appStream = (e: { raw?: string; reset?: boolean; searching?: boolean }) => {
+    (req as any).appStream = (e: { raw?: string; reset?: boolean; searching?: boolean; step?: string }) => {
       if (e.searching) line({ t: 'searching' });
+      // What the answer is doing before it's written (a thought headline); older apps ignore lines they don't know.
+      if (e.step && !shown) line({ t: 'step', text: e.step.slice(0, 120) });
       if (e.reset) { if (shown) line({ t: 'reset' }); shown = ''; }
       if (e.raw === undefined) return;
       // A spoken question: the player's words, as soon as the model has written them (before its reply).
-      if (!heard) {
+      if (talk && !heard) {
         const h = extractHeard(e.raw).heard;
         if (h) { heard = h; line({ t: 'heard', text: h }); }
       }
-      const now = chatPlain(visiblePart(e.raw));
+      const now = talk ? chatPlain(visiblePart(e.raw)) : visiblePart(e.raw).replace(/^\s+/, '');
       const piece = nextPiece(shown, now);
       if (!piece) return;
       shown = now;

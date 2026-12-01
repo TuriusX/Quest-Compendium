@@ -385,6 +385,11 @@ export default function App() {
   const [renameModalInitialValue, setRenameModalInitialValue] = useState('');
   const [examinedImageUrl, setExaminedImageUrl] = useState<string | null>(null);
   const [isLoadingAi, setIsLoadingAi] = useState(false);
+  // The answer being written, shown as it comes (Dec 1 2026: the Gemini app shows its words as they come). Never saved:
+  // the finished answer replaces it.
+  const [answerSoFar, setAnswerSoFar] = useState<{ tabId: string; text: string } | null>(null);
+  // What the answer is doing before it's written (a thought headline from the server, Dec 1 2026).
+  const [answerStep, setAnswerStep] = useState<{ tabId: string; text: string } | null>(null);
   const [steamGame, setGlobalActiveGame] = useState<SteamGameData | null>(null);
   // Detection beyond Steam (utils/learnedGames.ts; with the current tabs too since Oct 30 2026): a launcher's game, an
   // emulator's or a program the player named is the running game while Steam runs nothing. Unknown ones are asked
@@ -3446,8 +3451,32 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       // The pop-up card says it's on its way, and to which model.
       api?.cardStage?.({ sent: true, model: preferredModel === 'flash' ? 'Fast' : 'Pro', place: activeTab?.place?.name || '' });
     }
+    // The answer as it's written (Dec 1 2026): in the conversation, and on the pop-up card over the game (at most a few
+    // times a second there). A side question's answer belongs to its own game, so it isn't shown here as it comes.
+    let cardShownAt = 0;
+    let cardTimer: ReturnType<typeof setTimeout> | null = null;
+    let latestSoFar = '';
+    const soFarTab = activeTab.id;
+    const showSoFar = (so: string) => {
+      if (aside) return;
+      setAnswerSoFar(so ? { tabId: soFarTab, text: so } : null);
+      const api = (window as any).electronAPI;
+      if (!api?.cardStage) return;
+      const send = () => { cardTimer = null; cardShownAt = Date.now(); api.cardStage({ sent: true, model: preferredModel === 'flash' ? 'Fast' : 'Pro', place: activeTab?.place?.name || '', partial: latestSoFar }); };
+      latestSoFar = so;
+      if (!so) { if (cardTimer) clearTimeout(cardTimer); send(); return; }
+      if (cardTimer) return;
+      const wait = Math.max(0, 350 - (Date.now() - cardShownAt));
+      cardTimer = setTimeout(send, wait);
+    };
+    // What it's doing before it writes ("Tracking Barcus's travels"): under "Consulting the tomes" and on the pop-up card.
+    const showStep = (step: string) => {
+      if (aside || latestSoFar) return;
+      setAnswerStep({ tabId: soFarTab, text: step });
+      (window as any).electronAPI?.cardStage?.({ sent: true, model: preferredModel === 'flash' ? 'Fast' : 'Pro', place: activeTab?.place?.name || '', step });
+    };
     try {
-      const res = await fetch(chatEndpoint, {
+      const res = await readChatStream(await fetch(chatEndpoint, {
         method: 'POST',
         signal: controller.signal,
         headers: { 
@@ -3503,9 +3532,12 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           ...(!aside && objectiveForRequest(activeTab) ? { objective: objectiveForRequest(activeTab) } : {}),
           // The guide area's ticked entries: the answer only marks guide entries the player hasn't ticked.
           ...(!aside && trackerGameRef.current.guideArea ? { guideDone: { slug: trackerGameRef.current.guideArea.slug, ids: [...trackerGameRef.current.guideArea.done].slice(0, 300) } } : {}),
+          // Shown as it's written (server.ts chatRoute); the finished answer comes last, as without streaming.
+          stream: true,
         }),
-      });
+      }), showSoFar, undefined, undefined, showStep);
       clearTimeout(timeoutId);
+      if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; }
 
       if (!res.ok) {
         if (res.status === 401) {
@@ -3868,6 +3900,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       });
     } finally {
       setIsLoadingAi(false);
+      if (cardTimer) clearTimeout(cardTimer);
+      setAnswerSoFar(null);
+      setAnswerStep(null);
     }
   };
 
@@ -4463,6 +4498,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                 steamAvatar={settings.steamAvatar}
                 onSendMessage={handleSendMessage}
                 isLoading={isLoadingAi}
+                answerSoFar={answerSoFar && answerSoFar.tabId === (chatTab || activeTab)?.id ? answerSoFar.text : ''}
+                answerStep={answerStep && answerStep.tabId === (chatTab || activeTab)?.id ? answerStep.text : ''}
                 onTalkAsk={handleTalkAsk}
                 onTalkAdd={addTalk}
                 onTalkClear={clearTalk}

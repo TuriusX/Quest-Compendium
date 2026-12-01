@@ -29,6 +29,15 @@ await test("the reply grows, starts over on reset, and the result is the done bo
   assert.deepEqual(await r.json(), { text: "Yes, take it now.", chat: true, modelUsed: "Gemini 3.8 Flash (chat)" });
 });
 
+await test("what it's doing before it writes comes as steps, apart from the text", async () => {
+  const seen: string[] = [], steps: string[] = [];
+  const body = [{ t: "step", text: "Checking Barcus's path" }, { t: "step", text: "Tracking Barcus's travels" }, { t: "text", add: "Yes." }, { t: "done", status: 200, text: "Yes." }].map((o) => JSON.stringify(o) + "\n").join("");
+  const r = await readChatStream(streamed([body]), (t) => seen.push(t), undefined, undefined, (s) => steps.push(s));
+  assert.deepEqual(steps, ["Checking Barcus's path", "Tracking Barcus's travels"]);
+  assert.deepEqual(seen, ["Yes."]);
+  assert.equal((await r.json()).text, "Yes.");
+});
+
 await test("a limit or error sent as done keeps its status", async () => {
   const r = await readChatStream(streamed([JSON.stringify({ t: "done", status: 429, modelUsed: "Limit Reached", text: "Used up" }) + "\n"]), () => {});
   assert.equal(r.status, 429);

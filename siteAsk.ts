@@ -290,7 +290,7 @@ async function answer(ai: GoogleGenAI, ctx: Awaited<ReturnType<typeof context>>,
 
 // ---- the app's own answers for the website (server.ts chatHandler; owner, Nov 3 2026) ----
 export type SiteReference = { withPage: string; withoutPage: string; refs: Record<string, any> };
-export type SiteAnswerOpts = { req: Request; question: string; game: string; guideKey?: string; place?: string; language: string; premium: boolean; maySearch: boolean; situation?: string; reference?: SiteReference; imageBase64?: string; stream?: (e: { raw?: string; reset?: boolean; searching?: boolean }) => void };
+export type SiteAnswerOpts = { req: Request; question: string; game: string; guideKey?: string; place?: string; language: string; premium: boolean; maySearch: boolean; situation?: string; reference?: SiteReference; imageBase64?: string; stream?: (e: { raw?: string; reset?: boolean; searching?: boolean; step?: string }) => void };
 export type SiteAnswerOut = { text: string; guideRefs?: any[]; searched?: boolean; modelUsed?: string; site?: { answered: boolean; dollars: number; searches: number; missing: { name: string; fact: string }[]; page: { key: string; slug: string; name: string } | null } };
 const APP_LANGUAGE: Record<string, string> = { en: 'English', es: 'Spanish', pt: 'Brazilian Portuguese', de: 'German', fr: 'French', ru: 'Russian', ja: 'Japanese', ko: 'Korean', zh: 'Simplified Chinese' };
 export const appLanguage = (lang: string) => APP_LANGUAGE[lang] || 'English';

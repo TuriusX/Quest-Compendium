@@ -32,9 +32,40 @@ export function nextPiece(shown: string, now: string): { add: string } | { repla
   return now.startsWith(shown) ? { add: now.slice(shown.length) } : { replace: now };
 }
 
+/**
+ * A time limit that doesn't cut off an answer the player is already reading (Dec 1 2026): at `ms`, an answer that has
+ * started showing (writing() true) gets up to `moreMs` more to finish; one that hasn't is given up on as before.
+ */
+export function limitUnlessWriting<T>(p: Promise<T>, ms: number, moreMs: number, writing: () => boolean, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let t: ReturnType<typeof setTimeout>;
+    const fail = (after: number) => reject(new Error(`${label} timed out after ${after}ms`));
+    t = setTimeout(() => {
+      if (moreMs > 0 && writing()) t = setTimeout(() => fail(ms + moreMs), moreMs);
+      else fail(ms);
+    }, ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+/**
+ * What the answer is doing before it's written (owner, Dec 1 2026: the Gemini app shows its thinking as it goes; Hydrogen
+ * thinks and searches 10-25 s first): the headline of the model's latest thought summary ("**Tracking Barcus's
+ * Travels**\n\nI'm now..."). Headlines about our own instructions or tags are skipped (the one before stays).
+ */
+export function thoughtHeadline(thoughts: string): string {
+  let best = '';
+  for (const m of String(thoughts || '').matchAll(/\*\*([^*\n]{3,90})\*\*/g)) {
+    const h = m[1].trim().replace(/[.:]+$/, '');
+    if (/qc-|<|\b(prompts?|instructions?|system|json|tags?|format(ting)?|guide entr(y|ies)|markers?|user'?s?|response|rules?|answers?|reply|query|pro|request|strategy|information|completeness|approach|structur\w*|draft\w*|output|final\w*|formulat\w*|plan(ning)?)\b/i.test(h)) continue;
+    best = h;
+  }
+  return best;
+}
+
 /** A streamed reply read to its end, as the one reply generateContent would have returned. Search details are added up. */
-export async function collectStream(stream: AsyncIterable<any>, onText: (all: string) => void) {
-  let text = '', usageMetadata: any, finishReason: any;
+export async function collectStream(stream: AsyncIterable<any>, onText: (all: string) => void, onThought?: (thoughts: string) => void) {
+  let text = '', thoughts = '', usageMetadata: any, finishReason: any;
   const grounding: any = { webSearchQueries: [], groundingChunks: [], groundingSupports: [] };
   let grounded = false;
   for await (const c of stream) {
@@ -42,6 +73,11 @@ export async function collectStream(stream: AsyncIterable<any>, onText: (all: st
     if (c?.usageMetadata) usageMetadata = c.usageMetadata;
     const cand = c?.candidates?.[0];
     if (cand?.finishReason) finishReason = cand.finishReason;
+    // Thought summaries (includeThoughts): never part of the text (the SDK's text leaves them out), only for onThought.
+    if (onThought) {
+      const th = (cand?.content?.parts || []).filter((p: any) => p?.thought === true && typeof p.text === 'string').map((p: any) => p.text).join('');
+      if (th) { thoughts += th; onThought(thoughts); }
+    }
     const g = cand?.groundingMetadata;
     if (g) {
       grounded = true;

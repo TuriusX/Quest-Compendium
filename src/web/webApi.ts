@@ -10,6 +10,7 @@ import { getApiBaseUrl } from '../utils/api';
 import { deviceId } from '../utils/deviceId';
 import { appSource } from '../utils/source';
 import { markAsked } from '../utils/newVersionReload';
+import { readChatStream } from '../utils/chatStream';
 import type { SourceLink } from '../components/SourceLinks';
 import type { VisualData } from '../components/VisualCard';
 import type { QuickId } from '../utils/quickQuestions';
@@ -147,6 +148,10 @@ export async function ask(w: Who, o: {
   guideKey?: string;
   playthrough?: unknown;
   done?: string[];
+  /** The answer so far, as it's written (Dec 1 2026); '' when an attempt starts over. */
+  onText?: (soFar: string) => void;
+  /** What it's doing before it writes (a thought headline, Dec 1 2026). */
+  onStep?: (step: string) => void;
 }): Promise<AskResult> {
   const tok = await token(w);
   const history = o.history
@@ -156,11 +161,12 @@ export async function ask(w: Who, o: {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 100_000);
   try {
-    const res = await fetch(`${getApiBaseUrl()}/api/chat`, {
+    const res = await readChatStream(await fetch(`${getApiBaseUrl()}/api/chat`, {
       method: 'POST',
       signal: controller.signal,
       headers: headers(tok),
       body: JSON.stringify({
+        ...(o.onText ? { stream: true } : {}),
         question: o.question,
         history,
         imageBase64: o.image,
@@ -181,7 +187,7 @@ export async function ask(w: Who, o: {
         place: o.place || null,
         done: (o.done || []).slice(0, 30),
       }),
-    });
+    }), (so) => o.onText?.(so), undefined, undefined, (s) => o.onStep?.(s));
     const data: any = await res.json().catch(() => ({}));
     if (!res.ok) {
       if (data?.modelUsed === 'Limit Reached' || res.status === 403 || res.status === 429) {

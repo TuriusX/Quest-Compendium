@@ -101,7 +101,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Asked from the panel while a game runs: the panel slides away and the answer pops up over the game.
   askOverGame: (a) => ipcRenderer.send('ask-over-game', a && typeof a === 'object' ? { question: String(a.question || ''), mode: String(a.mode || 'keys'), screen: typeof a.screen === 'string' ? a.screen : undefined } : {}),
   // The pop-up while it thinks: the question was sent (and to which model).
-  cardStage: (s) => ipcRenderer.send('card-stage', s && typeof s === 'object' ? { sent: !!s.sent, model: String(s.model || ''), place: String(s.place || '') } : {}),
+  cardStage: (s) => ipcRenderer.send('card-stage', s && typeof s === 'object' ? { sent: !!s.sent, model: String(s.model || ''), place: String(s.place || ''), ...(typeof s.partial === 'string' ? { partial: s.partial.slice(0, 6000) } : {}), ...(typeof s.step === 'string' ? { step: s.step.slice(0, 120) } : {}) } : {}),
   // Settings: the pop-up's size (s / m / l) and corner (tr / tl / br / bl).
   setCardPrefs: (p) => ipcRenderer.send('set-card-prefs', p && typeof p === 'object' ? { size: String(p.size || 'm'), corner: String(p.corner || 'tr'), speak: p.speak !== false, orb: p.orb !== false, orbStyle: p.orbStyle === 'icon' ? 'icon' : 'orb' } : {}),
   // The pop-up's summary to read aloud ({ id, text }), or stop reading (null); the speaker button's choice; and back,
