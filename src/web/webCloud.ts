@@ -7,7 +7,7 @@
  */
 import { doc, getDoc, runTransaction } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { cleanTombstones, mergeTabState, removeUndefinedFields, sanitizeTabsForCloud, type TabState } from '../hooks/tabMerge';
+import { cleanTombstones, mergeTabState, mergeTalk, removeUndefinedFields, sanitizeTabsForCloud, type TabState } from '../hooks/tabMerge';
 import type { ChatMessage, GameTab } from '../types';
 import type { Game, Place, Turn } from './webApi';
 
@@ -93,6 +93,55 @@ export function withTurn(cloud: TabState, game: Game, turn: Turn, place: Place |
   };
   const result = mergeTabState({ tabs: [next], deleted: {} }, cloud);
   return { tabs: result.merged.tabs, deleted: result.merged.deleted, changed: result.cloudChanged, id: next.id };
+}
+
+/** A new space for this game (no space on the account yet). */
+function newTab(game: Game, now: number): GameTab {
+  return {
+    id: `tab-${now}`,
+    name: game.name,
+    activeSteamGame: { name: game.name, appId: game.appId || 0, ...(game.art ? { headerImage: game.art } : {}), achievements: [], totalAchievements: 0, unlockedAchievements: 0 },
+    messages: [],
+    notes: '',
+    createdAt: now,
+    lastActive: now,
+  } as unknown as GameTab;
+}
+
+/** This game's Talk conversation on the account. */
+export function talkOf(tab?: GameTab): ChatMessage[] {
+  return Array.isArray(tab?.talk) ? tab!.talk! : [];
+}
+
+/**
+ * The account's spaces with Talk messages added to this game's space (made if there's none), or its Talk cleared
+ * (`clear`: those ids, recorded as deleted so another device's copy doesn't bring them back). Pure.
+ */
+export function withTalk(cloud: TabState, game: Game, add: ChatMessage[], clear: string[] = [], now = Date.now()): { tabs: GameTab[]; deleted: TabState['deleted']; changed: boolean } {
+  const live = cloud.tabs.filter((t) => t && t.id && (cloud.deleted[t.id] === undefined || (t.lastActive || 0) > cloud.deleted[t.id]));
+  const base = tabFor(live, game) || newTab(game, now);
+  const deleted = { ...cloud.deleted };
+  for (const id of clear) deleted[id] = now;
+  const gone = new Set(clear);
+  const talk = (mergeTalk(talkOf(base), add) || []).filter((m) => !gone.has(m.id));
+  const result = mergeTabState({ tabs: [{ ...base, talk, lastActive: now }], deleted }, cloud);
+  return { tabs: result.merged.tabs, deleted: result.merged.deleted, changed: result.cloudChanged };
+}
+
+/** Talk messages saved to (or cleared from) this game's space on the account. Never throws. */
+export async function saveTalkCloud(uid: string, game: Game, add: ChatMessage[], clear: string[] = []): Promise<void> {
+  const ref = doc(db, 'users', uid);
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const data: any = snap.exists() ? snap.data() : {};
+      const now = Date.now();
+      const r = withTalk({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game, add, clear, now);
+      if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), deletedTabs: r.deleted, updatedAt: now }), { mergeFields: ['tabs', 'deletedTabs', 'updatedAt'] });
+    });
+  } catch (e: any) {
+    console.warn('[web] Talk not saved to the account:', e?.message);
+  }
 }
 
 /**

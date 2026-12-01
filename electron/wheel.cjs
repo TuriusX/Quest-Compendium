@@ -288,11 +288,12 @@ function createWheel(opts) {
   // The page picked something, or closed. ('q:<id>': a quick question from its list.)
   ipcMain.on('wheel-choose', (event, key) => {
     if (!win || event.sender !== win.webContents || !open) return;
-    if (key === 'speak') {
+    if (key === 'speak' || key === 'talk') {
       // Voice keeps the menu up, listening, and asks by itself once the player stops talking (owner, Nov 20 2026; the
       // app's voiceEnd.ts): A / Enter / a click asks sooner, B / Esc cancels.
       talking = true;
-      opts.onTalk('auto');
+      // Talk (owner, Nov 30 2026): the same listening, sent as a Talk message (short reply, no screenshot).
+      opts.onTalk(key === 'talk' ? 'tauto' : 'auto');
       return;
     }
     opts.onChoose(String(key || ''));

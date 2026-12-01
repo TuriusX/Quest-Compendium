@@ -9,6 +9,7 @@ import { auth } from '../lib/firebase';
 import { getApiBaseUrl } from '../utils/api';
 import { deviceId } from '../utils/deviceId';
 import { appSource } from '../utils/source';
+import { markAsked } from '../utils/newVersionReload';
 import type { SourceLink } from '../components/SourceLinks';
 import type { VisualData } from '../components/VisualCard';
 import type { QuickId } from '../utils/quickQuestions';
@@ -84,6 +85,53 @@ export type AskResult = Pick<Turn, 'answer' | 'sources' | 'guideRefs' | 'problem
   /** Quests the answer says are finished (sent back as what's done). */
   done?: string[];
 };
+
+/** The token for the narrator voice (signed in, or the guest's id). */
+export const voiceToken = (w: Who) => () => token(w);
+
+/**
+ * One Talk message (TalkView.tsx; the server's chatMode.ts): a short reply, streamed. The same context as a question
+ * in Ask (the game, where the player is, the playthrough), no screenshot; history is the Talk conversation.
+ */
+export async function talkAsk(w: Who, o: {
+  game: Game;
+  text?: string;
+  audio?: string;
+  history: { role: string; text: string }[];
+  place?: Place | null;
+  language: string;
+  guideKey?: string;
+  playthrough?: unknown;
+  done?: string[];
+  immersive?: boolean;
+}, signal: AbortSignal): Promise<Response> {
+  const tok = await token(w);
+  markAsked();
+  return fetch(`${getApiBaseUrl()}/api/chat`, {
+    method: 'POST',
+    signal,
+    headers: headers(tok),
+    body: JSON.stringify({
+      chat: true,
+      stream: true,
+      question: o.text || 'Voice message',
+      ...(o.audio ? { audioBase64: o.audio } : {}),
+      history: o.history.slice(-6),
+      aiMode: o.immersive ? 'roleplay' : 'standard',
+      answerModel: 'fast',
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      isGameRunningLocally: false,
+      tabName: o.game.name,
+      ...(o.guideKey ? { guideKey: o.guideKey } : {}),
+      ...(o.playthrough ? { playthrough: o.playthrough } : {}),
+      activeGame: { name: o.game.name, ...(o.game.appId ? { appId: o.game.appId } : {}) },
+      language: o.language,
+      markers: false,
+      place: o.place || null,
+      done: (o.done || []).slice(0, 30),
+    }),
+  });
+}
 
 export async function ask(w: Who, o: {
   game: Game;

@@ -104,6 +104,8 @@ export interface ChatMessage {
   imageUrl?: string;
   bannerImageUrl?: string;
   modelUsed?: string;
+  /** A Talk reply (chatMode.ts): short, from the question only; Go deeper asks it in Ask for the full answer. */
+  chat?: boolean;
   audioBase64?: string;
   isStreaming?: boolean;
   /** On-screen pointers for the screenshot this answer is about. */
@@ -229,6 +231,11 @@ export interface GameTab {
   icon?: string;
   activeSteamGame?: SteamGameData | null;
   messages: ChatMessage[];
+  /**
+   * The Talk tab's conversation (owner, Nov 30 2026): short spoken or typed back-and-forth, apart from the Ask
+   * answers. Synced like messages (merged by id, utils tabMerge.ts); the newest TALK_KEEP are kept.
+   */
+  talk?: ChatMessage[];
   notes: string;
   personalQuests?: PersonalQuest[];
   /** Where the player is in this game. confirmed = the player picked or said it, not just the AI's guess. */
@@ -318,6 +325,9 @@ export interface FavoriteBookmark {
 
 export interface AppSettings {
   aiMode: AiMode;
+  /** The Talk tab (owner, Nov 30 2026): Immersive (the game's narrator, in character) and, with it off, the voice it speaks in (else the Read aloud voice). */
+  talkImmersive?: boolean;
+  talkVoice?: string;
   theme: ColorTheme;
   chatFont: ChatFont;
   chatFontSize: number;

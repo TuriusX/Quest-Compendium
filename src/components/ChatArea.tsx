@@ -71,6 +71,7 @@ import { TtsPlayer } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
 import type { Detection } from './DetectionLine';
 import { padClicking } from '../utils/padClick';
+import { TalkView, type TalkAsk } from './TalkView';
 declare const __APP_BUILD__: { version: string } | undefined;
 const BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : { version: 'dev' };
 
@@ -145,6 +146,16 @@ interface ChatAreaProps {
   activeTab: GameTab | null;
   onSendMessage: (text: string, imageBase64?: string, audioBase64?: string, preferredModel?: 'pro' | 'flash', quick?: QuickId) => Promise<void>;
   isLoading: boolean;
+  /** Talk from the orb's quick menu (owner, Nov 30 2026): the recorded words, sent as a Talk message. */
+  onTalkSpoken?: (audioBase64: string) => void;
+  /** The Talk tab (owner, Nov 30 2026; TalkView.tsx): a short spoken or typed conversation, apart from Ask. */
+  onTalkAsk?: TalkAsk;
+  onTalkAdd?: (tabId: string, msgs: ChatMessage[]) => void;
+  onTalkClear?: (tabId: string) => void;
+  /** The Talk tab's voice: Immersive (the game's narrator, in character), else the picked voice. */
+  talkImmersive?: boolean;
+  talkVoice?: string;
+  onTalkSettings?: (p: { talkImmersive?: boolean; talkVoice?: string }) => void;
   aiMode: AiMode;
   activeGame: SteamGameData | null;
   soundEnabled: boolean;
@@ -297,8 +308,24 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   locating,
   locateNote,
   onSetStory,
+  onTalkAsk,
+  onTalkAdd,
+  onTalkClear,
+  talkImmersive = false,
+  talkVoice,
+  onTalkSettings,
+  onTalkSpoken,
 }) => {
   const t = useT();
+  // (Read aloud's voice and style, as set: a Talk reply on the card uses Talk's instead, handlePlayTTS.)
+  const ttsVoiceSetting = ttsVoice;
+  const aiModeSetting = aiMode;
+  // This recording is Talk (the orb's quick menu), not a question.
+  const talkVoiceRef = useRef(false);
+  const talkPrefsRef = useRef({ voice: talkVoice || ttsVoice, immersive: talkImmersive });
+  talkPrefsRef.current = { voice: talkVoice || ttsVoice, immersive: talkImmersive };
+  const onTalkSpokenRef = useRef(onTalkSpoken);
+  onTalkSpokenRef.current = onTalkSpoken;
   // The latest finished answer: only it offers "Set as Now" (older answers keep Save).
   const latestAnswerId = (() => {
     const ms = activeTab?.messages || [];
@@ -375,15 +402,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     window.addEventListener(OPEN_TOUR_EVENT, open);
     return () => window.removeEventListener(OPEN_TOUR_EVENT, open);
   }, []);
-  const [mode, setModeState] = useState<'ask' | 'guide'>(() => {
+  const [mode, setModeState] = useState<'ask' | 'talk' | 'guide'>(() => {
     try {
-      return localStorage.getItem('qc-main-mode') === 'guide' ? 'guide' : 'ask';
+      const m = localStorage.getItem('qc-main-mode');
+      return m === 'guide' ? 'guide' : m === 'talk' && onTalkAsk ? 'talk' : 'ask';
     } catch {
       return 'ask';
     }
   });
   const [guideLoaded, setGuideLoaded] = useState(mode === 'guide');
-  const setMode = (m: 'ask' | 'guide') => {
+  const setMode = (m: 'ask' | 'talk' | 'guide') => {
     setModeState(m);
     if (m === 'guide') setGuideLoaded(true);
     try {
@@ -636,6 +664,15 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         }
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         const reader = new FileReader();
+        // Talk (the orb's quick menu): the words only, sent as a Talk message.
+        if (talkVoiceRef.current) {
+          talkVoiceRef.current = false;
+          immersiveRef.current = false;
+          reader.onloadend = () => { onTalkSpokenRef.current?.(String(reader.result || '')); };
+          reader.readAsDataURL(audioBlob);
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
         
         // Auto-capture screenshot if one isn't already attached
         let finalImage = attachedImageRef.current;
@@ -721,12 +758,21 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const handleTalk = (e: Event) => {
     const state = (e as CustomEvent).detail?.state;
     // 'auto': Voice from the quick menu, which ends by itself once the player stops talking.
+    if (state === 'tauto') {
+      // Talk from the orb: listening as for Voice, never a screenshot, the panel stays where it is.
+      if (isRecording) { voiceDone('cancel'); return; }
+      talkVoiceRef.current = true;
+      immersiveRef.current = false;
+      void startVoiceRecording(true);
+      return;
+    }
     if (state === 'start' || state === 'auto') {
       if (isLoading) {
         if (state === 'auto') voiceDone('cancel');
         return;
       }
-      if (mode === 'guide') setMode('ask');
+      if (mode !== 'ask') setMode('ask');
+      talkVoiceRef.current = false;
       immersiveRef.current = true;
       void startVoiceRecording(state === 'auto');
     } else if (state === 'end') {
@@ -757,8 +803,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       if (logAttached) window.dispatchEvent(new CustomEvent('qc-log-focus'));
       return;
     }
-    if (dir > 0 && mode === 'ask') setMode('guide');
-    else if (dir < 0 && mode === 'guide') setMode('ask');
+    // (Ask ▸ Talk ▸ Guide when there's a Talk tab.)
+    const order = onTalkAsk ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const);
+    const at = (order as readonly string[]).indexOf(mode);
+    const next = order[at + (dir > 0 ? 1 : -1)];
+    if (next) setMode(next);
   };
 
   // Controller: a question picked from the quick-questions list or typed on the on-screen keyboard.
@@ -955,7 +1004,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (e) e.preventDefault();
     // The controller's A on a button never asks (utils/padClick; owner, Nov 23 2026: only the quick menu asks).
     if (isLoading || padClicking()) return;
-    if (mode === 'guide') setMode('ask'); // show the answer
+    if (mode !== 'ask') setMode('ask'); // show the answer
 
     // In electron, we auto-capture if no image is attached
     const isElectron = !!(typeof window !== 'undefined' && (window as any).electronAPI);
@@ -1116,7 +1165,10 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     return player;
   };
 
-  const handlePlayTTS = async (msgId: string, text: string) => {
+  // voiceOf: a Talk reply's own voice (Talk's voice, or Immersive's narrator) instead of Read aloud's.
+  const handlePlayTTS = async (msgId: string, text: string, voiceOf?: { voice?: string; immersive?: boolean }) => {
+    const ttsVoice = voiceOf?.voice || ttsVoiceSetting;
+    const aiMode = voiceOf ? (voiceOf.immersive ? 'roleplay' : 'standard') : aiModeSetting;
     playBlipSound(soundEnabled);
 
     // If currently playing or loading this exact message, immediately STOP
@@ -1402,7 +1454,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       if (!s.text.trim()) return;
       cardAudioId.current = `card:${s.id}`;
       stopAudioRef.current();
-      void playTtsRef.current(cardAudioId.current, s.text);
+      const talkReply = /^k\d+-a$/.test(s.id);
+      void playTtsRef.current(cardAudioId.current, s.text, talkReply ? talkPrefsRef.current : undefined);
     });
   }, []);
   const cardSpeakingRef = useRef(false);
@@ -1652,7 +1705,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       {/* (Find an answer is in the top bar's ⋯ menu and on Ctrl+F when the switch is up there: no room for its icon.) */}
       {activeTab && viewSlot && createPortal(
         <div role="tablist" data-qc-tabs="" aria-label={t('main.modeLabel')} title={t('main.modeHint')} className="qc-viewseg flex items-center p-[3px] rounded-lg bg-white/[0.05] border border-white/[0.08]">
-          {(['ask', 'guide'] as const).map((m) => (
+          {(onTalkAsk ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const)).map((m) => (
             <button
               key={m}
               type="button"
@@ -1663,7 +1716,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 mode === m ? 'bg-[var(--accent-dim)] text-white shadow-[inset_0_0_0_1px_var(--accent-border)]' : 'text-zinc-400 hover:text-zinc-100'
               }`}
             >
-              {t(m === 'ask' ? 'main.ask' : 'main.guide')}
+              {t(m === 'ask' ? 'main.ask' : m === 'talk' ? 'main.talk' : 'main.guide')}
             </button>
           ))}
         </div>,
@@ -1673,7 +1726,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         <div className="flex-shrink-0 h-10 flex items-stretch min-w-0 border-b border-white/[0.08] bg-black/15">
           {/* Ask | Guide, the full width (owner, Nov 5 2026) */}
           <div role="tablist" data-qc-tabs="" aria-label={t('main.modeLabel')} className="flex-1 min-w-0 flex items-stretch" title={t('main.modeHint')}>
-            {(['ask', 'guide'] as const).map((m) => (
+            {(onTalkAsk ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const)).map((m) => (
               <button
                 key={m}
                 type="button"
@@ -1684,7 +1737,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   mode === m ? 'text-white border-[var(--accent-color)]' : 'text-zinc-400 hover:text-zinc-200 border-transparent'
                 }`}
               >
-                {t(m === 'ask' ? 'main.ask' : 'main.guide')}
+                {t(m === 'ask' ? 'main.ask' : m === 'talk' ? 'main.talk' : 'main.guide')}
               </button>
             ))}
           </div>
@@ -1728,11 +1781,31 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         </div>
       )}
 
+      {activeTab && mode === 'talk' && onTalkAsk && onTalkAdd && (
+        <TalkView
+          tab={activeTab}
+          gameLabel={gameLabel}
+          ttsVoice={talkVoice || ttsVoice}
+          immersive={talkImmersive}
+          onSettings={(p) => onTalkSettings?.(p)}
+          micDeviceId={micDeviceId}
+          soundEnabled={soundEnabled}
+          onAsk={onTalkAsk}
+          onAdd={onTalkAdd}
+          onClear={() => onTalkClear?.(activeTab.id)}
+          onGoDeeper={(q) => {
+            if (!q) return;
+            setMode('ask');
+            void handleSubmit(undefined, q);
+          }}
+        />
+      )}
+
       {/* Messages List Area */}
       <div 
         ref={chatContainerRef}
         data-qc-scroll
-        className={`flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 ${activeTab && mode === 'guide' ? 'hidden' : ''}`}
+        className={`flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 ${activeTab && mode !== 'ask' ? 'hidden' : ''}`}
       >
         {(!activeTab?.messages || activeTab.messages.length === 0) ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 max-w-2xl mx-auto select-none my-auto">
@@ -2382,14 +2455,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       )}
 
       {/* The ask box belongs to the Ask tab; the Guides tab gets the full height (owner, Nov 18 2026). */}
-      {deletedNote && mode !== 'guide' && (
+      {deletedNote && mode === 'ask' && (
         <div role="status" data-qc-deleted="" className="flex-shrink-0 flex items-center gap-3 px-4 py-2 border-t border-white/[0.08] bg-[#14141c] text-[12.5px] text-zinc-300">
           <Trash2 className="w-3.5 h-3.5 text-zinc-500" aria-hidden="true" />
           <span className="flex-1 min-w-0 truncate">{deletedNote.text}</span>
           <button type="button" onClick={deletedNote.onUndo} className="font-semibold text-[var(--accent-color)] hover:brightness-125 cursor-pointer outline-none focus-visible:underline">{t('qa.undo')}</button>
         </div>
       )}
-      <div className={activeTab && mode === 'guide' ? 'hidden' : 'contents'}>{askForm}</div>
+      <div className={activeTab && mode !== 'ask' ? 'hidden' : 'contents'}>{askForm}</div>
 
       {/* Embedded Browser Screen Capture Guidance Modal */}
       <ReportAnswerModal

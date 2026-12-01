@@ -287,4 +287,32 @@ test("deleted messages stay deleted: a device still holding them can't add them 
   assert.deepEqual(c.merged.tabs[0].messages.map((m: any) => m.id), ["m2"]);
 });
 
+// ---------------------------------------------------------------- Talk conversations (Nov 30 2026)
+test("Talk messages from both copies are kept, whichever copy wins, oldest first", () => {
+  // This device talked; the cloud copy is newer (an Ask answer on another device) and has its own talk.
+  const local = tab("t", { lastActive: 3000, talk: [msg("k1", 1000), msg("k3", 3000)] });
+  const cloud = tab("t", { lastActive: 4000, messages: [msg("a1", 4000)], talk: [msg("k1", 1000), msg("k2", 2000)] });
+  const r = mergeTabState(S([local]), S([cloud]));
+  assert.deepEqual(r.merged.tabs[0].talk.map((m: any) => m.id), ["k1", "k2", "k3"]);
+  assert.deepEqual(r.merged.tabs[0].messages.map((m: any) => m.id), ["a1"]);
+  assert.equal(r.cloudChanged, true);
+});
+
+test("a new talk message makes the copy newer, and a cleared talk stays cleared", () => {
+  const local = tab("t", { lastActive: 2000, talk: [msg("k1", 9000)] });
+  const cloud = tab("t", { lastActive: 5000, name: "Old" });
+  assert.equal(mergeTabState(S([local]), S([cloud])).merged.tabs[0].name, "Game t");
+  const cleared = mergeTabState(S([tab("t", { talk: [] })], { k1: 9500 }), S([tab("t", { talk: [msg("k1", 9000)] })]));
+  assert.deepEqual(cleared.merged.tabs[0].talk, []);
+});
+
+test("only the newest talk messages are kept, without their recordings", () => {
+  const many = Array.from({ length: 50 }, (_, i) => ({ ...msg(`k${i}`, 1000 + i), audioBase64: "data:audio/webm;base64,AA" }));
+  const r = mergeTabState(S([tab("t", { talk: many })]), S([tab("t", { talk: [] })]));
+  assert.equal(r.merged.tabs[0].talk.length, 40);
+  assert.equal(r.merged.tabs[0].talk[0].id, "k10");
+  const [up] = sanitizeTabsForCloud(r.merged.tabs);
+  assert.equal((up as any).talk.some((m: any) => m.audioBase64), false);
+});
+
 console.log(`\n${passed} tests passed` + (process.exitCode ? " (WITH FAILURES)" : ""));

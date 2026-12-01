@@ -15,7 +15,7 @@
  *  5. A device uploads ONLY if the merged result differs from what the cloud already holds, so once every device agrees,
  *     nobody writes anymore.
  */
-import type { GameTab } from '../types';
+import type { ChatMessage, GameTab } from '../types';
 
 // ---------- small helpers (moved here from useCloudSync.ts, which re-exports them) ----------
 
@@ -41,8 +41,20 @@ export function isLegacyWelcomeTab(tab: GameTab): boolean {
   return tab.id === 'guest-welcome-compendium' || tab.name === 'Welcome, Explorer';
 }
 
+/** The Talk conversation kept per game (the newest): short replies, so this is a few kilobytes. */
+export const TALK_KEEP = 40;
+
+/** Both copies' Talk messages, by id, oldest first, the newest TALK_KEEP (a talk message is never edited after it's written). */
+export function mergeTalk(a?: ChatMessage[], b?: ChatMessage[]): ChatMessage[] | undefined {
+  if (!a?.length && !b?.length) return a || b;
+  const byId = new Map<string, ChatMessage>();
+  for (const m of [...(b || []), ...(a || [])]) if (m && m.id) byId.set(m.id, m);
+  return [...byId.values()].sort((x, y) => (x.timestamp || 0) - (y.timestamp || 0) || (x.id < y.id ? -1 : 1)).slice(-TALK_KEEP);
+}
+
 function sanitizeTab(tab: GameTab): GameTab {
   const t: GameTab = { ...tab };
+  if (t.talk) t.talk = t.talk.slice(-TALK_KEEP).map(({ audioBase64: _a, ...m }: any) => m);
   if (t.messages) {
     t.messages = t.messages.map(msg => {
       const m: any = { ...msg };
@@ -144,8 +156,9 @@ export interface MergeOutcome {
 
 export const tabTime = (t: GameTab): number => {
   let maxMsg = 0;
-  if (Array.isArray(t.messages)) {
-    for (const m of t.messages) {
+  for (const list of [t.messages, t.talk]) {
+    if (!Array.isArray(list)) continue;
+    for (const m of list) {
       if (typeof m?.timestamp === 'number' && m.timestamp > maxMsg) {
         maxMsg = m.timestamp;
       }
@@ -214,8 +227,11 @@ function enrichFromLocal(cloudTab: GameTab, localTab: GameTab): GameTab {
 
 /** The tab without messages that were deleted (by id, deleted after they were written). */
 export function withoutDeletedMessages(tab: GameTab, deleted: Tombstones): GameTab {
-  if (!Array.isArray(tab.messages) || !tab.messages.some(m => m && deleted[m.id] !== undefined)) return tab;
-  return { ...tab, messages: tab.messages.filter(m => !(m && deleted[m.id] !== undefined && deleted[m.id] >= (m.timestamp || 0))) };
+  const gone = (m: ChatMessage) => !!m && deleted[m.id] !== undefined && deleted[m.id] >= (m.timestamp || 0);
+  const msgs = Array.isArray(tab.messages) && tab.messages.some(gone);
+  const talk = Array.isArray(tab.talk) && tab.talk.some(gone);
+  if (!msgs && !talk) return tab;
+  return { ...tab, ...(msgs ? { messages: tab.messages.filter(m => !gone(m)) } : {}), ...(talk ? { talk: tab.talk!.filter(m => !gone(m)) } : {}) };
 }
 
 /** Call when the user deletes messages from a conversation (recorded like a deleted tab, so it syncs). */
@@ -250,7 +266,12 @@ export function mergeTabState(local: TabState, cloud: TabState): MergeOutcome {
     const c = cloudById.get(id);
     if (l && !c) chosen.set(id, l);
     else if (c && !l) chosen.set(id, c);
-    else if (l && c) chosen.set(id, compareVersions(l, c) >= 0 ? l : enrichFromLocal(c, l));
+    else if (l && c) {
+      const won = compareVersions(l, c) >= 0 ? l : enrichFromLocal(c, l);
+      // The Talk conversation: both copies' messages, whichever copy won (a talk on one device and an answer on another).
+      const talk = mergeTalk(l.talk, c.talk);
+      chosen.set(id, talk ? { ...won, talk } : won);
+    }
   }
 
   // 3. Alive tabs, in a deterministic order, without deleted messages (a device that still had them would add them

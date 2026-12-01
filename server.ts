@@ -54,7 +54,9 @@ import { registerContributions } from './contributions';
 import { registerAnswerReports } from './answerReports';
 import { registerAnswerFeedback, recordMarkerCheck } from './answerFeedback';
 import { registerDiscord } from './discord';
-import { collectStream, SEARCH_NUMBERS } from './answerStream';
+import { collectStream, nextPiece, SEARCH_NUMBERS, visiblePart } from './answerStream';
+import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractHeard, wantsChat } from './chatMode';
+import { readTalkUse, saveTalkUse, spendTalk, talkAllowance, talkLeft, type TalkUse } from './talkAllowance';
 import { registerSiteAsk, SITE_ABANDONED_DOLLARS, type SiteAnswerOpts, type SiteAnswerOut, appGuideLines } from './siteAsk';
 import { registerSiteAccount } from './siteAccount';
 import { registerSiteFix } from './siteFix';
@@ -295,7 +297,8 @@ const getHelperClient = (): GoogleGenAI => getGeminiClient();
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  // (QC_PORT: a second local test server beside the dev app's; never set on Cloud Run, which uses 3000.)
+  const PORT = Number(process.env.QC_PORT) || 3000;
 
   app.use(cors());
 
@@ -1241,6 +1244,12 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       // The website's questions (siteAnswer below, siteAsk.ts): the same instructions and models as the app. Its limits and
       // cap are siteAsk.ts's, and nothing about it counts as a player or goes into the shared facts.
       const site: SiteAnswerOpts | null = (req as any).siteAnswer || null;
+      // Chat mode (chatMode.ts, owner Nov 30 2026): a quick conversational reply from the question only.
+      const chatMode = wantsChat(req.body, !!site);
+      if (chatMode) chatOnlyBody(req.body);
+      // The app's chat reply shown as it's written (the /api/chat route below sets this when the app asks to stream).
+      const appStream: SiteAnswerOpts['stream'] | null = chatMode ? (req as any).appStream || null : null;
+      const streamOut = site?.stream || appStream || null;
       const startedAt = Date.now();
       // Everything this answer costs (usage.ts), for the per-player cost report.
       const costScope = { dollars: 0, searches: 0 };
@@ -1300,7 +1309,7 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
 
       // Fast answers: Gemini 3.8 Flash with adaptive thinking (Flash-Lite for free players after the beta). Pro answers:
       // Gemini Pro. The player picks one next to the send button; when it's used up today, the other one answers.
-      let targetModel = site || hasFullAccess(isPremium) ? MAIN_MODEL : FREE_MODEL;
+      let targetModel = chatMode || site || hasFullAccess(isPremium) ? MAIN_MODEL : FREE_MODEL;
       const skipPrimary = true;
       // A simple single-fact lookup (owner, Nov 21 2026): it counts as a quick answer, never a best one, and is answered by
       // the best model thinking minimally with one search ("sol lite": in the blind test 7.4 s and facts 4.96 of 5, vs
@@ -1318,14 +1327,37 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
         : !asVoice && !standIn && isSimpleLookup(String(question || ''), !!imageBase64));
       // The monthly safety cap (playerCosts.ts costCap): a Premium player past it this month gets quick answers until the 1st.
       const overCap = !site && isPremium && !isGuest ? (await monthSpent(userId)) >= (await costCap()).premiumMonthly : false;
-      const wanted = lookup || overCap ? 'flash' : wantedBucket(req.body);
+      const wanted = chatMode || lookup || overCap ? 'flash' : wantedBucket(req.body);
       // Model comparisons (scripts/evals/model-compare): with QC_EVAL_CAPTURE set on a LOCAL server (never on Cloud Run)
       // and a test account, the Pro answer request is built as a signed-in player's (search allowed) and written to that
       // file instead of being sent: no model is called, no quota or shared Pro budget is used.
       const evalCapture = !!process.env.QC_EVAL_CAPTURE && !process.env.K_SERVICE && /^guest_(dev|local|test)(_|$)/.test(String(userId));
       const picked = evalCapture ? ({ bucket: 'pro' } as any) : pickBucket(wanted, { pro: Number(userData.proQueriesAvailable) || 0, flash: Number(userData.flashQueriesAvailable) || 0 });
 
-      if (!picked.bucket) {
+      // Talk (talkAllowance.ts, owner Nov 30 2026): its own daily count (6 guests, 12 free, 100 Premium), never the questions.
+      const talkToday = dayIn(tz);
+      let talkUse: TalkUse = {};
+      let talkPerDay = 0;
+      if (chatMode) {
+        const ta = await talkAllowance();
+        talkPerDay = ta[isGuest || free.limited ? 'guest' : isPremium ? 'premium' : 'free'];
+        talkUse = await readTalkUse(userId, isGuest);
+        if (talkLeft(talkUse, talkPerDay, talkToday) <= 0) {
+          return res.status(429).json({
+            text: isGuest || free.limited
+              ? `You've used today's ${ta.guest} Talk replies. Sign in to get ${ta.free} a day. You can still ask in Ask.`
+              : isPremium
+              ? `You've used today's ${ta.premium} Talk replies. They're back at midnight. You can still ask in Ask.`
+              : `You've used today's ${ta.free} Talk replies. They're back at midnight, and Premium gives you ${ta.premium} a day. You can still ask in Ask.`,
+            modelUsed: 'Limit Reached',
+            talkLimit: true,
+            talkLeft: 0,
+            limit: { resetAt: nextReset(tz), isPremium, ...(isGuest ? { isGuest: true } : {}) },
+          });
+        }
+      }
+
+      if (!picked.bucket && !chatMode) {
         // Counted for the weekly player report: who ran out of questions today.
         recordLimitHit(userId, isGuest ? 'guest' : isPremium ? 'premium' : 'free', (req as any).user?.email);
         const resetAt = nextReset(tz);
@@ -1625,7 +1657,8 @@ You must respond entirely in ${language}. Do not use English unless the user's l
       }
       // Earlier topics and "what next" (owner, Nov 21 2026: after leaving BG3's Nautiloid an answer added "you don't need
       // the Eldritch Rune anymore", and "what next" went straight to the Grove fight past Astarion, Gale and Lae'zel).
-      if (!site) {
+      // (Not in Talk, chatMode.ts: there the earlier messages ARE the conversation.)
+      if (!site && !chatMode) {
         situationalContext += `\n[EARLIER TOPICS: earlier messages are background. A topic from them that no longer matters where the player is now (an item, a puzzle, a place they've left) is dropped silently: never tell the player they no longer need something, can ignore it or can forget it, unless they ask about it.]\n`;
         situationalContext += `\n[WHAT NEXT: when the player asks what to do next or where to go, give the route a good walkthrough takes from here, in order: first what is still open close by and worth doing before moving on (companions or party members to recruit, key items, short side quests here, from the guide's steps not yet done and the save above), then the fights or dangers on the way with how to handle or avoid them, then the main objective. Don't skip straight to the main objective, and don't send them into a fight without saying it's coming.]\n`;
       }
@@ -1750,14 +1783,14 @@ percentages:
       // Pro (players' share of today's Pro requests isn't used up, chatRouting.ts); otherwise Flash.
       let qtype = questionType(String(question || ''), quick || (isQuickId(req.body.quick) ? req.body.quick : null));
       const routingCfg = await routing();
-      const usePro = evalCapture ? true : !overCap && picked.bucket === 'pro' && (await takePlayerPro(routingCfg));
+      const usePro = chatMode ? false : evalCapture ? true : !overCap && picked.bucket === 'pro' && (await takePlayerPro(routingCfg));
       // Fast in the app (Flash, for players with full access; Flash-Lite for the rest is unchanged) gets the same rules, search from the first
       // try and guide lines as Pro, thinking low (owner, Nov 5 2026: 12 test questions, 5 wrong claims against 6, median 14 s against 27).
       // The app's faster answers on Gemini 4 Hydrogen (owner, Nov 22 2026: config/chatRouting geminiFast), for every player.
       // The website too (owner, Nov 22 2026: one voice everywhere).
       const appFastModel = routingCfg.geminiFast || '';
       const siteHydrogen = !!site && !!appFastModel;
-      if (appFastModel && !usePro) targetModel = appFastModel;
+      if (appFastModel && !usePro && !chatMode) targetModel = appFastModel;
       const fastApp = !site && !usePro && (targetModel === MAIN_MODEL || (!!appFastModel && targetModel === appFastModel));
       // Pro in the app: the guide lines that match the question, from anywhere in the guide (the area's page alone often has
       // nothing on it, and with no place known there was no guide at all). A slow read just goes without.
@@ -1797,7 +1830,9 @@ percentages:
       // Not for choices or "what next" (owner, Nov 24 2026): the facts rarely cover them, so the first try asked for a
       // search anyway and the whole prompt ran twice (two Baldur's Gate 3 questions that day: +2.6 cents and 5-10 s each).
       const factsFit = qtype !== 'choice' && !asksWhatNext(String(question || ''), quick || (isQuickId(req.body.quick) ? req.body.quick : null));
-      if (searchMode === 'offer' && !site && usePro && effectiveGame?.name && String(question || '').trim() && factsOn && factsFit) {
+      // Talk too, when config/chatRouting.talkFacts is on (chatRouting.ts; a local test server may choose per message).
+      const talkFacts = chatMode && (!process.env.K_SERVICE && typeof req.body.evalTalkFacts === 'boolean' ? req.body.evalTalkFacts : routingCfg.talkFacts === true);
+      if (searchMode === 'offer' && !site && (usePro || talkFacts) && effectiveGame?.name && String(question || '').trim() && factsOn && factsFit) {
         try {
           const f = await withTimeout(factsForQuestion(guideKey || baseGameKey(effectiveGame.name), String(question), guidePage?.slug || ''), 3000, 'Checked facts') as Awaited<ReturnType<typeof factsForQuestion>>;
           if (f.count) {
@@ -1840,6 +1875,12 @@ percentages:
       // slow or unavailable, uses a Fast question when there's one left).
       let chargedBucket: Bucket | null = null;
       const charge = (answeredByPro: boolean) => {
+        // A Talk reply uses one of today's Talk replies, not a question.
+        if (chatMode) {
+          talkUse = spendTalk(talkUse, talkToday);
+          chargedBucket = 'flash';
+          return;
+        }
         const b: Bucket = answeredByPro ? 'pro' : Number(userData.flashQueriesAvailable) > 0 ? 'flash' : 'pro';
         if (b === 'pro') userData.proQueriesAvailable = Math.max(0, Number(userData.proQueriesAvailable) - 1);
         else userData.flashQueriesAvailable = Math.max(0, Number(userData.flashQueriesAvailable) - 1);
@@ -1847,6 +1888,11 @@ percentages:
         if (free.keys.length) spendFromPools(free, String(userData.lastResetDate), b);
       };
       const saveBalances = async () => {
+        if (chatMode) {
+          // (charge() above already counted this reply.)
+          if (chargedBucket) await saveTalkUse(userId, isGuest, { day: talkToday, used: Number(talkUse.used) || 1 });
+          return;
+        }
         if (!isGuest) {
           await updateFirestoreDocREST(idToken, userId, {
             lastResetDate: userData.lastResetDate,
@@ -1961,6 +2007,8 @@ percentages:
           text: `[APP CONTEXT FOR THIS QUESTION: added by the app, not written by the player. Follow it like the rules above; it overrides them where they differ.]\n\n${perQuestionText}`,
         });
       }
+      // Chat mode: its rule is the last thing the model reads (chatMode.ts: anywhere earlier, the context above won).
+      if (chatMode) contentsPayload[contentsPayload.length - 1].parts.push({ text: chatRuleFor(history, !!req.body.audioBase64, aiMode === 'roleplay') });
 
       // Banner Generation: Only run if specifically requested in the payload and do not block chat
       let bannerImagePromise: Promise<string | undefined> | null = null;
@@ -1998,7 +2046,7 @@ percentages:
       const GEMINI_NAMES: Record<string, string> = { 'gemini-4-hydrogen': 'Gemini 4 Hydrogen', 'gemini-3.1-pro-preview': 'Gemini 3.1 Pro', [MAIN_MODEL]: 'Gemini 3.8 Flash' };
       const nameOf = (m: string) => GEMINI_NAMES[m] || m;
       // Shown under the answer (owner, Nov 22 2026): which model and, for Hydrogen, how much it thought ("(medium)", "(low)").
-      let modelUsed = targetModel === FREE_MODEL ? 'Gemini Flash-Lite' : appFastModel && targetModel === appFastModel ? `${nameOf(targetModel)} (${routingCfg.geminiFastThinking || 'low'})` : nameOf(targetModel);
+      let modelUsed = chatMode ? CHAT_MODEL_LABEL : targetModel === FREE_MODEL ? 'Gemini Flash-Lite' : appFastModel && targetModel === appFastModel ? `${nameOf(targetModel)} (${routingCfg.geminiFastThinking || 'low'})` : nameOf(targetModel);
       // First attempts given up on: billed, but never reported back (the website's dollars a day count them).
       let abandoned = 0;
       const modelStartedAt = Date.now();
@@ -2065,14 +2113,15 @@ percentages:
               // The website thinks less before it writes: the first words in 1-9 s instead of 14-28, with answers as full (Nov 3 2026).
               // Pro thinks low (owner, Nov 5 2026: about 15 s is the goal, 30 s the limit): with the Pro rules, search and guide lines it holds up; medium took 36-50 s.
               ...(usePro || targetModel === MAIN_MODEL || (appFastModel && targetModel === appFastModel) ? { thinkingConfig: { thinkingLevel: thinkLevel } } : {}),
+              ...(chatMode ? { maxOutputTokens: CHAT_MAX_TOKENS } : {}),
             }
           });
           const answerCall = (sys: string, withSearch: boolean): Promise<any> => {
-            // The website shows it as it's written: only the attempt running now may reach the page.
-            if (!site?.stream) return geminiCall(sys, withSearch);
+            // The website (and the app's chat replies) show it as it's written: only the attempt running now may reach the page.
+            if (!streamOut) return geminiCall(sys, withSearch);
             const mine = ++attempt;
-            if (mine > 1) site.stream({ reset: true });
-            return ai.models.generateContentStream(answerParams(sys, withSearch)).then((st) => collectStream(st, (all) => { if (mine === attempt) site.stream!({ raw: all }); }));
+            if (mine > 1) streamOut({ reset: true });
+            return ai.models.generateContentStream(answerParams(sys, withSearch)).then((st) => collectStream(st, (all) => { if (mine === attempt) streamOut({ raw: all }); }));
           };
           // Pro: no longer than this, then the Flash fallback below answers. It took 50-53 s through the server in the test: 60 s, with the
           // desktop versions already out stopping at 75 s (raise this once they wait 100 s).
@@ -2104,7 +2153,7 @@ percentages:
           if (searchMode === 'ask' && asksForSearch(response?.text || '')) {
             // The model needs a search for this one: the same question again, with search when it's allowed.
             searchAsked = true;
-            site?.stream?.({ searching: true });
+            streamOut?.({ searching: true });
             response = await withTimeout(answerCall(systemInstruction, searchOk), usePro ? (searchOk ? Math.max(routingCfg.proTimeoutMs, 45000) : routingCfg.proTimeoutMs) : flashWait, 'Answer after asking to search') as any;
             logUsage(usePro ? 'chat-pro-searched' : 'chat-searched', modelOf(response), response);
           }
@@ -2122,7 +2171,8 @@ percentages:
             }
           }
           searchesUsed += countSearches(response);
-          if (factsUsed) void tallyFacts(searchAsked || countSearches(response) > 0).catch(() => {});
+          // (A local test's answers aren't counted in /stats.)
+          if (factsUsed && typeof req.body.evalTalkFacts !== 'boolean') void tallyFacts(searchAsked || countSearches(response) > 0).catch(() => {});
           searchSourcesSeen = searchSources(response); groundingLinksSeen = groundingLinks(response);
           groundedSeen = groundedText(response);
           responseText = response.text || '';
@@ -2140,7 +2190,7 @@ percentages:
         console.log('Primary query issue or timeout, attempting fallback. Reason:', primaryErr?.message);
         if (/timed out/i.test(String(primaryErr?.message))) abandoned++;
         attempt++;
-        site?.stream?.({ reset: true });
+        streamOut?.({ reset: true });
 
         // The question model failed outright (an error, not too slow: then Flash below, so nobody waits twice): config/
         // chatRouting proFallback answers it with the whole conversation, as a question (owner, Nov 22 2026: 3.1 Pro).
@@ -2184,7 +2234,7 @@ percentages:
           // Fallback retry
           const retryPromise = ai.models.generateContent({
             model: 'gemini-3.8-flash',
-            contents: [{ parts: currentParts }],
+            contents: [{ parts: chatMode ? [...currentParts, { text: CHAT_RULE }] : currentParts }],
             config: {
               systemInstruction,
               thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
@@ -2217,7 +2267,7 @@ percentages:
           try {
             const emergencyPromise = ai.models.generateContent({
               model: 'gemini-3.1-flash-lite',
-              contents: [{ parts: currentParts }],
+              contents: [{ parts: chatMode ? [...currentParts, { text: CHAT_RULE }] : currentParts }],
               config: {
                 systemInstruction,
               safetySettings: [
@@ -2443,6 +2493,14 @@ percentages:
         }
       }
 
+      // A Talk reply as plain talk (chatMode.ts): what the player said (spoken questions) taken out, and whatever
+      // formatting the model still wrote.
+      let chatHeard = '';
+      if (chatMode) {
+        const h = extractHeard(responseText);
+        chatHeard = h.heard;
+        responseText = chatPlain(h.text);
+      }
       logDebug(`[API Chat] Sending response for uid: ${(req as any).user?.uid}, modelUsed: ${modelUsed}`);
       // An older Steam Deck plugin (below config/deck.minPluginVersion): a short update note once a day (deckNotice.ts).
       const deckNote = site ? '' : await deckUpdateNote(req.headers['user-agent'], String(userId || ''), !!isGuest, language).catch(() => '');
@@ -2504,6 +2562,8 @@ percentages:
         // The kind of question (for the player's feedback and the Quality numbers), the guide entries the answer used,
         // and who placed the markers when that wasn't the answer's model.
         qtype,
+        // A Talk reply (chatMode.ts): the app shows Go deeper under it, and the player's spoken words as their message.
+        ...(chatMode ? { chat: true, talkLeft: talkLeft(talkUse, talkPerDay, talkToday), ...(chatHeard ? { heard: chatHeard } : {}) } : {}),
         ...(guideParsed.used.length ? { guideRefs: guideParsed.used } : {}),
         ...(markersBy && points.length ? { markersBy } : {}),
         // Which model's question the answer used ("pro" or "fast"), and whether that wasn't the one the player picked
@@ -2529,7 +2589,40 @@ percentages:
       });
     }
   };
-  app.post('/api/chat', requireAuth, chatHandler);
+  /**
+   * A chat reply shown as it's written (chatMode.ts; the website's way, answerStream.ts): lines of JSON, "text" pieces
+   * ({add} or {replace}), "reset" when an attempt starts over, "searching", and last "done" with the status and the same
+   * body as without streaming. Only for chat replies the app asks to stream; everything else is answered as before.
+   */
+  const chatRoute = (req: express.Request, res: express.Response) => {
+    if (!(wantsChat(req.body, false) && req.body?.stream === true)) return chatHandler(req, res);
+    res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.flushHeaders();
+    let shown = '', ended = false, heard = '';
+    const line = (o: object) => { if (!ended) res.write(`${JSON.stringify(o)}\n`); };
+    (req as any).appStream = (e: { raw?: string; reset?: boolean; searching?: boolean }) => {
+      if (e.searching) line({ t: 'searching' });
+      if (e.reset) { if (shown) line({ t: 'reset' }); shown = ''; }
+      if (e.raw === undefined) return;
+      // A spoken question: the player's words, as soon as the model has written them (before its reply).
+      if (!heard) {
+        const h = extractHeard(e.raw).heard;
+        if (h) { heard = h; line({ t: 'heard', text: h }); }
+      }
+      const now = chatPlain(visiblePart(e.raw));
+      const piece = nextPiece(shown, now);
+      if (!piece) return;
+      shown = now;
+      line({ t: 'text', ...piece });
+    };
+    let code = 200;
+    const out: any = Object.create(res);
+    out.status = (c: number) => { code = c; return out; };
+    out.json = (b: any) => { line({ t: 'done', status: code, ...b }); ended = true; res.end(); return out; };
+    return chatHandler(req, out);
+  };
+  app.post('/api/chat', requireAuth, chatRoute);
 
   /**
    * The pop-up's summary (owner, Nov 19 2026): what to do now, from the finished answer, shown and read aloud on the

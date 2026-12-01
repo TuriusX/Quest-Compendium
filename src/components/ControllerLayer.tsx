@@ -30,7 +30,7 @@ import { createRingPointer, nextStop, ringSpot, type Stop } from '../utils/padSt
 import { glyph, styleFromId, type PadStyle } from '../utils/padGlyphs';
 import { applySuggestion, buildVocab, deleteWord, suggest, type Vocab } from '../utils/padWords';
 import { padClick } from '../utils/padClick';
-import { Camera, CircleHelp, EyeOff, Gamepad2, Keyboard, LocateFixed, Mic, Move, ScanSearch, ScrollText, Settings, Zap } from 'lucide-react';
+import { AudioLines, Camera, CircleHelp, EyeOff, Gamepad2, Keyboard, LocateFixed, Mic, Move, ScanSearch, ScrollText, Settings, Zap } from 'lucide-react';
 
 type Btn = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'start' | 'back' | 'ls' | 'rs';
 type PadEvent =
@@ -516,6 +516,9 @@ export function ControllerLayer({
     // without opening the app). "Where was I?" left the menu then: clicking the orb brings the last card back, and the
     // recap still comes by itself after a day away (App.tsx qc-recap).
     { key: 'speak', label: t('pad.voice'), Icon: Mic, run: () => emit('trigger-voice-record') },
+    // Talk (owner, Nov 30 2026: "the ability to use it quickly when the orb is present"): say something, and the short
+    // reply pops up from the orb, spoken. (In the panel's own menu: the Talk tab, listening.)
+    { key: 'talk', label: t('main.talk'), Icon: AudioLines, run: () => emit('qc-talk', { state: 'tauto' }) },
     { key: 'questions', label: t('pad.questions'), Icon: CircleHelp, run: () => { setQIndex(0); setPanel('questions'); } },
     ...(desktop ? [{ key: 'shot', label: t('pad.shotAsk'), Icon: Camera, run: () => emit('trigger-auto-screenshot-submit') }] : []),
     ...(desktop ? [{ key: 'find', label: t('set.sc.findMarkers'), Icon: ScanSearch, run: () => emit('qc-find-markers') }] : []),

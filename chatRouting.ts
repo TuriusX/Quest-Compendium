@@ -51,9 +51,15 @@ export type Routing = {
   lightFirst?: boolean;
   /** Voice questions light too (owner, Nov 24 2026: a third of all questions; the server can't read them first). On unless set false. */
   lightVoice?: boolean;
+  /**
+   * Talk replies read the checked facts database first (owner, Nov 30 2026: "reduce searches over time"): when the
+   * question names checked records, the first try runs without search and asks for one only if they don't cover it.
+   * OFF unless set true (it waits for the test's result).
+   */
+  talkFacts?: boolean;
 };
 export type Thinking = 'low' | 'medium' | 'high';
-export const ROUTING_DEFAULTS: Routing = { freeProMarkers: false, playerProDaily: 40000, proTimeoutMs: 25000, openaiPro: '', openaiFast: '', openaiShare: 0, openaiUids: [], openaiOwner: false, openaiSite: false, openaiHelpers: false, promptSplit: false, geminiPro: '', geminiProThinking: 'low', geminiFast: '', geminiFastThinking: 'low', proFallback: '', voiceRule: false, lightFirst: false, lightVoice: true };
+export const ROUTING_DEFAULTS: Routing = { freeProMarkers: false, playerProDaily: 40000, proTimeoutMs: 25000, openaiPro: '', openaiFast: '', openaiShare: 0, openaiUids: [], openaiOwner: false, openaiSite: false, openaiHelpers: false, promptSplit: false, geminiPro: '', geminiProThinking: 'low', geminiFast: '', geminiFastThinking: 'low', proFallback: '', voiceRule: false, lightFirst: false, lightVoice: true, talkFacts: false };
 const geminiName = (v: unknown) => (/^gemini-[a-z0-9.-]+$/i.test(String(v || '')) ? String(v) : '');
 const thinking = (v: unknown, d: Thinking): Thinking => (v === 'low' || v === 'medium' || v === 'high' ? v : d);
 
@@ -98,6 +104,7 @@ export function normalizeRouting(d: any): Routing {
     voiceRule: d?.voiceRule === true,
     lightFirst: d?.lightFirst === true,
     lightVoice: d?.lightVoice !== false,
+    talkFacts: d?.talkFacts === true,
   };
 }
 

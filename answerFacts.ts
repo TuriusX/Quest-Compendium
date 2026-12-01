@@ -13,7 +13,8 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 type Rec = { id: string; type: string; name: string; place?: string; placeName?: string; fields?: Record<string, string>; status?: string; missable?: boolean; short?: string };
 
-const norm = (s: string) => ` ${String(s || '').toLowerCase().normalize('NFKC').replace(/[‘’ʼ`]/g, "'").replace(/^the\s+/, '').replace(/[^a-z0-9']+/g, ' ').trim()} `;
+// (Apostrophes dropped, Nov 30 2026: "big pilgrims key" names the Big Pilgrim's Key; players often leave them out.)
+const norm = (s: string) => ` ${String(s || '').toLowerCase().normalize('NFKC').replace(/[‘’ʼ`']/g, '').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
 const TTL = 30 * 60 * 1000;
 const cache = new Map<string, { at: number; recs: Rec[] }>();
 let cfg: { at: number; on: boolean } = { at: 0, on: false };

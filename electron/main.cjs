@@ -514,6 +514,7 @@ function parkPanel() {
  * at the screen edge), or with the orb off in Settings, the book spine as before.
  */
 function showAway() {
+  console.log(`[orb] panel away: ${!answerCard ? 'no card window yet' : answerCard.orbOn() ? 'orb' : 'spine (orb off)'}`);
   if (answerCard) answerCard.setAway(true);
   if (answerCard && answerCard.orbOn()) {
     spine.hide();
@@ -871,6 +872,7 @@ app.whenReady().then(() => {
     // (only open it: nothing in it is picked until the player picks); a click or the menu on the orb closes a fan the
     // mouse opened.
     onOrb: (what) => {
+      console.log(`[orb] ${what} (panel ${isAppVisible ? 'shown' : 'away'}, menu ${quickWheel && quickWheel.isOpen() ? 'open' : 'closed'}, items ${quickWheel && quickWheel.hasItems() ? 'yes' : 'none'})`);
       if (what === 'open') { if (!isAppVisible) slideIn(); return; }
       if (what === 'log') return void tracker.toggle(null).then((r) => { if (r === 'empty' && !isAppVisible) slideIn(); }).catch(() => {});
       if (what === 'ask') return void openQuickMenu({ mode: 'mouse', from: 'menu' });
@@ -1049,9 +1051,15 @@ app.whenReady().then(() => {
    * only the fan.
    */
   function openQuickMenu(how) {
-      if (!mainWindow || mainWindow.isDestroyed() || quickWheel.isOpen() || !quickWheel.hasItems()) return;
+      if (!mainWindow || mainWindow.isDestroyed() || quickWheel.isOpen() || !quickWheel.hasItems()) {
+        console.log(`[wheel] not opened (${how.mode}): ${quickWheel.isOpen() ? 'already open' : !quickWheel.hasItems() ? 'no items from the app yet' : 'no window'}`);
+        return;
+      }
       const fanAt = !isAppVisible && answerCard.orbOn() ? answerCard.fanAnchor() : null;
-      if (how.mode === 'mouse' && !fanAt) return;
+      if (how.mode === 'mouse' && !fanAt) {
+        console.log(`[wheel] no fan from the orb: panel ${isAppVisible ? 'shown' : 'away'}, orb ${answerCard.orbOn() ? 'on' : 'off'}`);
+        return;
+      }
       // The controller's combo (or the keyboard's shortcut) stops the voice at once (owner, Nov 23 2026: "we will need
       // to be able to mute immediately"; holding B would press B in the game too). Keep reading then starts that part
       // again. (The mouse resting on the orb doesn't: it opens the fan without meaning to stop anything.)
@@ -1069,8 +1077,8 @@ app.whenReady().then(() => {
         if (answerCard.canMore() && s.moreAnswer) extra.push({ key: 'more', label: s.moreAnswer });
         // (No "Last card" since Nov 20 2026, owner: clicking the orb does it. Voice and quick questions took its place,
         // so they stay on the fan's first ring with a card's own items before them.)
-        const first = items.filter((i) => i.key === 'speak' || i.key === 'questions');
-        items = items.filter((i) => i.key !== 'speak' && i.key !== 'questions');
+        const first = items.filter((i) => i.key === 'speak' || i.key === 'talk' || i.key === 'questions');
+        items = items.filter((i) => i.key !== 'speak' && i.key !== 'talk' && i.key !== 'questions');
         if (s.openAnswer && answerCard.recent()) items.unshift({ key: 'answer', label: s.openAnswer });
         items = [...extra, ...first, ...items];
       }

@@ -4,6 +4,7 @@
  * browser's storage. Not synced with the desktop app yet (part 2).
  */
 import type { Game, Place, Turn } from './webApi';
+import type { ChatMessage } from '../types';
 
 const GAMES = 'qcw_games';
 const GAME = (k: string) => `qcw_game_${k}`;
@@ -43,6 +44,16 @@ export function forgetGame(g: Game): void {
   } catch {
     /* fine */
   }
+}
+
+/** This game's Talk conversation on this device (the newest 40; the account has the same when signed in). */
+const TALK = (k: string) => `qcw_talk_${k}`;
+export function loadTalk(g: Game): ChatMessage[] {
+  const v = read<ChatMessage[]>(TALK(gameId(g)), []);
+  return Array.isArray(v) ? v : [];
+}
+export function saveTalk(g: Game, msgs: ChatMessage[]): void {
+  write(TALK(gameId(g)), msgs.slice(-40).map(({ audioBase64: _a, ...m }) => m));
 }
 
 export type GameState = { place: Place | null; turns: Turn[]; done?: string[] };

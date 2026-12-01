@@ -59,7 +59,9 @@ import {
   emptyPlaythrough, OPEN_PLAYTHROUGH_EVENT, type Playthrough, type PlayKind, type PlayEntry,
 } from './utils/playthrough';
 import { qaPair, logWithout } from './utils/answerFind';
-import { recordDeletedMessages } from './hooks/tabMerge';
+import { recordDeletedMessages, TALK_KEEP } from './hooks/tabMerge';
+import type { TalkAsk } from './components/TalkView';
+import { readChatStream } from './utils/chatStream';
 import { AnswerSearch } from './components/AnswerSearch';
 import { buildRecap, recapCard, RECAP_GAP_MS } from './utils/recap';
 import { readCloud, writeCloud } from './utils/playthroughCloud';
@@ -3216,6 +3218,98 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     // Asked in the game's compendium now (a question that waited for the game's name is routed again).
     void sendRef.current(...p.args, p.target ? { routed: true } : undefined);
   }, [activeTab?.id, resolvedNow, runId]);
+  /**
+   * Talk (owner, Nov 30 2026; TalkView.tsx): one spoken or typed message, answered short and streamed (server.ts
+   * chatRoute, chatMode.ts). The same context as a question in Ask (the game, where the player is, the playthrough
+   * record), never a screenshot; the Talk conversation so far (not Ask's).
+   */
+  const handleTalkAsk: TalkAsk = async (q, signal) => {
+    const tab = activeTab;
+    if (!user || !tab) throw new Error('no game');
+    markAsked();
+    let token: string | null = null;
+    try { token = await user.getIdToken(); } catch { token = null; }
+    const backendUrl = getApiBaseUrl();
+    return fetch(backendUrl ? `${backendUrl}/api/chat` : '/api/chat', {
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-QC-App': (window as any).electronAPI ? 'desktop' : 'web',
+        'X-QC-Device': deviceId(),
+        ...(appSource() ? { 'X-QC-From': appSource() } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        chat: true,
+        stream: true,
+        question: q.text || tr('chat.voiceMessage'),
+        ...(q.audio ? { audioBase64: q.audio } : {}),
+        // Only the Talk conversation (owner, Nov 30 2026: with the last Ask answer in front of it, a follow-up's "it"
+        // was taken for the Ask topic).
+        history: q.history.slice(-6),
+        // The Talk tab's Immersive switch, not Settings' (owner, Nov 30 2026): the game's narrator, in character.
+        aiMode: settings.talkImmersive ? 'roleplay' : 'standard',
+        answerModel: 'fast',
+        timeZone: deviceTimeZone(),
+        isGameRunningLocally: runningOpen,
+        guideKey: trackerGameRef.current.guideKey || undefined,
+        tabName: tab.name,
+        activeGame: activeGame ? { name: activeGame.name, appId: activeGame.appId, genre: activeGame.genre, developer: activeGame.developer } : null,
+        language: aiLanguageName(settings.language),
+        markers: false,
+        place: !dueAt || (tab.place?.checkedAt || 0) >= dueAt ? tab.place || null : null,
+        done: memoryOn ? doneForRequest(settings.gameDone?.[gameProgressKey(tab)]) : [],
+        ...(memoryOn ? { playthrough: playthroughForRequest(play, tab.notes) || { choices: [], found: [], notes: '' } } : {}),
+      }),
+    });
+  };
+  /** A Talk exchange saved to its game (synced like the rest: utils/tabMerge mergeTalk). */
+  const addTalk = (tabId: string, msgs: ChatMessage[]) => {
+    const now = Date.now();
+    setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, talk: [...(t.talk || []), ...msgs].slice(-TALK_KEEP), lastActive: now } : t)));
+  };
+  /**
+   * Talk from the orb (owner, Nov 30 2026: "the ability to use it quickly when the orb is present"): the quick menu's
+   * Talk listened (ChatArea, no screenshot); the words go as a Talk message, the reply pops up from the orb on the card
+   * and is read in Talk's voice (ChatArea's card reading), and both are kept in the game's Talk conversation.
+   */
+  const talkFromOrb = async (audio: string) => {
+    const tab = activeTab;
+    const api = (window as any).electronAPI;
+    if (!tab || !audio) return;
+    api?.cardStage?.({ sent: true, model: tr('main.talk'), place: tab.place?.name || '' });
+    const now = Date.now();
+    let heard = '';
+    let reply = '';
+    let ok = false;
+    try {
+      const history = (tab.talk || []).slice(-6).map((m) => ({ role: m.role, text: typeof m.text === 'string' ? m.text : '' }));
+      const res = await readChatStream(await handleTalkAsk({ audio, history }, new AbortController().signal), () => {}, undefined, (w) => { heard = w; });
+      const body: any = await res.json().catch(() => ({}));
+      if (body?.userData) window.dispatchEvent(new CustomEvent('quest_quota_updated', { detail: body.userData }));
+      ok = res.ok && typeof body?.text === 'string' && !!body.text.trim();
+      reply = ok ? String(body.text).trim() : String(body?.text || body?.error || tr('talk.error'));
+      heard = heard || String(body?.heard || '');
+    } catch {
+      reply = tr('talk.error');
+    }
+    const q: ChatMessage = { id: `k${now}-q`, role: 'user', text: heard || tr('talk.spoken'), timestamp: now };
+    const a: ChatMessage = { id: `k${now}-a`, role: 'assistant', text: reply, timestamp: now + 1, ...(ok ? { chat: true, modelUsed: 'Gemini 3.8 Flash (chat)' } : { modelUsed: 'Limit Reached' }) };
+    addTalk(tab.id, [q, a]);
+    api?.answerArrived?.({
+      id: a.id, question: q.text.slice(0, 200), title: '', text: reply.slice(0, 6000), steps: [], model: tr('main.talk'),
+      place: tab.place?.name || '', combat: false, picture: null, immersive: settings.talkImmersive === true,
+    });
+  };
+  /** Clear a game's Talk conversation (recorded as deleted, so another device's copy doesn't bring it back). */
+  const clearTalk = (tabId: string) => {
+    const now = Date.now();
+    const ids = (tabs.find((t) => t.id === tabId)?.talk || []).map((m) => m.id);
+    if (ids.length) recordDeletedMessages(ids, now);
+    setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, talk: [], lastActive: now } : t)));
+  };
+
   const handleSendMessage = async (text: string, imageBase64?: string, audioBase64?: string, preferredModel?: 'pro' | 'flash', quick?: string, opts?: { routed?: boolean }) => {
     // The controller's A on a button never asks (utils/padClick; owner, Nov 23 2026: only the quick menu asks).
     if (!activeTab || padClicking()) return;
@@ -4365,6 +4459,13 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                 steamAvatar={settings.steamAvatar}
                 onSendMessage={handleSendMessage}
                 isLoading={isLoadingAi}
+                onTalkAsk={handleTalkAsk}
+                onTalkAdd={addTalk}
+                onTalkClear={clearTalk}
+                onTalkSpoken={(audio) => void talkFromOrb(audio)}
+                talkImmersive={settings.talkImmersive === true}
+                talkVoice={settings.talkVoice || settings.ttsVoice || 'device'}
+                onTalkSettings={(p) => setSettings((s) => ({ ...s, ...p }))}
                 aiMode={settings.aiMode}
                 activeGame={activeGame}
                 screenshotKeys={prettyShortcut(settings.autoScreenshotShortcut)}

@@ -18,6 +18,12 @@
   --w-bad: #fb923c;
   --w-head: 'Pixelify Sans', 'Silkscreen', ui-monospace, monospace;
   --w-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* The Talk tab is the app's own TalkView: its colours, as the web app's. */
+  --accent-color: var(--w-acc);
+  --accent-dim: var(--w-acc-dim);
+  --accent-border: var(--w-acc-line);
+  --accent-glow: rgba(168, 127, 251, 0.35);
+  --chat-font-family: var(--w-body);
   color-scheme: dark;
   background: var(--w-bg);
   color: var(--w-ink);

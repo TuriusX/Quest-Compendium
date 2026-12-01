@@ -7,11 +7,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowLeft, ArrowUp, BookOpen, Camera, Gamepad2, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowUp, BookOpen, Camera, Gamepad2, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines } from 'lucide-react';
 import './web.css';
-import { ask, fetchVisual, searchGames, userStatus, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
-import { gameId, loadGame, rememberGame, recentGames, saveGame } from './webStore';
-import { addTurn, cloudTabs, placeOf, tabFor, turnsOf } from './webCloud';
+import { ask, fetchVisual, searchGames, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
+import { gameId, loadGame, loadTalk, rememberGame, recentGames, saveGame, saveTalk } from './webStore';
+import { addTurn, cloudTabs, placeOf, saveTalkCloud, tabFor, talkOf, turnsOf } from './webCloud';
+import { TalkView } from '../components/TalkView';
+import { mergeTalk } from '../hooks/tabMerge';
+import type { ChatMessage } from '../types';
 import { addEntries, emptyPlaythrough, fetchSaveState, loadPlay, savePlay, setState as setPlayState, type Playthrough } from './webPlay';
 import { playthroughForRequest } from '../utils/playthrough';
 import { PlayView } from './PlayView';
@@ -241,7 +244,8 @@ function TurnView({ turn, busy, onSignIn }: { turn: Turn; busy: boolean; onSignI
 
 // ---------------------------------------------------------------- the game: Ask, Guide, Playthrough, Me
 
-type Tab = 'ask' | 'guide' | 'play' | 'me';
+// Talk first (owner, Nov 30 2026: "talk mode should also be the main feature tab of the web app").
+type Tab = 'talk' | 'ask' | 'guide' | 'play' | 'me';
 
 function GameView({ who, game, locale, language, style, onAnswered, onBack, me, initialAsk, onInitialAsked }: {
   /** A question to ask on opening (a guide page's "Ask in the app" link, ?ask=). */
@@ -257,8 +261,13 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   me: React.ReactNode;
 }) {
   const t = useT();
-  const [tab, setTab] = useState<Tab>('ask');
+  // A question from a link (?ask=) opens Ask; otherwise Talk.
+  const [tab, setTab] = useState<Tab>(() => (initialAsk ? 'ask' : 'talk'));
   const [state, setState] = useState(() => loadGame(game));
+  // Talk: this device's conversation, merged with the account's when signed in.
+  const [talk, setTalk] = useState<ChatMessage[]>(() => loadTalk(game));
+  const [talkImmersive, setTalkImmersive] = useState(() => LS.get('qcw_talk_immersive') === '1');
+  const [talkVoice, setTalkVoice] = useState(() => LS.get('qcw_talk_voice') || 'device');
   const [play, setPlay] = useState<Playthrough>(emptyPlaythrough());
   const [text, setText] = useState('');
   const [shot, setShot] = useState<{ full: string; thumb: string } | null>(null);
@@ -285,6 +294,13 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
       if (!alive) return;
       const tab = tabFor(tabs, game);
       const inCloud = new Set((tab?.messages || []).map((m) => m.id));
+      // Talk: the account's and this device's, together; what only this device had goes up to the account.
+      const cloudTalk = talkOf(tab);
+      const localTalk = loadTalk(game);
+      setTalk(mergeTalk(cloudTalk, localTalk) || []);
+      const ids = new Set(cloudTalk.map((m) => m.id));
+      const missing = localTalk.filter((m) => !ids.has(m.id));
+      if (missing.length) void saveTalkCloud(uid, game, missing);
       if (tab) {
         const fromCloud = turnsOf(tab);
         setState((s) => {
@@ -415,6 +431,26 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
     void send({ question: initialAsk });
   }, [initialAsk]);
 
+  const addTalk = (msgs: ChatMessage[]) => {
+    setTalk((cur) => {
+      const next = [...cur, ...msgs].slice(-40);
+      saveTalk(game, next);
+      return next;
+    });
+    if (who.user) void saveTalkCloud(who.user.uid, game, msgs);
+    onAnswered();
+  };
+  const clearTalk = () => {
+    const ids = talk.map((m) => m.id);
+    setTalk([]);
+    saveTalk(game, []);
+    if (who.user && ids.length) void saveTalkCloud(who.user.uid, game, [], ids);
+  };
+  const talkSettings = (p: { talkImmersive?: boolean; talkVoice?: string }) => {
+    if (typeof p.talkImmersive === 'boolean') { setTalkImmersive(p.talkImmersive); LS.set('qcw_talk_immersive', p.talkImmersive ? '1' : '0'); }
+    if (typeof p.talkVoice === 'string') { setTalkVoice(p.talkVoice); LS.set('qcw_talk_voice', p.talkVoice); }
+  };
+
   const asked = state.turns.length > 0;
   const chips = quickChips({ asked }).shown;
   const canSend = !busy && (!!text.trim() || !!shot);
@@ -424,7 +460,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   );
 
   return (
-    <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ ...(tab === 'talk' ? { height: '100dvh' } : { minHeight: '100dvh' }), display: 'flex', flexDirection: 'column' }}>
       <header style={{ position: 'sticky', top: 0, zIndex: 15, background: 'rgba(12,13,20,0.94)', backdropFilter: 'blur(10px)', borderBottom: '1px solid var(--w-line)' }}>
         <div className="w-col" style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10, paddingBottom: 10 }}>
           <button className="w-icon-btn" onClick={onBack} aria-label="Your games" style={{ background: 'none' }}><ArrowLeft size={20} /></button>
@@ -436,7 +472,25 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
         </div>
       </header>
 
-      {tab === 'ask' ? (
+      {tab === 'talk' ? (
+        // Talk: the conversation fills the screen above the tab bar, its mic and box at the thumb.
+        <main className="w-col" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingLeft: 0, paddingRight: 0, paddingBottom: 'calc(58px + env(safe-area-inset-bottom, 0px))' }}>
+          <TalkView
+            tab={{ id: gameId(game), name: game.name, messages: [], notes: '', talk } as any}
+            gameLabel={game.name}
+            ttsVoice={talkVoice}
+            immersive={talkImmersive}
+            onSettings={talkSettings}
+            micDeviceId=""
+            soundEnabled={false}
+            voiceToken={voiceToken(who)}
+            onAsk={(q, signal) => talkAsk(who, { game, text: q.text, audio: q.audio, history: q.history, place: state.place, language, guideKey: guide?.key, playthrough: playthroughForRequest(playRef.current) || undefined, done: state.done, immersive: talkImmersive }, signal)}
+            onAdd={(_id, msgs) => addTalk(msgs)}
+            onClear={clearTalk}
+            onGoDeeper={(q) => { if (q) void send({ question: q }); }}
+          />
+        </main>
+      ) : tab === 'ask' ? (
         <main className="w-col" style={{ flex: 1, display: 'grid', alignContent: 'start', gap: 28, paddingTop: 20, paddingBottom: 190 }}>
           {!asked && (
             <section style={{ display: 'grid', gap: 16, paddingTop: 12 }}>
@@ -512,6 +566,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
 
       <nav className="w-tabs" aria-label="Sections">
         <div className="w-col" style={{ display: 'flex', paddingLeft: 0, paddingRight: 0 }}>
+          {tabBtn('talk', <AudioLines size={20} />, t('main.talk'))}
           {tabBtn('ask', <MessageCircle size={20} />, 'Ask')}
           {tabBtn('guide', <BookOpen size={20} />, 'Guide', !guide)}
           {tabBtn('play', <ScrollText size={20} />, 'Playthrough')}
