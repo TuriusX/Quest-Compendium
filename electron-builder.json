@@ -90,7 +90,8 @@
     "!node_modules/koffi/build/koffi/!(win32_x64|linux_x64)/**"
   ],
   "asarUnpack": [
-    "node_modules/koffi/**"
+    "node_modules/koffi/**",
+    "electron/gameVolume.ps1"
   ],
   "publish": [
     {

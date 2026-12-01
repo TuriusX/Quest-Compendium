@@ -163,6 +163,8 @@ const en: Dict = {
   "orb.hintPad": "Open the wheel with {combo} on a controller",
   "orb.lastCard": "Last answer",
   "set.talkRelisten": "Answer back without pressing",
+  "set.talkQuietGame": "Quieter game while you talk",
+  "set.talkQuietGameHint": "Your game (and other apps) drop to 30% while Talk listens and speaks, then come back.",
   "set.talkRelistenHint": "After the narrator replies over the game, it listens for 8 seconds. Turn off if it hears your speakers.",
   "orb.answerBack": "Answer back",
   "orb.goDeeper": "Go deeper",

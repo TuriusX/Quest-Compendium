@@ -98,6 +98,8 @@ const { spawn } = require('child_process');
 const { createControllerService } = require('./controller.cjs');
 const { createWheel } = require('./wheel.cjs');
 const { watchKey } = require('./keyHeld.cjs');
+// The game quieter while Talk listens and speaks (Dec 1 2026): every other app's volume, not ours (the narrator).
+const gameVolume = require('./gameVolume.cjs').createGameVolume({ exclude: [path.parse(process.execPath).name] });
 const { createAnswerCard } = require('./answerCard.cjs');
 const { createSonyPads } = require('./sonyPads.cjs');
 const { createDrawLayer } = require('./drawLayer.cjs');
@@ -871,6 +873,8 @@ app.whenReady().then(() => {
     // Step 2 (owner, Nov 19 2026): "Open the wheel" and the mouse resting on the orb open the quick menu's fan from it
     // (only open it: nothing in it is picked until the player picks); a click or the menu on the orb closes a fan the
     // mouse opened.
+    // Talk listening, thinking or speaking over the game (Dec 1 2026): the game quieter meanwhile ('' = back to normal).
+    onTalkMode: (m) => { if (m) gameVolume.duck(); else gameVolume.restore(); },
     // A Talk reply read to its end (step 2, Dec 1 2026): back and forth, listening 8 s for the player's answer.
     onTalkDone: () => {
       if (isAppVisible || pushTalking || talkListeningNow || (quickWheel && quickWheel.isOpen())) return;
@@ -1341,6 +1345,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  gameVolume.stop(); // every app's volume back as it was
   tracker.hide();
   if (controllerService) controllerService.stop();
   globalShortcut.unregisterAll();

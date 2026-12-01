@@ -402,6 +402,8 @@ export interface AppSettings {
   popupReadAloud?: boolean;
   /** Talk over the game (Dec 1 2026): after a reply is read, listen 8 s for the player's answer (default on). */
   talkRelisten?: boolean;
+  /** Talk over the game (Dec 1 2026): every other app quieter while it listens and speaks (default on). */
+  talkQuietGame?: boolean;
   /**
    * The orb (owner, Nov 19 2026): a glass orb in the pop-up's corner while the panel is away, which answers grow out of
    * and fold back into, in place of the book spine at the screen edge (default on; off brings the spine back).
