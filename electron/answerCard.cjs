@@ -49,6 +49,7 @@ const MARGIN = 24;
 const THINKING_MS = 120000; // a question that never got an answer goes after this
 const HINT_MS = 7000; // the orb's how-to-ask line
 const AFTER_READ_MS = 3000; // the card after its part has been read aloud to the end
+const CAPTION_AFTER_MS = 4000; // a Talk reply's caption after its last word (Dec 1 2026, "Desktop Orb Talk")
 const FOLD_MS = 520; // the card folding back into the orb (the page's animation, and a little more)
 const MENU_LEAVE_MS = 1400; // the orb's menu closes once the mouse has been away from it this long
 const DWELL_MS = 150; // the mouse resting on the orb this long opens the quick menu's fan (owner, Nov 20 2026: "near-instant"; was 480 ms; just enough that a cursor passing over doesn't)
@@ -144,7 +145,7 @@ function createAnswerCard(opts) {
   let last = null; // the last answer the card showed: the orb's left click (and the quick menu's "Last card") brings it back
   let thinkingNow = null;
   let shownAt = 0;
-  let prefs = { size: 'm', corner: 'tr', speak: true, orb: true, orbStyle: 'orb' };
+  let prefs = { size: 'm', corner: 'tr', speak: true, orb: true, orbStyle: 'orb', relisten: true };
   let orb = orbState.createOrbState();
   let speakingNow = false; // a part of the answer is being read aloud (the timer waits)
   let readingPart = -1; // which part (current.readAt then moves on when it ends by itself)
@@ -429,6 +430,7 @@ function createAnswerCard(opts) {
   /** The card goes: it fades (the orb off) or folds back into the orb. reason: 'timer', 'close' or 'other'. */
   function hide(reason = 'other') {
     if (speakingNow) stopSpeaking();
+    talkMode('');
     clearTimeout(timer);
     timer = null;
     const wasShown = !!shownAt;
@@ -470,7 +472,15 @@ function createAnswerCard(opts) {
   // (Also once the card has gone, for the answer "Open this answer" would still open: Keep reading brings it back.)
   const canKeepReading = () => !!current && !speakingNow && current.state === 'answer' && (!!shownAt || Date.now() - current.at < 120000) && !!current.readStarted && (Number(current.readAt) || 0) < partsOf(current).length;
   const paintRead = () => send('card-read', { more: canKeepReading() });
+  /** The orb's Talk look (Dec 1 2026): 'listen' (green, breathing), 'speak' (a Talk reply being read) or '' (resting). */
+  let talkNow = '';
+  function talkMode(m) {
+    if (m === talkNow) return;
+    talkNow = m;
+    send('orb-talk', m);
+  }
   function stopSpeaking() {
+    talkMode('');
     if (opts.onSpeak) opts.onSpeak(null);
     if (speakingNow) { speakingNow = false; resume(); }
     paintRead();
@@ -568,11 +578,11 @@ function createAnswerCard(opts) {
   ipcMain.on('orb-action', (event, what) => {
     if (!fromCard(event) || !orb.on) return;
     const l = orbState.look(orb);
-    // A click on the orb with no card to bring back (owner, Nov 20 2026): the quick menu's fan opens (or stays), instead
-    // of the how-to-ask line that sat there until its time ran out.
-    if (what === 'click' && l.orb && orbState.clickAction(!!last) !== 'recall') {
+    // A click on the orb talks (owner, Dec 1 2026, "Desktop Orb Talk"; the last card moved to the fan): it listens until
+    // the player stops talking, and a click while it listens sends now (main.cjs).
+    if (what === 'click' && (l.orb || (shownAt && current && current.caption))) {
       dwellDone = true;
-      if (opts.onOrb) opts.onOrb('fan-click');
+      if (opts.onOrb) opts.onOrb('talk');
       return;
     }
     // A click or the menu on the orb: a fan the mouse opened makes way (main.cjs).
@@ -596,9 +606,11 @@ function createAnswerCard(opts) {
 
   const api = {
     /** Asked over the game: the card shows the question and what's happening. mode: 'pad' or 'keys' (its hints). */
-    thinking({ question, mode, place: where } = {}) {
+    thinking({ question, mode, place: where, talk } = {}) {
       current = null;
-      thinkingNow = { state: 'thinking', question: String(question || ''), mode: mode === 'pad' ? 'pad' : 'keys', place: String(where || '') };
+      thinkingNow = { state: 'thinking', question: String(question || ''), mode: mode === 'pad' ? 'pad' : 'keys', place: String(where || ''), ...(talk ? { talk: true } : {}) };
+      // Talk (Dec 1 2026): the orb gathers itself while it thinks, until the narrator starts.
+      talkMode(talk ? 'think' : '');
       showFor(THINKING_MS, 'thinking');
       send('card-show', { ...thinkingNow, ...look() });
     },
@@ -631,7 +643,8 @@ function createAnswerCard(opts) {
       const mode = (thinkingNow && thinkingNow.mode) || (current && current.mode) || 'keys';
       // What was asked, as the card said it while thinking ("Screenshot & ask", a quick question), not the app's
       // stand-in text for a screenshot or a voice question.
-      const asked = (thinkingNow && thinkingNow.question) || (current && current.id === String(a.id || '') && current.question) || '';
+      // (A Talk reply: the words that were heard, not the card's "Voice question".)
+      const asked = (a.talk === true && String(a.question || '').trim()) || (thinkingNow && thinkingNow.question) || (current && current.id === String(a.id || '') && current.question) || '';
       thinkingNow = null;
       const steps = (Array.isArray(a.steps) ? a.steps : []).slice(0, 8).map((s) => ({ kind: s.kind === 'warning' ? 'warning' : 'step', label: String(s.label || '').slice(0, 160), where: String(s.where || '').slice(0, 160) }));
       current = {
@@ -646,8 +659,12 @@ function createAnswerCard(opts) {
         // A Talk reply (owner, Dec 1 2026: "always default read aloud ... unless that feature is muted by a toggle since
         // it's talk mode anyway"): read even with the pop-up's reading off; Talk's own mute sends readAloud false.
         talk: a.readAloud === true,
+        // Its look (Dec 1 2026): a caption beside the orb, not the answer card.
+        caption: a.talk === true,
         at: Date.now(),
       };
+      // The orb keeps thinking until the voice starts (speaking: 'speak'); a reply that won't be read lets it rest.
+      if (current.caption) talkMode(current.talk || prefs.speak ? 'think' : '');
       last = current;
       moreState = { more: false, part: 0, parts: 0 };
       if (speakingNow) stopSpeaking();
@@ -700,6 +717,7 @@ function createAnswerCard(opts) {
       if (!shownAt || thinkingNow) return;
       if (on && !speakingNow) {
         speakingNow = true;
+        if (current && current.caption) talkMode('speak');
         if (!pausedLeft) {
           clearTimeout(timer);
           pausedLeft = Math.max(1000, endsAt - Date.now());
@@ -712,9 +730,13 @@ function createAnswerCard(opts) {
         readingPart = -1;
         // Then 3 s more, and it goes (owner, Nov 23 2026: "the card lasts for maybe 3 more seconds after it is done
         // with its normal reading"). The mouse over it or a video playing still keeps it.
-        if (pausedLeft) pausedLeft = AFTER_READ_MS;
+        if (pausedLeft) pausedLeft = current && current.caption ? CAPTION_AFTER_MS : AFTER_READ_MS;
         resume();
         paintRead();
+        talkMode('');
+        // A Talk reply read to its end: the player can answer straight back without pressing anything (main.cjs
+        // listens for 8 seconds; silence ends it).
+        if (current && current.caption && prefs.relisten && opts.onTalkDone) opts.onTalkDone();
       }
     },
     /** More of the answer read aloud (the quick menu's "Keep reading"): the next part, the card back if it had gone. */
@@ -754,6 +776,42 @@ function createAnswerCard(opts) {
       if (current && current.id === id) { current = null; if (shownAt) hide('close'); }
     },
     isThinking: () => !!thinkingNow,
+    /** Talk is listening (the orb turns green; a card that's out goes, so the orb shows) or not any more. */
+    listening(on, keepCard = false) {
+      if (on) {
+        if (speakingNow) stopSpeaking();
+        // (Back and forth keeps the reply's caption up while it listens: it fades by itself.)
+        if (shownAt && !thinkingNow && !keepCard) hide('other');
+      }
+      talkMode(on ? 'listen' : '');
+    },
+    /** Whether the newest answer is a Talk reply (within 2 minutes): the fan then puts Talk first. */
+    talkRecent: () => !!last && !!last.caption && Date.now() - last.at < 120000,
+    /** What was said for the last Talk reply (Go deeper shows it while the full answer is written). */
+    lastTalkQuestion: () => (last && last.caption ? String(last.question || '') : ''),
+    /** Whether that Talk reply is read aloud (its Mute / Unmute on the fan). */
+    talkVoiceOn: () => !!last && !!last.talk,
+    /** Say it again: the last Talk reply back as its caption, read from the start. */
+    sayAgain() {
+      if (!last || !last.caption) return false;
+      if (speakingNow) stopSpeaking();
+      thinkingNow = null;
+      current = { ...last, at: Date.now(), readAt: 0, readStarted: false };
+      last = current;
+      moreState = { more: false, part: 0, parts: 0 };
+      showFor(readingMs(current.text.split(/\s+/).slice(0, 120).join(' '), false), 'answer');
+      send('card-show', { ...current, ...look() });
+      talkMode('think');
+      speak(true);
+      return true;
+    },
+    /** How loud the voice is now, 0-1 (the orb moves with it while it listens or a Talk reply is read). */
+    level(v) {
+      if (!orb.on || !alive()) return;
+      send('orb-level', Math.max(0, Math.min(1, Number(v) || 0)));
+    },
+    /** The last answer back on the card (the fan's "Last answer", Dec 1 2026). */
+    recallLast: () => recall(),
     /** The answer "Open this answer" opens: the one on the card, or put away within the last 2 minutes. */
     recent() {
       return current && Date.now() - current.at < 120000 ? current : null;
@@ -797,7 +855,8 @@ function createAnswerCard(opts) {
       const right = prefs.corner === 'tr' || prefs.corner === 'br';
       const bottom = prefs.corner === 'bl' || prefs.corner === 'br';
       const b = alive() ? win.getBounds() : bounds();
-      const c = shownAt && hits.find((r) => r.id === 'card');
+      // (A Talk caption sits beside the orb, which stays out: the fan comes from the orb itself.)
+      const c = shownAt && !(current && current.caption) && hits.find((r) => r.id === 'card');
       if (c) {
         const off = Math.round(10 * s); // a little off the card's corner, toward the screen's centre
         return {
@@ -807,7 +866,7 @@ function createAnswerCard(opts) {
       }
       return {
         hub: { x: Math.round(right ? b.x + b.width - g.box / 2 : b.x + g.box / 2), y: Math.round(bottom ? b.y + b.height - g.box / 2 : b.y + g.box / 2) },
-        corner: prefs.corner, scale: s, dot: !orbState.look(orb).orb, card: false,
+        corner: prefs.corner, scale: s, dot: !orbState.look(orb).orb && !(shownAt && current && current.caption), card: false,
       };
     },
     /** Seen in the player's screenshots and recordings (the setting), or kept out of every capture. */
@@ -845,6 +904,8 @@ function createAnswerCard(opts) {
         speak: !(p && p.speak === false),
         orb: !(p && p.orb === false),
         orbStyle: p && p.orbStyle === 'icon' ? 'icon' : 'orb',
+        // Talk's back and forth (Dec 1 2026, "Desktop Orb Talk" step 2): after a Talk reply is read, listen for an answer.
+        relisten: !(p && p.relisten === false),
       };
       if (prefs.orb !== orbWas) {
         if (!prefs.orb) stopWatch();

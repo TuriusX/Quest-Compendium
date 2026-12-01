@@ -21,4 +21,8 @@ contextBridge.exposeInMainWorld('qcCard', {
   orb: (what) => ipcRenderer.send('orb-action', String(what || '')),
   // The quick menu's fan is out of the orb (Nov 19 2026): the orb glows brighter.
   onFan: (cb) => ipcRenderer.on('orb-fan', (e, on) => cb(!!on)),
+  // Talk (Dec 1 2026): the orb listening ('listen'), a Talk reply being read ('speak'), or resting ('').
+  onTalk: (cb) => ipcRenderer.on('orb-talk', (e, m) => cb(String(m || ''))),
+  // How loud the voice is (0-1), 20 a second while one is going: the orb moves with it (Dec 1 2026).
+  onLevel: (cb) => ipcRenderer.on('orb-level', (e, v) => cb(Number(v) || 0)),
 });

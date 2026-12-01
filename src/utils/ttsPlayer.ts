@@ -25,12 +25,32 @@ export class TtsPlayer {
   private finished = false;
   private stopped = false;
   private ended = false;
+  private meter: AnalyserNode | null = null;
+  private meterBuf: Float32Array | null = null;
 
   constructor(private onEnd: () => void, ctx?: AudioContext) {
     this.ctx = ctx || sharedCtx();
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     this.out = this.ctx.createGain();
     this.out.connect(this.ctx.destination);
+  }
+
+  /**
+   * How loud the voice is right now, 0 to 1 (Dec 1 2026: the orb moves with the narrator's voice). A tap on the output,
+   * made the first time it's asked for; it changes nothing that's heard.
+   */
+  level(): number {
+    if (this.stopped) return 0;
+    if (!this.meter) {
+      this.meter = this.ctx.createAnalyser();
+      this.meter.fftSize = 512;
+      this.meterBuf = new Float32Array(this.meter.fftSize);
+      this.out.connect(this.meter);
+    }
+    this.meter.getFloatTimeDomainData(this.meterBuf!);
+    let sum = 0;
+    for (const v of this.meterBuf!) sum += v * v;
+    return loudness(Math.sqrt(sum / this.meterBuf!.length));
   }
 
   /** A piece of the answer (a data: URL or the file's bytes), played after the ones before it. */
@@ -99,4 +119,10 @@ async function dataUrlBytes(url: string): Promise<ArrayBuffer> {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out.buffer;
+}
+
+/** A sound's loudness (RMS) as 0 to 1 for the orb: quiet speech near 0.3, loud near 1, silence 0. */
+export function loudness(rms: number): number {
+  if (!(rms > 0.004)) return 0;
+  return Math.max(0, Math.min(1, (20 * Math.log10(rms) + 50) / 38));
 }

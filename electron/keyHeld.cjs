@@ -25,9 +25,10 @@ const vkOf = (keys) => VK[keys] || 0;
 
 /**
  * Watches one key. onPress() on each fresh press (the caller closes an open menu with it), onHold() once a press has
- * lasted holdMs, onShort() when a press ends sooner. Returns { stop }. Without the Windows call it watches nothing.
+ * lasted holdMs, onShort() when a press ends sooner, onRelease() when a held press ends (push-to-talk: Dec 1 2026).
+ * Returns { stop }. Without the Windows call it watches nothing.
  */
-function watchKey(keys, holdMs, { onPress, onHold, onShort }) {
+function watchKey(keys, holdMs, { onPress, onHold, onShort, onRelease }) {
   const vk = vkOf(keys);
   const f = api();
   if (!vk || !f) return { stop() {}, ok: false };
@@ -47,6 +48,7 @@ function watchKey(keys, holdMs, { onPress, onHold, onShort }) {
       if (onHold) onHold();
     } else if (!down && downAt) {
       if (!fired && onShort) onShort();
+      else if (fired && onRelease) onRelease();
       downAt = 0;
     }
   }, 30);

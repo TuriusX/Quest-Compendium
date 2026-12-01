@@ -67,7 +67,7 @@ import { showFirstRunHints } from '../utils/sessions';
 import { ENTRY_ICON_PATHS, ENTRY_COLORS, type EntryKind } from '../utils/entryKind';
 import { isGoalAnswer } from '../utils/questLogView';
 import { isCompanion } from '../utils/companion';
-import { TtsPlayer } from '../utils/ttsPlayer';
+import { TtsPlayer, loudness } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
 import type { Detection } from './DetectionLine';
 import { padClicking } from '../utils/padClick';
@@ -649,6 +649,15 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // (utils/voiceEnd.ts); this stops that watch (any way the recording ends).
   const autoEndRef = useRef<(() => void) | null>(null);
   const voiceDone = (state: 'end' | 'cancel') => (window as any).electronAPI?.voiceDone?.(state);
+  // The orb moves with the voices (Dec 1 2026, owner: "the orb feeling sentient"): the player's while Talk listens, the
+  // narrator's while the card's answer is read. Levels 0-1, 20 a second, only while one of them is going.
+  const micLevelRef = useRef<(() => number) | null>(null);
+  // (The fan's Go deeper reads the game's Talk as it is now.)
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const micMeterEndRef = useRef<(() => void) | null>(null);
+  // Talk over the game (Dec 1 2026): the orb is green while the microphone is open for Talk.
+  useEffect(() => { (window as any).electronAPI?.talkListening?.(isRecording && talkVoiceRef.current); }, [isRecording]);
 
   // (auto: only a real `true`: as an event listener this gets the Event.)
   const startVoiceRecording = async (autoArg?: unknown) => {
@@ -668,6 +677,18 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         : navigator.mediaDevices.getUserMedia({ audio: true }));
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
+      // Talk (Dec 1 2026): the orb ripples with the player's voice while it listens.
+      if (talkVoiceRef.current) {
+        try {
+          const mctx = new AudioContext();
+          const an = mctx.createAnalyser();
+          an.fftSize = 512;
+          mctx.createMediaStreamSource(stream).connect(an);
+          const mbuf = new Float32Array(an.fftSize);
+          micLevelRef.current = () => { an.getFloatTimeDomainData(mbuf); let s = 0; for (const v of mbuf) s += v * v; return loudness(Math.sqrt(s / mbuf.length)); };
+          micMeterEndRef.current = () => { micLevelRef.current = null; void mctx.close().catch(() => {}); };
+        } catch { /* no meter: the orb still turns green */ }
+      }
       audioChunksRef.current = [];
 
       mediaRecorder.ondataavailable = (event) => {
@@ -679,6 +700,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       mediaRecorder.onstop = async () => {
         autoEndRef.current?.();
         autoEndRef.current = null;
+        micMeterEndRef.current?.();
+        micMeterEndRef.current = null;
         if (cancelRecordingRef.current) {
           cancelRecordingRef.current = false;
           immersiveRef.current = false;
@@ -691,6 +714,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         if (talkVoiceRef.current) {
           talkVoiceRef.current = false;
           immersiveRef.current = false;
+          // Let go almost at once (push-to-talk, Dec 1 2026): nothing to send.
+          if (audioBlob.size < 3000) {
+            stream.getTracks().forEach((track) => track.stop());
+            return;
+          }
           reader.onloadend = () => { onTalkSpokenRef.current?.(String(reader.result || '')); };
           reader.readAsDataURL(audioBlob);
           stream.getTracks().forEach((track) => track.stop());
@@ -781,12 +809,28 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const handleTalk = (e: Event) => {
     const state = (e as CustomEvent).detail?.state;
     // 'auto': Voice from the quick menu, which ends by itself once the player stops talking.
-    if (state === 'tauto') {
-      // Talk from the orb: listening as for Voice, never a screenshot, the panel stays where it is.
-      if (isRecording) { voiceDone('cancel'); return; }
+    // The fan's Talk items over the game (Dec 1 2026, step 2). Go deeper: the last thing said in Talk, asked as a full
+    // answer (with a screenshot, as any question over the game; the answer goes on the card). Mute: Talk's voice off
+    // or back on (the Talk tab's speaker button, the same switch).
+    if (state === 'deeper') {
+      const talk = activeTabRef.current?.talk || [];
+      let q = '';
+      for (let i = talk.length - 1; i >= 0; i--) if (talk[i].role === 'user' && typeof talk[i].text === 'string') { q = talk[i].text.trim(); break; }
+      if (q && !isLoading) void handleSubmit(undefined, q);
+      return;
+    }
+    if (state === 'mute') {
+      try { localStorage.setItem('qc_talk_muted', localStorage.getItem('qc_talk_muted') === '1' ? '0' : '1'); } catch { /* */ }
+      window.dispatchEvent(new CustomEvent('qc-talk-muted'));
+      return;
+    }
+    if (state === 'tauto' || state === 'tstart') {
+      // Talk from the orb: listening as for Voice, never a screenshot, the panel stays where it is. 'tstart' (the Quest
+      // Compendium button held, Dec 1 2026: push-to-talk) listens until 'end', when the button is let go.
+      if (isRecording) { if (state === 'tauto') voiceDone('cancel'); return; }
       talkVoiceRef.current = true;
       immersiveRef.current = false;
-      void startVoiceRecording(true);
+      void startVoiceRecording(state === 'tauto');
       return;
     }
     if (state === 'start' || state === 'auto') {
@@ -1489,6 +1533,22 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     (window as any).electronAPI?.cardSpeaking?.(on);
     if (!on) cardAudioId.current = null;
   }, [playingAudioId]);
+  // The levels to the orb (see micLevelRef): the microphone while Talk listens, else the voice reading the card.
+  const talkListeningNow = isRecording && !!micLevelRef.current;
+  const cardReadingNow = !!cardAudioId.current && playingAudioId === cardAudioId.current;
+  useEffect(() => {
+    const api = (window as any).electronAPI;
+    if (!api?.orbLevel || (!talkListeningNow && !cardReadingNow)) return;
+    const iv = window.setInterval(() => {
+      let v = 0;
+      if (micLevelRef.current) v = micLevelRef.current();
+      else if (ttsPlayerRef.current) v = ttsPlayerRef.current.level();
+      // The device's own voice can't be measured: a gentle syllable-like flutter while it speaks.
+      else if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) v = 0.35 + 0.35 * Math.abs(Math.sin(performance.now() / 95));
+      api.orbLevel(v);
+    }, 50);
+    return () => { window.clearInterval(iv); api.orbLevel(0); };
+  }, [talkListeningNow, cardReadingNow]);
   const lastAssistantId = (() => {
     const msgs = activeTab?.messages ?? [];
     for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === 'assistant') return msgs[i].id;

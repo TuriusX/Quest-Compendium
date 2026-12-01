@@ -871,6 +871,11 @@ app.whenReady().then(() => {
     // Step 2 (owner, Nov 19 2026): "Open the wheel" and the mouse resting on the orb open the quick menu's fan from it
     // (only open it: nothing in it is picked until the player picks); a click or the menu on the orb closes a fan the
     // mouse opened.
+    // A Talk reply read to its end (step 2, Dec 1 2026): back and forth, listening 8 s for the player's answer.
+    onTalkDone: () => {
+      if (isAppVisible || pushTalking || talkListeningNow || (quickWheel && quickWheel.isOpen())) return;
+      talkFromOrb('tauto', true);
+    },
     onOrb: (what) => {
       console.log(`[orb] ${what} (panel ${isAppVisible ? 'shown' : 'away'}, menu ${quickWheel && quickWheel.isOpen() ? 'open' : 'closed'}, items ${quickWheel && quickWheel.hasItems() ? 'yes' : 'none'})`);
       if (what === 'open') { if (!isAppVisible) slideIn(); return; }
@@ -880,7 +885,34 @@ app.whenReady().then(() => {
       // A click on the orb with no card to bring back: the fan (already open from resting on it: it stays).
       if (what === 'fan-click') { if (!quickWheel.isOpen()) openQuickMenu({ mode: 'mouse', from: 'hover' }); return; }
       if (what === 'busy' && quickWheel && quickWheel.fanMode() === 'mouse') quickWheel.close();
+      // A click on the orb (Dec 1 2026, owner: Talk from the orb): listens until the player stops talking; a click
+      // while it listens sends now.
+      if (what === 'talk') {
+        if (quickWheel && quickWheel.isOpen()) quickWheel.close();
+        talkFromOrb(talkListeningNow ? 'end' : 'tauto');
+      }
     },
+  });
+  /**
+   * Talk over the game (owner, Dec 1 2026, "Desktop Orb Talk"): the app records and sends it (ChatArea 'qc-talk'),
+   * the orb turns green while it listens (the app says when: talk-listening), and the reply is a caption under the orb.
+   * 'tauto' listens until the player stops talking; 'tstart' until the button is let go ('end').
+   */
+  let talkListeningNow = false;
+  function talkFromOrb(state, keepCard = false) {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (state !== 'end') answerCard.listening(true, keepCard);
+    mainWindow.webContents.send('quick-action', `talk-${state}`);
+  }
+  // The voices' loudness for the orb (Dec 1 2026: it moves with them), 20 a second while one is going.
+  ipcMain.on('orb-level', (event, v) => {
+    if (!answerCard || !mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+    answerCard.level(Number(v) || 0);
+  });
+  ipcMain.on('talk-listening', (event, on) => {
+    if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+    talkListeningNow = !!on;
+    if (answerCard) answerCard.listening(!!on);
   });
   answerCard.setRecordable(markersInRecordings); // in the player's own screenshots with the setting on (Nov 24 2026)
   // Asked over the game (the quick menu, or a keyboard shortcut with the panel away): the card shows the question,
@@ -919,6 +951,26 @@ app.whenReady().then(() => {
       // More of the answer on the card, right there (the game gets its focus back as the menu closes).
       if (key === 'more') {
         answerCard.more();
+        return void quickWheel.close();
+      }
+      // Talk first on the fan (step 2, Dec 1 2026).
+      if (key === 'talkback') return void quickWheel.close().then(() => talkFromOrb('tauto'));
+      if (key === 'again') {
+        answerCard.sayAgain();
+        return void quickWheel.close();
+      }
+      if (key === 'tmute') {
+        answerCard.stopReading();
+        return void quickWheel.close().then(() => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('quick-action', 'talk-mute'); });
+      }
+      // Go deeper: the last thing said in Talk, asked as a full answer with a screenshot, on the answer card.
+      if (key === 'deeper') {
+        askedQuietly(answerCard.lastTalkQuestion() || (quickWheel.strings() || {}).goDeeper || '');
+        return void quickWheel.close().then(() => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('quick-action', 'talk-deeper'); });
+      }
+      // The last answer back on the card (Dec 1 2026: clicking the orb talks now, so this moved to the fan).
+      if (key === 'last') {
+        answerCard.recallLast();
         return void quickWheel.close();
       }
       // The next part of the answer read aloud (owner, Nov 23 2026).
@@ -1069,7 +1121,17 @@ app.whenReady().then(() => {
       const s = quickWheel.strings() || {};
       let items = quickWheel.items();
       if (isAppVisible) items = items.map((i) => (i.key === 'panel' ? { key: 'back', label: s.backToGame || i.label } : i));
-      else if (answerCard.recent() || (answerCard.orbOn() && answerCard.hasLast())) {
+      else if (answerCard.orbOn() && answerCard.talkRecent() && s.answerBack) {
+        // A Talk reply just now (step 2, Dec 1 2026): the first ring is about it: Answer back, Go deeper, Say it
+        // again, Mute (or Unmute). Voice question, quick questions and the rest move one ring out.
+        const talkFirst = [
+          { key: 'talkback', label: s.answerBack },
+          { key: 'deeper', label: s.goDeeper },
+          { key: 'again', label: s.sayAgain },
+          { key: 'tmute', label: answerCard.talkVoiceOn() ? s.talkMute : s.talkUnmute },
+        ].filter((i) => i.label);
+        items = [...talkFirst, ...items.filter((i) => i.key !== 'talk')];
+      } else if (answerCard.recent() || (answerCard.orbOn() && answerCard.hasLast())) {
         // An answer on the card: More of it first (while there's more), then Open in the panel.
         const extra = [];
         // Keep reading first (owner, Nov 23 2026): the answer is read a part at a time, and this reads the next.
@@ -1080,7 +1142,9 @@ app.whenReady().then(() => {
         const first = items.filter((i) => i.key === 'speak' || i.key === 'talk' || i.key === 'questions');
         items = items.filter((i) => i.key !== 'speak' && i.key !== 'talk' && i.key !== 'questions');
         if (s.openAnswer && answerCard.recent()) items.unshift({ key: 'answer', label: s.openAnswer });
-        items = [...extra, ...first, ...items];
+        // The last answer, once its card has gone (Dec 1 2026: the orb's click talks; this was the click).
+        const back = !answerCard.recent() && answerCard.hasLast() && s.lastCard ? [{ key: 'last', label: s.lastCard }] : [];
+        items = [...extra, ...first, ...back, ...items];
       }
       // The card stays where it is (it's in a corner); its time stops while the menu is open. With a card out, the
       // fan flares from the card's inner corner instead of folding it (its first items act on it).
@@ -1124,6 +1188,7 @@ app.whenReady().then(() => {
    */
   const QC_HOLD_MS = 450;
   let qcKeyWatch = null;
+  let pushTalking = false;
   const registerQcButtonKey = (keys) => {
     if (qcKeyWatch) { qcKeyWatch.stop(); qcKeyWatch = null; }
     if (!keys || keys === 'off' || keys === quickMenuKeysNow) return false;
@@ -1134,7 +1199,21 @@ app.whenReady().then(() => {
         if (quickWheel.isOpen() && !qcButtonTesting) { toggleQuickMenu('button', keys); return 'handled'; }
         return '';
       },
-      onHold: () => toggleQuickMenu('button', keys),
+      // Held with the panel away and the orb out (owner, Dec 1 2026: push-to-talk): Talk while it's held, sent when
+      // it's let go. Otherwise (the panel up, the orb off, Settings' test), the quick menu as before.
+      onHold: () => {
+        if (!isAppVisible && answerCard && answerCard.orbOn() && !qcButtonTesting && !quickWheel.isOpen()) {
+          pushTalking = true;
+          answerCard.stopReading();
+          return void talkFromOrb('tstart');
+        }
+        toggleQuickMenu('button', keys);
+      },
+      onRelease: () => {
+        if (!pushTalking) return;
+        pushTalking = false;
+        talkFromOrb('end');
+      },
       // Let go too soon: nothing opens; Settings' test says to hold it.
       onShort: () => {
         if (qcButtonTesting && settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.webContents.send('qc-button-pressed', { via: 'short', keys, fromPad: true });
@@ -1820,7 +1899,7 @@ ipcMain.on('ask-over-game', (event, a = {}) => {
   const fromPanel = isAppVisible;
   if (fromPanel) slideOut();
   quietAskAt = Date.now();
-  if (fromPanel || !answerCard.isThinking()) answerCard.thinking({ question: String(a.question || '').slice(0, 200), mode: a.mode === 'pad' ? 'pad' : 'keys' });
+  if (fromPanel || a.talk || !answerCard.isThinking()) answerCard.thinking({ question: String(a.question || '').slice(0, 200), mode: a.mode === 'pad' ? 'pad' : 'keys', talk: !!a.talk });
   if (typeof a.screen === 'string' && a.screen.startsWith('data:image')) answerCard.stage({ screen: a.screen });
 });
 // What's happening while a question asked over the game is answered (the card's "Asking Pro…").

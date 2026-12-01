@@ -842,8 +842,8 @@ export default function App() {
 
   // Pop-up answers over the game: their size and corner (Settings).
   useEffect(() => {
-    (window as any).electronAPI?.setCardPrefs?.({ size: settings.popupSize || 'm', corner: settings.popupCorner || 'tr', speak: settings.popupReadAloud !== false, orb: settings.popupOrb !== false, orbStyle: settings.popupOrbStyle === 'icon' ? 'icon' : 'orb' });
-  }, [settings.popupSize, settings.popupCorner, settings.popupReadAloud, settings.popupOrb, settings.popupOrbStyle]);
+    (window as any).electronAPI?.setCardPrefs?.({ size: settings.popupSize || 'm', corner: settings.popupCorner || 'tr', speak: settings.popupReadAloud !== false, orb: settings.popupOrb !== false, orbStyle: settings.popupOrbStyle === 'icon' ? 'icon' : 'orb', relisten: settings.talkRelisten !== false });
+  }, [settings.popupSize, settings.popupCorner, settings.popupReadAloud, settings.popupOrb, settings.popupOrbStyle, settings.talkRelisten]);
   // The pop-up's speaker button: its choice is the Settings switch's too.
   useEffect(() => {
     (window as any).electronAPI?.onCardSpeakPref?.((on: boolean) => setSettings((s) => ({ ...s, popupReadAloud: on })));
@@ -3285,14 +3285,25 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const tab = activeTab;
     const api = (window as any).electronAPI;
     if (!tab || !audio) return;
+    // The caption under the orb (Dec 1 2026, "Desktop Orb Talk"): it shows the reply as it's written.
+    api?.askOverGame?.({ question: tr('talk.spoken'), mode: 'keys', talk: true });
     api?.cardStage?.({ sent: true, model: tr('main.talk'), place: tab.place?.name || '' });
+    let sentAt = 0;
+    let pending: ReturnType<typeof setTimeout> | null = null;
+    const soFar = (text: string) => {
+      const send = () => { pending = null; sentAt = Date.now(); api?.cardStage?.({ sent: true, model: tr('main.talk'), place: tab.place?.name || '', partial: text }); };
+      if (pending) clearTimeout(pending);
+      if (Date.now() - sentAt > 250) send();
+      else pending = setTimeout(send, 250);
+    };
     const now = Date.now();
     let heard = '';
     let reply = '';
     let ok = false;
     try {
       const history = (tab.talk || []).slice(-6).map((m) => ({ role: m.role, text: typeof m.text === 'string' ? m.text : '' }));
-      const res = await readChatStream(await handleTalkAsk({ audio, history }, new AbortController().signal), () => {}, undefined, (w) => { heard = w; });
+      const res = await readChatStream(await handleTalkAsk({ audio, history }, new AbortController().signal), soFar, undefined, (w) => { heard = w; });
+      if (pending) clearTimeout(pending);
       const body: any = await res.json().catch(() => ({}));
       if (body?.userData) window.dispatchEvent(new CustomEvent('quest_quota_updated', { detail: body.userData }));
       ok = res.ok && typeof body?.text === 'string' && !!body.text.trim();
@@ -3306,7 +3317,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     addTalk(tab.id, [q, a]);
     api?.answerArrived?.({
       id: a.id, question: q.text.slice(0, 200), title: '', text: reply.slice(0, 6000), steps: [], model: tr('main.talk'),
-      place: tab.place?.name || '', combat: false, picture: null, immersive: settings.talkImmersive !== false,
+      place: tab.place?.name || '', combat: false, picture: null, immersive: settings.talkImmersive !== false, talk: true,
       // Talk reads its replies aloud unless Talk's own mute is on (TalkView's speaker button).
       readAloud: (() => { try { return localStorage.getItem('qc_talk_muted') !== '1'; } catch { return true; } })(),
     });

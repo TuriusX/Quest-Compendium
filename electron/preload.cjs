@@ -96,14 +96,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
     id: String(a.id || ''), question: String(a.question || ''), title: String(a.title || ''), text: String(a.text || ''),
     steps: Array.isArray(a.steps) ? a.steps.slice(0, 8).map((s) => ({ kind: String((s && s.kind) || 'step'), label: String((s && s.label) || ''), where: String((s && s.where) || '') })) : [],
     model: String(a.model || ''), place: String(a.place || ''), combat: !!a.combat, summary: String(a.summary || ''), immersive: !!a.immersive,
+    // A Talk reply (Dec 1 2026): the caption under the orb, read aloud unless Talk is muted.
+    talk: !!a.talk, readAloud: a.readAloud === true,
     picture: a.picture && typeof a.picture.url === 'string' ? { url: a.picture.url, credit: String(a.picture.credit || ''), video: !!a.picture.video, wide: !!a.picture.wide, tag: String(a.picture.tag || ''), videoId: String(a.picture.videoId || ''), start: Number(a.picture.start) || 0, seconds: Number(a.picture.seconds) || 0, title: String(a.picture.title || '') } : null,
   } : null),
   // Asked from the panel while a game runs: the panel slides away and the answer pops up over the game.
-  askOverGame: (a) => ipcRenderer.send('ask-over-game', a && typeof a === 'object' ? { question: String(a.question || ''), mode: String(a.mode || 'keys'), screen: typeof a.screen === 'string' ? a.screen : undefined } : {}),
+  askOverGame: (a) => ipcRenderer.send('ask-over-game', a && typeof a === 'object' ? { question: String(a.question || ''), mode: String(a.mode || 'keys'), screen: typeof a.screen === 'string' ? a.screen : undefined, talk: !!a.talk } : {}),
+  // Talk over the game (Dec 1 2026): the microphone is listening for Talk (the orb turns green) or not any more.
+  talkListening: (on) => ipcRenderer.send('talk-listening', !!on),
+  // How loud the voice is now (0-1): the player's while Talk listens, the narrator's while the card is read (the orb moves with it).
+  orbLevel: (v) => ipcRenderer.send('orb-level', Math.max(0, Math.min(1, Number(v) || 0))),
   // The pop-up while it thinks: the question was sent (and to which model).
   cardStage: (s) => ipcRenderer.send('card-stage', s && typeof s === 'object' ? { sent: !!s.sent, model: String(s.model || ''), place: String(s.place || ''), ...(typeof s.partial === 'string' ? { partial: s.partial.slice(0, 6000) } : {}), ...(typeof s.step === 'string' ? { step: s.step.slice(0, 120) } : {}) } : {}),
   // Settings: the pop-up's size (s / m / l) and corner (tr / tl / br / bl).
-  setCardPrefs: (p) => ipcRenderer.send('set-card-prefs', p && typeof p === 'object' ? { size: String(p.size || 'm'), corner: String(p.corner || 'tr'), speak: p.speak !== false, orb: p.orb !== false, orbStyle: p.orbStyle === 'icon' ? 'icon' : 'orb' } : {}),
+  setCardPrefs: (p) => ipcRenderer.send('set-card-prefs', p && typeof p === 'object' ? { size: String(p.size || 'm'), corner: String(p.corner || 'tr'), speak: p.speak !== false, orb: p.orb !== false, orbStyle: p.orbStyle === 'icon' ? 'icon' : 'orb', relisten: p.relisten !== false } : {}),
   // The pop-up's summary to read aloud ({ id, text }), or stop reading (null); the speaker button's choice; and back,
   // whether it's being read (the card waits for it).
   onCardSpeak: (callback) => { ipcRenderer.removeAllListeners('card-speak'); ipcRenderer.on('card-speak', (event, s) => callback(s && typeof s === 'object' ? { id: String(s.id || ''), text: String(s.text || '') } : null)); },

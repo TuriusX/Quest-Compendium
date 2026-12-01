@@ -628,6 +628,8 @@ export function ControllerLayer({
         questionsTitle: t('pad.questions'), questions: quickIds.map((key, i) => ({ key, label: questionLabels[i] })),
         thinking: t('pad.cardThinking'), more: t('pad.cardMore'), spoken: t('pad.cardSpoken'), openAnswer: t('pad.openAnswer'), backToGame: t('pad.backToGame'),
         moreAnswer: t('card.moreAnswer'), keepReading: t('card.keepReading'), lastCard: t('orb.lastCard'),
+        // Talk first on the fan after a Talk reply (Dec 1 2026, "Desktop Orb Talk" step 2).
+        answerBack: t('orb.answerBack'), goDeeper: t('orb.goDeeper'), sayAgain: t('orb.sayAgain'), talkMute: t('orb.talkMute'), talkUnmute: t('orb.talkUnmute'),
         // The pop-up answer's own words (electron/answerCard.html).
         card: {
           thinking: t('pad.cardThinking'), gotScreen: t('card.gotScreen'), sending: t('card.sending'), asking: t('card.asking'), proChecking: t('card.proChecking'),

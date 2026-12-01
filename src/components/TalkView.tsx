@@ -75,6 +75,12 @@ export function TalkView({
   const setHF = (v: boolean) => { handsFreeRef.current = v; setHandsFree(v); };
   const [muted, setMutedState] = useState(() => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; } });
   const mutedRef = useRef(muted);
+  // Muted or unmuted from the fan over the game (Dec 1 2026): the same switch, read again.
+  useEffect(() => {
+    const sync = () => { try { const m = localStorage.getItem(MUTE_KEY) === '1'; mutedRef.current = m; setMutedState(m); } catch { /* fine */ } };
+    window.addEventListener('qc-talk-muted', sync);
+    return () => window.removeEventListener('qc-talk-muted', sync);
+  }, []);
   const [mine, setMine] = useState(''); // the player's message while its reply comes (spoken: what was heard)
   const [live, setLive] = useState('');
   const [note, setNote] = useState('');

@@ -154,6 +154,7 @@
                         radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--accent) 25%, transparent), color-mix(in srgb, var(--accent) 55%, transparent) 70%, color-mix(in srgb, color-mix(in srgb, var(--accent) 50%, white) 80%, transparent) 100%);
             box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 12px rgba(255, 255, 255, .25); }
   body.nogl #orbCss { display: block; } body.nogl #orbGl { display: none; }
+  body.talklisten #orbCss, body.talklisten #orbIcon { filter: hue-rotate(-115deg) saturate(1.3) drop-shadow(0 0 8px #6ee7b7); }
   body.fan #orbCss { filter: brightness(1.35) drop-shadow(0 0 12px var(--accent)); }
   /* The app icon instead of the glass orb (owner, Nov 21 2026: players choose): the book floating, glowing in the
      theme's colour; brighter while the fan is out, its glow pulsing while a card waits. */
@@ -189,6 +190,23 @@
   #menu button.on i { visibility: visible; }
   #menu hr { border: 0; border-top: 1px solid rgba(255, 255, 255, .08); margin: calc(4px * var(--s)) calc(6px * var(--s)); }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .stages .now b { animation: none; } #menu { animation: none; } }
+  /* Talk over the game (Dec 1 2026, "Desktop Orb Talk"): a reply is a caption under the orb, not the answer card: what
+     was said in small type, then the reply, nothing else; narrower, in the orb's corner. */
+  /* Beside the orb, not grown out of it: the orb stays out and moves with the voice (owner, Dec 1 2026). */
+  body.orbmode.caption .card { visibility: visible; opacity: 0; transition: opacity .3s ease; }
+  body.orbmode.caption.on .card { opacity: 1; }
+  body.caption.orbmode .card { top: calc(var(--box) - var(--pad) + 6px); }
+  body.caption.orbmode.bottom .card { top: auto; bottom: calc(var(--box) - var(--pad) + 6px); }
+  body.caption.orbmode.right .card { right: calc(var(--pad) - 2px); }
+  body.caption.orbmode:not(.right) .card { left: calc(var(--pad) - 2px); }
+  body.caption .card { width: min(calc(340px * var(--s)), calc(100% - var(--pad) * 2)); border-width: calc(1px * var(--s)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: rgba(13, 12, 20, .86); }
+  body.caption.right .card { left: auto; right: 0; }
+  body.caption .in { padding: calc(10px * var(--s)) calc(14px * var(--s)); gap: calc(5px * var(--s)); }
+  body.caption #topRow, body.caption #title, body.caption #slot, body.caption #wide, body.caption #warn, body.caption #steps,
+  body.caption #media, body.caption #foot, body.caption #timerBar, body.caption #sum, body.caption #intro { display: none !important; }
+  body.caption .q { white-space: normal; font-style: italic; font-size: calc(12px * var(--s)); }
+  body.caption .body { font-size: calc(15px * var(--s)); line-height: 1.45; max-height: none !important; }
+  body.caption .stages { font-size: calc(13px * var(--s)); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -532,23 +550,27 @@
     const cv = $('orbGl');
     let gl = null, prog = null, U = {}, ok = false;
     let running = false, timerId = 0, rafId = 0;
-    let hover = 0, hoverTo = 0, pulse = false, fast = 0;
+    let hover = 0, hoverTo = 0, pulse = false, fast = 0, talk = '';
+    // The voice (Dec 1 2026): its loudness as it comes (levelTo, 20 a second), followed quickly up and gently down;
+    // a brief brightening as the narrator starts (flash); drawing in while it thinks (think).
+    let level = 0, levelTo = 0, levelAt = 0, flash = 0, think = 0;
     const t0 = performance.now();
     const VS = 'attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }';
     const FS = `
       precision highp float;
       varying vec2 v;
-      uniform float uT, uR, uHover, uPulse, uPx;
+      uniform float uT, uR, uHover, uPulse, uPx, uLevel, uThink;
       uniform vec3 uTint;
       void main() {
         vec2 p = (v - .5) * 2.;
         p.y -= sin(uT * .9) * .022;                       // the gentle float
-        float R = uR * (1. + .035 * uHover);
+        // Alive while it talks (Dec 1 2026): it swells with the voice's loudness (uLevel) and draws in while it thinks.
+        float R = uR * (1. + .035 * uHover) * (1. + .085 * uLevel - .05 * uThink * (.6 + .4 * sin(uT * 3.)));
         float d = length(p);
         float inside = 1. - smoothstep(R - uPx, R + uPx, d);
         // The glow around it (brighter on hover, pulsing while a card waits).
         float g = max(d - R, 0.);
-        float glow = exp(-g * 8.5) * (.30 + .22 * uHover + .38 * uPulse) * (1. - inside);
+        float glow = exp(-g * 8.5) * (.30 + .22 * uHover + .38 * uPulse + .6 * uLevel + .22 * uThink) * (1. - inside);
         vec3 col = uTint * glow * 1.15;
         float a = glow;
         if (inside > 0.) {
@@ -562,9 +584,13 @@
           float body = .11 + .24 * fres + .10 * smoothstep(-.2, -1., q.y);
           vec3 glass = uTint * body;
           // Nothing inside (owner, Nov 19 2026: minimal): light gathered low in the glass, opposite the highlight.
-          float inner = smoothstep(.95, .0, length(q - vec2(.2, -.38))) * .2;
+          float inner = smoothstep(.95, .0, length(q - vec2(.2, -.38))) * (.2 + .5 * uLevel);
           vec3 cin = glass + uTint * inner;
-          float ain = body + inner * .45;
+          // A light at its heart that brightens with each word, and a slow swirl drawn inward while it thinks.
+          cin += uTint * uLevel * .45 * (1. - r2);
+          float swirl = .5 + .5 * sin(atan(q.y, q.x) * 2. - uT * 3.2 + r2 * 6.);
+          cin += uTint * uThink * .24 * swirl * (1. - r2);
+          float ain = body + inner * .45 + uLevel * .25 * (1. - r2) + uThink * .12 * swirl * (1. - r2);
           // Reflections on the front: a made-up studio (dark below, light above, a soft window up left), shimmering.
           vec3 r = reflect(vec3(0., 0., -1.), n);
           float sky = smoothstep(-.3, .95, r.y);
@@ -616,7 +642,7 @@
         const loc = gl.getAttribLocation(prog, 'p');
         gl.enableVertexAttribArray(loc);
         gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        for (const k of ['uT', 'uR', 'uHover', 'uPulse', 'uPx', 'uTint']) U[k] = gl.getUniformLocation(prog, k);
+        for (const k of ['uT', 'uR', 'uHover', 'uPulse', 'uPx', 'uTint', 'uLevel', 'uThink']) U[k] = gl.getUniformLocation(prog, k);
         cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ok = false; document.body.classList.add('nogl'); });
         ok = true;
       } catch (err) {
@@ -625,6 +651,8 @@
       }
     }
     const tint = () => {
+      // Talk listening (Dec 1 2026): the orb turns Talk's green while the microphone is open.
+      if (talk === 'listen') return [0.43, 0.91, 0.72];
       const m = /^#?([0-9a-f]{6})$/i.exec(String(S.accent || '#a87ffb').trim());
       const n = parseInt(m ? m[1] : 'a87ffb', 16);
       return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
@@ -646,8 +674,15 @@
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(U.uT, t);
       gl.uniform1f(U.uR, g.d / g.box);
-      gl.uniform1f(U.uHover, hover);
-      gl.uniform1f(U.uPulse, pulse ? 0.5 + 0.5 * Math.sin(t * 2.6) : 0);
+      if (performance.now() - levelAt > 250) levelTo = 0; // no levels coming: settle
+      level += (levelTo - level) * (levelTo > level ? 0.55 : 0.16);
+      flash *= 0.9;
+      think += ((talk === 'think' ? 1 : 0) - think) * 0.08;
+      gl.uniform1f(U.uHover, hover + (talk ? 0.6 : 0));
+      gl.uniform1f(U.uLevel, Math.max(level, flash));
+      gl.uniform1f(U.uThink, think);
+      // (Listening breathes on its own too, under the voice; speaking moves only with the voice.)
+      gl.uniform1f(U.uPulse, pulse || talk === 'listen' ? 0.5 + 0.5 * Math.sin(t * (talk === 'listen' ? 4.2 : 2.6)) : 0);
       gl.uniform1f(U.uPx, 2.4 / cv.width);
       gl.uniform3fv(U.uTint, tint());
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -657,7 +692,7 @@
       timerId = 0; rafId = 0;
       if (!running) return;
       draw();
-      const quick = hoverTo > 0 || Math.abs(hover - hoverTo) > 0.01 || performance.now() < fast;
+      const quick = !!talk || level > 0.01 || think > 0.01 || flash > 0.01 || hoverTo > 0 || Math.abs(hover - hoverTo) > 0.01 || performance.now() < fast;
       if (quick) rafId = requestAnimationFrame(tick);
       else timerId = setTimeout(tick, pulse ? 1000 / 12 : 1000 / 5);
     }
@@ -672,6 +707,13 @@
       hover(on) { hoverTo = typeof on === 'number' ? on : on ? 1 : 0; kick(); },
       pulse(on) { if (pulse !== !!on) { pulse = !!on; kick(); } },
       fastFor(ms) { fast = performance.now() + ms; kick(); },
+      talk(m) {
+        const next = m === 'listen' || m === 'speak' || m === 'think' ? m : '';
+        if (next === 'speak' && talk !== 'speak') flash = 0.9; // it brightens as it starts to speak
+        talk = next;
+        kick();
+      },
+      level(v) { levelTo = Math.max(0, Math.min(1, Number(v) || 0)); levelAt = performance.now(); if (levelTo > 0.02) kick(); },
       rgb: () => tint(),
       draw,
     };
@@ -680,6 +722,7 @@
 
   // ---- The morph: the orb stretches and flattens into the card, and folds back into it ----------------------------
   let isOpen = false; // the card is out (or opening)
+  let captionOpen = false; // a Talk caption is out beside the orb (Dec 1 2026): no morph, the orb stays
   let anims = [];
   const stopAnims = () => { for (const a of anims) a.cancel(); anims = []; };
   /** The orb's sphere, the flattened pill on the way, and the whole card, as clip-path insets of the card. */
@@ -798,7 +841,7 @@
     const b = document.body.classList;
     // Resting, or under the card while it grows out of the orb or folds back (the orb's home: on, the panel away).
     // (A card on its way: the state says so a moment before the card's content arrives; the orb stays till it morphs.)
-    const show = !!O.on && ((!!O.orb && !isOpen) || ((b.contains('morphing') || (!!O.card && !isOpen)) && !!O.home));
+    const show = !!O.on && (captionOpen || (!!O.orb && !isOpen) || ((b.contains('morphing') || (!!O.card && !isOpen)) && !!O.home));
     b.toggle('orbshow', show);
     b.toggle('icon', !!O.icon);
     b.toggle('dot', show && !!O.dot && !isOpen);
@@ -832,7 +875,7 @@
       if (b.contains('on')) box('card', $('card').getBoundingClientRect());
     } else if (!b.contains('morphing')) {
       if (b.contains('orbshow')) box('orb', $('orb').getBoundingClientRect(), (O.geo ? O.geo.pad : 13) - 2);
-      if (isOpen) box('card', $('card').getBoundingClientRect());
+      if (isOpen || (captionOpen && b.contains('on'))) box('card', $('card').getBoundingClientRect());
       // The menu by its layout, not mid zoom-in (owner, Nov 20 2026: its outer part didn't take the mouse, measured
       // at 90% while it opened).
       if (b.contains('menu')) { const m = $('menu'); const pr = (m.offsetParent || document.body).getBoundingClientRect(); box('menu', { left: pr.left + m.offsetLeft - 4, top: pr.top + m.offsetTop - 4, width: m.offsetWidth + 8, height: m.offsetHeight + 8 }); }
@@ -883,11 +926,31 @@
     orbGlow();
   });
 
+  window.qcCard.onLevel((v) => Glass.level(v));
+  window.qcCard.onTalk((m) => {
+    Glass.talk(m);
+    document.body.classList.toggle('talklisten', m === 'listen');
+    document.body.classList.toggle('talkspeak', m === 'speak');
+  });
   window.qcCard.onShow((d) => {
     setLook(d);
+    // A Talk reply, or Talk thinking: the caption look.
+    const caption = !!(d.caption || (d.state === 'thinking' && d.talk));
+    document.body.classList.toggle('caption', caption);
     if (d.state === 'thinking') showThinking(d);
     else if (d.state === 'hint') showHint(d);
     else showAnswer(d);
+    // A Talk caption (Dec 1 2026): it fades in beside the orb, which stays out; a card that had grown from the orb
+    // gives way to it without folding.
+    if (caption && O.on) {
+      if (isOpen) { stopAnims(); isOpen = false; document.body.classList.remove('open', 'morphing'); }
+      captionOpen = true;
+      document.body.classList.add('on');
+      paintOrb();
+      requestAnimationFrame(() => hits());
+      return;
+    }
+    if (captionOpen) { captionOpen = false; paintOrb(); }
     document.body.classList.add('on');
     // With the orb: the card grows out of it (once; later updates redraw it in place).
     if (O.on && !isOpen) {
@@ -907,6 +970,8 @@
   window.qcCard.onHide(() => {
     stopVideo();
     document.body.classList.remove('on');
+    // A caption fades out by itself (the card's own transition); the orb was out all along.
+    if (captionOpen) { captionOpen = false; paintOrb(); hits(); return; }
     if (O.on) foldMorph();
     else hits();
   });
