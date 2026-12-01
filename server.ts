@@ -71,6 +71,8 @@ import { samePlace, storyPhrase, singleArea } from './src/utils/placeName';
 import { QUICK_PROMPTS, isQuickId } from './src/utils/quickQuestions';
 import { CARD_SUMMARY_PROMPT, CARD_SUMMARY_IMMERSIVE, CARD_SUMMARY_MODEL, CARD_SUMMARY_MAX_TOKENS, summaryInput, cleanSummary } from './src/utils/cardSummary';
 import { SAVE_STATE_PROMPT, saveStateInput, parseSaveState } from './src/utils/saveState';
+import { cleanTombstones, removeUndefinedFields, sanitizeTabsForCloud } from './src/hooks/tabMerge';
+import { liveTabs, sharedTurns, tabFor, withTurn } from './src/utils/accountTurns';
 import { SESSION_NOTE_PROMPT, sessionNoteInput, cleanSessionNote, cleanNoteRequest } from './src/utils/earlierSessions';
 import { decidePremium, stripeViewFor, cachedStripeView, forgetStripeView } from './premium';
 import { recordDailyCost, recordLimitHit, recordAnswerGame } from './searchGuard';
@@ -2716,6 +2718,83 @@ percentages:
     } catch (err: any) {
       console.log('save state failed:', err?.message);
       return res.json({ state: null });
+    }
+  });
+
+  /**
+   * The Deck's questions on the account (owner, Dec 1 2026: "The web app, decky app and Desktop app still are not
+   * syncing playthroughs with each other"). The desktop app and the web app write users/{uid}.tabs themselves; the Deck
+   * plugin can't, so it saves each answer here (into that game's space, merged the same way: src/utils/accountTurns.ts)
+   * and reads the game's latest questions from any device. Signed in only; no AI, nothing paid.
+   */
+  const accountCalls = new Map<string, number[]>();
+  const accountUid = (req: express.Request, res: express.Response): string | null => {
+    const u = (req as any).user;
+    if (!u?.uid || u.isGuest || String(u.uid).startsWith('guest_')) { res.status(403).json({ error: 'Sign in to keep questions on your account.' }); return null; }
+    const now = Date.now();
+    const recent = (accountCalls.get(u.uid) || []).filter((t) => now - t < 60_000);
+    if (recent.length >= 60) { res.status(429).json({ error: 'Too many requests.' }); return null; }
+    recent.push(now);
+    accountCalls.set(u.uid, recent);
+    if (accountCalls.size > 5000) accountCalls.clear();
+    return String(u.uid);
+  };
+  const accountGame = (g: any) => {
+    const name = String(g?.name || '').trim().slice(0, 200);
+    const appId = Number(g?.appId) || 0;
+    return name ? { name, appId: appId > 0 && appId < 4_000_000_000 ? appId : 0 } : null;
+  };
+
+  app.post('/api/account/turn', requireAuth, async (req, res) => {
+    const uid = accountUid(req, res);
+    if (!uid) return;
+    try {
+      const b = req.body || {};
+      const game = accountGame(b.game);
+      const t = b.turn || {};
+      const id = String(t.id || '').replace(/[^\w-]/g, '').slice(0, 60);
+      const q = String(t.q || '').trim().slice(0, 2000);
+      const answer = String(t.answer || '').trim().slice(0, 20000);
+      if (!game || !id || !answer || (!q && !t.voice)) return res.status(400).json({ error: 'Missing the game, question or answer.' });
+      const at = Math.min(Number(t.at) || Date.now(), Date.now() + 60_000);
+      const sources = (Array.isArray(t.sources) ? t.sources : []).filter((l: any) => l && /^https:\/\//.test(String(l.url || '')) && l.title)
+        .slice(0, 3).map((l: any) => ({ url: String(l.url).slice(0, 500), title: String(l.title).slice(0, 120), site: String(l.site || '').slice(0, 40) }));
+      const steps = (Array.isArray(t.steps) ? t.steps : []).filter((s: any) => s && ['step', 'choice', 'warning'].includes(s.kind) && String(s.text || '').trim()).slice(0, 8)
+        .map((s: any) => removeUndefinedFields({ kind: s.kind, text: String(s.text).slice(0, 400), label: s.label ? String(s.label).slice(0, 120) : undefined, where: s.where ? String(s.where).slice(0, 200) : undefined, detail: s.detail ? String(s.detail).slice(0, 600) : undefined }));
+      const placeName = String(b.place?.name || '').trim().slice(0, 80);
+      const place = placeName ? { name: placeName, ...(b.place?.story ? { story: String(b.place.story).slice(0, 120) } : {}) } : null;
+      const ref = getFirestore().collection('users').doc(uid);
+      const tabId = await getFirestore().runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const data: any = snap.exists ? snap.data() : {};
+        const now = Date.now();
+        const r = withTurn({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game,
+          { id, q, voice: !!t.voice, at, answer, sources }, place, now,
+          { prefix: 'd', model: String(t.model || '').slice(0, 60) || 'Steam Deck', title: String(t.title || '').slice(0, 60) || undefined, steps, combat: !!t.combat });
+        if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), deletedTabs: r.deleted, updatedAt: now }), { mergeFields: ['tabs', 'deletedTabs', 'updatedAt'] });
+        return r.id;
+      });
+      return res.json({ ok: true, tab: tabId });
+    } catch (err: any) {
+      console.log('[account] turn not saved:', err?.message);
+      return res.status(500).json({ error: 'Not saved to your account.' });
+    }
+  });
+
+  app.post('/api/account/turns', requireAuth, async (req, res) => {
+    const uid = accountUid(req, res);
+    if (!uid) return;
+    try {
+      const game = accountGame(req.body?.game);
+      if (!game) return res.status(400).json({ error: 'Missing the game.' });
+      const snap = await getFirestore().collection('users').doc(uid).get();
+      const data: any = snap.exists ? snap.data() : {};
+      const tab = tabFor(liveTabs({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }), game);
+      const max = Math.max(1, Math.min(40, Number(req.body?.max) || 20));
+      return res.json({ ok: true, turns: sharedTurns(tab, max), place: tab?.place?.name ? { name: String(tab.place.name).slice(0, 80) } : null });
+    } catch (err: any) {
+      console.log('[account] turns not read:', err?.message);
+      return res.status(500).json({ error: "Couldn't read your account." });
     }
   });
 

@@ -10,8 +10,9 @@ import { db } from '../lib/firebase';
 import { cleanTombstones, mergeTabState, mergeTalk, removeUndefinedFields, sanitizeTabsForCloud, type TabState } from '../hooks/tabMerge';
 import type { ChatMessage, GameTab } from '../types';
 import type { Game, Place, Turn } from './webApi';
+import { newTab, tabFor, withTurn as withTurnShared } from '../utils/accountTurns';
 
-const key = (s: string) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[™®©:'’.\-]/g, '').replace(/\s+/g, ' ').trim();
+export { tabFor };
 
 /** The account's game spaces, newest first (the desktop's and this app's). */
 export async function cloudTabs(uid: string): Promise<GameTab[]> {
@@ -24,13 +25,6 @@ export async function cloudTabs(uid: string): Promise<GameTab[]> {
   } catch {
     return [];
   }
-}
-
-/** The space for this game: by name (the space's own, or the Steam game's), or none yet. */
-export function tabFor(tabs: GameTab[], game: Game): GameTab | undefined {
-  const k = key(game.name);
-  return tabs.find((t) => key(t.name) === k || key(t.activeSteamGame?.name || '') === k)
-    || (game.appId && game.appId < 900_000_000 ? tabs.find((t) => Number(t.activeSteamGame?.appId) === game.appId) : undefined);
 }
 
 /** A space's conversation as questions and answers (the last few). */
@@ -58,54 +52,11 @@ export function placeOf(tab?: GameTab): Place | null {
 }
 
 /**
- * Adds one question and its answer to this game's space (made if there's none), with where the player is now. Returns
- * the space's id. Never throws: a failure only means this question stays on this device.
- */
-/**
  * The account's spaces with one question and its answer added to this game's space (made if there's none), and where
- * the player is now: the same merge as the old app's upload (this one space is the newer copy; every other space stays
- * as it is). Pure, so it can be checked without the account.
+ * the player is now (src/utils/accountTurns.ts, shared with the server's copy for the Deck). Pure.
  */
-export function withTurn(cloud: TabState, game: Game, turn: Turn, place: Place | null, now = Date.now()): { tabs: GameTab[]; deleted: TabState['deleted']; changed: boolean; id: string } {
-  const user: ChatMessage = { id: `w${turn.id}-q`, role: 'user', text: turn.voice ? '🎤 Voice question' : turn.q, timestamp: turn.at } as ChatMessage;
-  const ai: ChatMessage = removeUndefinedFields({
-    id: `w${turn.id}-a`, role: 'assistant', text: turn.answer, timestamp: (turn.at || now) + 1, modelUsed: 'web',
-    ...(turn.sources?.length ? { sourceLinks: turn.sources } : {}),
-    ...(turn.visual ? { visual: turn.visual } : {}),
-  }) as ChatMessage;
-  const live = cloud.tabs.filter((t) => t && t.id && (cloud.deleted[t.id] === undefined || (t.lastActive || 0) > cloud.deleted[t.id]));
-  const cur = tabFor(live, game);
-  const base: GameTab = cur || ({
-    id: `tab-${now}`,
-    name: game.name,
-    activeSteamGame: { name: game.name, appId: game.appId || 0, ...(game.art ? { headerImage: game.art } : {}), achievements: [], totalAchievements: 0, unlockedAchievements: 0 },
-    messages: [],
-    notes: '',
-    createdAt: now,
-    lastActive: now,
-  } as unknown as GameTab);
-  const have = new Set((base.messages || []).map((m) => m.id));
-  const next: GameTab = {
-    ...base,
-    messages: [...(base.messages || []), ...[user, ai].filter((m) => !have.has(m.id))],
-    lastActive: now,
-    ...(place?.name ? { place: { ...(base.place || {}), ...place, name: String(place.name), confirmed: !!(base.place?.confirmed && base.place.name === place.name), checkedAt: now } as any } : {}),
-  };
-  const result = mergeTabState({ tabs: [next], deleted: {} }, cloud);
-  return { tabs: result.merged.tabs, deleted: result.merged.deleted, changed: result.cloudChanged, id: next.id };
-}
-
-/** A new space for this game (no space on the account yet). */
-function newTab(game: Game, now: number): GameTab {
-  return {
-    id: `tab-${now}`,
-    name: game.name,
-    activeSteamGame: { name: game.name, appId: game.appId || 0, ...(game.art ? { headerImage: game.art } : {}), achievements: [], totalAchievements: 0, unlockedAchievements: 0 },
-    messages: [],
-    notes: '',
-    createdAt: now,
-    lastActive: now,
-  } as unknown as GameTab;
+export function withTurn(cloud: TabState, game: Game, turn: Turn, place: Place | null, now = Date.now()) {
+  return withTurnShared(cloud, game, turn, place, now);
 }
 
 /** This game's Talk conversation on the account. */
