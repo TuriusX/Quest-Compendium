@@ -479,7 +479,7 @@ export function wherePictures(html: string, subject: string, base: string, n = 3
   return [...new Set([...ranked, ...(og && !junk.test(og) ? [og] : []), ...found.filter((x) => x.s === 0).map((x) => x.u)])].slice(0, n);
 }
 
-async function webTries(ai: Gen, cost: Cost, game: string, subject: string, steps: string[], prefer: string[] = [], where: { near?: string } | null = null): Promise<{ url: string; page: string; title: string; site: string }[]> {
+async function webTries(ai: Gen, cost: Cost, game: string, subject: string, steps: string[], prefer: string[] = [], where: { near?: string } | null = null, pagesOut?: WikiPage[]): Promise<{ url: string; page: string; title: string; site: string }[]> {
   try {
     const ask = where
       ? `Find guide or wiki pages that show WHERE to find "${subject}" in the video game "${game}"${where.near ? ` (it is at or near ${where.near})` : ''}, with a screenshot or map of the spot. Reply with the pages' addresses only.`
@@ -505,6 +505,7 @@ async function webTries(ai: Gen, cost: Cost, game: string, subject: string, step
       const html = await r.text().catch(() => '');
       const title = ((html.match(/<meta property="og:title" content="([^"]+)"/) || html.match(/<title>([^<]+)<\/title>/) || [])[1] || subject)
         .replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim().slice(0, 120);
+      pagesOut?.push({ url: r.url || page, title, site: siteOf(r.url || page) });
       const urls = where ? wherePictures(html, subject, r.url || page) : [pagePicture(html, subject, r.url || page)].filter(Boolean);
       for (const url of urls) out.push({ url, page: r.url || page, title, site: siteOf(r.url || page) });
     }
@@ -519,7 +520,7 @@ async function webTries(ai: Gen, cost: Cost, game: string, subject: string, step
  * 'only' (the web alone, for comparing the two routes). `src.prefer`: sites that gave this game good pictures before,
  * opened first among the web's pages.
  */
-export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: string; fandom?: string; more?: MoreWiki[]; prefer?: string[] }, game: string, question: string, subject: string, steps: string[], where = false, icon = false, web: boolean | 'only' = true, near = '') {
+export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: string; fandom?: string; more?: MoreWiki[]; prefer?: string[] }, game: string, question: string, subject: string, steps: string[], where = false, icon = false, web: boolean | 'only' = true, near = '', pagesOut?: WikiPage[]) {
   const tries: { url: string; page: string; title: string; site: string }[] = [];
   let wikiFound: { pic: any; rank: number } | null = null;
   if (web !== 'only') {
@@ -535,7 +536,7 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
   }
   // No wiki picture passed (or the web alone): the web, under the same check.
   const seen = new Set(tries.map((t) => t.url));
-  const onWeb = await checkTries((await webTries(ai, cost, game, subject, steps, src.prefer || [], where ? { near: near && near !== subject ? near : '' } : null)).filter((t) => !seen.has(t.url)));
+  const onWeb = await checkTries((await webTries(ai, cost, game, subject, steps, src.prefer || [], where ? { near: near && near !== subject ? near : '' } : null, pagesOut)).filter((t) => !seen.has(t.url)));
   return (onWeb && (!wikiFound || onWeb.rank > wikiFound.rank) ? onWeb : wikiFound)?.pic || null;
 
   async function checkTries(list: typeof tries): Promise<{ pic: any; rank: number } | null> {
@@ -578,8 +579,9 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
  * 3: questions about a named thing get its picture and wiki page; 4: Nov 23 2026, where-questions find guide pages'
  * location pictures, so a week-old "nothing found" is looked for again; 5: Dec 1 2026, what's in / getting through a
  * named place gets its walkthrough video; 6: Dec 1 2026, a place's walkthrough counts for what's in it, a better second
- * search, and a where-picture that finds nothing tries a video of the spot, then the place's wiki page). */
-export const RULES_V = 'r6';
+ * search, and a where-picture that finds nothing tries a video of the spot, then the place's wiki page; 7: the same day,
+ * else the guide page the where-search found). */
+export const RULES_V = 'r7';
 /** Two names for the same game ("ELDEN RING" / "Elden Ring", "The Witcher 3: Wild Hunt" / "Witcher 3")? */
 export function sameGameName(a: string, b: string): boolean {
   const n = (s: string) => s.toLowerCase().replace(/[™®©]/g, '').replace(/\b(the|game of the year|goty|complete|definitive|remastered|special|enhanced|edition)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -645,7 +647,9 @@ export async function visualFor(ai: Gen, o: {
     else {
       // Pictures come from the game's wikis only, checked (owner, Nov 14 2026: not from our own guides, whose pictures
       // aren't good enough for this): the thing itself first, then for a where-question the place it's in.
-      for (const name of (c.thing ? [c.subject] : [c.subject, c.place]).filter(Boolean)) if (!visual) visual = await wikiPicture(ai, cost, wiki, game, question, name, out.steps, !c.thing && (!!c.place || /\bwhere\b|\bfind\b|locat/i.test(question)), c.thing, true, c.place);
+      // The guide pages the where-search opened (the thing's own first), for the fallback below.
+      const wherePages: WikiPage[] = [];
+      for (const name of (c.thing ? [c.subject] : [c.subject, c.place]).filter(Boolean)) if (!visual) visual = await wikiPicture(ai, cost, wiki, game, question, name, out.steps, !c.thing && (!!c.place || /\bwhere\b|\bfind\b|locat/i.test(question)), c.thing, true, c.place, wherePages);
       if (visual && excluded.has(visualId(visual))) { out.steps.push('the picture found was marked "Not right" before'); visual = null; }
       // A question about one named thing (owner, Nov 14 2026): its wiki page goes with the picture, and shows alone when
       // no picture was good enough.
@@ -656,15 +660,16 @@ export async function visualFor(ai: Gen, o: {
       }
       // A where-question whose pictures weren't good enough (owner, Dec 1 2026: "Where is the Elixir in South Figaro?"
       // got nothing, with only general screenshots of the town): a video that shows the spot (one search, watched and
-      // checked like any other), else the wiki page of the place it's in, where the spot is described.
+      // checked like any other), else the wiki page of the place it's in, else the guide page the where-search found
+      // for the thing (a game with no wiki on record: FF VI's Elixir had an IGN guide page with no usable picture).
       if (!c.thing && !visual && c.place) {
         out.steps.push('no picture good enough: a video of the spot');
         const g = game.replace(/[™®©]/g, '').split(':')[0].trim();
         visual = await videoSearch(ai, cost, o.youtubeKey, game, question, o.answer, `${g} ${c.subject} ${c.place}`.slice(0, 120), out, new Set()).then((r) => r.pick);
         if (!visual) {
-          const page = await wikiPage(wiki, c.place).catch(() => null);
-          out.steps.push(page ? `wiki page of the place: ${page.site} "${page.title}"` : 'wiki page of the place: none found');
-          if (page && !excluded.has(page.url)) visual = { kind: 'link', page, why: `where ${c.subject} is in ${page.title}` };
+          const page = (await wikiPage(wiki, c.place).catch(() => null)) || wherePages.find((p) => !excluded.has(p.url)) || null;
+          out.steps.push(page ? `page for the spot: ${page.site} "${page.title}"` : 'page for the spot: none found');
+          if (page && !excluded.has(page.url)) visual = { kind: 'link', page, why: `where ${c.subject} is in ${c.place}` };
         }
       }
     }
