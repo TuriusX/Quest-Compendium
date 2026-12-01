@@ -62,7 +62,12 @@ async function ask(ai: Gen, cost: Cost, parts: any[], maxOut = 500, label = 'vis
 
 // ---- 1. Choose --------------------------------------------------------------------------------------------------
 
-export async function choose(ai: Gen, cost: Cost, game: string, question: string, answer: string, shotOnly = false) {
+/**
+ * More visuals (owner, Dec 1 2026: answers "as good or better than ... the Gemini app"): only 22% of answers got one.
+ * `more`: an answer centred on one named boss, place, quest or puzzle gets a video of it too, and a fairly sure video
+ * choice counts (every video is still watched and checked before it's shown). Off unless asked for (the test first).
+ */
+export async function choose(ai: Gen, cost: Cost, game: string, question: string, answer: string, shotOnly = false, more = false) {
   // Owner, Nov 14 2026: a screenshot (or voice message) with no typed question gets a visual too, its topic decided by
   // what the answer is about: the model first says what the player most likely meant to ask, then decides from that.
   const head = shotOnly
@@ -101,7 +106,12 @@ export async function choose(ai: Gen, cost: Cost, game: string, question: string
     'of the Nagakiba"). If the question is also about GETTING X, beating X or getting to X, the video rules above win.\n' +
     '- "none": general lore and story with no one named thing ("why did ...", "what happened to ..."), builds, ' +
     'comparisons of several things, choices, opinions, general advice not about one named place.\n' +
-    'Be strict: if the question is not clearly one of the first three, it is "none".\n' +
+    (more
+      ? '- Also "video" when the question or the answer centres on ONE named boss, place, quest or puzzle that a player ' +
+        'would look up on YouTube (a fight, a dungeon, a questline, a mission): a video of it helps them see it. The ' +
+        'subject is that one thing; the search is the game name plus it.\n' +
+        'If none of these fit, it is "none".\n'
+      : 'Be strict: if the question is not clearly one of the first three, it is "none".\n') +
     'Reply with JSON only: {' + (shotOnly ? '"question": "the one question the player most likely meant, in their words; else empty", ' : '') +
     '"game": "the game the question is about, by its usual name", ' +
     '"kind": "video" | "picture" | "thing" | "none", "confidence": "high" | "medium" | "low", ' +
@@ -118,7 +128,7 @@ export async function choose(ai: Gen, cost: Cost, game: string, question: string
   // A picture or a thing's picture also on a medium-sure choice (owner, Nov 23 2026: "where can I find a shovel" got
   // nothing on a medium choice): every picture must still pass the vision check, so a wrong choice shows nothing. A
   // video stays high-only (the day's YouTube searches).
-  const sure = j?.confidence === 'high' || (j?.confidence === 'medium' && (j?.kind === 'picture' || thing));
+  const sure = j?.confidence === 'high' || (j?.confidence === 'medium' && (j?.kind === 'picture' || thing || (more && j?.kind === 'video')));
   const kind: VisualKind = ['video', 'picture', 'thing'].includes(j?.kind) && sure && (!shotOnly || meant) ? (thing ? 'picture' : j.kind) : 'none';
   return { kind, thing: thing && kind === 'picture', meant, game: String(j?.game || '').trim().slice(0, 120), subject: String(j?.subject || '').slice(0, 80), place: String(j?.place || '').slice(0, 80), search: String(j?.search || '').slice(0, 120), why: String(j?.why || '').slice(0, 200), confidence: String(j?.confidence || '') };
 }
@@ -154,13 +164,28 @@ async function yt(path: string, params: Record<string, string>, key: string) {
  * YouTube calls: one search (the ~100-a-day bucket) per try, at most 2 per new topic; video and channel stats come from
  * videos.list and channels.list (1 unit each, the separate 10,000-unit pool), so they don't touch the searches.
  */
-export async function findVideo(ai: Gen, cost: Cost, key: string, game: string, question: string, answer: string, search: string, out: VideoOut) {
+export async function findVideo(ai: Gen, cost: Cost, key: string, game: string, question: string, answer: string, search: string, out: VideoOut, subject = '') {
   const first = await videoSearch(ai, cost, key, game, question, answer, search, out, new Set());
   if (first.pick) return first.pick;
-  const own = `${game} ${question.replace(/^(how (do|can) i|where is|what does)\s+/i, '').replace(/[?.!]+$/, '')}`.slice(0, 120);
-  if (own.toLowerCase() === search.toLowerCase()) return null;
+  const own = secondSearch(game, question, subject, search);
+  if (!own) return null;
   out.steps.push(`second search: "${own}"`);
   return (await videoSearch(ai, cost, key, game, question, answer, own, out, first.seen)).pick;
+}
+
+/**
+ * The second YouTube search, when the first found nothing good: the game and the subject the way video titles name it
+ * ("The Witcher 3 Unseen Elder's Cave guide"), not the question pasted in (owner, Dec 1 2026: "The Witcher 3: Wild Hunt
+ * What can I miss in Unseen Elder's Cave" found nothing). Without a subject, the question as before. '' when it would
+ * only repeat the first search.
+ */
+export function secondSearch(game: string, question: string, subject: string, first: string): string {
+  const g = game.replace(/[™®©]/g, '').split(':')[0].trim();
+  const own = subject.trim()
+    ? `${g} ${subject.trim()} ${/\b(miss|missable|items?|chests?|treasures?|loot|collectibles?|get there|find there)\b/i.test(question) ? 'all items' : 'guide'}`
+    : `${game} ${question.replace(/^(how (do|can) i|where is|what does)\s+/i, '').replace(/[?.!]+$/, '')}`;
+  const s = own.replace(/\s+/g, ' ').slice(0, 120);
+  return s.toLowerCase() === first.toLowerCase() ? '' : s;
 }
 
 type Cand = {
@@ -225,6 +250,7 @@ async function videoSearch(ai: Gen, cost: Cost, key: string, game: string, quest
     'puzzle, in this game; not a different game, a remake, a mod, a different boss, or a general guide where it is a small part)? ' +
     'For "how do I get X", a guide to the whole questline, route or fight that gets X matches, even when it covers more ' +
     'than the last step (owner, Nov 14 2026: a Yura questline video for the Nagakiba). ' +
+    'For what is IN one named place (what can I miss, what to get there), a walkthrough of that place matches. ' +
     'Any method counts, a cheese or exploit included: rank purely by which is the BEST match for the question.\n' +
     'Rank by, in this order:\n' +
     '1. How clearly and completely it shows what was asked (most important).\n' +
@@ -273,7 +299,13 @@ async function watch(ai: Gen, cost: Cost, game: string, question: string, answer
     'is too fast or unclear to follow; extra steps the answer adds beyond the question do not have to be in it. ' +
     'For "how do I get X": a video of the whole questline, route or fight that ends with getting X counts as complete ' +
     'even when it also covers more (other quest steps, other rewards); then the start is where that questline, route ' +
-    'or fight begins. If yes, ' +
+    'or fight begins. ' +
+    // Owner, Dec 1 2026 (as good as the Gemini app): "What can I miss in Unseen Elder's Cave?" had its walkthrough turned
+    // down for not showing "everything missable".
+    'For a question about what is IN one named place (what can I miss there, what items or chests to get, what is ' +
+    'there, how to get through it): a walkthrough of that place that goes through it and shows where its items or ' +
+    'chests are counts as complete; it does not have to name every missable or cover side areas the question does not ' +
+    'ask about. If yes, ' +
     'at what second does the part that answers the question start (0 if from the beginning; skip intros, sponsor ' +
     'segments and unrelated parts)? Reply with JSON only: {"shows": true | false, "complete": true | false, "start": seconds, "what": "what the video shows, one sentence"}';
   try {
@@ -545,8 +577,9 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
 /** The rules' version in saved results' keys (2: Nov 14 2026, "how do I get X" questlines and the question's own game;
  * 3: questions about a named thing get its picture and wiki page; 4: Nov 23 2026, where-questions find guide pages'
  * location pictures, so a week-old "nothing found" is looked for again; 5: Dec 1 2026, what's in / getting through a
- * named place gets its walkthrough video). */
-export const RULES_V = 'r5';
+ * named place gets its walkthrough video; 6: Dec 1 2026, a place's walkthrough counts for what's in it, a better second
+ * search, and a where-picture that finds nothing tries a video of the spot, then the place's wiki page). */
+export const RULES_V = 'r6';
 /** Two names for the same game ("ELDEN RING" / "Elden Ring", "The Witcher 3: Wild Hunt" / "Witcher 3")? */
 export function sameGameName(a: string, b: string): boolean {
   const n = (s: string) => s.toLowerCase().replace(/[™®©]/g, '').replace(/\b(the|game of the year|goty|complete|definitive|remastered|special|enhanced|edition)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -608,7 +641,7 @@ export async function visualFor(ai: Gen, o: {
   out.excluded = excluded;
   let visual: Visual | null = null;
   try {
-    if (c.kind === 'video') visual = await findVideo(ai, cost, o.youtubeKey, game, question, o.answer, c.search || `${game} ${c.subject}`, out);
+    if (c.kind === 'video') visual = await findVideo(ai, cost, o.youtubeKey, game, question, o.answer, c.search || `${game} ${c.subject}`, out, c.subject);
     else {
       // Pictures come from the game's wikis only, checked (owner, Nov 14 2026: not from our own guides, whose pictures
       // aren't good enough for this): the thing itself first, then for a where-question the place it's in.
@@ -620,6 +653,19 @@ export async function visualFor(ai: Gen, o: {
         const page = await wikiPage(wiki, c.subject).catch(() => null);
         out.steps.push(page ? `wiki page: ${page.site} "${page.title}" (no picture good enough)` : 'wiki page: none found');
         if (page && !excluded.has(page.url)) visual = { kind: 'link', page, why: `the wiki page for ${page.title}` };
+      }
+      // A where-question whose pictures weren't good enough (owner, Dec 1 2026: "Where is the Elixir in South Figaro?"
+      // got nothing, with only general screenshots of the town): a video that shows the spot (one search, watched and
+      // checked like any other), else the wiki page of the place it's in, where the spot is described.
+      if (!c.thing && !visual && c.place) {
+        out.steps.push('no picture good enough: a video of the spot');
+        const g = game.replace(/[™®©]/g, '').split(':')[0].trim();
+        visual = await videoSearch(ai, cost, o.youtubeKey, game, question, o.answer, `${g} ${c.subject} ${c.place}`.slice(0, 120), out, new Set()).then((r) => r.pick);
+        if (!visual) {
+          const page = await wikiPage(wiki, c.place).catch(() => null);
+          out.steps.push(page ? `wiki page of the place: ${page.site} "${page.title}"` : 'wiki page of the place: none found');
+          if (page && !excluded.has(page.url)) visual = { kind: 'link', page, why: `where ${c.subject} is in ${page.title}` };
+        }
       }
     }
   } catch (e: any) {

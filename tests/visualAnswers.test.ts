@@ -1,6 +1,6 @@
 // Run: npm run test:sync   (or: npx tsx tests/visualAnswers.test.ts)
 import assert from "node:assert/strict";
-import { shortCount, pickStart, topicKey, mapStore, visualFor, visualId, sameGameName, RULES_V, linksInText, wherePictures } from "../visualAnswer";
+import { shortCount, pickStart, topicKey, mapStore, visualFor, visualId, sameGameName, RULES_V, linksInText, wherePictures, secondSearch } from "../visualAnswer";
 import { statKind, pacificDay, visualStatsLine, isStandInQuestion } from "../visualServer";
 
 let passed = 0;
