@@ -1051,6 +1051,11 @@ app.whenReady().then(() => {
   // D-input controllers (an 8BitDo in D-input mode, most non-Xbox pads): read directly too, merged the same way.
   hidPads = createHidPads();
   hidPads.start();
+  // Settings' button test (owner, Dec 2 2026: "Press the button you want to use"): an extra button pressed on a D-input
+  // controller is reported there, so the player can make it the Quest Compendium button.
+  hidPads.onExtra((button, key) => {
+    qcButtonReport({ via: 'pad-button', button, fromPad: true, ...(hidPads.info(key) || {}) });
+  });
   controllerService = createControllerService({
     extraPads: () => [...sonyPads.states(), ...hidPads.states()],
     isVisible: () =>
@@ -1060,14 +1065,11 @@ app.whenReady().then(() => {
       (!!settingsWindow && !settingsWindow.isDestroyed() && settingsWindow.isFocused()),
     // The quest log's tick / cycle buttons (Settings), while a game is focused: no mouse needed.
     // Locate me's button goes to the app; the tick and cycle buttons to the quest log.
+    // (The controller's Help me here press is gone since Dec 2 2026, owner: "get rid of the help me here function
+    // altogether"; that combo does nothing now.)
     onTrackerKey: (action) => {
-      if (action === 'locate') {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          if (!isAppVisible) cardAsk(cardWord('askHelp'), 'pad');
-          mainWindow.webContents.send('locate-key');
-        }
-      }
-      else tracker.key(action);
+      if (action === 'locate') return;
+      tracker.key(action);
     },
     onToggle: () => toggleQuickMenu('pad'),
     // Hold B to go back to the game (owner, Nov 22 2026): only on the panel itself (the quick menu and Settings keep
@@ -1093,10 +1095,7 @@ app.whenReady().then(() => {
       // The Quest Compendium button's test in Settings (owner, Nov 22 2026): the press is reported there, nothing opens.
       // 'button': the Quest Compendium button's own key (Settings: qcButtonKey, default Scroll Lock), always the controller.
       const fromPad = mode === 'button' || (mode === 'keys' && padUsedRecently());
-      if (qcButtonTesting && settingsWindow && !settingsWindow.isDestroyed()) {
-        settingsWindow.webContents.send('qc-button-pressed', { via: mode, keys: keys || '', fromPad: mode === 'pad' || fromPad });
-        return;
-      }
+      if (qcButtonReport({ via: mode, keys: keys || '', fromPad: mode === 'pad' || fromPad })) return;
       if (quickWheel.isOpen()) {
         quickWheel.close();
       } else if (quickWheel.hasItems()) {
@@ -1137,15 +1136,13 @@ app.whenReady().then(() => {
       let items = quickWheel.items();
       let goDeeperFirst = false;
       if (isAppVisible) items = items.map((i) => (i.key === 'panel' ? { key: 'back', label: s.backToGame || i.label } : i));
-      else if (answerCard.orbOn() && answerCard.talkRecent() && s.answerBack) {
-        // A Talk reply just now (step 2, Dec 1 2026): the first ring is about it: Answer back, Go deeper, Say it
-        // again, Mute (or Unmute). Voice question, quick questions and the rest move one ring out.
-        // Go deeper alone on the inner ring, pointed at as it opens (owner, Dec 2 2026: "the first flare just being used
-        // for go deeper ... then the rest of the options can flare out next"): a tap and A (or a click) take it. The
-        // rest of Talk's items, then everything else, on the outer ring.
+      else if (answerCard.orbOn() && answerCard.talkRecent() && s.goDeeper) {
+        // After a Talk reply (however long ago): Go deeper alone in the middle, pointed at as it opens (owner, Dec 2
+        // 2026: "the first flare just being used for go deeper"): a tap and A (or a click) take it. Say it again and
+        // Mute (or Unmute), then the rest, on the one ring around it. (No Answer back since Dec 2 2026, owner: holding
+        // the button does the same.)
         const talkFirst = [
           { key: 'deeper', label: s.goDeeper },
-          { key: 'talkback', label: s.answerBack },
           { key: 'again', label: s.sayAgain },
           { key: 'tmute', label: answerCard.talkVoiceOn() ? s.talkMute : s.talkUnmute },
         ].filter((i) => i.label);
@@ -1180,7 +1177,9 @@ app.whenReady().then(() => {
       const shown = pad && padsBefore === 0 ? { ...how, noFocus: true, noPad: true }
         : pad && padOnlyWithGame ? { ...how, noFocus: true } : how;
       if (pad && padsBefore === 0) console.log('[wheel] no controller the app can read: the game keeps focus, pick with the mouse');
-      quickWheel.show(items, fanAt ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '', ...(goDeeperFirst ? { inner: 1, point: 0 } : {}) } } : shown);
+      // One level (owner, Dec 2 2026: "we probably don't need 2 levels of flare out anymore"): Go deeper in the middle
+      // and one ring around it after a Talk reply, else one ring; all of it out at once.
+      quickWheel.show(items, fanAt ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '', oneLevel: true, ...(goDeeperFirst ? { inner: 1, point: 0 } : { inner: items.length }) } } : shown);
       if (pad && !padOnlyWithGame && padsBefore > 0) watchPadOnFocus();
   }
   /**
@@ -1214,14 +1213,28 @@ app.whenReady().then(() => {
   }
   // Settings' "Test my button" (owner, Nov 22 2026): while on, the quick menu's shortcut and combo are reported to
   // Settings instead of opening the menu. Off again when Settings closes or after two minutes.
+  // From the Settings window or the panel's own Settings (owner, Dec 2 2026: the test in the panel's Settings never
+  // registered: only the window was listened to). The results go back to whichever one started it.
   let qcButtonTesting = false;
+  let qcButtonTester = null; // the page that started the test (its webContents)
   let qcButtonTestTimer = null;
   ipcMain.on('qc-button-test', (event, on) => {
-    if (!settingsWindow || settingsWindow.isDestroyed() || event.sender !== settingsWindow.webContents) return;
+    const fromSettings = !!settingsWindow && !settingsWindow.isDestroyed() && event.sender === settingsWindow.webContents;
+    const fromPanel = !!mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents;
+    if (!fromSettings && !fromPanel) return;
+    // (Turning off only counts from the one that turned it on.)
+    if (!on && qcButtonTester && qcButtonTester !== event.sender) return;
     qcButtonTesting = !!on;
+    qcButtonTester = on ? event.sender : null;
     clearTimeout(qcButtonTestTimer);
-    if (qcButtonTesting) qcButtonTestTimer = setTimeout(() => { qcButtonTesting = false; }, 120000);
+    if (qcButtonTesting) qcButtonTestTimer = setTimeout(() => { qcButtonTesting = false; qcButtonTester = null; }, 120000);
   });
+  /** A Settings test result, to the page that started the test. */
+  function qcButtonReport(info) {
+    if (!qcButtonTesting || !qcButtonTester || qcButtonTester.isDestroyed()) return false;
+    qcButtonTester.send('qc-button-pressed', info);
+    return true;
+  }
   /** A shortcut's keys as the page's KeyboardEvent.key names, lower case ('Alt+Q' -> ['alt', 'q']): letting any go picks. */
   function acceleratorKeys(acc) {
     const names = { commandorcontrol: 'control', cmdorctrl: 'control', ctrl: 'control', control: 'control', alt: 'alt', option: 'alt', shift: 'shift', super: 'meta', meta: 'meta', cmd: 'meta', command: 'meta', space: ' ', plus: '+' };
@@ -1274,7 +1287,7 @@ app.whenReady().then(() => {
       // quick menu, but only with the panel away and the game in front, so a backslash typed in any other app (or the
       // panel) stays just a backslash. Settings' test reports it.
       onShort: () => {
-        if (qcButtonTesting && settingsWindow && !settingsWindow.isDestroyed()) return void settingsWindow.webContents.send('qc-button-pressed', { via: 'short', keys, fromPad: true });
+        if (qcButtonReport({ via: 'short', keys, fromPad: true })) return;
         if (!isAppVisible && !quickWheel.isOpen() && gameInFront()) toggleQuickMenu('button', keys);
       },
       // A D-input controller's back paddle, read directly (hidPads.cjs; owner, Dec 2 2026): the same button, with no
@@ -1359,24 +1372,8 @@ app.whenReady().then(() => {
     } catch (err) {
       console.error('Failed to register questLogShortcut', err);
     }
-    // Locate me from anywhere (Settings: locateShortcut, default Ctrl+Shift+K): the app finds where the player is.
-    const locateCmd = shortcuts.locateShortcut || 'CommandOrControl+Shift+K';
-    try {
-      if (!globalShortcut.register(locateCmd, () => {
-        if (!mainWindow || mainWindow.isDestroyed()) return;
-        if (!isAppVisible) cardAsk(cardWord('askHelp'), 'keys');
-        mainWindow.webContents.send('locate-key');
-      })) console.warn(`[locate] ${locateCmd} is taken; the Locate me shortcut isn't set`);
-    } catch (err) {
-      console.error('Failed to register locateShortcut', err);
-    }
-    // Find the markers again from anywhere (Settings: findMarkersShortcut, default Ctrl+Shift+M; markers v2).
-    const findCmd = shortcuts.findMarkersShortcut || 'CommandOrControl+Shift+M';
-    try {
-      if (!globalShortcut.register(findCmd, () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('refind-request', { auto: false }); })) console.warn(`[markers] ${findCmd} is taken; the Find again shortcut isn't set`);
-    } catch (err) {
-      console.error('Failed to register findMarkersShortcut', err);
-    }
+    // (No Help me here / Locate me shortcut and no Find markers shortcut since Dec 2 2026, owner: "get rid of the help me
+    // here function altogether", where the player is found by itself, and markers are off.)
     // The owner's picture capture (Ctrl+Shift+P): sent only when the signed-in account is an admin.
     if (shortcuts.ownerCaptureShortcut) {
       try {
@@ -1921,8 +1918,18 @@ ipcMain.on('set-overlay-options', (event, opts) => {
 
 ipcMain.on('set-controller-config', (event, cfg) => {
   if (controllerService) controllerService.setConfig(cfg || {});
+  // The Quest Compendium button the player picked on a D-input controller (Settings), or the maker's default.
+  if (hidPads) hidPads.setLearned(cfg && cfg.qcPadButton ? cfg.qcPadButton : null);
 });
 
+// The controllers the app sees (Settings' Quest Compendium button card, Dec 2 2026): D-input ones by name, how many
+// Xbox-style ones, and whether a PlayStation controller is read.
+ipcMain.handle('get-controllers', async () => {
+  const hid = hidPads ? hidPads.devices() : [];
+  const extras = (sonyPads ? sonyPads.states().length : 0) + (hidPads ? hidPads.states().length : 0);
+  const all = controllerService && controllerService.padCount ? controllerService.padCount() : 0;
+  return { hid, xinput: Math.max(0, all - extras), playstation: !!(sonyPads && sonyPads.connected()) };
+});
 ipcMain.handle('get-controller-status', async () => ({ available: !!(controllerService && controllerService.available), kind: sonyPads && sonyPads.connected() ? 'playstation' : null }));
 
 // The app's labels for the quick menu over the game (localized), and its page strings.

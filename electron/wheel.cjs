@@ -204,9 +204,10 @@ function createWheel(opts) {
       fanSeenAt = Date.now() + (how.from === 'menu' ? FAN_MENU_GRACE_MS : 0);
       fanMouseIn = null;
       restFrom = 0;
-      outerAsked = false;
+      // (One level, Dec 2 2026: the whole fan is out from the start, for the mouse too.)
+      outerAsked = !!f.oneLevel;
       fanMouse(false);
-      fanPage = { corner: L.corner, scale: L.scale, hub: r.hub, dot: !!f.dot, accent: f.accent || '', ...(inner ? { inner } : {}), ...(Number.isInteger(f.point) && f.point >= 0 && f.point < list.length ? { point: f.point } : {}) };
+      fanPage = { corner: L.corner, scale: L.scale, hub: r.hub, dot: !!f.dot, accent: f.accent || '', ...(inner ? { inner } : {}), ...(Number.isInteger(f.point) && f.point >= 0 && f.point < list.length ? { point: f.point } : {}), ...(f.oneLevel ? { oneLevel: true } : {}) };
     } else {
       fan = null;
       w.setIgnoreMouseEvents(false); // (the whole ring takes the mouse, as before)

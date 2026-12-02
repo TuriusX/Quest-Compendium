@@ -56,6 +56,7 @@ import { registerAnswerFeedback, recordMarkerCheck } from './answerFeedback';
 import { registerDiscord } from './discord';
 import { collectStream, limitUnlessWriting, nextPiece, SEARCH_NUMBERS, thoughtHeadline, visiblePart } from './answerStream';
 import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractDeeper, extractHeard, wantsChat } from './chatMode';
+import { MARKERS_ON } from './src/utils/markersOn';
 import { readTalkUse, saveTalkUse, spendTalk, talkAllowance, talkBalance, type TalkBalance } from './talkAllowance';
 import { registerSiteAsk, SITE_ABANDONED_DOLLARS, type SiteAnswerOpts, type SiteAnswerOut, appGuideLines } from './siteAsk';
 import { registerSiteAccount } from './siteAccount';
@@ -1313,7 +1314,9 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       // The player's current objective on the quest log (its unticked steps): the answer says which ones the question
       // reports as done (<qc-ticked>). Older apps don't send it.
       const objective = cleanObjective(req.body?.objective);
-      const wantMarkers = markersRaw !== false;
+      // Markers are off for every app (owner, Dec 2 2026: they "have never worked right"; MARKERS_ON brings them back): no
+      // marker instructions, guide markers or marker step, so answers don't spend on them either.
+      const wantMarkers = MARKERS_ON && markersRaw !== false;
       // Only languages the apps offer (the name goes into the AI's instructions, so nothing else is let through).
       const language = ['English', 'Spanish', 'Brazilian Portuguese', 'German', 'French', 'Russian', 'Japanese', 'Korean', 'Simplified Chinese'].includes(String(languageRaw))
         ? String(languageRaw)

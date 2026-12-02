@@ -165,6 +165,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onPointersState: (callback) => { ipcRenderer.removeAllListeners('pointers-state'); ipcRenderer.on('pointers-state', (event, s) => callback(s)); },
   onLocateRequest: (callback) => { ipcRenderer.removeAllListeners('locate-request'); ipcRenderer.on('locate-request', (event, r) => callback(r)); },
   setControllerConfig: (cfg) => ipcRenderer.send('set-controller-config', cfg),
+  // The controllers the app sees (Settings' Quest Compendium button card): { hid: [{ name, vendorId, productId, sending, qcButton }], xinput, playstation }.
+  getControllers: () => ipcRenderer.invoke('get-controllers'),
   getControllerStatus: () => ipcRenderer.invoke('get-controller-status'),
   // Settings' "Test my button" for the Quest Compendium button (owner, Nov 22 2026).
   qcButtonTest: (on) => ipcRenderer.send('qc-button-test', !!on),

@@ -10,12 +10,14 @@
  */
 const { BrowserWindow, ipcMain, session } = require('electron');
 const path = require('path');
-const { layoutFrom, parseHid, SKIP_VENDORS, PADDLE_VENDORS } = require('./hidPadParse.cjs');
+const { layoutFrom, parseHid, SKIP_VENDORS, QC_DEFAULT } = require('./hidPadParse.cjs');
 
 const STALE_MS = 1500; // nothing from a controller this long: gone (D-input pads may report only on change)
 
 function createHidPads() {
-  const pads = new Map(); // key -> { vendorId, layout, state, at }
+  const pads = new Map(); // key -> { vendorId, productId, name, layout, state, at, extra }
+  let learned = null; // the Quest Compendium button the player picked: { vendorId, productId, button }
+  const qcButtonOf = (p) => (learned && learned.vendorId === p.vendorId && (!learned.productId || learned.productId === p.productId) ? learned.button : QC_DEFAULT[p.vendorId] || 0);
   let win = null;
   let onKind = null;
   let onExtra = null;
@@ -23,19 +25,21 @@ function createHidPads() {
   ses.setPermissionCheckHandler((wc, permission) => permission === 'hid');
   // Any HID device but Microsoft's, Sony's and Valve's; the page itself opens only game controllers (Chromium never
   // lets a page open keyboards or mice).
-  ses.setDevicePermissionHandler((d) => d.deviceType === 'hid' && !SKIP_VENDORS.has(Number(d.device && d.device.vendorId)));
+  // (Xbox and PlayStation controllers too, only to list them by name for Settings; never read here. Not Valve's.)
+  ses.setDevicePermissionHandler((d) => d.deviceType === 'hid' && Number(d.device && d.device.vendorId) !== 0x28de);
   ses.on('select-hid-device', (event, details, callback) => { event.preventDefault(); callback(''); });
 
   ipcMain.on('hid-pad-layout', (event, p) => {
     if (!win || event.sender !== win.webContents || !p) return;
     const layout = layoutFrom(p.collections);
-    pads.set(String(p.key), { vendorId: Number(p.vendorId), layout, state: null, at: 0, extra: [] });
+    pads.set(String(p.key), { vendorId: Number(p.vendorId), productId: Number(p.productId), name: String(p.name || '').slice(0, 80), layout, state: null, at: 0, extra: [], listOnly: !!p.listOnly || SKIP_VENDORS.has(Number(p.vendorId)), xinput: !!p.xinput });
+    if (p.listOnly) return;
     console.log(`[hid-pads] reading ${String(p.name || '').slice(0, 60)} (${Number(p.vendorId).toString(16)}:${Number(p.productId).toString(16)}), reports ${Object.keys(layout).join(',') || 'none'}`);
   });
   ipcMain.on('hid-pad-report', (event, r) => {
     if (!win || event.sender !== win.webContents || !r) return;
     const p = pads.get(String(r.key));
-    if (!p) return;
+    if (!p || p.listOnly) return;
     const state = parseHid(p.layout, p.vendorId, Number(r.reportId), r.data instanceof Uint8Array ? r.data : Uint8Array.from(r.data || []));
     if (!state) return;
     const first = !p.state;
@@ -74,8 +78,20 @@ function createHidPads() {
       return out;
     },
     connected: () => [...pads.values()].some((p) => p.state),
-    /** A back paddle held now (makers whose extra buttons are paddles): the Quest Compendium button, like its key. */
-    paddleDown: () => [...pads.values()].some((p) => PADDLE_VENDORS.has(p.vendorId) && p.extra && p.extra.length > 0),
+    /** The Quest Compendium button held now: the one the player picked, else the maker's default (the 8BitDo's R4). */
+    paddleDown: () => [...pads.values()].some((p) => {
+      const b = qcButtonOf(p);
+      return !!b && !!p.extra && p.extra.includes(b);
+    }),
+    /** The button the player picked in Settings ({ vendorId, productId, button }), or null for the maker's default. */
+    setLearned(l) {
+      learned = l && Number(l.button) > 0 ? { vendorId: Number(l.vendorId) || 0, productId: Number(l.productId) || 0, button: Number(l.button) } : null;
+    },
+    /** The D-input controllers the app sees (for Settings): name, ids, whether they're sending (a quiet one may be in
+     * X-input mode, where the app reads it as an Xbox controller instead), and their Quest Compendium button. */
+    devices: () => [...pads.entries()].map(([key, p]) => ({ key, name: p.name, vendorId: p.vendorId, productId: p.productId, sending: !!p.state, readHere: !p.listOnly, xinput: !!p.xinput, qcButton: p.listOnly ? 0 : qcButtonOf(p) })),
+    /** A pad's name and ids by its key (for the Settings test). */
+    info: (key) => { const p = pads.get(String(key)); return p ? { name: p.name, vendorId: p.vendorId, productId: p.productId } : null; },
     gone(key) { pads.delete(String(key)); },
     onKind(cb) { onKind = cb; },
     /** A button the layout doesn't name went down (button number, controller key). */

@@ -71,6 +71,7 @@ import { getAppDue } from './components/GetAppCard';
 import { useGameArt } from './utils/gameArt';
 import { sharpIgdb, steamHeader, useArt } from './utils/artCache';
 import { deviceId } from './utils/deviceId';
+import { MARKERS_ON } from './utils/markersOn';
 import { followRunning, runningId, tabForGame, type FollowState, type ResolvedGame } from './utils/runningGame';
 import { guideApi } from './utils/guideApi';
 import { displayGameName } from './utils/gameName';
@@ -349,6 +350,15 @@ export default function App() {
   const [activeTabId, setActiveTabId] = useState<string>(() => {
     return tabs[0]?.id || '';
   });
+  // Following the running game (utils/runningGame.ts; the effect further down). Declared here so that when the app
+  // picks a compendium by itself (the account's compendiums restored, the open one gone), following starts over: the
+  // running game's compendium opens again (owner, Dec 2 2026: it "defaults to BG3 ... and gives you a button when it
+  // detects a different game ... when it should do it automatically"). A compendium the player picks stays as before.
+  const followRef = useRef<FollowState>({ id: null, goneAt: 0 });
+  const appPicksTab = (id: string) => {
+    followRef.current = { id: null, goneAt: 0 };
+    setActiveTabId(id);
+  };
 
   // Ensure activeTabId always resolves to a valid tab when tabs exist, or resets when tabs is empty
   useEffect(() => {
@@ -356,7 +366,7 @@ export default function App() {
       if (!tabs.some(t => t.id === activeTabId)) {
         // A game the app added that already had a space: show that space (spacesStore applyTabs alias).
         const alias = spaces?.alias?.[activeTabId];
-        setActiveTabId(alias && tabs.some((t) => t.id === alias) ? alias : tabs[0].id);
+        appPicksTab(alias && tabs.some((t) => t.id === alias) ? alias : tabs[0].id);
       }
     } else if (activeTabId !== '') {
       setActiveTabId('');
@@ -458,7 +468,7 @@ export default function App() {
             if (Array.isArray(parsed)) {
               const cleaned = parsed.filter(t => t && t.id !== 'guest-welcome-compendium' && t.name !== 'Welcome, Explorer');
               setLegacyTabs(cleaned);
-              setActiveTabId(cleaned[0]?.id || '');
+              appPicksTab(cleaned[0]?.id || '');
               lastUserIdentityRef.current = currentIdentity;
               return;
             }
@@ -476,7 +486,7 @@ export default function App() {
             if (Array.isArray(parsed)) {
               const cleaned = parsed.filter(t => t && t.id !== 'guest-welcome-compendium' && t.name !== 'Welcome, Explorer');
               setLegacyTabs(cleaned);
-              setActiveTabId(cleaned[0]?.id || '');
+              appPicksTab(cleaned[0]?.id || '');
             }
           }
         } catch {}
@@ -735,7 +745,6 @@ export default function App() {
   // Seamless (owner, Nov 19 2026): a game with no compendium gets one ("Opened a tab for X · Undo"), and a compendium
   // picked by hand while the game runs stays only while the panel is in front: back in the game (the panel hidden or
   // the game focused: away), the game's own is open again.
-  const followRef = useRef<FollowState>({ id: null, goneAt: 0 });
   const [away, setAway] = useState(() => typeof document !== 'undefined' && (document.hidden || !document.hasFocus()));
   useEffect(() => {
     const on = () => setAway(document.hidden || !document.hasFocus());
@@ -768,7 +777,8 @@ export default function App() {
     } else if (action.kind === 'offer') {
       setOfferFor(runId);
     }
-  }, [runId, resolvedNow, isInitializing, tabs.length > 0, away, runningTab?.id]);
+  // (activeTab: after the app picked a compendium itself, following starts over and the game's own opens again.)
+  }, [runId, resolvedNow, isInitializing, tabs.length > 0, away, runningTab?.id, activeTab?.id]);
   useEffect(() => {
     if (!createdFor) return;
     const t = setTimeout(() => setCreatedFor(null), 8000);
@@ -860,8 +870,10 @@ export default function App() {
       // The controller's "highlight the next objective" chord went with the tick boxes (Nov 20 2026): its tick chord is now Next step.
       trackerNext: 'off',
       trackerLocate: settings.controllerLocate || 'off',
+      // The Quest Compendium button picked on a D-input controller (Settings, Dec 2 2026), else the maker's default.
+      qcPadButton: settings.qcPadButton || null,
     });
-  }, [settings.controllerEnabled, settings.controllerToggle, settings.controllerCustom, settings.controllerTalk, settings.controllerTick, settings.controllerNext, settings.controllerLocate]);
+  }, [settings.controllerEnabled, settings.controllerToggle, settings.controllerCustom, settings.controllerTalk, settings.controllerTick, settings.controllerNext, settings.controllerLocate, settings.qcPadButton?.vendorId, settings.qcPadButton?.productId, settings.qcPadButton?.button]);
 
   // Snapshot on open (desktop): capture the game before the overlay takes focus.
   const noFollowText = tr('markers.noFollow');
@@ -1315,7 +1327,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       };
       setTabs((prev) => prev.map((x) => (x.id === tab.id ? { ...x, messages: [...x.messages, note], lastActive: Date.now() } : x)));
       showLocateNote(data.visible ? '' : tr('spot.notInViewShort', { item: req.label }));
-      if (points && settings.showPointersOnScreen !== false) {
+      if (points && (MARKERS_ON && settings.showPointersOnScreen !== false)) {
         const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
         api.showScreenPointers?.(points, accent, { refImage: image, sessionId: msgId, hidden: [] });
       }
@@ -1652,7 +1664,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   // to holding L3 + R3, once (owner, Nov 17 2026). A short note says so, and the first-time controller guide shows
   // again with the new combo. Anyone can pick View + Menu again in Settings; this never runs twice.
   useEffect(() => {
-    if (settings.padComboMoved) return;
+    // (No combos at all since Dec 2 2026: nothing moves and nothing is said.)
+    if (settings.padComboMoved || true) return;
     const was = settings.controllerToggle;
     const moving = !was || was === 'hold-view-menu' || was === 'back+start';
     setSettings((s) => ({ ...s, padComboMoved: true, ...(moving ? { controllerToggle: 'hold-ls-rs' as const } : {}) }));
@@ -3573,7 +3586,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           generateBanner: false, // AI banner art is retired
           language: aiLanguageName(settings.language),
           // On-screen markers (Settings): off, the answer doesn't spend tokens on markers nobody would see.
-          markers: !aside && settings.showPointersOnScreen !== false,
+          markers: !aside && (MARKERS_ON && settings.showPointersOnScreen !== false),
           // Where the player is in this playthrough (confirmed by them, or the AI's last guess), unless it has to be
           // checked again (the game started, the tab was switched to): then nothing, rather than an old place.
           place: aside ? null : !dueAt || (activeTab.place?.checkedAt || 0) >= dueAt ? activeTab.place || null : null,
@@ -3758,11 +3771,11 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
 
       // Desktop: show the AI's pointers right on top of the game, found on the screen as it is now (markers v2).
       const markerGame = activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '';
-      const placeNow = !!(aiMessage.points?.length && imageBase64 && settings.showPointersOnScreen !== false && (window as any).electronAPI?.captureScreenNow);
+      const placeNow = !!(aiMessage.points?.length && imageBase64 && (MARKERS_ON && settings.showPointersOnScreen !== false) && (window as any).electronAPI?.captureScreenNow);
       if (placeNow) {
         const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
         void placeMarkersNow(aiMessage.id, imageBase64!, aiMessage.points!, accent, { combat: !!aiMessage.combat, watchNearby: !!aiMessage.nearby?.length }, markerGame, token);
-      } else if (aiMessage.points && settings.showPointersOnScreen !== false) {
+      } else if (aiMessage.points && (MARKERS_ON && settings.showPointersOnScreen !== false)) {
         const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
         // The screenshot this answer is about is the reference the markers track against.
         (window as any).electronAPI?.showScreenPointers?.(withGuideNote(aiMessage.points), accent, {
@@ -3780,7 +3793,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       }
       // Precision pass: zoom in on each marked spot so markers land on the exact object (free, rate-limited).
       // (Desktop: placeMarkersNow above does this job on the screen now.)
-      if (!placeNow && aiMessage.points?.length && imageBase64 && settings.showPointersOnScreen !== false) {
+      if (!placeNow && aiMessage.points?.length && imageBase64 && (MARKERS_ON && settings.showPointersOnScreen !== false)) {
         refineMarkers(aiMessage.id, imageBase64, aiMessage.points, markerGame, token);
       }
       if (aiMessage.summaryPending) void fetchCardSummary(aiMessage.id, text, aiMessage.text, token);
@@ -3798,7 +3811,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       if (text && aiMessage.text && !limitText) {
         const shotOnly = !!audioBase64 || (!!imageBase64 && (text === tr('chat.defaultShotQ') || text === tr('chat.defaultQ')));
         void fetchVisual(aiMessage.id, text, aiMessage.text, aside ? aside.name : activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly);
-        if (!aside) void fetchDrawn(aiMessage.id, text, aiMessage.text, activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly, imageBase64 || undefined, settings.showPointersOnScreen !== false, (aiMessage.points || []).map((p) => p.label || ''));
+        if (!aside) void fetchDrawn(aiMessage.id, text, aiMessage.text, activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly, imageBase64 || undefined, (MARKERS_ON && settings.showPointersOnScreen !== false), (aiMessage.points || []).map((p) => p.label || ''));
       }
 
       const readArea: string = data.placeRead && typeof data.placeRead.area === 'string' ? data.placeRead.area.trim().slice(0, 80) : '';
@@ -4546,7 +4559,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                 quota={userData}
                 isGuest={!!user?.isGuest}
                 onSignIn={openSignIn}
-                markersOn={settings.showPointersOnScreen !== false}
+                markersOn={(MARKERS_ON && settings.showPointersOnScreen !== false)}
                 steamName={settings.steamName}
                 steamAvatar={settings.steamAvatar}
                 onSendMessage={handleSendMessage}
@@ -4759,7 +4772,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         padStyle={settings.controllerStyle || 'auto'}
         talkButton={settings.controllerTalk || 'off'}
         logAttached={questLogAttached && (questLogVisible || questLogTucked)}
-        comboLabel={padComboLabel(settings.controllerToggle, settings.controllerCustom, tr)}
+        // The way in on a controller, in the card's and the orb's hints: the Quest Compendium button (no combos since Dec 2 2026).
+        comboLabel={tr('pad.qcButtonShort')}
         context={(() => {
           // What the quick menu's question list fits to: the quest log's Now goal, a fight, whether anything was asked.
           const msgs = activeTab?.messages ?? [];

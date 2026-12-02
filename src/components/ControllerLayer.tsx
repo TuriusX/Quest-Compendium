@@ -30,7 +30,7 @@ import { createRingPointer, nextStop, ringSpot, type Stop } from '../utils/padSt
 import { glyph, styleFromId, type PadStyle } from '../utils/padGlyphs';
 import { applySuggestion, buildVocab, deleteWord, suggest, type Vocab } from '../utils/padWords';
 import { padClick } from '../utils/padClick';
-import { AudioLines, Camera, CircleHelp, EyeOff, Gamepad2, Keyboard, LocateFixed, Mic, Move, ScanSearch, ScrollText, Settings, Zap } from 'lucide-react';
+import { AudioLines, BookOpenText, Camera, CircleHelp, EyeOff, Gamepad2, Keyboard, LocateFixed, Mic, Move, ScanSearch, ScrollText, Settings, Zap } from 'lucide-react';
 
 type Btn = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'start' | 'back' | 'ls' | 'rs';
 type PadEvent =
@@ -506,28 +506,24 @@ export function ControllerLayer({
   }, []);
 
   /**
-   * The quick menu (step 3): what used to sit on hidden buttons, in one ring. Desktop-only actions (screenshot, find
-   * markers, settings, hide) only on the desktop.
+   * The quick menu (step 3): what used to sit on hidden buttons, in one ring. Trimmed Dec 2 2026 (owner: "there are too
+   * many and it makes it flare out farther for no reason"): Help me here, Screenshot and ask (every question over the
+   * game takes one), Find on screen (markers off), Switch game (the running game's compendium opens by itself),
+   * Settings and Hide (in the panel and on the orb's menu) left; Talk is the orb's click and the button held on the
+   * desktop, so only the full answer by voice ("Ask in full") is here.
    */
   const desktop = !!electronAPI();
   const quickMenu: { key: string; label: string; Icon: React.ComponentType<{ className?: string }>; run: () => void }[] = [
-    { key: 'help', label: t('set.locateKey'), Icon: LocateFixed, run: () => emit('qc-help-here') },
-    // Voice and quick questions on the fan's first ring (owner, Nov 20 2026: voice is what players with a mic use most
-    // without opening the app). "Where was I?" left the menu then: clicking the orb brings the last card back, and the
-    // recap still comes by itself after a day away (App.tsx qc-recap).
-    { key: 'speak', label: t('pad.voice'), Icon: Mic, run: () => emit('trigger-voice-record') },
-    // Talk (owner, Nov 30 2026: "the ability to use it quickly when the orb is present"): say something, and the short
-    // reply pops up from the orb, spoken. (In the panel's own menu: the Talk tab, listening.)
-    { key: 'talk', label: t('main.talk'), Icon: AudioLines, run: () => emit('qc-talk', { state: 'tauto' }) },
+    // The full, thorough answer, asked out loud (owner, Dec 2 2026: "one of the flare out buttons should be the option to
+    // choose the deeper ask function out right instead of talking and going deeper").
+    { key: 'speak', label: t('pad.askFull'), Icon: BookOpenText, run: () => emit('trigger-voice-record') },
+    // Talk where the orb doesn't do it (the panel's own menu off the desktop): say something, the short reply spoken.
+    ...(!desktop ? [{ key: 'talk', label: t('main.talk'), Icon: AudioLines, run: () => emit('qc-talk', { state: 'tauto' }) }] : []),
     { key: 'questions', label: t('pad.questions'), Icon: CircleHelp, run: () => { setQIndex(0); setPanel('questions'); } },
-    ...(desktop ? [{ key: 'shot', label: t('pad.shotAsk'), Icon: Camera, run: () => emit('trigger-auto-screenshot-submit') }] : []),
-    ...(desktop ? [{ key: 'find', label: t('set.sc.findMarkers'), Icon: ScanSearch, run: () => emit('qc-find-markers') }] : []),
     { key: 'log', label: t('pad.questLog'), Icon: ScrollText, run: () => emit('qc-toggle-log') },
-    // (Pro / Fast left the menu Nov 22 2026: one count of questions, nothing to switch.)
-    { key: 'games', label: t('pad.switchGame'), Icon: Gamepad2, run: () => emit('qc-open-games') },
     { key: 'type', label: t('pad.keyboard'), Icon: Keyboard, run: () => openKeyboardRef.current() },
+    // Settings, straight from the game (owner, Dec 2 2026: "we need a settings button in the flare out menu for quicker access").
     ...(desktop ? [{ key: 'settings', label: t('common.settings'), Icon: Settings, run: () => electronAPI()?.openSettingsWindow?.() }] : []),
-    ...(desktop ? [{ key: 'hide', label: t('pad.hideApp'), Icon: EyeOff, run: () => electronAPI()?.toggleSlide?.() }] : []),
   ];
 
   /** The answer the controller is on (the answer itself, or a control inside it). */

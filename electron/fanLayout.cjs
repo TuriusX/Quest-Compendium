@@ -65,10 +65,14 @@
     const hero = inner === 1 && outer > 0;
     const size1 = Math.round((hero ? 60 : 44) * s), size2 = Math.round(38 * s);
     const r1 = Math.round(radius(inner, size1, 6 * s, (hero ? 112 : 92) * s));
-    const r2 = outer ? Math.round(radius(outer, size2, 6 * s, r1 + (size1 + size2) / 2 + 12 * s)) : 0;
+    // (Around the hero, the ring clears the pill's far corner, not only its height.)
+    const heroW = hero ? Math.round(size1 * 2.75) : 0;
+    const heroOff = r1 * Math.SQRT1_2;
+    const clear = hero ? Math.hypot(heroOff + heroW / 2, heroOff + size1 / 2) + size2 / 2 + 10 * s : r1 + (size1 + size2) / 2 + 12 * s;
+    const r2 = outer ? Math.round(radius(outer, size2, 6 * s, clear)) : 0;
     const items = [];
     const at = (t, R) => ({ x: Math.round(d.hx * Math.cos(t * SPAN) * R), y: Math.round(d.vy * Math.sin(t * SPAN) * R) });
-    ts(inner).forEach((t, i) => items.push({ i, ring: 0, t, ...at(t, r1), size: size1, ...(hero ? { hero: true, w: Math.round(size1 * 2.75) } : {}) }));
+    ts(inner).forEach((t, i) => items.push({ i, ring: 0, t, ...at(t, r1), size: size1, ...(hero ? { hero: true, w: heroW } : {}) }));
     if (outer) ts(outer).forEach((t, j) => items.push({ i: inner + j, ring: 1, t, ...at(t, r2), size: size2 }));
     const reachInner = Math.round(r1 + size1 / 2);
     const reachAll = Math.round(outer ? r2 + size2 / 2 : reachInner);
@@ -125,6 +129,18 @@
     if (dist < STICK_DEAD || !inSpan(t) || !L.items.length) return null;
     const r = ring === 1 && L.outer ? 1 : 0;
     return nearest(L, L.inner ? r : 1, t);
+  }
+  /**
+   * One level (owner, Dec 2 2026: "we probably don't need 2 levels of flare out anymore"): everything shows at once. With
+   * the hero alone inside (Go deeper after a Talk reply), a gentle push points at it and a full push points along the
+   * ring around it; otherwise the stick points along the one ring.
+   */
+  const FULL_PUSH = 0.85;
+  function stickPick(x, y, L) {
+    const { t, dist } = along(x, -y, L);
+    if (dist < STICK_DEAD || !L.items.length) return null;
+    if (L.inner === 1 && L.outer) return dist < FULL_PUSH ? 0 : inSpan(t) ? nearest(L, 1, t) : null;
+    return inSpan(t) ? nearest(L, 0, t) : null;
   }
   /** The same direction on the other ring: the nearest item there, or null with one ring. */
   function otherRing(L, i) {
@@ -213,7 +229,7 @@
     return { x, y, width, height, hub: { x: Math.round(hub.x - x), y: Math.round(hub.y - y) } };
   }
 
-  const api = { split, layout, visible, aimAt, stickAt, otherRing, bumper, toggleOuter, step, ringOf, inFan, releasePicks, windowFor, INNER, AIM_DEAD };
+  const api = { split, layout, visible, aimAt, stickAt, stickPick, otherRing, bumper, toggleOuter, step, ringOf, inFan, releasePicks, windowFor, INNER, AIM_DEAD };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.qcFan = api;
 })(typeof window !== 'undefined' ? window : globalThis);

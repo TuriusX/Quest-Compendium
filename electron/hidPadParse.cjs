@@ -32,8 +32,12 @@ const BUTTON_MAPS = {
   // 3 and 6 are unused; LT / RT are also axes (Brake / Accelerator); a back paddle came as 18 (an extra button).
   0x2dc8: { 1: 'a', 2: 'b', 4: 'x', 5: 'y', 7: 'lb', 8: 'rb', 9: 'lt', 10: 'rt', 11: 'back', 12: 'start', 13: 'guide', 14: 'ls', 15: 'rs' },
 };
-/** Makers whose extra buttons are back paddles (they work as the Quest Compendium button, like its key). */
-const PADDLE_VENDORS = new Set([0x2dc8]);
+/**
+ * The Quest Compendium button by default, by maker (owner, Dec 2 2026: "the top right clicky button ... 8bitdo calls it
+ * R4 ... maybe that could be the default QC button"): the 8BitDo Ultimate 2's R4 is button 18 in D-input mode. A button
+ * the player picks in Settings ("Press the button you want to use") replaces it.
+ */
+const QC_DEFAULT = { 0x2dc8: 18 };
 // The common D-input layout (Logitech and most generic pads): 1 X, 2 A, 3 B, 4 Y, 5 LB, 6 RB, 7 LT, 8 RT, 9 Back,
 // 10 Start, 11 L3, 12 R3, 13 Home.
 const GENERIC = { 1: 'x', 2: 'a', 3: 'b', 4: 'y', 5: 'lb', 6: 'rb', 7: 'lt', 8: 'rt', 9: 'back', 10: 'start', 11: 'ls', 12: 'rs', 13: 'guide' };
@@ -143,4 +147,4 @@ function parseHid(layout, vendorId, reportId, data) {
   return state;
 }
 
-module.exports = { layoutFrom, parseHid, isDinputPad, BUTTON_MAPS, GENERIC, BITS, SKIP_VENDORS, PADDLE_VENDORS };
+module.exports = { layoutFrom, parseHid, isDinputPad, BUTTON_MAPS, GENERIC, BITS, SKIP_VENDORS, QC_DEFAULT };

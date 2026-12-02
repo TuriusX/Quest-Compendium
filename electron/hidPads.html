@@ -6,8 +6,9 @@
   'use strict';
   // Reads D-input game controllers' input reports (hidPads.cjs). This window's session may open game controllers that
   // aren't Microsoft's, Sony's or Valve's; each one's layout goes to the main process once, then its reports as they come.
-  const SKIP = new Set([0x045e, 0x054c, 0x28de]);
-  const isPad = (d) => !SKIP.has(d.vendorId) && (d.collections || []).some((c) => c.usagePage === 1 && (c.usage === 4 || c.usage === 5));
+  // Read elsewhere (Xbox through XInput, PlayStation by sonyPads): only listed by name, for Settings (Dec 2 2026).
+  const LIST_ONLY = new Set([0x045e, 0x054c]);
+  const isPad = (d) => d.vendorId !== 0x28de && (d.collections || []).some((c) => c.usagePage === 1 && (c.usage === 4 || c.usage === 5));
   // Only what the parser needs from the descriptor (structured-clone safe).
   const items = (r) => (r.items || []).map((i) => ({
     usages: Array.from(i.usages || []), usageMinimum: i.usageMinimum, usageMaximum: i.usageMaximum, isRange: i.isRange,
@@ -21,6 +22,13 @@
     if (!isPad(dev) || open.has(dev)) return;
     const key = `hid-${++n}`;
     open.set(dev, key);
+    // (Also an Xbox-style controller's own copy, which Windows names "Controller (...)": XInput reads it, with its own
+    // button order; read here too, a press could count twice and as another button.)
+    const xinputCopy = /^Controller \((.+)\)$/.exec(String(dev.productName || ''));
+    if (LIST_ONLY.has(dev.vendorId) || xinputCopy) {
+      window.qcHidPads.layout({ key, vendorId: dev.vendorId, productId: dev.productId, name: xinputCopy ? xinputCopy[1] : dev.productName, collections: [], listOnly: true, xinput: !!xinputCopy });
+      return;
+    }
     try {
       if (!dev.opened) await dev.open();
     } catch (e) {

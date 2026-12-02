@@ -370,11 +370,15 @@ function createControllerService(opts) {
   function setConfig(next) {
     const n = next || {};
     config = { enabled: n.enabled !== false };
-    const toggleCombo = comboFor(n.toggle || n.chord || 'hold-ls-rs', n.custom);
+    // No button combos over the game (owner, Dec 2 2026: "button combos just aren't going to work. They work okay on some
+    // games but then mess up others"): the quick menu's combo and the quest log's and Help me here's presses are off,
+    // whatever older settings say. The Quest Compendium button (a key, or a D-input controller's own extra button) is
+    // the one way in; the controller drives the panel and the quick menu once they're up.
+    const toggleCombo = comboFor('off');
     combo = createComboDetector(toggleCombo);
-    tickChord = createChord(chordFor(n.trackerTick || 'off', toggleCombo));
-    nextChord = createChord(chordFor(n.trackerNext || 'off', toggleCombo));
-    locateChord = createChord(chordFor(n.trackerLocate || 'down', toggleCombo));
+    tickChord = createChord(chordFor('off', toggleCombo));
+    nextChord = createChord(chordFor('off', toggleCombo));
+    locateChord = createChord(chordFor('off', toggleCombo));
     const tb = n.talk === undefined ? 'y' : n.talk;
     talkBit = tb && tb !== 'off' && BITS[tb] ? BITS[tb] : 0;
     talk = talkBit ? createHoldToTalk(talkBit) : null;

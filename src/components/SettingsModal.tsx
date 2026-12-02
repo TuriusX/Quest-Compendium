@@ -938,8 +938,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         { key: 'autoScreenshotShortcut', label: tr('set.sc.shot'), keys: settings.autoScreenshotShortcut || DEFAULT_SHORTCUTS.autoScreenshotShortcut },
                         { key: 'trackerTickShortcut', label: tr('set.sc.trackerTick'), keys: settings.trackerTickShortcut || DEFAULT_SHORTCUTS.trackerTickShortcut, hint: tr('set.sc.trackerHint') },
                         { key: 'questLogShortcut', label: tr('set.sc.questLog'), keys: settings.questLogShortcut || DEFAULT_SHORTCUTS.questLogShortcut },
-                        { key: 'locateShortcut', label: tr('set.locateKey'), keys: settings.locateShortcut || DEFAULT_SHORTCUTS.locateShortcut, hint: tr('set.locateKeyDesc') },
-                        { key: 'findMarkersShortcut', label: tr('set.sc.findMarkers'), keys: settings.findMarkersShortcut || DEFAULT_SHORTCUTS.findMarkersShortcut, hint: tr('set.sc.findMarkersHint') },
+                        // (Help me here and Find markers left Dec 2 2026: the place is found by itself, markers are off.)
                       ] as const;
                       return all.map((sc) => (
                         <ShortcutInput
@@ -1018,75 +1017,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 )}
 
-                {/* On-screen markers (experimental, on by default). Off: no markers anywhere and none asked for. */}
-                {(
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
-                    <div>
-                      <div className="text-xs font-semibold text-white">{tr('set.markers')}</div>
-                      <div className="text-[11px] text-zinc-400">{tr('set.markersDesc')}</div>
-                    </div>
-                    <button
-                      role="switch"
-                      aria-checked={settings.showPointersOnScreen !== false}
-                      aria-label={tr('set.markers')}
-                      onClick={() => {
-                        playBlipSound(soundEnabled);
-                        onUpdateSettings({ showPointersOnScreen: settings.showPointersOnScreen === false });
-                      }}
-                      className={`w-11 h-6 flex-shrink-0 rounded-full p-0.5 flex transition-colors cursor-pointer ${
-                        settings.showPointersOnScreen !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'
-                      }`}
-                    >
-                      <span className="w-5 h-5 rounded-full bg-[#16101f]" />
-                    </button>
-                  </div>
-                )}
+                {/* (On-screen markers, sticky markers and how long they stay left Dec 2 2026, owner: markers "have never worked right";
+                    switched off with MARKERS_ON in utils/markersOn.ts, the code kept for when AI places them well.) */}
 
-                {/* Sticky markers (desktop only, when on-screen pointers are on) */}
-                {typeof window !== 'undefined' && (window as any).electronAPI && settings.showPointersOnScreen !== false && (
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
-                    <div>
-                      <div className="text-xs font-semibold text-white">{tr('set.sticky')}</div>
-                      <div className="text-[11px] text-zinc-400">{tr('set.stickyDesc')}</div>
-                    </div>
-                    <button
-                      role="switch"
-                      aria-checked={settings.stickyPointers !== false}
-                      aria-label={tr('set.sticky')}
-                      onClick={() => {
-                        playBlipSound(soundEnabled);
-                        onUpdateSettings({ stickyPointers: settings.stickyPointers === false });
-                      }}
-                      className={`w-11 h-6 flex-shrink-0 rounded-full p-0.5 flex transition-colors cursor-pointer ${
-                        settings.stickyPointers !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'
-                      }`}
-                    >
-                      <span className="w-5 h-5 rounded-full bg-[#16101f]" />
-                    </button>
-                  </div>
-                )}
-
-                {/* How long markers stay on screen (desktop only; it used to sit under each answer) */}
-                {typeof window !== 'undefined' && (window as any).electronAPI && settings.showPointersOnScreen !== false && (
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
-                    <div className="text-xs font-semibold text-white">{tr('chat.keepLabel')}</div>
-                    <select
-                      value={String(settings.markerLifetime ?? 120)}
-                      onChange={(e) => onUpdateSettings({ markerLifetime: Number(e.target.value) })}
-                      aria-label={tr('chat.keepLabel')}
-                      className="bg-black/40 border border-white/15 rounded-lg px-2 py-1 text-xs text-zinc-200 outline-none cursor-pointer"
-                    >
-                      <option value="30">30 s</option>
-                      <option value="60">1 min</option>
-                      <option value="120">2 min</option>
-                      <option value="300">5 min</option>
-                      <option value="0">{tr('chat.keepAlways')}</option>
-                    </select>
-                  </div>
-                )}
-
-                {/* Markers in screen recordings (desktop only) */}
-                {typeof window !== 'undefined' && (window as any).electronAPI && settings.showPointersOnScreen !== false && (
+                {/* The overlay (cards, the quick menu) in the player's own screenshots and recordings (desktop only) */}
+                {typeof window !== 'undefined' && (window as any).electronAPI && (
                   <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
                     <div>
                       <div className="text-xs font-semibold text-white">{tr('set.recordOverlay')}</div>
@@ -1167,131 +1102,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           })}
                         </div>
                       </div>
-                      <div className="space-y-2">
-                        <div className="text-xs font-semibold text-white">{tr('set.pad.toggle')}</div>
-                        <div className="text-[11px] text-zinc-400">{tr('set.pad.toggleDesc')}</div>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                          {PAD_PRESETS.map((preset) => {
-                            const selected = padPreset(settings.controllerToggle) === preset;
-                            return (
-                              <button
-                                key={preset}
-                                aria-pressed={selected}
-                                onClick={() => {
-                                  playBlipSound(soundEnabled);
-                                  onUpdateSettings({
-                                    controllerToggle: preset,
-                                    ...(preset === 'custom' && !settings.controllerCustom ? { controllerCustom: { buttons: ['lb', 'rb', 'back'], mode: 'hold' as const } } : {}),
-                                  });
-                                }}
-                                className={`p-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                                  selected
-                                    ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white'
-                                    : 'bg-black/30 border-white/[0.08] text-zinc-300 hover:border-white/20'
-                                }`}
-                              >
-                                {tr(`set.pad.preset.${preset}`)}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {padPreset(settings.controllerToggle) === 'custom' && (() => {
-                          const custom = settings.controllerCustom || { buttons: ['lb', 'rb', 'back'], mode: 'hold' as const };
-                          const ok = customComboOk(custom.buttons);
-                          return (
-                            <div className="p-3 rounded-xl bg-black/30 border border-white/[0.08] space-y-2">
-                              <div className="text-[11px] font-semibold text-zinc-300">{tr('set.pad.customButtons')}</div>
-                              <div className="flex flex-wrap gap-1.5">
-                                {PAD_BUTTONS.map((b) => {
-                                  const on = custom.buttons.includes(b);
-                                  return (
-                                    <button
-                                      key={b}
-                                      aria-pressed={on}
-                                      onClick={() => {
-                                        playBlipSound(soundEnabled);
-                                        const buttons = on ? custom.buttons.filter((x) => x !== b) : [...custom.buttons, b].slice(-4);
-                                        onUpdateSettings({ controllerCustom: { ...custom, buttons } });
-                                      }}
-                                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${on ? 'bg-[var(--accent-color)] text-[#16101f] border-transparent' : 'bg-black/30 border-white/[0.12] text-zinc-300'}`}
-                                    >
-                                      {tr(`set.pad.btn.${b}`)}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                              <div className="text-[11px] font-semibold text-zinc-300 pt-1">{tr('set.pad.customMode')}</div>
-                              <div className="flex gap-1.5">
-                                {(['hold', 'double'] as const).map((m) => (
-                                  <button
-                                    key={m}
-                                    aria-pressed={custom.mode === m}
-                                    onClick={() => {
-                                      playBlipSound(soundEnabled);
-                                      onUpdateSettings({ controllerCustom: { ...custom, mode: m } });
-                                    }}
-                                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${custom.mode === m ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white' : 'bg-black/30 border-white/[0.12] text-zinc-300'}`}
-                                  >
-                                    {tr(`set.pad.mode.${m}`)}
-                                  </button>
-                                ))}
-                              </div>
-                              {!ok && <p className="text-[11px] text-amber-300">{tr('set.pad.customInvalid')}</p>}
-                            </div>
-                          );
-                        })()}
-                      </div>
-
-                      {/* The quest log's tick and cycle buttons: off by default; when on, hold the show / hide combo's
-                          first button (the player chose it as safe for their game) and press the other one. */}
-                      {(() => {
-                        const toggle = padPreset(settings.controllerToggle);
-                        const toggleButtons: string[] = toggle === 'custom' ? (settings.controllerCustom?.buttons || []) : toggle === 'hold-ls-rs' ? ['ls', 'rs'] : toggle === 'hold-guide' ? ['guide'] : toggle === 'off' ? [] : ['back', 'start'];
-                        const mod = toggleButtons[0] || 'back';
-                        const keyLabelOf = (k: string) => (k === 'up' ? tr('set.pad.dpadUp') : k === 'right' ? tr('set.pad.dpadRight') : k === 'down' ? tr('set.pad.dpadDown') : tr(`set.pad.btn.${k}`));
-                        // The same rules as the desktop app (padCombo chordFor): never the modifier itself or a button of
-                        // the show / hide combo; and a note when it's the hold-to-talk button.
-                        const clashOf = (k: string) => {
-                          if (k === 'off') return '';
-                          if (k === mod || toggleButtons.includes(k)) return tr('set.pad.clashToggle');
-                          if (k === (settings.controllerTalk || 'off')) return tr('set.pad.clashTalk');
-                          return '';
-                        };
-                        const rows = [
-                          { key: 'controllerTick', label: tr('set.pad.trackerTick'), value: String(settings.controllerTick || 'off').replace(/^view-/, ''), options: ['off', 'up', 'a'] },
-                          { key: 'controllerLocate', label: tr('set.controllerLocate'), value: String(settings.controllerLocate || 'off'), options: ['off', 'down', 'x'] },
-                        ] as const;
-                        return (
-                          <div className="space-y-2">
-                            <div className="text-xs font-semibold text-white">{tr('set.pad.tracker')}</div>
-                            <div className="text-[11px] text-zinc-400">{tr('set.pad.trackerDesc', { mod: tr(`set.pad.btn.${mod}`) })}</div>
-                            {rows.map((r) => (
-                              <div key={r.key} className="space-y-1">
-                                <div className="text-[11px] font-semibold text-zinc-300">{r.label}</div>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {r.options.map((o) => {
-                                    const selected = r.value === o;
-                                    return (
-                                      <button
-                                        key={o}
-                                        aria-pressed={selected}
-                                        onClick={() => {
-                                          playBlipSound(soundEnabled);
-                                          onUpdateSettings({ [r.key]: o } as Partial<AppSettings>);
-                                        }}
-                                        className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${selected ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white' : 'bg-black/30 border-white/[0.08] text-zinc-300'}`}
-                                      >
-                                        {o === 'off' ? tr('set.pad.preset.off') : tr('set.pad.chord', { mod: tr(`set.pad.btn.${mod}`), key: keyLabelOf(o) })}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                                {clashOf(r.value) && <p className="text-[11px] text-amber-300">{clashOf(r.value)}</p>}
-                              </div>
-                            ))}
-                          </div>
-                        );
-                      })()}
+                      {/* (The quick menu's button combo and the quest log's / Help me here's presses left Dec 2 2026, owner:
+                          combos "work okay on some games but then mess up others"; the Quest Compendium button above is the
+                          one way in over a game.) */}
 
                       {/* Hold to talk, and immersive read-aloud */}
                       <div className="space-y-2">

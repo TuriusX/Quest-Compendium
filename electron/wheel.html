@@ -146,7 +146,8 @@
     questions: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
     help: '<line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>',
     shot: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
-    speak: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+    // Ask in full (Dec 2 2026): the thorough answer, out loud; an open book, not Talk's sound wave.
+    speak: '<path d="M12 7v14"/><path d="M16 12h2"/><path d="M16 8h2"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/><path d="M6 12h2"/><path d="M6 8h2"/>',
     // Talk (owner, Nov 30 2026): a quick spoken back-and-forth, its reply on the card (audio lines).
     talk: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
     // Talk first on the fan after a Talk reply (Dec 1 2026): answer back (Talk's sound wave), go deeper (a magnifier with a
@@ -194,6 +195,9 @@
   let fring = 0;
   let hoverI = -1;
   let outerOpen = false; // the outer ring, asked for (owner, Nov 19 2026: hidden until then)
+  // One level (owner, Dec 2 2026: "we probably don't need 2 levels of flare out anymore"): everything shows at once;
+  // the bumpers, Tab and the More rest don't apply.
+  let oneLevel = false;
   let moreHover = false; // the mouse on the More button
 
   // The player's controller's names and colours for A and B (controller mode step 4), when the app sent them.
@@ -247,7 +251,7 @@
       const moreLabel = outerOpen ? strings.fanLess || '' : strings.fanMore || '';
       if (!listening && mode === 'mouse') keys = k('b', strings.close);
       // How to reach the outer ring: RB / LB on a controller, Tab on the keyboard (the mouse has the More button).
-      if (!listening && L && L.outer && moreLabel) {
+      if (!listening && L && L.outer && moreLabel && !oneLevel) {
         if (mode === 'pad') keys += k(outerOpen ? 'lb' : 'rb', moreLabel);
         else if (mode === 'keys') keys += k('tab', moreLabel);
       }
@@ -453,7 +457,9 @@
     lastFanHits = '';
     listening = false;
     held = false;
+    oneLevel = !!(fan && fan.oneLevel);
     render();
+    if (oneLevel && L && L.outer) { outerOpen = true; document.body.classList.add('outer'); placeFan(); paint(); }
     void document.body.offsetWidth; // (the fan's items start at the orb, so they flare out)
     document.body.classList.add('open');
     if (fan) setTimeout(fanHits, 260);
@@ -510,8 +516,9 @@
       }
       if (listening) return;
       if (fan) {
-        // Either stick points along the fan on its ring (the shoulder buttons switch rings); let go, it stays.
-        const i = Fan.stickAt(Number(e.x) || 0, Number(e.y) || 0, L, outerOpen ? fring : 0);
+        // Either stick points along the fan on its ring (the shoulder buttons switch rings); let go, it stays. One level
+        // (Dec 2 2026): a gentle push for Go deeper, a full push along the ring.
+        const i = oneLevel ? Fan.stickPick(Number(e.x) || 0, Number(e.y) || 0, L) : Fan.stickAt(Number(e.x) || 0, Number(e.y) || 0, L, outerOpen ? fring : 0);
         if (i !== null && i !== sel) { sel = i; paint(); }
         return;
       }
@@ -537,7 +544,7 @@
     }
     if (fan && (b === 'lb' || b === 'rb')) {
       // RB opens the outer ring (the pointed item moving to the nearest one there), LB goes back to the inner ring.
-      if (!L || !L.outer) return;
+      if (!L || !L.outer || oneLevel) return;
       setRing(Fan.bumper(L, { sel, open: outerOpen }, b));
       return;
     }
@@ -572,7 +579,7 @@
     }
     const n = items.length || 1;
     // The fan: Tab opens (or closes) the outer ring; the arrows step, on past the inner ring's end into the outer one.
-    if (fan && k === 'Tab') { e.preventDefault(); setRing(Fan.toggleOuter(L, { sel, open: outerOpen })); }
+    if (fan && k === 'Tab') { e.preventDefault(); if (!oneLevel) setRing(Fan.toggleOuter(L, { sel, open: outerOpen })); else stepFan(e.shiftKey ? -1 : 1); }
     else if (fan && (k === 'ArrowRight' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowUp')) {
       e.preventDefault();
       stepFan(k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 1);

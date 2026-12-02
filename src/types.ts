@@ -370,6 +370,8 @@ export interface AppSettings {
   quickMenuShortcut?: string;
   /** When the Quest Compendium button (a macro button sending the quick menu shortcut) last passed Settings' test. */
   qcButtonWorkedAt?: number;
+  /** The Quest Compendium button picked on a D-input controller (Settings: press it), read directly; null: the maker's default (the 8BitDo's R4). */
+  qcPadButton?: { vendorId: number; productId: number; button: number } | null;
   /** How the player set up their Quest Compendium button (Settings card), to show the matching steps. */
   qcButtonRoute?: 'steam' | 'elite' | 'software' | 'none';
   /** The one key the Quest Compendium button sends (default backslash, the key under Backspace; Steam Input presses Alt+Q unreliably). */
