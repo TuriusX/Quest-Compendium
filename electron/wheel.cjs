@@ -213,7 +213,9 @@ function createWheel(opts) {
     }
     open = true;
     w.setOpacity(1); // (reopened before the last close let go of it)
-    send('wheel-open', { items: list, strings, questions, mode, keys: keys && Array.isArray(how.keys) ? how.keys : [], fan: fanPage });
+    // No controller the app can read (noPad: opened by a controller's button that Steam Input turns into a key): the page
+    // shows the mouse's way to pick and close (click, Esc), not A and B, which would do nothing.
+    send('wheel-open', { items: list, strings, questions, mode: how.noPad ? 'mouse' : mode, keys: keys && Array.isArray(how.keys) ? how.keys : [], fan: fanPage });
     if (keys) startAim();
     if (f) startFanWatch();
     if (mode === 'mouse' || how.noFocus) {

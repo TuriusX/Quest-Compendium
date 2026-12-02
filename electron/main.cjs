@@ -1161,10 +1161,15 @@ app.whenReady().then(() => {
       answerCard.pause();
       if (fanAt) answerCard.setFan(true);
       // A controller that's only a controller while the game has focus (seen this session, below): the menu leaves the
-      // game focused, or the controller would stop working the moment it opened.
+      // game focused, or the controller would stop working the moment it opened. No controller the app can read at all
+      // (owner, Dec 2 2026: an 8BitDo in DirectInput mode with a game that talks to Steam Input itself, so Windows never
+      // shows it as a controller; only its back button works, as the \ key Steam sends): the game keeps focus too, so
+      // that button still closes the menu, and the menu is picked from with the mouse.
       const pad = how.mode === 'pad' && !isAppVisible;
       const padsBefore = controllerService && controllerService.padCount ? controllerService.padCount() : 0;
-      const shown = pad && padOnlyWithGame ? { ...how, noFocus: true } : how;
+      const shown = pad && padsBefore === 0 ? { ...how, noFocus: true, noPad: true }
+        : pad && padOnlyWithGame ? { ...how, noFocus: true } : how;
+      if (pad && padsBefore === 0) console.log('[wheel] no controller the app can read: the game keeps focus, pick with the mouse');
       quickWheel.show(items, fanAt ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '' } } : shown);
       if (pad && !padOnlyWithGame && padsBefore > 0) watchPadOnFocus();
   }
