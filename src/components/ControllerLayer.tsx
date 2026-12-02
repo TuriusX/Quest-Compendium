@@ -635,6 +635,8 @@ export function ControllerLayer({
           thinking: t('pad.cardThinking'), gotScreen: t('card.gotScreen'), sending: t('card.sending'), asking: t('card.asking'), proChecking: t('card.proChecking'),
           yourScreen: t('card.yourScreen'), more: t('card.more'), open: t('card.open'), moreBelow: t('card.moreBelow'), part: t('card.part'),
           padMore: t('card.padMore'), padOpen: t('card.padOpen'), padKeep: t('card.padKeep'), keysKeep: t('card.keysKeep'), keysOpen: t('card.keysOpen'), combo: comboLabel,
+          // The Talk caption (Dec 1 2026): its Go deeper button, and where the rest of Talk's actions are.
+          goDeeper: t('orb.goDeeper'), capHint: t('orb.capHint', { combo: comboLabel }),
           mute: t('card.mute'), unmute: t('card.unmute'),
           play: t('visual.play'), pin: t('visual.pin'), pinTitle: t('visual.pinTitle'), startsAt: t('visual.startsAt'),
           // The orb in the card's corner (Nov 19 2026): its menu, its tooltip and its how-to-ask line.

@@ -207,6 +207,10 @@
   body.caption .q { white-space: normal; font-style: italic; font-size: calc(12px * var(--s)); }
   body.caption .body { font-size: calc(15px * var(--s)); line-height: 1.45; max-height: none !important; }
   body.caption .stages { font-size: calc(13px * var(--s)); }
+  /* Go deeper on the caption (owner, Dec 1 2026: "a way to click go deeper with the orb"), and where the rest is. */
+  .caprow { display: flex; align-items: center; gap: calc(8px * var(--s)); margin-top: calc(2px * var(--s)); }
+  .caprow .btn { font-size: calc(12px * var(--s)); padding: calc(3px * var(--s)) calc(10px * var(--s)); flex: none; }
+  .caphint { font-size: calc(11px * var(--s)); color: var(--muted); min-width: 0; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -232,6 +236,7 @@
     <div class="media" id="media" hidden><div class="frame" id="mFrame"><img id="mImg" alt=""><span class="play" id="mPlay"></span><span class="badge at" id="mAt" hidden></span><span class="badge len" id="mLen" hidden></span></div>
       <div class="row"><span class="cap" id="mCap"></span><button class="btn" id="mPin" hidden></button></div></div>
     <div class="body" id="body" hidden></div>
+    <div class="caprow" id="capRow" hidden><button class="btn primary" id="bDeeper"></button><span class="caphint" id="capHint"></span></div>
     <div class="foot" id="foot"><span id="hint"></span><span id="more"></span></div>
   </div>
   <div class="timer" id="timerBar"><i id="timer"></i></div>
@@ -409,6 +414,7 @@
 
   function showThinking(d) {
     cur = d; expanded = false;
+    $('capRow').hidden = true;
     cardParts(false);
     document.body.classList.remove('expanded', 'fight', 'answer', 'immersive');
     $('place').textContent = d.place || '';
@@ -460,6 +466,10 @@
 
   function showAnswer(d) {
     cur = d; expanded = false;
+    // A Talk caption: Go deeper, and where the rest of Talk's actions are.
+    $('capRow').hidden = !d.caption;
+    $('bDeeper').textContent = S.goDeeper || 'Go deeper';
+    $('capHint').textContent = S.capHint || '';
     cardParts(false);
     clearTimeout(proTimer);
     document.body.classList.remove('expanded');
@@ -499,6 +509,7 @@
   /** The orb's line on how to ask, when there's no answer to bring back yet. */
   function showHint(d) {
     cur = d; expanded = false;
+    $('capRow').hidden = true;
     clearTimeout(proTimer);
     document.body.classList.remove('expanded', 'fight', 'answer', 'immersive');
     cardParts(true);
@@ -982,6 +993,7 @@
     else window.qcCard.action('open');
   });
   $('bOpen').addEventListener('click', () => window.qcCard.action('open'));
+  $('bDeeper').addEventListener('click', () => window.qcCard.action('deeper'));
   $('bClose').addEventListener('click', () => window.qcCard.action('close'));
   $('bSpeak').addEventListener('click', () => window.qcCard.action('speak'));
   $('wideImg').addEventListener('click', () => { document.body.classList.toggle('bigpic'); report(); });

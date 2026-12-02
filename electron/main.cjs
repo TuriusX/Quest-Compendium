@@ -865,6 +865,9 @@ app.whenReady().then(() => {
     },
     onAction: (what, a) => {
       if (what === 'open') openAnswerInPanel(a);
+      // Go deeper from the Talk caption's own button (owner, Dec 1 2026: "a way to click go deeper with the orb"), as the
+      // quick menu's Go deeper: the last thing said in Talk, as a full answer with a screenshot, on the answer card.
+      if (what === 'deeper') goDeeper();
     },
     // The summary read aloud by the app (its voice setting), or stopped (null); the speaker button's choice is kept.
     onSpeak: (s) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('card-speak', s); },
@@ -903,6 +906,12 @@ app.whenReady().then(() => {
    * 'tauto' listens until the player stops talking; 'tstart' until the button is let go ('end').
    */
   let talkListeningNow = false;
+  /** Go deeper (the quick menu's, or the Talk caption's button): the last Talk question as a full answer, on the card. */
+  function goDeeper() {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    askedQuietly(answerCard.lastTalkQuestion() || (quickWheel.strings() || {}).goDeeper || '');
+    mainWindow.webContents.send('quick-action', 'talk-deeper');
+  }
   function talkFromOrb(state, keepCard = false) {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     if (state !== 'end') answerCard.listening(true, keepCard);
@@ -968,10 +977,7 @@ app.whenReady().then(() => {
         return void quickWheel.close().then(() => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('quick-action', 'talk-mute'); });
       }
       // Go deeper: the last thing said in Talk, asked as a full answer with a screenshot, on the answer card.
-      if (key === 'deeper') {
-        askedQuietly(answerCard.lastTalkQuestion() || (quickWheel.strings() || {}).goDeeper || '');
-        return void quickWheel.close().then(() => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('quick-action', 'talk-deeper'); });
-      }
+      if (key === 'deeper') return void quickWheel.close().then(() => goDeeper());
       // The last answer back on the card (Dec 1 2026: clicking the orb talks now, so this moved to the fan).
       if (key === 'last') {
         answerCard.recallLast();
@@ -1187,7 +1193,8 @@ app.whenReady().then(() => {
   registerQuickMenuShortcut('Alt+Q');
   /**
    * The Quest Compendium button's key (owner, Nov 22 2026): one plain key games don't use, sent by a back paddle or macro
-   * button (Steam Input presses modifier combos like Alt+Q unreliably). Always opens the quick menu for the controller.
+   * button (Steam Input presses modifier combos like Alt+Q unreliably). In a game (Dec 1 2026): a tap opens the quick menu
+   * for the controller (only with the game in front), a hold is push-to-talk; with the panel open, a hold opens the menu.
    * Default backslash (the key under Backspace); 'off', or the quick menu's own shortcut, adds nothing.
    */
   const QC_HOLD_MS = 450;
@@ -1218,9 +1225,12 @@ app.whenReady().then(() => {
         pushTalking = false;
         talkFromOrb('end');
       },
-      // Let go too soon: nothing opens; Settings' test says to hold it.
+      // A tap (owner, Dec 1 2026: "a single click of the \ shortcut brings up the radial and holding it talks"): the
+      // quick menu, but only with the panel away and the game in front, so a backslash typed in any other app (or the
+      // panel) stays just a backslash. Settings' test reports it.
       onShort: () => {
-        if (qcButtonTesting && settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.webContents.send('qc-button-pressed', { via: 'short', keys, fromPad: true });
+        if (qcButtonTesting && settingsWindow && !settingsWindow.isDestroyed()) return void settingsWindow.webContents.send('qc-button-pressed', { via: 'short', keys, fromPad: true });
+        if (!isAppVisible && !quickWheel.isOpen() && gameInFront()) toggleQuickMenu('button', keys);
       },
     });
     if (!qcKeyWatch.ok) console.warn(`[qc-button] can't watch ${keys}`);

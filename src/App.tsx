@@ -1429,6 +1429,25 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const t = setTimeout(() => void runLocateRef.current(true), 1500);
     return () => clearTimeout(t);
   }, [activeTab?.id, runningOpen, dueAt, placeCurrent, trackerGame.looked]);
+  // Where the player is, kept current while they play and use the app (owner, Dec 1 2026: Talk "always knows where you
+  // are"): every 5 minutes, only while Talk or Ask was used in the last 10, the quiet automatic Locate me runs again
+  // (the game must be in view; locateMe.ts caps automatic checks at 15 a day, 60 on Premium). It doesn't mark the place
+  // due, so the quest log keeps showing it until the new one is in.
+  const lastQcUseRef = useRef(0);
+  const placeRefreshTried = useRef<Record<string, number>>({});
+  useEffect(() => {
+    if (!runningOpen || !activeTab) return;
+    const iv = window.setInterval(() => {
+      const tab = activeTabRef.current;
+      const now = Date.now();
+      if (!tab || locatingRef.current || now - lastQcUseRef.current > 10 * 60_000) return;
+      const last = Math.max(Number(tab.place?.checkedAt) || 0, placeRefreshTried.current[tab.id] || 0);
+      if (now - last < 5 * 60_000) return;
+      placeRefreshTried.current[tab.id] = now;
+      void runLocateRef.current(true);
+    }, 60_000);
+    return () => window.clearInterval(iv);
+  }, [runningOpen, activeTab?.id]);
   const runningTabRef = useRef(runningTab);
   runningTabRef.current = runningTab;
   const activeTabRef = useRef(activeTab);
@@ -3232,6 +3251,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const tab = activeTab;
     if (!user || !tab) throw new Error('no game');
     markAsked();
+    lastQcUseRef.current = Date.now();
     let token: string | null = null;
     try { token = await user.getIdToken(); } catch { token = null; }
     const backendUrl = getApiBaseUrl();
@@ -3337,6 +3357,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   };
 
   const handleSendMessage = async (text: string, imageBase64?: string, audioBase64?: string, preferredModel?: 'pro' | 'flash', quick?: string, opts?: { routed?: boolean }) => {
+    lastQcUseRef.current = Date.now();
     // The controller's A on a button never asks (utils/padClick; owner, Nov 23 2026: only the quick menu asks).
     if (!activeTab || padClicking()) return;
     // The running game's compendium (owner, Nov 19 2026: questions "always go to the running game silently"): asked from

@@ -547,6 +547,7 @@ function createAnswerCard(opts) {
     if (!fromCard(event)) return;
     if (what === 'close') return void api.hide();
     if (what === 'open') opts.onAction('open', current);
+    if (what === 'deeper' && last && last.caption) opts.onAction('deeper', last);
     // The speaker button: reading aloud off (it stops now) or on again (it reads this one).
     if (what === 'speak') toggleSpeak(true);
     // Pin beside the game (pin.cjs): the video goes on in its own small window (the card's player has stopped).
