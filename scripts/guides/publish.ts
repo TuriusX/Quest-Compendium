@@ -2769,11 +2769,14 @@ function compIndexHtml(key: string, links: AreaLink[], visible: { slug: string; 
       <span class="col-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-auto sm:justify-end">${giver ? `<span class="text-xs text-zinc-500">${esc(giver)}</span>` : ''}${q.missables?.length ? tagMiss : ''}${q.choices?.length ? tagChoice : ''}</span></li>`;
   };
   // A page with an approved picture shows it small beside its name (Dec 2 2026: the list read as a wall of text).
-  const pageThumb = (slug: string) => { const pic = pagePicture(key, slug); return pic ? cardHtml(pic, 96, 54, 'hidden sm:block h-[54px] w-24 shrink-0 rounded-md object-cover') : ''; };
-  const pageRow = (l: AreaLink, num?: number) => `<li data-f="${esc(`${l.name} ${l.story || ''}`)}" class="grid ${num ? 'grid-cols-[1.5rem_minmax(0,1fr)] sm:grid-cols-[2rem_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)]'} items-center gap-x-2.5 rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
-      ${num ? `<span class="text-right text-xs tabular-nums text-zinc-500">${num}</span>` : ''}<a class="flex min-w-0 items-center gap-3" href="${esc(pageHref(l.slug))}" data-area-link="${esc(l.slug)}" data-name="${esc(l.name)}">${pageThumb(l.slug)}<span class="min-w-0"><span class="qc-nm block text-white hover:text-[#c4b0ff]">${esc(l.name)}</span>${l.story ? `<span class="block truncate text-xs text-zinc-500">${esc(l.story)}</span>` : ''}</span></a></li>`;
-  const chapter = (name: string, rows: string, foot = '', note = '') => `<details data-ch data-fgroup class="mb-2 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
-    <summary class="grid cursor-pointer grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-2.5 hover:bg-white/[0.03]"><span class="qc-caret text-zinc-500 transition-transform" aria-hidden="true">&#9656;</span><span class="min-w-0 font-semibold text-white">${esc(name)}${note ? ` <span class="text-xs font-normal text-zinc-500">${esc(note)}</span>` : ''}</span><span class="text-xs tabular-nums text-zinc-500">${(rows.match(/<li data-f=/g) || []).length || ''}</span></summary>
+  // (In a chapter where some pages have one, the others get a faint box of the same size, so the names line up.)
+  const pageThumb = (slug: string, pad = false) => { const pic = pagePicture(key, slug); return pic ? cardHtml(pic, 96, 54, 'hidden sm:block h-[54px] w-24 shrink-0 rounded-md object-cover') : pad ? '<span class="hidden sm:block h-[54px] w-24 shrink-0 rounded-md bg-white/[0.04]" aria-hidden="true"></span>' : ''; };
+  const pageRow = (l: AreaLink, num?: number, pad = false) => `<li data-f="${esc(`${l.name} ${l.story || ''}`)}" class="grid ${num ? 'grid-cols-[1.5rem_minmax(0,1fr)] sm:grid-cols-[2rem_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)]'} items-center gap-x-2.5 rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
+      ${num ? `<span class="text-right text-xs tabular-nums text-zinc-500">${num}</span>` : ''}<a class="flex min-w-0 items-center gap-3" href="${esc(pageHref(l.slug))}" data-area-link="${esc(l.slug)}" data-name="${esc(l.name)}">${pageThumb(l.slug, pad)}<span class="min-w-0"><span class="qc-nm block text-white hover:text-[#c4b0ff]">${esc(l.name)}</span>${l.story ? `<span class="block truncate text-xs text-zinc-500">${esc(l.story)}</span>` : ''}</span></a></li>`;
+  // A chapter's picture (Dec 2 2026): the first approved picture among its pages, beside its name.
+  const chapterPic = (items: AreaLink[]) => { for (const l of items) { const pic = pagePicture(key, l.slug); if (pic) return cardHtml(pic, 128, 72, 'h-12 w-20 sm:h-[72px] sm:w-32 rounded-lg object-cover'); } return ''; };
+  const chapter = (name: string, rows: string, foot = '', note = '', pic = '') => `<details data-ch data-fgroup class="mb-2 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+    <summary class="grid cursor-pointer ${pic ? 'grid-cols-[1rem_auto_minmax(0,1fr)_auto] py-2' : 'grid-cols-[1rem_minmax(0,1fr)_auto] py-2.5'} items-center gap-2.5 px-3.5 hover:bg-white/[0.03]"><span class="qc-caret text-zinc-500 transition-transform" aria-hidden="true">&#9656;</span>${pic}<span class="min-w-0 font-semibold text-white">${esc(name)}${note ? ` <span class="text-xs font-normal text-zinc-500">${esc(note)}</span>` : ''}</span><span class="text-xs tabular-nums text-zinc-500">${(rows.match(/<li data-f=/g) || []).length || ''}</span></summary>
     <ol class="border-t border-white/10 p-1.5">${rows}</ol>${foot}</details>`;
   const story = of('story')[0];
   let storyHtml = '', storyCount = '', storyN = 0;
@@ -2804,7 +2807,7 @@ function compIndexHtml(key: string, links: AreaLink[], visible: { slug: string; 
         last = l.group || last;
         return head + pageRow(l, ++n);
       }).join(''));
-    } else storyHtml = chs.map((c) => chapter(c.name, c.items.map((l) => pageRow(l, ++n)).join(''), '', c.note)).join('');
+    } else storyHtml = chs.map((c) => { const pic = chapterPic(c.items); return chapter(c.name, c.items.map((l) => pageRow(l, ++n, !!pic)).join(''), '', c.note, pic); }).join('');
     storyN = links.length;
     storyCount = ui('ixPagesOf', { n: links.length });
   }

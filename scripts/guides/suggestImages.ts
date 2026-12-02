@@ -79,6 +79,8 @@ export async function topCount(): Promise<number> {
  * The game's most-searched pages (in impressions order), then its compendium pages (people, places, quests: what
  * players look up by name; owner, Nov 19 2026), and, for official pictures, its characters, each with a guide line.
  */
+/** Every walkthrough page as a target (--areas, and the nightly run since Dec 2 2026). */
+let AREAS = false;
 async function targetsOf(key: string): Promise<{ top: Target[]; all: Target[] }> {
   const pages = (await pageImpressionList()).slice(0, await topCount()).filter((p) => p.key === key);
   const list = await targetsFor(key);
@@ -90,7 +92,7 @@ async function targetsOf(key: string): Promise<{ top: Target[]; all: Target[] }>
   }
   // --areas: every walkthrough page of the game too, in the guide's order (Dec 2 2026: a new or rebuilt guide's pages
   // aren't among the most-searched yet, and its chapter list and pages want a picture each).
-  if (arg('areas') === 'true') for (const t of list.filter((x) => x.kind === 'area' && !top.some((y) => y.slug === x.slug))) top.push({ ...t, desc: await desc(t), top: true });
+  if (AREAS || arg('areas') === 'true') for (const t of list.filter((x) => x.kind === 'area' && !top.some((y) => y.slug === x.slug))) top.push({ ...t, desc: await desc(t), top: true });
   for (const t of list.filter((x) => x.kind === 'entity' && !top.some((y) => y.slug === x.slug)).slice(0, 80)) top.push({ ...t, desc: await desc(t), top: true });
   const people = list.filter((t) => t.kind === 'entity' && /character|person|npc|boss|companion/i.test(t.label) && !top.some((x) => x.slug === t.slug)).slice(0, 50);
   const all = [...top];
@@ -382,6 +384,38 @@ async function pressImages(url: string): Promise<string[]> {
   }
 }
 
+/**
+ * Plain borders and black bars trimmed off (Dec 2 2026: the owner fixed many suggestions' crops by hand): the rows and
+ * columns at the edges that are one flat colour, found by sharp's trim (no AI). Nothing when there's nothing to trim,
+ * or when trimming would take more than 40% of either side (a dark scene, not a border).
+ */
+async function borderCrop(buf: Buffer): Promise<{ x: number; y: number; w: number; h: number } | null> {
+  try {
+    const meta = await sharp(buf).metadata();
+    const W = meta.width || 0, H = meta.height || 0;
+    if (!W || !H) return null;
+    const { info } = await sharp(buf).trim({ threshold: 12 }).toBuffer({ resolveWithObject: true });
+    const x = -(Number((info as any).trimOffsetLeft) || 0), y = -(Number((info as any).trimOffsetTop) || 0);
+    const w = info.width, h = info.height;
+    if (w >= W - 4 && h >= H - 4) return null;
+    if (w < W * 0.6 || h < H * 0.6) return null;
+    return { x, y, w, h };
+  } catch {
+    return null;
+  }
+}
+
+/** A Steam app's store screenshots, full size (the store's public app details). */
+async function steamShots(appId: number): Promise<string[]> {
+  try {
+    const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&l=english`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15_000) });
+    const d: any = r.ok ? (await r.json())?.[appId]?.data : null;
+    return ((d?.screenshots || []) as any[]).map((x) => String(x.path_full || '').replace(/\?.*$/, '')).filter((u) => /^https:\/\//.test(u)).slice(0, 30);
+  } catch {
+    return [];
+  }
+}
+
 // ---- One game -----------------------------------------------------------------------------------------------------
 
 async function suggestFor(key: string, r: Run): Promise<void> {
@@ -391,15 +425,16 @@ async function suggestFor(key: string, r: Run): Promise<void> {
   const { top, all } = await targetsOf(key);
   if (!top.length) { r.log.push(`${game}: no top-100 pages`); return; }
   const have = await existing(key);
-  const results: Record<string, { wiki?: string; igdb?: string; press?: string }> = {};
-  const mark = (t: Target, source: 'wiki' | 'igdb' | 'press', v: string) => {
+  const results: Record<string, { wiki?: string; igdb?: string; press?: string; steam?: string }> = {};
+  const mark = (t: Target, source: 'wiki' | 'igdb' | 'press' | 'steam', v: string) => {
     if (!t.top) return;
     const k = `${key}/${t.slug}`;
     results[k] = { ...(results[k] || {}), [source]: results[k]?.[source] === 'found' ? 'found' : v };
   };
   const suggest = async (t: Target, buf: Buffer, ext: string, fields: Record<string, any>) => {
     const target: ImageTarget = { kind: t.kind, slug: t.slug, name: t.name, label: t.label, ...(t.id ? { id: t.id } : {}), ...(t.area ? { area: t.area } : {}) };
-    await addImage({ game: key, target, buf, ext, by: 'suggester', status: 'suggested', ...fields } as any);
+    const crop = await borderCrop(buf);
+    await addImage({ game: key, target, buf, ext, by: 'suggester', status: 'suggested', ...(crop ? { crop } : {}), ...fields } as any);
     have.took(t);
     r.suggested++;
   };
@@ -440,7 +475,7 @@ async function suggestFor(key: string, r: Run): Promise<void> {
   }
 
   // 2. IGDB and 3. the press kit: unlabelled, so Flash looks at each against the whole target list.
-  const official = async (source: 'igdb' | 'press', pics: { url: string; ref: string; name: string }[], credit: string | null, terms: string) => {
+  const official = async (source: 'igdb' | 'press' | 'steam', pics: { url: string; ref: string; name: string }[], credit: string | null, terms: string) => {
     // Official pictures only for targets with no picture yet (any state): one good one is enough to review.
     const open = () => all.filter((t) => !have.has(t));
     for (const p of pics) {
@@ -480,6 +515,13 @@ async function suggestFor(key: string, r: Run): Promise<void> {
       if (!(await official('press', pics, tidy(k.credit, 160) || null, tidy(k.terms, 600) || 'Press kit: editorial use'))) { finished = false; break; }
     }
     for (const t of top) mark(t, 'press', kits.length ? 'none' : 'no press kit');
+  }
+  // 4. The Steam store's screenshots (Dec 2 2026: IGDB has only a handful for some games), looked at the same way.
+  if (finished) {
+    const appId = Number(info.appId) || 0;
+    const shots = appId ? await steamShots(appId) : [];
+    if (shots.length && !(await official('steam', shots.map((u) => ({ url: u, ref: `steam:${u.split('/').pop()}`, name: 'Steam store' })), null, 'Steam store screenshots: promotional use'))) finished = false;
+    for (const t of top) mark(t, 'steam', appId ? 'none' : 'not on Steam');
   }
 
   // What was checked for each top page; a page done in every source with nothing found goes on "Needs your capture".
@@ -653,7 +695,7 @@ export async function suggestNightly(): Promise<string | null> {
   const waitingMax = Number(st.waitingMax) > 0 ? Number(st.waitingMax) : 30;
   const waiting = (await db().collection('guideImages').where('status', '==', 'suggested').count().get()).data().count;
   if (waiting >= waitingMax) return `🖼️ Suggested pictures: paused, ${waiting} wait for review.`;
-  const cap = Math.min(b.nightLeft, b.monthLeft);
+  let cap = Math.min(b.nightLeft, b.monthLeft);
   if (cap <= 0.01) return `🖼️ Suggested pictures: ${b.monthLeft <= 0.01 ? "this month's $5 is used" : "tonight's $0.50 is used (Find another)"}.`;
   const pages = (await pageImpressionList()).slice(0, await topCount());
   const done = st.pages || {};
@@ -665,6 +707,23 @@ export async function suggestNightly(): Promise<string | null> {
     if (order.includes(c.id)) continue;
     const ents = await db().collection('guideCompendium').doc(c.id).collection('entities').where('status', '==', 'published').select().get();
     if (ents.docs.some((e) => !done[`${c.id}/${e.id}`]?.all)) order.push(c.id);
+  }
+  // Then every guide's walkthrough pages (owner, Dec 2 2026: pictures for every guide, not only the most-searched
+  // pages), in the order the guides are stored.
+  AREAS = true;
+  for (const g of (await db().collection('guides').select('areas').get()).docs) {
+    if (order.includes(g.id)) continue;
+    const areas: any[] = (g.data() as any).areas || [];
+    if (areas.some((a) => a?.slug && !done[`${g.id}/${a.slug}`]?.all)) order.push(g.id);
+  }
+  // A game whose wiki and press kit were never looked up gets that first (one searched call, about 2 cents).
+  const noSources = [];
+  for (const k of order.slice(0, 6)) if (!(await SOURCES().doc(k).get()).exists) noSources.push(k);
+  if (noSources.length && cap > 0.1) {
+    const l0 = ledgerDollars();
+    await lookup(noSources, Math.min(0.1, cap / 3)).catch(() => {});
+    await b.add(ledgerDollars() - l0); // (counted in the pictures' budget like the rest)
+    cap = Math.min(b.nightLeft, b.monthLeft);
   }
   // Its own budget (not the pipeline's): shown every night, so a quiet night still says it ran.
   const monthly = Number(st.monthlyDollars) > 0 ? Number(st.monthlyDollars) : 5;
