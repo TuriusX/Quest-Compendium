@@ -410,7 +410,11 @@ function createControllerService(opts) {
   // Tests: the combo firing, and input as if from the controller.
   const _toggle = () => opts.onToggle();
   const _input = (evt) => opts.onInput(evt);
-  return { available, setConfig, stop, whenReleased, lastActiveAt: () => lastActiveAt, _tick: tick, _toggle, _input };
+  /** How many controllers are read right now (main.cjs: did the controller vanish when the menu took focus?). */
+  const padCount = () => connected.filter(Boolean).length + (opts.extraPads ? opts.extraPads().length : 0);
+  /** Look for controllers on the next read, not in a couple of seconds (one is back after the game got focus back). */
+  const rescan = () => { lastScan = -Infinity; };
+  return { available, setConfig, stop, whenReleased, lastActiveAt: () => lastActiveAt, padCount, rescan, _tick: tick, _toggle, _input };
 }
 
 module.exports = { createControllerService, BTN };

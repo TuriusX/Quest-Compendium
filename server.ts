@@ -1876,6 +1876,9 @@ percentages:
           console.log('[chat] no checked facts:', String(e?.message || e).slice(0, 120));
         }
       }
+      // A local Talk search test (owner, Dec 2 2026; never on Cloud Run): evalTalkSearch 'ask' makes Talk answer first and
+      // search only when it asks (<qc-search/>), as the app's other answers do; 'offer' is Talk as it is.
+      if (chatMode && !process.env.K_SERVICE && req.body.evalTalkSearch === 'ask' && searchMode === 'offer') searchMode = 'ask';
       step('checkedFacts');
       const searchOk = evalCapture ? true : site ? site.maySearch : searchMode === 'force'
         ? (await playerSearchesToday()) && (await monthlyBudgetOk())
@@ -2627,6 +2630,7 @@ percentages:
         ...(chargedBucket ? { answeredWith: chargedBucket === 'pro' ? 'pro' : 'fast', ...(chargedBucket !== wanted ? { switched: true } : {}) } : {}),
         ...(overCap ? { monthCap: true } : {}),
         searched: searchesUsed > 0,
+        ...(!process.env.K_SERVICE && req.body.evalTalkSearch ? { eval: { dollars: costScope.dollars, searches: searchesUsed, asked: searchAsked, mode: searchMode, answerMs: Date.now() - modelStartedAt } } : {}),
         ...(site ? { site: { answered: !!chargedBucket, dollars: costScope.dollars + abandoned * SITE_ABANDONED_DOLLARS, searches: searchesUsed, missing: siteMissing, page: guidePage ? { key: guidePage.key, slug: guidePage.slug, name: guidePage.name } : null } } : {}),
         // A guest who just used their last question today: the apps show the sign-in card under this answer.
         ...(isGuest && chargedBucket && !(Number(userData.proQueriesAvailable) > 0) && !(Number(userData.flashQueriesAvailable) > 0) ? { signInNudge: true } : {}),

@@ -89,6 +89,7 @@ function createWheel(opts) {
   }
 
   let open = false;
+  let focused = false; // the menu took focus from the game when it opened (the controller and keyboard ways)
   // Keyboard and mouse (owner, Nov 18 2026): the mouse points from where the cursor was when the menu opened, as an
   // offset, so a game that hides the cursor or holds it in the middle of the screen doesn't matter. Read here (not
   // from the page's mouse events) so it works wherever the cursor is, even off the menu's window.
@@ -215,15 +216,19 @@ function createWheel(opts) {
     send('wheel-open', { items: list, strings, questions, mode, keys: keys && Array.isArray(how.keys) ? how.keys : [], fan: fanPage });
     if (keys) startAim();
     if (f) startFanWatch();
-    if (mode === 'mouse') {
-      // From the orb, by the mouse: never focused (the game keeps the keyboard and doesn't blink).
+    if (mode === 'mouse' || how.noFocus) {
+      // From the orb, by the mouse: never focused (the game keeps the keyboard and doesn't blink). The controller too
+      // when it can only be read while the game has focus (noFocus: Steam Input, see giveFocusBack); Esc closes it.
       previous = null;
+      focused = false;
       w.setFocusable(false);
       w.showInactive();
       escape(true);
-      console.log('[wheel] open (fan, mouse)');
+      console.log(mode === 'mouse' ? '[wheel] open (fan, mouse)' : `[wheel] open (${f ? 'fan, ' : ''}${mode}, game keeps focus)`);
       return;
     }
+    focused = true;
+    w.setFocusable(true); // (a ring shown without focus last time)
     previous = opts.focusHelper.other ? opts.focusHelper.other() : null;
     w.show();
     w.focus();
@@ -265,8 +270,8 @@ function createWheel(opts) {
       previous = null;
       return Promise.resolve(game);
     }
-    // Opened by the mouse: it never had focus, so there's none to give back.
-    if (wasFan && wasFan.mode === 'mouse') {
+    // Opened by the mouse (or without focus): it never had focus, so there's none to give back.
+    if ((wasFan && wasFan.mode === 'mouse') || !focused) {
       w.hide();
       retire();
       previous = null;
@@ -338,6 +343,20 @@ function createWheel(opts) {
       if (win && !win.isDestroyed()) win.setContentProtection(!recordable);
     },
     isOpen: () => open,
+    /**
+     * The menu stays up but the game gets focus back (Dec 2 2026): a controller that Steam Input turns into a controller
+     * only for the game in front (an 8BitDo in DirectInput mode, say) turns into a mouse and keys the moment the menu
+     * takes focus, and the menu could then neither be used nor closed with it. Esc closes it from now on.
+     */
+    giveFocusBack() {
+      if (!open || !focused || !win || win.isDestroyed()) return;
+      focused = false;
+      const back = previous;
+      previous = null;
+      if (opts.focusHelper.restore) opts.focusHelper.restore(win, back, {});
+      win.setFocusable(false);
+      escape(true);
+    },
     /** Open as the fan from the orb: how it was opened ('pad', 'keys', 'mouse'); null when closed or the full ring. */
     fanMode: () => (open && fan ? fan.mode : null),
     hasItems: () => items.length > 0,

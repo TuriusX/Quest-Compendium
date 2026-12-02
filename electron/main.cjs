@@ -1038,7 +1038,7 @@ app.whenReady().then(() => {
       if (!isAppVisible) cardAsk(cardWord(k === 'shot' ? 'askShot' : 'askHelp'), 'keys');
       mainWindow.webContents.send(k === 'shot' ? 'trigger-auto-screenshot' : 'locate-key');
     },
-    wheel: () => quickWheel, card: () => answerCard, toggle: () => controllerService && controllerService._toggle && controllerService._toggle(), input: (evt) => controllerService && controllerService._input && controllerService._input(evt) };
+    wheel: () => quickWheel, card: () => answerCard, controller: () => controllerService, openMenu: (how) => openQuickMenu(how), toggle: () => controllerService && controllerService._toggle && controllerService._toggle(), input: (evt) => controllerService && controllerService._input && controllerService._input(evt) };
 
   // Controller support: show/hide with a held button chord (even while a game is focused), and drive the
   // overlay with the controller while it's visible. See controller.cjs.
@@ -1160,7 +1160,37 @@ app.whenReady().then(() => {
       // fan flares from the card's inner corner instead of folding it (its first items act on it).
       answerCard.pause();
       if (fanAt) answerCard.setFan(true);
-      quickWheel.show(items, fanAt ? { ...how, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '' } } : how);
+      // A controller that's only a controller while the game has focus (seen this session, below): the menu leaves the
+      // game focused, or the controller would stop working the moment it opened.
+      const pad = how.mode === 'pad' && !isAppVisible;
+      const padsBefore = controllerService && controllerService.padCount ? controllerService.padCount() : 0;
+      const shown = pad && padOnlyWithGame ? { ...how, noFocus: true } : how;
+      quickWheel.show(items, fanAt ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '' } } : shown);
+      if (pad && !padOnlyWithGame && padsBefore > 0) watchPadOnFocus();
+  }
+  /**
+   * The controller vanished when the quick menu took focus (owner, Dec 2 2026: "it just gets stuck and I can't use the
+   * joy stick ... I can't even exit it"; an 8BitDo in DirectInput mode, which Steam Input makes a controller only for the
+   * game in front and a mouse and keys for anything else): the game gets focus back with the menu still up, the
+   * controller comes back, and from then on the menu opens without taking focus. Watched for 1.5 s after opening.
+   */
+  let padOnlyWithGame = false;
+  function watchPadOnFocus() {
+    const started = Date.now();
+    const iv = setInterval(() => {
+      if (!quickWheel.isOpen() || Date.now() - started > 1500) return clearInterval(iv);
+      if (controllerService.padCount() > 0) return;
+      clearInterval(iv);
+      padOnlyWithGame = true;
+      console.log('[wheel] the controller went away when the menu took focus (Steam Input): the game gets focus back');
+      quickWheel.giveFocusBack();
+      // Find it again as soon as it's back (it usually is within a moment), not on the next scan in two seconds.
+      const back = Date.now();
+      const look = setInterval(() => {
+        controllerService.rescan();
+        if (controllerService.padCount() > 0 || Date.now() - back > 3000) clearInterval(look);
+      }, 100);
+    }, 50);
   }
   /** The controller was used within the last 20 seconds (a macro button's shortcut then belongs to the controller). */
   function padUsedRecently() {
