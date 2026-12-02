@@ -33,7 +33,7 @@ import { learnFromAnswer, shouldLearn } from './answerLearn';
 import { registerSpot } from './spot';
 import { deckUpdateNote } from './deckNotice';
 import { DONE_RULES, PLAYTHROUGH_RULES, extractDone } from './src/utils/progressMemory';
-import { registerGuidesApi, guidePageFor, guideEntriesForMarkers, guideMarkersPrompt, GUIDE_MARKER_LIMIT, guideNotesForPrompt, guideGroundingForPrompt, extractGuideRefs, guideFightNotes, guideLinesForPanel, guideAreasWithPages, passedAreaNames, type GuideRef , guideKeyFor, gameForTab, baseGameKey } from './guidesApi';
+import { registerGuidesApi, guidePageFor, guideEntriesForMarkers, guideMarkersPrompt, GUIDE_MARKER_LIMIT, guideNotesForPrompt, guideGroundingForPrompt, extractGuideRefs, guideFightNotes, guideLinesForPanel, guideAreasWithPages, passedAreaNames, type GuideRef , guideKeyFor, gameForTab, baseGameKey, warmGuides } from './guidesApi';
 import { gameFromQuestion } from './gameFromQuestion';
 import { routing, takePlayerPro, PRO_CHAT_MODEL } from './chatRouting';
 import { releaseOf, isNewRelease, cutoffs, searchMode as searchModeFor, asksForSearch, stripSearchAsk, isBlankAnswer, wantsSpecifics, NOT_BLANK, EXISTENCE_RULES, ASK_RULES, FORCE_RULES, FORCE_AGAIN, type SearchMode, withProRules, ROLEPLAY_PERSONA, WHAT_NEXT_IN_FULL, VOICE_RULE, splitPerQuestion } from './searchPolicy';
@@ -3542,6 +3542,28 @@ percentages:
     console.error('Express Error:', err);
     res.status(err.status || 500).json({ error: err.message || 'Internal Server Error' });
   });
+
+  // What every question reads first, loaded BEFORE the server says it's ready (owner, Dec 1 2026: Talk in 6 seconds or
+  // less; a new server's first question spent 6.3 s loading these). Cloud Run only gives a server CPU while it starts or
+  // answers, so this runs before listening, at most 10 s; anything not loaded by then loads on the first question.
+  const t0 = Date.now();
+  const slow: string[] = [];
+  const pending = new Set<string>();
+  const timed = (name: string, p: Promise<unknown>) => {
+    pending.add(name);
+    return p.then(() => { const ms = Date.now() - t0; if (ms > 1500) slow.push(`${name} ${ms} ms`); }, () => { slow.push(`${name} failed`); })
+      .finally(() => pending.delete(name));
+  };
+  const warm = await Promise.race([
+    Promise.all([
+      timed('guides', warmGuides()), timed('routing', routing()), timed('allowances', allowances()), timed('talk', talkAllowance()),
+      timed('cutoffs', cutoffs()), timed('facts', answerFactsOn()), timed('offer', currentOffer()), timed('trial', currentTrial()),
+      timed('costCap', costCap()), timed('budget', monthlyBudgetOk()),
+    ]).then(() => 'all loaded'),
+    new Promise<string>((r) => setTimeout(() => r('stopped at 10 s'), 10_000)),
+  ]);
+  if (pending.size) slow.push(`still loading: ${[...pending].join(', ')}`);
+  console.log(`[warm] ${warm} in ${Date.now() - t0} ms${slow.length ? ` (slow: ${slow.join(', ')})` : ''}`);
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[DEPLOYMENT] Quest Compendium Server v1.1.0 running on http://localhost:${PORT}`);

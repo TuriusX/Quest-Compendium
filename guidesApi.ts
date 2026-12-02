@@ -27,13 +27,38 @@ const gameKey = (game: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 80);
 
+// Loads running now (one per key), so a reload in the background isn't started twice.
+const loading = new Map<string, Promise<any>>();
+/**
+ * Cached for TTL. Past it, the old copy is still answered at once while a fresh one loads in the background (owner, Dec
+ * 1 2026: Talk in 6 seconds or less; a question that came in after the ten minutes waited for the whole guide index to
+ * load again). Only the very first load is waited for (and warmGuides() does that when the server starts).
+ */
 async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.data;
-  const data = await load();
-  cache.set(key, { at: Date.now(), data });
-  if (cache.size > 2000) cache.clear();
-  return data;
+  const run = () => {
+    let p = loading.get(key);
+    if (!p) {
+      p = load().then((data) => {
+        if (cache.size > 2000) cache.clear();
+        cache.set(key, { at: Date.now(), data });
+        return data;
+      }).finally(() => loading.delete(key));
+      loading.set(key, p);
+    }
+    return p as Promise<T>;
+  };
+  if (hit) {
+    run().catch(() => {}); // stale: answered now, refreshed meanwhile
+    return hit.data;
+  }
+  return run();
+}
+
+/** The guide index and list loaded ahead (the server starting), so the first question doesn't wait for them. */
+export async function warmGuides(): Promise<void> {
+  await Promise.all([guideIndex(), guideList()]);
 }
 
 // Editions and remasters of one game share its guide: these words at the end of a name don't make it another game.
