@@ -145,7 +145,7 @@ function createAnswerCard(opts) {
   let last = null; // the last answer the card showed: the orb's left click (and the quick menu's "Last card") brings it back
   let thinkingNow = null;
   let shownAt = 0;
-  let prefs = { size: 'm', corner: 'tr', speak: true, orb: true, orbStyle: 'orb', relisten: true, quiet: true };
+  let prefs = { size: 'm', corner: 'tr', speak: true, orb: true, orbStyle: 'orb', relisten: false, quiet: true };
   let orb = orbState.createOrbState();
   let speakingNow = false; // a part of the answer is being read aloud (the timer waits)
   let readingPart = -1; // which part (current.readAt then moves on when it ends by itself)
@@ -906,7 +906,8 @@ function createAnswerCard(opts) {
         orb: !(p && p.orb === false),
         orbStyle: p && p.orbStyle === 'icon' ? 'icon' : 'orb',
         // Talk's back and forth (Dec 1 2026, "Desktop Orb Talk" step 2): after a Talk reply is read, listen for an answer.
-        relisten: !(p && p.relisten === false),
+        // Off unless turned on (owner, Dec 1 2026: "You should have to click it again or press \ again").
+        relisten: !!(p && p.relisten === true),
         // The game quieter while Talk listens and speaks (Dec 1 2026).
         quiet: !(p && p.quiet === false),
       };

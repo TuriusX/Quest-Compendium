@@ -48,8 +48,12 @@ export function TalkView({
   onClear,
   onGoDeeper,
   voiceToken,
+  handsFreeOn = false,
 }: {
   tab: GameTab;
+  /** Listen again by itself after a reply (Settings "Answer back without pressing"; off unless turned on: owner, Dec 1
+   *  2026, "it not automatically listen after you ask a talk question. You should have to click it again"). */
+  handsFreeOn?: boolean;
   gameLabel: string;
   /** The voice when Immersive is off (device, or one of the Gemini voices). */
   ttsVoice: string;
@@ -260,7 +264,7 @@ export function TalkView({
   const micTap = () => {
     if (phase === 'listening') { stopListening(true); return; }
     if (phase === 'thinking') return;
-    setHF(!mutedRef.current);
+    setHF(handsFreeOn && !mutedRef.current);
     void listen();
   };
   const sendTyped = () => {

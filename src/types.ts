@@ -400,7 +400,7 @@ export interface AppSettings {
   popupHidePanel?: boolean;
   /** Read the pop-up's summary aloud (default on; the card's speaker button turns it off too). */
   popupReadAloud?: boolean;
-  /** Talk over the game (Dec 1 2026): after a reply is read, listen 8 s for the player's answer (default on). */
+  /** Talk (Dec 1 2026): after a reply, listen 8 s for the player's answer, over the game and in the Talk tab (default off). */
   talkRelisten?: boolean;
   /** Talk over the game (Dec 1 2026): every other app quieter while it listens and speaks (default on). */
   talkQuietGame?: boolean;

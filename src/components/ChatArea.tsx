@@ -158,6 +158,8 @@ interface ChatAreaProps {
   onTalkClear?: (tabId: string) => void;
   /** The Talk tab's voice: Immersive (the game's narrator, in character), else the picked voice. */
   talkImmersive?: boolean;
+  /** Talk listens again by itself after a reply (Settings, off unless turned on). */
+  talkRelisten?: boolean;
   talkVoice?: string;
   onTalkSettings?: (p: { talkImmersive?: boolean; talkVoice?: string }) => void;
   aiMode: AiMode;
@@ -322,6 +324,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   onTalkAdd,
   onTalkClear,
   talkImmersive = false,
+  talkRelisten = false,
   talkVoice,
   onTalkSettings,
   onTalkSpoken,
@@ -1870,6 +1873,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           gameLabel={gameLabel}
           ttsVoice={talkVoice || ttsVoice}
           immersive={talkImmersive}
+          handsFreeOn={talkRelisten}
           onSettings={(p) => onTalkSettings?.(p)}
           micDeviceId={micDeviceId}
           soundEnabled={soundEnabled}

@@ -842,7 +842,7 @@ export default function App() {
 
   // Pop-up answers over the game: their size and corner (Settings).
   useEffect(() => {
-    (window as any).electronAPI?.setCardPrefs?.({ size: settings.popupSize || 'm', corner: settings.popupCorner || 'tr', speak: settings.popupReadAloud !== false, orb: settings.popupOrb !== false, orbStyle: settings.popupOrbStyle === 'icon' ? 'icon' : 'orb', relisten: settings.talkRelisten !== false, quiet: settings.talkQuietGame !== false });
+    (window as any).electronAPI?.setCardPrefs?.({ size: settings.popupSize || 'm', corner: settings.popupCorner || 'tr', speak: settings.popupReadAloud !== false, orb: settings.popupOrb !== false, orbStyle: settings.popupOrbStyle === 'icon' ? 'icon' : 'orb', relisten: settings.talkRelisten === true, quiet: settings.talkQuietGame !== false });
   }, [settings.popupSize, settings.popupCorner, settings.popupReadAloud, settings.popupOrb, settings.popupOrbStyle, settings.talkRelisten, settings.talkQuietGame]);
   // The pop-up's speaker button: its choice is the Settings switch's too.
   useEffect(() => {
@@ -4516,6 +4516,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                 onTalkClear={clearTalk}
                 onTalkSpoken={(audio) => void talkFromOrb(audio)}
                 talkImmersive={settings.talkImmersive !== false}
+                talkRelisten={settings.talkRelisten === true}
                 talkVoice={settings.talkVoice || settings.ttsVoice || 'device'}
                 onTalkSettings={(p) => setSettings((s) => ({ ...s, ...p }))}
                 aiMode={settings.aiMode}
