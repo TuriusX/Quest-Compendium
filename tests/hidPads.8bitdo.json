@@ -1,0 +1,161 @@
+{
+ "name": "8BitDo Ultimate 2 Wireless Controller for PC",
+ "vendorId": 11720,
+ "productId": 24594,
+ "collections": [
+  {
+   "usagePage": 1,
+   "usage": 5,
+   "inputReports": [
+    {
+     "reportId": 1,
+     "items": [
+      {
+       "usages": [
+        65593
+       ],
+       "isRange": false,
+       "reportSize": 4,
+       "reportCount": 1,
+       "logicalMinimum": 0,
+       "logicalMaximum": 7,
+       "isConstant": false,
+       "hasNull": true
+      },
+      {
+       "usages": [],
+       "isRange": false,
+       "reportSize": 4,
+       "reportCount": 1,
+       "logicalMinimum": 0,
+       "logicalMaximum": 0,
+       "isConstant": true,
+       "hasNull": false
+      },
+      {
+       "usages": [
+        65584
+       ],
+       "isRange": false,
+       "reportSize": 8,
+       "reportCount": 1,
+       "logicalMinimum": 0,
+       "logicalMaximum": 255,
+       "isConstant": false,
+       "hasNull": false
+      },
+      {
+       "usages": [
+        65585
+       ],
+       "isRange": false,
+       "reportSize": 8,
+       "reportCount": 1,
+       "logicalMinimum": 0,
+       "logicalMaximum": 255,
+       "isConstant": false,
+       "hasNull": false
+      },
+      {
+       "usages": [
+        65586
+       ],
+       "isRange": false,
+       "reportSize": 8,
+       "reportCount": 1,
+       "logicalMinimum": 0,
+       "logicalMaximum": 255,
+       "isConstant": false,
+       "hasNull": false
+      },
+      {
+       "usages": [
+        65589
+       ],
+       "isRange": false,
+       "reportSize": 8,
+       "reportCount": 1,
+       "logicalMinimum": 0,
+       "logicalMaximum": 255,
+       "isConstant": false,
+       "hasNull": false
+      },
+      {
+       "usages": [
+        131268
+       ],
+       "isRange": false,
+       "reportSize": 8,
+       "reportCount": 1,
+       "logicalMinimum": 0,
+       "logicalMaximum": 255,
+       "isConstant": false,
+       "hasNull": false
+      },
+      {
+       "usages": [
+        131269
+       ],
+       "isRange": false,
+       "reportSize": 8,
+       "reportCount": 1,
+       "logicalMinimum": 0,
+       "logicalMaximum": 255,
+       "isConstant": false,
+       "hasNull": false
+      },
+      {
+       "usageMinimum": 589825,
+       "usageMaximum": 589848,
+       "isRange": true,
+       "reportSize": 1,
+       "reportCount": 24,
+       "logicalMinimum": 0,
+       "logicalMaximum": 0,
+       "isConstant": false,
+       "hasNull": false
+      },
+      {
+       "usages": [
+        4278190112
+       ],
+       "isRange": false,
+       "reportSize": 8,
+       "reportCount": 23,
+       "logicalMinimum": 0,
+       "logicalMaximum": 1,
+       "isConstant": false,
+       "hasNull": false
+      }
+     ]
+    }
+   ],
+   "children": []
+  }
+ ],
+ "reports": {
+  "rest": "0f7f7f7f7f00000000000000004816fe3b000d1000000200fcff00000000000000",
+  "a": "0f7f7f7f7f00000100000000004826069300b20ef3ffcdfd760000000000000000",
+  "b": "0f7f7f7f7f000002000000000048ca060c00f30b2700ccff9fff00000000000000",
+  "x": "0f7f7f7f7f0000080000000000485a091401ea0a9000da00bbff00000000000000",
+  "y": "0f7f7f7f7f0000100000000000485e054e00140bcd0197fef9fe00000000000000",
+  "lb": "0f7f7f7f7f000040000000000048b8016d00681048ffa0ff670000000000000000",
+  "rb": "0f7f7f7f7f00008000000000004804050900b30d8f00a8000d0000000000000000",
+  "lt": "0f7f7f7f7f00ff00010000000048d0015ffea512af00d9fc99ff00000000000000",
+  "rt": "0f7f7f7f7fff0000020000000048ea01fcfe27105e009ffd59ff00000000000000",
+  "back": "0f7f7f7f7f0000000400000000485e09c9fe3e0c8300960080ff00000000000000",
+  "start": "0f7f7f7f7f0000000800000000485709d8ffa60d7600b0ffd2ff00000000000000",
+  "ls": "0f7f7f7f7f00000020000000004856057b00f20e3a000600aeff00000000000000",
+  "rs": "0f7f7f7f7f0000004000000000483405ff00380fa7ffa5ff120000000000000000",
+  "home": "0f7f7f7f7f000000100000000048ce061a038d0d7effec01070000000000000000",
+  "up": "007f7f7f7f0000000000000000483c0707ff570c0100d5fed9ff00000000000000",
+  "right": "027f7f7f7f000000000000000048c4058efe7a0d470032feceff00000000000000",
+  "down": "047f7f7f7f0000000000000000481f061efe900e6f005400f2ff00000000000000",
+  "left": "067f7f7f7f0000000000000000485d067bfef70d6d001b0098ff00000000000000",
+  "lsup": "0f88007f7f0000000000000000476d0692ff16103c00bffe3a0000000000000000",
+  "lsright": "0fff9a7f7f0000000000000000474506e4ff3a0f0f00c2fffeff00000000000000",
+  "rsup": "0f7f7f9800000000000000000047160752ff840e7c0014ff100000000000000000",
+  "rsright": "0f7f7fff6a0000000000000000473806c5ff7a0e89ff4e00090000000000000000",
+  "paddle": "0f7f7f7f7f0000000002000000475903adffdb0f0e0098ffbdff00000000000000"
+ }
+}

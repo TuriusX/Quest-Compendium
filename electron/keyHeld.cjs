@@ -28,7 +28,7 @@ const vkOf = (keys) => VK[keys] || 0;
  * lasted holdMs, onShort() when a press ends sooner, onRelease() when a held press ends (push-to-talk: Dec 1 2026).
  * Returns { stop }. Without the Windows call it watches nothing.
  */
-function watchKey(keys, holdMs, { onPress, onHold, onShort, onRelease }) {
+function watchKey(keys, holdMs, { onPress, onHold, onShort, onRelease, alsoDown }) {
   const vk = vkOf(keys);
   const f = api();
   if (!vk || !f) return { stop() {}, ok: false };
@@ -38,6 +38,9 @@ function watchKey(keys, holdMs, { onPress, onHold, onShort, onRelease }) {
   const iv = setInterval(() => {
     let down = false;
     try { down = (f(vk) & 0x8000) !== 0; } catch { return; }
+    // The same button read another way (alsoDown: a controller's back paddle read directly, Dec 2 2026). Either one
+    // down is one press, so a paddle that Steam also sends as the key never counts twice.
+    if (!down && alsoDown) { try { down = !!alsoDown(); } catch { /* not read */ } }
     const t = Date.now();
     if (down && !downAt) {
       downAt = t;

@@ -102,6 +102,7 @@ const { watchKey } = require('./keyHeld.cjs');
 const gameVolume = require('./gameVolume.cjs').createGameVolume({ exclude: [path.parse(process.execPath).name] });
 const { createAnswerCard } = require('./answerCard.cjs');
 const { createSonyPads } = require('./sonyPads.cjs');
+const { createHidPads } = require('./hidPads.cjs');
 const { createDrawLayer } = require('./drawLayer.cjs');
 const { createGuideBrowser, PARTITION: GUIDE_PARTITION } = require('./guideBrowser.cjs');
 const { createFocusHelper } = require('./focus.cjs');
@@ -304,6 +305,7 @@ app.userAgentFallback = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/5
 let isAppVisible = true;
 let controllerService = null;
 let sonyPads = null; // PlayStation controllers read directly (sonyPads.cjs)
+let hidPads = null; // D-input controllers read directly (hidPads.cjs; Dec 2 2026)
 let quickWheel = null; // the quick menu over the game (wheel.cjs)
 let answerCard = null; // the answer card over the game (answerCard.cjs), and the orb while the panel is away
 let quickMenuKeysNow = ''; // the quick menu's keyboard shortcut, registered ('' = none): the orb's how-to-ask line names it
@@ -1046,8 +1048,11 @@ app.whenReady().then(() => {
   sonyPads = createSonyPads();
   sonyPads.onKind((kind) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('controller-kind', kind); });
   sonyPads.start();
+  // D-input controllers (an 8BitDo in D-input mode, most non-Xbox pads): read directly too, merged the same way.
+  hidPads = createHidPads();
+  hidPads.start();
   controllerService = createControllerService({
-    extraPads: () => sonyPads.states(),
+    extraPads: () => [...sonyPads.states(), ...hidPads.states()],
     isVisible: () =>
       (!!mainWindow && !mainWindow.isDestroyed() && isAppVisible && mainWindow.isVisible()) ||
       quickWheel.isOpen() ||
@@ -1267,6 +1272,9 @@ app.whenReady().then(() => {
         if (qcButtonTesting && settingsWindow && !settingsWindow.isDestroyed()) return void settingsWindow.webContents.send('qc-button-pressed', { via: 'short', keys, fromPad: true });
         if (!isAppVisible && !quickWheel.isOpen() && gameInFront()) toggleQuickMenu('button', keys);
       },
+      // A D-input controller's back paddle, read directly (hidPads.cjs; owner, Dec 2 2026): the same button, with no
+      // Steam Input key mapping needed.
+      alsoDown: () => !!hidPads && hidPads.paddleDown(),
     });
     if (!qcKeyWatch.ok) console.warn(`[qc-button] can't watch ${keys}`);
     return qcKeyWatch.ok;

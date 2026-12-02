@@ -540,6 +540,10 @@
       else window.qcWheel.dismiss();
       return;
     }
+    // Opened by a controller: the controller drives it, keys don't (owner, Dec 2 2026). Steam Input turns a controller
+    // into keys and a mouse for any window but the game's, so with the menu in front A also came as Enter and the D-pad
+    // as arrows: every press counted twice. (Esc still closes it, above.)
+    if (mode === 'pad') return;
     if (holding && releaseKeys.includes(k.toLowerCase())) return; // the shortcut's own keys, still held
     if (listening) { if (k === 'Enter' || k === ' ') { e.preventDefault(); window.qcWheel.talk('end'); } return; }
     if (inList) {

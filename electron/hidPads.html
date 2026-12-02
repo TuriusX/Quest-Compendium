@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Quest Compendium D-input controllers</title></head>
+<body>
+<script>
+  'use strict';
+  // Reads D-input game controllers' input reports (hidPads.cjs). This window's session may open game controllers that
+  // aren't Microsoft's, Sony's or Valve's; each one's layout goes to the main process once, then its reports as they come.
+  const SKIP = new Set([0x045e, 0x054c, 0x28de]);
+  const isPad = (d) => !SKIP.has(d.vendorId) && (d.collections || []).some((c) => c.usagePage === 1 && (c.usage === 4 || c.usage === 5));
+  // Only what the parser needs from the descriptor (structured-clone safe).
+  const items = (r) => (r.items || []).map((i) => ({
+    usages: Array.from(i.usages || []), usageMinimum: i.usageMinimum, usageMaximum: i.usageMaximum, isRange: i.isRange,
+    reportSize: i.reportSize, reportCount: i.reportCount, logicalMinimum: i.logicalMinimum, logicalMaximum: i.logicalMaximum,
+    isConstant: i.isConstant, hasNull: i.hasNull,
+  }));
+  const col = (c) => ({ usagePage: c.usagePage, usage: c.usage, inputReports: (c.inputReports || []).map((r) => ({ reportId: r.reportId, items: items(r) })), children: (c.children || []).map(col) });
+  const open = new Map(); // device -> key
+  let n = 0;
+  async function attach(dev) {
+    if (!isPad(dev) || open.has(dev)) return;
+    const key = `hid-${++n}`;
+    open.set(dev, key);
+    try {
+      if (!dev.opened) await dev.open();
+    } catch (e) {
+      open.delete(dev);
+      window.qcHidPads.log(`couldn't open ${dev.productName}: ${e && e.message}`);
+      return;
+    }
+    window.qcHidPads.layout({ key, vendorId: dev.vendorId, productId: dev.productId, name: dev.productName, collections: dev.collections.map(col) });
+    dev.addEventListener('inputreport', (e) => {
+      window.qcHidPads.report({ key, reportId: e.reportId, data: new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength) });
+    });
+  }
+  let first = true;
+  async function scan() {
+    if (!navigator.hid) return window.qcHidPads.log('no WebHID');
+    const list = (await navigator.hid.getDevices()).filter(isPad);
+    if (first) { first = false; window.qcHidPads.log(`started: ${list.length} D-input controller(s) found`); }
+    for (const d of list) await attach(d);
+  }
+  if (navigator.hid) {
+    navigator.hid.addEventListener('connect', (e) => attach(e.device));
+    navigator.hid.addEventListener('disconnect', (e) => { const k = open.get(e.device); open.delete(e.device); if (k) window.qcHidPads.gone(k); });
+  }
+  scan();
+  setInterval(scan, 3000);
+</script>
+</body>
+</html>
