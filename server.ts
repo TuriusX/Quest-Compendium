@@ -1444,6 +1444,12 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       const guideHint = typeof req.body?.guideKey === 'string' ? req.body.guideKey.slice(0, 120) : null;
       const guideKey = effectiveGame ? await guideKeyFor(effectiveGame.name, gameAppId, req.body?.tabName, guideHint).catch(() => null) : null;
       step('game');
+      // This game's lookups start together (a game's first question on a server spent ~1 s doing them one after another,
+      // Dec 2 2026); each is awaited where it's used below. The catch only keeps an early failure from going unhandled.
+      const areasP = passedAreaNames(effectiveGame?.name, gameAppId, guideKey);
+      const gameFactsP = getGameFacts(effectiveGame?.name);
+      const releaseP = effectiveGame?.name ? releaseOf(effectiveGame.name, Number(effectiveGame.appId) || undefined) : Promise.resolve(null);
+      for (const p of [areasP, gameFactsP, releaseP] as Promise<unknown>[]) p.catch(() => {});
 
       if (aiMode === 'roleplay') {
         const gameNameForRoleplay = effectiveGame ? effectiveGame.name : 'the game the player is asking about';
@@ -1595,7 +1601,7 @@ You must respond entirely in ${language}. Do not use English unless the user's l
       // A game with a guide has official area names: the AI uses them, so places line up with guide pages and facts.
       // Only pages that passed review (guidesApi.ts pagePassed): a failed guide's page names aren't offered either.
       step('prompt');
-      const guideAreas = await passedAreaNames(effectiveGame?.name, gameAppId, guideKey);
+      const guideAreas = await areasP;
       step('areas');
       // A place is always one guide area ("Emerald Grove, Ravaged Beach" was two joined).
       if (place && guideAreas.length) place = { ...place, name: singleArea(place.name, guideAreas) };
@@ -1760,7 +1766,7 @@ percentages:
       let groundingLinksSeen: { uri: string; title: string }[] = [];
       let groundedSeen: string[] = [];
       step('setup');
-      const knownFacts = factsForPrompt(await getGameFacts(effectiveGame?.name), {
+      const knownFacts = factsForPrompt(await gameFactsP, {
         text: [question || '', ...history.slice(-4).map((m: any) => (typeof m?.text === 'string' ? m.text : ''))].join('\n'),
         place: place?.name,
       });
@@ -1834,7 +1840,7 @@ percentages:
       // Search (searchPolicy.ts): always for a game released after the answering model's cutoff (past the player's own
       // daily search allowance; the app-wide caps still apply); offered for unfamiliar games and for exact-data questions
       // no checked guide page covers; otherwise only when the model asks for it (<qc-search/>).
-      const release = effectiveGame?.name ? await releaseOf(effectiveGame.name, Number(effectiveGame.appId) || undefined) : null;
+      const release = await releaseP;
       const cut = await cutoffs();
       step('release');
       const newRelease = !!release && isNewRelease(release, usePro ? cut.pro : cut.flash);
