@@ -1258,6 +1258,10 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       const appStream: SiteAnswerOpts['stream'] | null = site ? null : (req as any).appStream || null;
       const streamOut = site?.stream || appStream || null;
       const startedAt = Date.now();
+      // Where the time before the model call goes (the [chat-search] line): steps over 150 ms, by name.
+      const slowSteps: string[] = [];
+      let stepAt = startedAt;
+      const step = (name: string) => { const now = Date.now(); if (now - stepAt > 150) slowSteps.push(`${name}:${now - stepAt}`); stepAt = now; };
       // Everything this answer costs (usage.ts), for the per-player cost report.
       const costScope = { dollars: 0, searches: 0 };
       requestCost.enterWith(costScope);
@@ -1290,6 +1294,7 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
           isGuest: true
         };
       }
+      step('account');
 
       const isPremium = userData.isPremium === true;
       const {
@@ -1365,6 +1370,7 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
         }
       }
 
+      step('allowance');
       if (!picked.bucket && !chatMode) {
         // Counted for the weekly player report: who ran out of questions today.
         recordLimitHit(userId, isGuest ? 'guest' : isPremium ? 'premium' : 'free', (req as any).user?.email);
@@ -1437,6 +1443,7 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       const gameAppId = Number(effectiveGame?.appId) || 0;
       const guideHint = typeof req.body?.guideKey === 'string' ? req.body.guideKey.slice(0, 120) : null;
       const guideKey = effectiveGame ? await guideKeyFor(effectiveGame.name, gameAppId, req.body?.tabName, guideHint).catch(() => null) : null;
+      step('game');
 
       if (aiMode === 'roleplay') {
         const gameNameForRoleplay = effectiveGame ? effectiveGame.name : 'the game the player is asking about';
@@ -1587,7 +1594,9 @@ You must respond entirely in ${language}. Do not use English unless the user's l
         : null;
       // A game with a guide has official area names: the AI uses them, so places line up with guide pages and facts.
       // Only pages that passed review (guidesApi.ts pagePassed): a failed guide's page names aren't offered either.
+      step('prompt');
       const guideAreas = await passedAreaNames(effectiveGame?.name, gameAppId, guideKey);
+      step('areas');
       // A place is always one guide area ("Emerald Grove, Ravaged Beach" was two joined).
       if (place && guideAreas.length) place = { ...place, name: singleArea(place.name, guideAreas) };
       // On-screen place wins: with a screenshot, a place name read on screen (a minimap label, an area title) that names
@@ -1599,6 +1608,7 @@ You must respond entirely in ${language}. Do not use English unless the user's l
       let placeRead: { area: string; seenText: string; story: string } | null = guideFull?.areas?.length
         ? await readPlaceOnScreen(getGeminiClient(), imageBase64, String(effectiveGame?.name || ''), guideFull, place?.name || '')
         : null;
+      step('placeRead');
       if (placeRead) {
         const moved = !place || !samePlace(place.name, placeRead.area);
         place = { name: placeRead.area, confirmed: true };
@@ -1749,13 +1759,16 @@ percentages:
       // The pages the answer's search read (their links), for the sources under the answer (sourceLinks.ts).
       let groundingLinksSeen: { uri: string; title: string }[] = [];
       let groundedSeen: string[] = [];
+      step('setup');
       const knownFacts = factsForPrompt(await getGameFacts(effectiveGame?.name), {
         text: [question || '', ...history.slice(-4).map((m: any) => (typeof m?.text === 'string' ? m.text : ''))].join('\n'),
         place: place?.name,
       });
       if (knownFacts) systemInstruction += perQ(`\n\n${knownFacts}`);
       // The guide page for where the player is: background notes for this answer only (never saved as facts).
+      step('gameFacts');
       const guidePage = await guidePageFor(effectiveGame?.name, place?.name, gameAppId, guideKey);
+      step('guidePage');
       // A checked page (its entries verified; search-pack pages awaiting re-verification are not): its entries come first, preferred over the model's own knowledge, and the answer
       // says which it used (the "From the guide" badge links to them).
       let guideTags: Record<string, GuideRef> = {};
@@ -1792,6 +1805,7 @@ percentages:
       // The kind of question (for the Quality numbers), and the model: Pro when the player's Pro question is answered by
       // Pro (players' share of today's Pro requests isn't used up, chatRouting.ts); otherwise Flash.
       let qtype = questionType(String(question || ''), quick || (isQuickId(req.body.quick) ? req.body.quick : null));
+      step('corrections');
       const routingCfg = await routing();
       const usePro = chatMode ? false : evalCapture ? true : !overCap && picked.bucket === 'pro' && (await takePlayerPro(routingCfg));
       // Fast in the app (Flash, for players with full access; Flash-Lite for the rest is unchanged) gets the same rules, search from the first
@@ -1815,12 +1829,14 @@ percentages:
           console.log('[chat] no guide lines:', String(e?.message || e).slice(0, 120));
         }
       }
+      step('guideLines');
 
       // Search (searchPolicy.ts): always for a game released after the answering model's cutoff (past the player's own
       // daily search allowance; the app-wide caps still apply); offered for unfamiliar games and for exact-data questions
       // no checked guide page covers; otherwise only when the model asks for it (<qc-search/>).
       const release = effectiveGame?.name ? await releaseOf(effectiveGame.name, Number(effectiveGame.appId) || undefined) : null;
       const cut = await cutoffs();
+      step('release');
       const newRelease = !!release && isNewRelease(release, usePro ? cut.pro : cut.flash);
       // The website offers search from the first call: asking first takes two calls, and the first words came 14-28 s in (Nov 3 2026).
       // Pro too (owner, Nov 5 2026): told to answer first, it hardly ever searched (2 searches in 12 test questions).
@@ -1854,10 +1870,12 @@ percentages:
           console.log('[chat] no checked facts:', String(e?.message || e).slice(0, 120));
         }
       }
+      step('checkedFacts');
       const searchOk = evalCapture ? true : site ? site.maySearch : searchMode === 'force'
         ? (await playerSearchesToday()) && (await monthlyBudgetOk())
         : await searchAllowed({ ...searchCtx, fullAccess: hasFullAccess(isPremium) });
       const searchTools = searchOk && searchMode !== 'ask';
+      step('searchOk');
       systemInstruction += `\n\n${EXISTENCE_RULES}`;
       // No game known even from the question (owner, Nov 23 2026): still answer, never just ask which game.
       if (!effectiveGame && !site) {
@@ -2059,6 +2077,7 @@ percentages:
       let modelUsed = chatMode ? CHAT_MODEL_LABEL : targetModel === FREE_MODEL ? 'Gemini Flash-Lite' : appFastModel && targetModel === appFastModel ? `${nameOf(targetModel)} (${routingCfg.geminiFastThinking || 'low'})` : nameOf(targetModel);
       // First attempts given up on: billed, but never reported back (the website's dollars a day count them).
       let abandoned = 0;
+      step('rest');
       const modelStartedAt = Date.now();
       // The website, shown as it's written: only the attempt running now may reach the page.
       let attempt = 0;
@@ -2459,7 +2478,7 @@ percentages:
       // By game, for the Monday summary: how many answers needed a search.
       if (chargedBucket && !site && !chatMode) recordAnswerGame(effectiveGame?.name, userId, (req as any).user?.email, { question: true, searched: searchesUsed > 0 });
       // One line per answer, for the search rate per question (searchPolicy.ts).
-      console.log(`[chat-search] mode=${searchMode} allowed=${searchOk} asked=${searchAsked} searches=${searchesUsed} model=${chargedBucket || '-'}${newRelease ? ' new-release' : ''} build=${modelStartedAt - startedAt}ms answer=${Date.now() - modelStartedAt}ms${site ? ' site' : ''}`);
+      console.log(`[chat-search] mode=${searchMode} allowed=${searchOk} asked=${searchAsked} searches=${searchesUsed} model=${chargedBucket || '-'}${newRelease ? ' new-release' : ''} build=${modelStartedAt - startedAt}ms answer=${Date.now() - modelStartedAt}ms${site ? ' site' : ''}${chatMode ? (talkLooks ? ' talk-screen' : ' talk') : ''}${slowSteps.length ? ` steps=${slowSteps.join(',')}` : ''}`);
       // Only file a fact under a place or story point that's actually known: confirmed by the player, or settled on
       // screen. A guessed place would put facts in the wrong spot for everyone.
       // A fact only counts if its subject shows up in a part of the answer a search result actually backs up;
