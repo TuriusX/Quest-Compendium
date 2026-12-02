@@ -1153,6 +1153,13 @@ async function main() {
     } catch (e: any) {
       console.warn(`Answers by game skipped: ${e?.message}`);
     }
+    // What the checks after answers added to and corrected in the guides (answerGuideWeek.ts; owner, Dec 2 2026).
+    try {
+      const { answerGuideWeekLines } = await import('./answerGuideWeek');
+      for (const l of await answerGuideWeekLines()) report.push(l);
+    } catch (e: any) {
+      console.warn(`Answers improved guides skipped: ${e?.message}`);
+    }
   }
   // Mondays: the search titles' click rates, before and after (searchTitleRules.ts), read only.
   if (MONDAY) {

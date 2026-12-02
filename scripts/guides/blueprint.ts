@@ -19,6 +19,7 @@
  * Stops before a call that could take it past MAX_DOLLARS ($1.80).
  *
  *   --post <key>   post a stored blueprint's summary to Discord again
+ *   --topics YYYY-MM   only the topic report (what players asked, per guide: topicReport below)
  *   --monthly      the monthly report per guide with a blueprint: Search Console impressions and position by section,
  *                  grounding misses (blueprints.ts), corrections, and proposed updates (one cheap call, no search),
  *                  saved on the blueprint (reports.{YYYY-MM}) and posted to Discord. The pipeline runs it once a month.
@@ -243,6 +244,81 @@ export async function monthly() {
   }
   console.log(lines.join('\n'));
   if (process.env.DISCORD_WEBHOOK_URL && bps.length) await postDiscord(process.env.DISCORD_WEBHOOK_URL, lines.join('\n'));
+  await topicReport(month);
+}
+
+/**
+ * What players asked about, per guide, for the month that ended (answerTopics, written by the checks after answers:
+ * answerGuideCheck.ts; owner, Dec 2 2026): the topics, how often the guide covered them, and 0 to 3 suggestions for a new
+ * section, a new way into the guide (a list, a chapter, a table) or a new page. Suggestions are only proposed: a new
+ * section waits for the owner's yes or no (guideTopicReports/{key}__{month}, status "proposed"). Small additions don't
+ * come through here: the missing things go to the nightly improver as they're found. Flash, no search, about a cent a
+ * guide; the 10 guides with the most questions, each with at least 15.
+ */
+export async function topicReport(month: string) {
+  const every = (await db().collection('answerTopics').where('month', '==', month).get()).docs
+    .map((d) => d.data() as any)
+    .map((d) => ({ d, n: (Object.values(d.topics || {}) as any[]).reduce((s: number, t: any) => s + (Number(t?.n) || 0), 0) as number }))
+    .sort((a, b) => b.n - a.n);
+  const docs = every.filter((x) => !x.d.noGuide && x.n >= 15).slice(0, 10);
+  const lines: string[] = [`🧭 **What players asked, ${month}** (from the checks after answers; suggestions wait for your yes or no)`];
+  // Games players ask about that have no guide yet (owner, Dec 2 2026): where a new guide would help most, and what
+  // players want from it. No AI cost.
+  const unguided = every.filter((x) => x.d.noGuide).slice(0, 10);
+  if (unguided.length) {
+    const rows = unguided.map(({ d, n }) => {
+      const top = Object.entries(d.topics || {}).map(([slug, t]: any) => ({ label: cut(t?.label || slug, 40), n: Number(t?.n) || 0, kind: String(t?.kind || 'other') }))
+        .sort((a, b) => b.n - a.n);
+      const kinds = new Map<string, number>();
+      for (const t of top) kinds.set(t.kind, (kinds.get(t.kind) || 0) + t.n);
+      const mostly = [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k).join(' and ');
+      const players = new Set(Object.values(d.players || {}).flat() as string[]).size;
+      return `${d.game || d.key} (${n} questions, ${players} players; mostly ${mostly}: ${top.slice(0, 3).map((t) => t.label).join(', ')})`;
+    });
+    await db().collection('guideTopicReports').doc(`_unguided__${month}`).set({ month, at: Date.now(), games: unguided.map(({ d, n }) => ({ key: d.key, game: d.game || d.key, questions: n })) });
+    lines.push(`**Games players ask about with no guide:** ${rows.join(' · ')}`);
+  }
+  if (!docs.length && !unguided.length) return;
+  for (const { d, n } of docs) {
+    const key = String(d.key);
+    const g: any = (await db().collection('guides').doc(key).get()).data() || {};
+    const game = String(g.game || g.name || key);
+    const groups = [...new Set((Array.isArray(g.areas) ? g.areas : []).map((a: any) => String(a.group || '')).filter(Boolean))];
+    const pages = (Array.isArray(g.areas) ? g.areas : []).map((a: any) => String(a.name || a.slug)).slice(0, 120);
+    const types = (((await db().collection('guideCompendium').doc(key).get()).data() || {}).taxonomy || []).map((t: any) => String(t?.label || t?.type || t?.name || '')).filter(Boolean);
+    const topics = Object.entries(d.topics || {}).map(([slug, t]: any) => ({
+      topic: cut(t.label || slug, 60), kind: t.kind, asked: Number(t.n) || 0, players: (d.players?.[slug] || []).length,
+      covered: Number(t.yes) || 0, partly: Number(t.partly) || 0, notCovered: Number(t.no) || 0,
+    })).sort((a, b) => b.asked - a.asked).slice(0, 60);
+    const scope = { dollars: 0, searches: 0 };
+    const res: any = await usageScope.run(scope, () => gemini().models.generateContent({
+      model: MODEL,
+      contents: [{ role: 'user', parts: [{ text: [
+        `Our website guide for "${game}" is organized like this.`,
+        `Chapters: ${groups.join('; ') || '(none)'}.`,
+        `Walkthrough pages: ${pages.join('; ')}.`,
+        `Compendium types (lists of things): ${types.join('; ') || '(none)'}.`,
+        `Last month players asked our app ${n} questions about this game. Their topics (asked = questions, players = different players, covered/partly/notCovered = whether the guide page answered it): ${JSON.stringify(topics)}.`,
+        'First group topics that mean the same thing. Then suggest 0 to 3 changes to how the guide is organized that these questions show a real need for:',
+        '"section": a new part of the guide (a list or page set that does not exist yet, e.g. "All Esper locations", "Rage learning"),',
+        '"way-in": a new way to find what exists (a chapter, an index, a table across pages, e.g. "Missables by chapter"),',
+        '"page": one new walkthrough or compendium page.',
+        'Only when several different players (at least 3) asked and the guide did not cover it, or covered it only scattered across pages. Suggest nothing the guide already has. No suggestion is a fine answer.',
+        'Reply with JSON only: {"suggestions": [{"kind": "section|way-in|page", "title": "...", "what": "one sentence: what it holds", "evidence": "the topics and counts behind it"}]}',
+      ].join('\n') }] }],
+      config: { responseMimeType: 'application/json', temperature: 0.2, maxOutputTokens: 1500, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
+    }));
+    const suggestions = ((objOf(String(res?.text || '')).suggestions || []) as any[])
+      .filter((s) => s && ['section', 'way-in', 'page'].includes(s.kind) && cut(s.title, 80))
+      .slice(0, 3)
+      .map((s) => ({ kind: s.kind, title: cut(s.title, 80), what: cut(s.what, 240), evidence: cut(s.evidence, 240), status: 'proposed' }));
+    const covered = topics.reduce((s, t) => s + t.covered, 0);
+    await db().collection('guideTopicReports').doc(`${key}__${month}`).set({ key, game, month, at: Date.now(), questions: n, covered, topics: topics.slice(0, 30), suggestions, cost: scope.dollars });
+    const top = topics.slice(0, 3).map((t) => `${t.topic} ${t.asked}`).join(' · ');
+    lines.push(`**${game}**: ${n} questions, the guide answered ${Math.round((covered / Math.max(1, n)) * 100)}%; most asked: ${top}.${suggestions.length ? ` Suggested: ${suggestions.map((s) => `${s.kind} "${s.title}" (${s.evidence})`).join(' | ')}` : ' Nothing to change.'}`);
+  }
+  console.log(lines.join('\n'));
+  if (process.env.DISCORD_WEBHOOK_URL) await postDiscord(process.env.DISCORD_WEBHOOK_URL, lines.join('\n'));
 }
 
 async function scPages(key: string, month: string): Promise<{ page: string; impressions: number; clicks: number; position: number }[]> {
@@ -272,6 +348,7 @@ async function main() {
   if (arg('assess') === 'true' && key) await assess(key, arg('note') && arg('note') !== 'true' ? String(arg('note')) : NOTES[key] || '');
   else if (arg('post') && arg('post') !== 'true') await postBlueprint(String(arg('post')));
   else if (arg('monthly') === 'true') await monthly();
+  else if (arg('topics') && arg('topics') !== 'true') await topicReport(String(arg('topics')));
   setTimeout(() => process.exit(0), 300);
 }
 if (/blueprint\.ts$/.test(process.argv[1] || '')) main().catch((e) => { console.error('blueprint failed:', e?.message || e); process.exit(1); });

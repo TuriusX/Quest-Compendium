@@ -30,6 +30,7 @@ import { registerWorthRoutes, areaRef as worthAreaRef, worthTicket, topUpFromAns
 import { answerSourceLinks, groundingLinks } from './sourceLinks';
 import { answerFactsOn, factsForQuestion, tallyFacts } from './answerFacts';
 import { learnFromAnswer, shouldLearn } from './answerLearn';
+import { checkAnswerAgainstGuide } from './answerGuideCheck';
 import { registerSpot } from './spot';
 import { deckUpdateNote } from './deckNotice';
 import { DONE_RULES, PLAYTHROUGH_RULES, extractDone } from './src/utils/progressMemory';
@@ -2530,6 +2531,17 @@ percentages:
             console.log(`[learn] ${learnGame} | ${n} fact(s) saved${facts.length ? `: ${facts.map((f) => f.subject).join(', ').slice(0, 200)}` : ''}`);
           })
           .catch((e) => console.warn('[learn] failed:', String(e?.message || e).slice(0, 160)));
+      }
+      // Answers improve the guides (answerGuideCheck.ts, owner Dec 2 2026): a careful look after the answer, comparing it
+      // with the guide page it's about (a game without a guide: only the question's topic, for starting its guide). Off
+      // unless config/answerGuides mode is "shadow" or "live"; the player never waits.
+      if (!site && effectiveGame?.name && chargedBucket) {
+        void checkAnswerAgainstGuide(getGeminiClient(), {
+          game: effectiveGame.name, guideKey, appId: gameAppId, page: guidePage,
+          question: String(question || ''), answer: responseText, grounded: [...groundedSeen], talk: !!chatMode,
+          uid: userId, isGuest, language,
+          already: { missing: missingParsed.missing.map((m) => m.name), corrections: corrections.map((c) => c.entry) },
+        });
       }
 
       let bannerImageUrl: string | undefined;

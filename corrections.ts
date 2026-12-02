@@ -231,6 +231,8 @@ export async function saveCorrectionCandidates(opts: {
   uid: string;
   isGuest: boolean;
   game: string;
+  /** Fields saved on each candidate (the after-answer check marks its own: answerGuideCheck.ts). */
+  extra?: Record<string, unknown>;
 }): Promise<string[]> {
   const { page, corrections } = opts;
   if (!page || !corrections.length || !opts.uid || isTestTraffic(opts.uid)) return [];
@@ -243,7 +245,7 @@ export async function saveCorrectionCandidates(opts: {
       gameKey: page.key, game: opts.game, area: page.slug, areaName: page.name, entry, claim: c.claim, field: c.field,
       // How it came up: the player pushed back, or the answer contradicted the guide on something asked directly.
       via: pushback ? 'pushback' : 'contradiction', question: opts.question,
-      reporterKey: playerHash(opts.uid), source: 'app', weight: opts.isGuest ? REPORTER_WEIGHT.appGuest : REPORTER_WEIGHT.app, guest: opts.isGuest,
+      reporterKey: playerHash(opts.uid), source: 'app', weight: opts.isGuest ? REPORTER_WEIGHT.appGuest : REPORTER_WEIGHT.app, guest: opts.isGuest, extra: opts.extra,
     });
     if (id) ids.push(id);
   }

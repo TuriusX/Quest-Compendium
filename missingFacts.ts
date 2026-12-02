@@ -71,7 +71,7 @@ const LANG_CODES: Record<string, string> = { English: 'en', Spanish: 'es', 'Braz
 const dayOf = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 
 /** Saves them as "missing" items for the page (see the top of the file). Returns how many were queued. */
-export async function saveMissingFacts(opts: { page: GuidePageForPlace | null; missing: MissingOut[]; uid: string; language?: string }, db = getFirestore()): Promise<number> {
+export async function saveMissingFacts(opts: { page: GuidePageForPlace | null; missing: MissingOut[]; uid: string; language?: string; check?: boolean }, db = getFirestore()): Promise<number> {
   const { page } = opts;
   if (!page || !opts.missing.length || isTestTraffic(opts.uid)) return 0;
   const fresh = notOnPage(page, opts.missing);
@@ -95,7 +95,7 @@ export async function saveMissingFacts(opts: { page: GuidePageForPlace | null; m
       if (!room) break;
       await db.collection('contributions').add({
         key: page.key, slug: page.slug, page: 'area', anchor: '', label: `Missing: ${m.name}`, name: m.name, kind: 'missing',
-        text: m.fact, lang: LANG_CODES[opts.language || 'English'] || 'en', credit: false, owner: false, uid: 'app', source: 'app', status: 'pending', at: Date.now(),
+        text: m.fact, lang: LANG_CODES[opts.language || 'English'] || 'en', credit: false, owner: false, uid: 'app', source: 'app', status: 'pending', at: Date.now(), ...(opts.check ? { check: true } : {}),
       });
       queued++;
     }
