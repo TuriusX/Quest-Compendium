@@ -31,7 +31,8 @@ const TALK_VOICES = [
   { id: 'aoede', name: 'Aoede', label: 'set.voiceAoede' },
 ];
 
-export type TalkAsk = (q: { text?: string; audio?: string; history: { role: string; text: string }[] }, signal: AbortSignal) => Promise<Response>;
+/** image: a screenshot of the game (Talk over the game, the desktop's orb: Dec 1 2026), read when the words are about it. */
+export type TalkAsk = (q: { text?: string; audio?: string; image?: string; history: { role: string; text: string }[] }, signal: AbortSignal) => Promise<Response>;
 
 type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
 

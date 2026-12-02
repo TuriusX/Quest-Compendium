@@ -1,27 +1,52 @@
 // Run: npm run test:sync   (or: npx tsx tests/talkAllowance.test.ts)
 import assert from "node:assert/strict";
-import { normalizeTalk, spendTalk, talkLeft, TALK_DEFAULTS, talkDocId } from "../talkAllowance";
+import { normalizeTalk, spendTalk, talkBalance, TALK_DEFAULTS, talkDocId, type TalkBalance } from "../talkAllowance";
 
 let passed = 0;
 function test(name: string, fn: () => void) {
   try { fn(); passed++; console.log("PASS  " + name); }
   catch (e: any) { console.log("FAIL  " + name + "   -> " + String(e.message).split("\n")[0]); process.exitCode = 1; }
 }
+const A = TALK_DEFAULTS;
 
-test("the owner's numbers: 6 guests, 12 free, 100 Premium", () => {
-  assert.deepEqual(TALK_DEFAULTS, { guest: 6, free: 12, premium: 100 });
+test("the owner's numbers: 6 guests, 12 free, Premium 25 a day banking to 100 (Dec 1 2026)", () => {
+  assert.deepEqual(TALK_DEFAULTS, { guest: 6, free: 12, premium: 25, premiumCap: 100 });
   assert.deepEqual(normalizeTalk(undefined), TALK_DEFAULTS);
-  assert.deepEqual(normalizeTalk({ free: 20, guest: "x", premium: -1 }), { guest: 6, free: 20, premium: 100 });
+  assert.deepEqual(normalizeTalk({ free: 20, guest: "x", premium: -1, premiumCap: 150 }), { guest: 6, free: 20, premium: 25, premiumCap: 150 });
 });
 
-test("a day's count: spent one at a time, fresh the next day, nothing carried over", () => {
-  let u = {};
-  for (let i = 0; i < 12; i++) { assert.equal(talkLeft(u, 12, "2026-11-30"), 12 - i); u = spendTalk(u, "2026-11-30"); }
-  assert.equal(talkLeft(u, 12, "2026-11-30"), 0);
-  assert.equal(talkLeft(u, 12, "2026-12-01"), 12);
-  assert.deepEqual(spendTalk(u, "2026-12-01"), { day: "2026-12-01", used: 1 });
-  assert.equal(talkLeft({ day: "2026-11-30", used: 3 }, 100, "2026-11-30"), 97);
-  assert.equal(talkLeft(null, 6, "2026-11-30"), 6);
+test("free and guests: spent one at a time, fresh the next day, nothing carried over", () => {
+  let b: TalkBalance = talkBalance(null, "free", A, "2026-11-30");
+  for (let i = 0; i < 12; i++) { assert.equal(b.left, 12 - i); b = spendTalk(b); }
+  assert.equal(b.left, 0);
+  assert.equal(spendTalk(b).left, 0);
+  assert.equal(talkBalance(b, "free", A, "2026-11-30").left, 0);
+  assert.equal(talkBalance(b, "free", A, "2026-12-01").left, 12);
+  assert.equal(talkBalance({ day: "2026-11-30", left: 5, plan: "guest" }, "guest", A, "2026-12-04").left, 6);
+});
+
+test("Premium banks: 25 a day added to what's left, per day passed, capped at 100", () => {
+  let b = talkBalance(null, "premium", A, "2026-12-01");
+  assert.equal(b.left, 25);
+  for (let i = 0; i < 5; i++) b = spendTalk(b);
+  assert.equal(talkBalance(b, "premium", A, "2026-12-02").left, 45);
+  assert.equal(talkBalance(b, "premium", A, "2026-12-04").left, 95);
+  assert.equal(talkBalance(b, "premium", A, "2026-12-10").left, 100);
+  assert.equal(talkBalance({ day: "2026-12-01", left: 0, plan: "premium" }, "premium", A, "2026-12-02").left, 25);
+});
+
+test("plan changes the same day: up to Premium's day, down to the plan's day", () => {
+  assert.equal(talkBalance({ day: "2026-12-01", left: 3, plan: "free" }, "premium", A, "2026-12-01").left, 25);
+  assert.equal(talkBalance({ day: "2026-12-01", left: 60, plan: "premium" }, "free", A, "2026-12-01").left, 12);
+  assert.equal(talkBalance({ day: "2026-12-01", left: 60, plan: "premium" }, "premium", A, "2026-12-01").left, 60);
+});
+
+test("older records ({ day, used }) read as that day's balance; a time-zone change never resets twice", () => {
+  assert.equal(talkBalance({ day: "2026-12-01", used: 3 }, "free", A, "2026-12-01").left, 9);
+  assert.equal(talkBalance({ day: "2026-12-01", used: 30 }, "premium", A, "2026-12-01").left, 0);
+  assert.equal(talkBalance({ day: "2026-11-30", used: 12 }, "free", A, "2026-12-01").left, 12);
+  const b = talkBalance({ day: "2026-12-02", left: 4, plan: "free" }, "free", A, "2026-12-01");
+  assert.deepEqual([b.day, b.left], ["2026-12-02", 4]);
 });
 
 test("guests are kept by their guest id (one document each, never a path)", () => {
@@ -31,3 +56,4 @@ test("guests are kept by their guest id (one document each, never a path)", () =
 });
 
 console.log(`\n${passed} passed`);
+process.exit(process.exitCode || 0);

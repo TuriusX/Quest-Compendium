@@ -3250,6 +3250,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         stream: true,
         question: q.text || tr('chat.voiceMessage'),
         ...(q.audio ? { audioBase64: q.audio } : {}),
+        // Talk over the game sees the screen (owner, Dec 1 2026): the orb's screenshot of the game, kept by the server
+        // (talkScreen) and read when the words are about it.
+        ...(q.image ? { imageBase64: q.image, talkScreen: true } : {}),
         // Only the Talk conversation (owner, Nov 30 2026: with the last Ask answer in front of it, a follow-up's "it"
         // was taken for the Ask topic).
         history: q.history.slice(-6),
@@ -3302,7 +3305,10 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     let ok = false;
     try {
       const history = (tab.talk || []).slice(-6).map((m) => ({ role: m.role, text: typeof m.text === 'string' ? m.text : '' }));
-      const res = await readChatStream(await handleTalkAsk({ audio, history }, new AbortController().signal), soFar, undefined, (w) => { heard = w; });
+      // A screenshot of the game as it is now (the orb and cards are left out of it), while a game runs: Talk over the
+      // game sees what the player sees (owner, Dec 1 2026). It never holds Talk up: 2.5 s at most, else without it.
+      const image: string | null = runningOpen && api?.takeScreenshot ? await Promise.race([api.takeScreenshot().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]) : null;
+      const res = await readChatStream(await handleTalkAsk({ audio, history, ...(image ? { image } : {}) }, new AbortController().signal), soFar, undefined, (w) => { heard = w; });
       if (pending) clearTimeout(pending);
       const body: any = await res.json().catch(() => ({}));
       if (body?.userData) window.dispatchEvent(new CustomEvent('quest_quota_updated', { detail: body.userData }));

@@ -56,7 +56,7 @@ import { registerAnswerFeedback, recordMarkerCheck } from './answerFeedback';
 import { registerDiscord } from './discord';
 import { collectStream, limitUnlessWriting, nextPiece, SEARCH_NUMBERS, thoughtHeadline, visiblePart } from './answerStream';
 import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractHeard, wantsChat } from './chatMode';
-import { readTalkUse, saveTalkUse, spendTalk, talkAllowance, talkLeft, type TalkUse } from './talkAllowance';
+import { readTalkUse, saveTalkUse, spendTalk, talkAllowance, talkBalance, type TalkBalance } from './talkAllowance';
 import { registerSiteAsk, SITE_ABANDONED_DOLLARS, type SiteAnswerOpts, type SiteAnswerOut, appGuideLines } from './siteAsk';
 import { registerSiteAccount } from './siteAccount';
 import { registerSiteFix } from './siteFix';
@@ -1249,6 +1249,10 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       // Chat mode (chatMode.ts, owner Nov 30 2026): a quick conversational reply from the question only.
       const chatMode = wantsChat(req.body, !!site);
       if (chatMode) chatOnlyBody(req.body);
+      // Talk over the game sees the screen (owner, Dec 1 2026): the orb's Talk sends a screenshot with every turn; it's
+      // read by the question model at low thinking (10/10 screens right in the test, first words in 3-5 s), in Talk's
+      // short style. Talk elsewhere (the panel, the web app, the Deck) stays text-only on the chat model.
+      const talkLooks = chatMode && req.body.talkScreen === true && typeof req.body.imageBase64 === 'string';
       // The app's answer shown as it's written, Talk and Ask alike (the /api/chat route below sets this when the app asks
       // to stream; owner, Dec 1 2026: as good as the Gemini app, which shows its words as they come).
       const appStream: SiteAnswerOpts['stream'] | null = site ? null : (req as any).appStream || null;
@@ -1337,22 +1341,22 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       const evalCapture = !!process.env.QC_EVAL_CAPTURE && !process.env.K_SERVICE && /^guest_(dev|local|test)(_|$)/.test(String(userId));
       const picked = evalCapture ? ({ bucket: 'pro' } as any) : pickBucket(wanted, { pro: Number(userData.proQueriesAvailable) || 0, flash: Number(userData.flashQueriesAvailable) || 0 });
 
-      // Talk (talkAllowance.ts, owner Nov 30 2026): its own daily count (6 guests, 12 free, 100 Premium), never the questions.
+      // Talk (talkAllowance.ts): its own count, never the questions: 6 a day for guests, 12 free, and Premium 25 a day
+      // banking to 100 (owner, Dec 1 2026).
       const talkToday = dayIn(tz);
-      let talkUse: TalkUse = {};
-      let talkPerDay = 0;
+      let talkBal: TalkBalance | null = null;
       if (chatMode) {
         const ta = await talkAllowance();
-        talkPerDay = ta[isGuest || free.limited ? 'guest' : isPremium ? 'premium' : 'free'];
-        talkUse = await readTalkUse(userId, isGuest);
-        if (talkLeft(talkUse, talkPerDay, talkToday) <= 0) {
-          recordTalkLimit(userId, isGuest || free.limited ? 'guest' : isPremium ? 'premium' : 'free');
+        const talkPlan = isGuest || free.limited ? 'guest' : isPremium ? 'premium' : 'free';
+        talkBal = talkBalance(await readTalkUse(userId, isGuest), talkPlan, ta, talkToday);
+        if (talkBal.left <= 0) {
+          recordTalkLimit(userId, talkPlan);
           return res.status(429).json({
             text: isGuest || free.limited
               ? `You've used today's ${ta.guest} Talk replies. Sign in to get ${ta.free} a day. You can still ask in Ask.`
               : isPremium
-              ? `You've used today's ${ta.premium} Talk replies. They're back at midnight. You can still ask in Ask.`
-              : `You've used today's ${ta.free} Talk replies. They're back at midnight, and Premium gives you ${ta.premium} a day. You can still ask in Ask.`,
+              ? `You're out of Talk replies for now. ${ta.premium} more arrive at midnight, and unused ones carry over (up to ${ta.premiumCap}). You can still ask in Ask.`
+              : `You've used today's ${ta.free} Talk replies. They're back at midnight, and Premium gives you ${ta.premium} a day that carry over. You can still ask in Ask.`,
             modelUsed: 'Limit Reached',
             talkLimit: true,
             talkLeft: 0,
@@ -1589,7 +1593,9 @@ You must respond entirely in ${language}. Do not use English unless the user's l
       // On-screen place wins: with a screenshot, a place name read on screen (a minimap label, an area title) that names
       // a guide area or one of its sub-locations replaces the stored place, confirmed, before the answer is built (the
       // guide notes, the guide order and the quest log follow it). Locate me's check, without its daily allowance.
-      const guideFull = imageBase64 && guideAreas.length ? await guideAreasWithPages(guideKey || String(effectiveGame?.name || ''), gameAppId).catch(() => null) : null;
+      // (Not for Talk over the game: loading the whole guide and reading the place held a Talk reply up by seconds, and the
+      // model reading the screenshot sees where the player is anyway. Dec 1 2026.)
+      const guideFull = imageBase64 && guideAreas.length && !talkLooks ? await guideAreasWithPages(guideKey || String(effectiveGame?.name || ''), gameAppId).catch(() => null) : null;
       let placeRead: { area: string; seenText: string; story: string } | null = guideFull?.areas?.length
         ? await readPlaceOnScreen(getGeminiClient(), imageBase64, String(effectiveGame?.name || ''), guideFull, place?.name || '')
         : null;
@@ -1881,7 +1887,7 @@ percentages:
       const charge = (answeredByPro: boolean) => {
         // A Talk reply uses one of today's Talk replies, not a question.
         if (chatMode) {
-          talkUse = spendTalk(talkUse, talkToday);
+          if (talkBal) talkBal = spendTalk(talkBal);
           chargedBucket = 'flash';
           return;
         }
@@ -1894,7 +1900,7 @@ percentages:
       const saveBalances = async () => {
         if (chatMode) {
           // (charge() above already counted this reply.)
-          if (chargedBucket) await saveTalkUse(userId, isGuest, { day: talkToday, used: Number(talkUse.used) || 1 });
+          if (chargedBucket && talkBal) await saveTalkUse(userId, isGuest, talkBal);
           return;
         }
         if (!isGuest) {
@@ -2012,7 +2018,7 @@ percentages:
         });
       }
       // Chat mode: its rule is the last thing the model reads (chatMode.ts: anywhere earlier, the context above won).
-      if (chatMode) contentsPayload[contentsPayload.length - 1].parts.push({ text: chatRuleFor(history, !!req.body.audioBase64, aiMode === 'roleplay') });
+      if (chatMode) contentsPayload[contentsPayload.length - 1].parts.push({ text: chatRuleFor(history, !!req.body.audioBase64, aiMode === 'roleplay', talkLooks) });
 
       // Banner Generation: Only run if specifically requested in the payload and do not block chat
       let bannerImagePromise: Promise<string | undefined> | null = null;
@@ -2094,8 +2100,9 @@ percentages:
             responseText = 'No response received. Please try asking again.';
           }
         } else {
-          const answerModel = usePro ? routingCfg.geminiPro || PRO_CHAT_MODEL : targetModel;
+          const answerModel = usePro || talkLooks ? routingCfg.geminiPro || PRO_CHAT_MODEL : targetModel;
           if (usePro) modelUsed = routingCfg.geminiPro ? `${nameOf(answerModel)} (${routingCfg.geminiProThinking || 'low'})` : nameOf(answerModel);
+          if (talkLooks) modelUsed = `${nameOf(answerModel)} (Talk, saw the screen)`;
           // Thinking: low as before, unless config/chatRouting sets it (Hydrogen medium for questions, Nov 22 2026).
           const THINK = { low: ThinkingLevel.LOW, medium: ThinkingLevel.MEDIUM, high: ThinkingLevel.HIGH };
           const thinkLevel = usePro ? THINK[routingCfg.geminiProThinking || 'low'] : appFastModel && targetModel === appFastModel ? THINK[routingCfg.geminiFastThinking || 'low'] : ThinkingLevel.LOW;
@@ -2157,7 +2164,8 @@ percentages:
             return res.json({ text: 'captured', modelUsed: 'eval' });
           }
           let response = await answerWait(answerCall(firstSystem, searchTools), usePro ? proWait : flashWait, usePro ? 'Pro query' : 'Flash query') as any;
-          logUsage(usePro ? `chat-pro:${qtype}` : 'chat', modelOf(response), response);
+          // (Talk replies are logged as talk, apart from Fast answers: Dec 1 2026.)
+          logUsage(usePro ? `chat-pro:${qtype}` : chatMode ? (talkLooks ? 'talk-screen' : 'talk') : 'chat', modelOf(response), response);
           // A new release must be answered from a search: if the model skipped it, once more, told to search first.
           // (Flash only: Pro follows the instruction, and a second Pro call would run past the app's wait.)
           if (searchMode === 'force' && searchTools && !usePro && countSearches(response) === 0) {
@@ -2586,7 +2594,7 @@ percentages:
         // and who placed the markers when that wasn't the answer's model.
         qtype,
         // A Talk reply (chatMode.ts): the app shows Go deeper under it, and the player's spoken words as their message.
-        ...(chatMode ? { chat: true, talkLeft: talkLeft(talkUse, talkPerDay, talkToday), ...(chatHeard ? { heard: chatHeard } : {}) } : {}),
+        ...(chatMode ? { chat: true, talkLeft: talkBal ? talkBal.left : 0, ...(chatHeard ? { heard: chatHeard } : {}) } : {}),
         ...(guideParsed.used.length ? { guideRefs: guideParsed.used } : {}),
         ...(markersBy && points.length ? { markersBy } : {}),
         // Which model's question the answer used ("pro" or "fast"), and whether that wasn't the one the player picked

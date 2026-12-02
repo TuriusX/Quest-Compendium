@@ -35,13 +35,20 @@ export const HEARD_RULE = `- The player spoke their question (the audio above). 
  * there a way to get it early?") stays on it (owner, Nov 30 2026: a follow-up about the Boots of Very Fast Blinking
  * was answered about the Gloves of Power from the save record).
  */
-export function chatRuleFor(history: unknown, spoken: boolean, immersive = false): string {
+/**
+ * Talk over the game sees the screen (owner, Dec 1 2026: "the desktop version is meant to work as you play"; tests
+ * scratchpad/model-compare/results-talkscreen*.jsonl): the orb's Talk sends a screenshot with every turn, used when the
+ * words are about it.
+ */
+export const TALK_SCREEN_RULE = `- A screenshot of the player's game right now is attached. Use it when the question is about what's on screen ("this", "that", "here", "these", where they are, what they're fighting or have open); otherwise just answer the question. Never describe the screenshot unless that's what they asked.`;
+
+export function chatRuleFor(history: unknown, spoken: boolean, immersive = false, seesScreen = false): string {
   const h = Array.isArray(history) ? history : [];
   const last = [...h].reverse().find((m: any) => m && m.role === 'assistant' && typeof m.text === 'string' && m.text.trim());
   const lastQ = [...h].reverse().find((m: any) => m && m.role === 'user' && typeof m.text === 'string' && m.text.trim());
   const cut = (s: string, n: number) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n)}…` : t; };
   const was = last ? `\n- The conversation just before this message: they asked "${cut(String((lastQ as any)?.text || ''), 160)}" and you replied "${cut(String((last as any).text), 260)}". Their message now follows on from that unless it clearly changes the subject.` : '';
-  return `${CHAT_RULE}${immersive ? `\n${IMMERSIVE_TALK}` : ''}${was}${spoken ? `\n${HEARD_RULE}` : ''}`;
+  return `${CHAT_RULE}${immersive ? `\n${IMMERSIVE_TALK}` : ''}${seesScreen ? `\n${TALK_SCREEN_RULE}` : ''}${was}${spoken ? `\n${HEARD_RULE}` : ''}`;
 }
 
 /**
@@ -68,9 +75,16 @@ export function wantsChat(body: any, site: boolean): boolean {
   return !site && !!body && body.chat === true;
 }
 
-/** A chat request answers from the question only: no screenshot, no markers, no quick-question chip or guide ticks. */
+/**
+ * A chat request answers from the question only: no markers, no quick-question chip or guide ticks, and no screenshot,
+ * except Talk over the game (talkScreen: the desktop's orb, Dec 1 2026), which keeps its screenshot of the game.
+ */
 export function chatOnlyBody(body: any): void {
-  delete body.imageBase64;
+  const keepShot = body.talkScreen === true && typeof body.imageBase64 === 'string' && body.imageBase64.startsWith('data:image/');
+  if (!keepShot) {
+    delete body.imageBase64;
+    delete body.talkScreen;
+  }
   delete body.quick;
   delete body.guideDone;
   body.markers = false;
