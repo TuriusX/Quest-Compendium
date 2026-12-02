@@ -16,6 +16,8 @@ const all = {
 assert.deepEqual(normalizeConfig({}), { mode: "off", talk: true, perDay: 400, dollarsPerDay: 1 });
 assert.equal(normalizeConfig({ mode: "live", dollarsPerDay: 999 }).dollarsPerDay, 50);
 assert.equal(normalizeConfig({ mode: "weird" }).mode, "off");
+assert.equal(normalizeConfig({ mode: "shadow", until: "2026-01-01" }).mode, "off");
+assert.equal(normalizeConfig({ mode: "shadow", until: "2999-01-01" }).mode, "shadow");
 
 // 2. Whole-word mentions, case and punctuation ignored.
 assert.equal(mentions("Grab the gold hairpin first!", "Gold Hairpin"), true);

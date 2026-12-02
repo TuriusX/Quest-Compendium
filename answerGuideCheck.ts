@@ -27,6 +27,8 @@
  *   talk            Talk replies too (default true; only the search-backed parts)
  *   perDay          the most checks in a UTC day (default 400)
  *   dollarsPerDay   hard stop: no more checks once the day's checks have cost this much (default $1)
+ *   until           optional last day (YYYY-MM-DD, UTC): after it, off by itself
+ *   testDollars     optional hard stop for a test across days (answerGuideDays/test counts it)
  * The day's count and cost: answerGuideDays/{YYYY-MM-DD} { checks, dollars }.
  */
 import { ThinkingLevel } from '@google/genai';
@@ -42,16 +44,20 @@ type Gen = { models: { generateContent: (r: any) => Promise<any> } };
 export const CHECK_MODEL = process.env.GUIDE_CHECK_MODEL || 'gemini-3.8-flash';
 
 export type CheckMode = 'off' | 'shadow' | 'live';
-export type CheckConfig = { mode: CheckMode; talk: boolean; perDay: number; dollarsPerDay: number };
+export type CheckConfig = { mode: CheckMode; talk: boolean; perDay: number; dollarsPerDay: number; testDollars?: number };
 export const CHECK_DEFAULTS: CheckConfig = { mode: 'off', talk: true, perDay: 400, dollarsPerDay: 1 };
 
 export function normalizeConfig(d: any): CheckConfig {
   const num = (v: unknown, def: number, max: number) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.min(max, Number(v)) : def);
+  // "until" (YYYY-MM-DD, UTC): after that day the checks stop by themselves (a test that can't overrun its budget).
+  const over = typeof d?.until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.until) && new Date().toISOString().slice(0, 10) > d.until;
   return {
-    mode: d?.mode === 'shadow' || d?.mode === 'live' ? d.mode : 'off',
+    mode: !over && (d?.mode === 'shadow' || d?.mode === 'live') ? d.mode : 'off',
     talk: d?.talk !== false,
     perDay: num(d?.perDay, CHECK_DEFAULTS.perDay, 20000),
     dollarsPerDay: num(d?.dollarsPerDay, CHECK_DEFAULTS.dollarsPerDay, 50),
+    // A test's total stop across days (answerGuideDays/test counts it; the test's script resets it).
+    ...(d?.testDollars != null && Number.isFinite(Number(d.testDollars)) ? { testDollars: Math.max(0, Math.min(50, Number(d.testDollars))) } : {}),
   };
 }
 
@@ -205,6 +211,10 @@ async function reserve(cfg: CheckConfig, noGuide: boolean, db = getFirestore()):
   return db.runTransaction(async (tx) => {
     const d = (await tx.get(ref)).data() || {};
     if (!hasRoom(d, cfg, noGuide)) return false;
+    if (cfg.testDollars != null) {
+      const t = (await tx.get(db.collection('answerGuideDays').doc('test'))).data() || {};
+      if ((Number(t.dollars) || 0) >= cfg.testDollars) return false;
+    }
     tx.set(ref, { checks: FieldValue.increment(1), ...(noGuide ? { noGuide: FieldValue.increment(1) } : {}), at: Date.now() }, { merge: true });
     return true;
   });
@@ -253,6 +263,7 @@ export async function checkAnswerAgainstGuide(ai: Gen, o: {
     const { result, dollars } = await compareWithGuide(ai, { game: o.game, question: o.question, answer, page, pageNames: all?.areas.map((a) => a.name), talk: o.talk, noGuide });
     const db = getFirestore();
     await db.collection('answerGuideDays').doc(dayOf()).set({ dollars: FieldValue.increment(dollars) }, { merge: true });
+    if (cfg.testDollars != null) await db.collection('answerGuideDays').doc('test').set({ dollars: FieldValue.increment(dollars), checks: FieldValue.increment(1), at: Date.now() }, { merge: true });
     if (!result) return;
     const seen = (list: string[], n: string) => list.some((x) => low(x) === low(n));
     const missing = result.missing.filter((m) => !seen(o.already.missing, m.name));
