@@ -36,9 +36,10 @@
     const c = cornerOf(corner);
     return { hx: c === 'tr' || c === 'br' ? -1 : 1, vy: c === 'bl' || c === 'br' ? -1 : 1 };
   }
-  /** How many items go on each ring: the first 5 inside, the rest outside. */
-  function split(n) {
-    const k = Math.max(0, Math.min(Math.floor(n) || 0, INNER));
+  /** How many items go on each ring: the first 5 inside (or `innerMax`), the rest outside. */
+  function split(n, innerMax) {
+    const most = Number.isInteger(innerMax) && innerMax > 0 ? innerMax : INNER;
+    const k = Math.max(0, Math.min(Math.floor(n) || 0, most));
     return { inner: k, outer: Math.max(0, (Math.floor(n) || 0) - k) };
   }
   const ts = (n) => (n <= 1 ? [0.5] : Array.from({ length: n }, (_, i) => EDGE + ((1 - 2 * EDGE) * i) / (n - 1)));
@@ -52,18 +53,22 @@
   /**
    * The fan for n items from a corner, at a card size's scale (Small 0.85 / Medium 1 / Large 1.3): each item's centre
    * and size, the rings' radii, how far it reaches (inner ring only, and with the outer ring open), the More button,
-   * and where the caption (the pointed item's name) goes either way.
+   * and where the caption (the pointed item's name) goes either way. `innerMax`: fewer on the inner ring (after a Talk
+   * reply, Go deeper alone, and larger: owner, Dec 2 2026).
    */
-  function layout(n, corner, scale) {
+  function layout(n, corner, scale, innerMax) {
     const s = Number(scale) > 0 ? Number(scale) : 1;
     const d = dirs(corner);
-    const { inner, outer } = split(n);
-    const size1 = Math.round(44 * s), size2 = Math.round(38 * s);
-    const r1 = Math.round(radius(inner, size1, 6 * s, 92 * s));
+    const { inner, outer } = split(n, innerMax);
+    // One item alone inside (Go deeper after a Talk reply; owner, Dec 2 2026: "a main focus ... making it bigger"): the
+    // hero, a wide pill with its name on it (wheel.html .hero), a little further out so it clears the orb.
+    const hero = inner === 1 && outer > 0;
+    const size1 = Math.round((hero ? 60 : 44) * s), size2 = Math.round(38 * s);
+    const r1 = Math.round(radius(inner, size1, 6 * s, (hero ? 112 : 92) * s));
     const r2 = outer ? Math.round(radius(outer, size2, 6 * s, r1 + (size1 + size2) / 2 + 12 * s)) : 0;
     const items = [];
     const at = (t, R) => ({ x: Math.round(d.hx * Math.cos(t * SPAN) * R), y: Math.round(d.vy * Math.sin(t * SPAN) * R) });
-    ts(inner).forEach((t, i) => items.push({ i, ring: 0, t, ...at(t, r1), size: size1 }));
+    ts(inner).forEach((t, i) => items.push({ i, ring: 0, t, ...at(t, r1), size: size1, ...(hero ? { hero: true, w: Math.round(size1 * 2.75) } : {}) }));
     if (outer) ts(outer).forEach((t, j) => items.push({ i: inner + j, ring: 1, t, ...at(t, r2), size: size2 }));
     const reachInner = Math.round(r1 + size1 / 2);
     const reachAll = Math.round(outer ? r2 + size2 / 2 : reachInner);
@@ -138,7 +143,10 @@
     const toOuter = button === 'rb';
     let sel = s.sel;
     const it = L.items[sel];
-    if (it && it.ring !== (toOuter ? 1 : 0)) sel = otherRing(L, sel);
+    // One item alone inside (Go deeper after a Talk reply): the outer ring's first item, the one that comes next in
+    // the list (Answer back), not whatever is in the middle of the arc.
+    if (it && toOuter && it.ring === 0 && L.inner === 1) sel = L.inner;
+    else if (it && it.ring !== (toOuter ? 1 : 0)) sel = otherRing(L, sel);
     return { sel, open: toOuter, ring: toOuter ? 1 : 0 };
   }
   /** More (the mouse) or Tab: the outer ring opens, or closes again (a pointed outer item moves to the inner ring). */
@@ -191,7 +199,7 @@
     const s = L.scale;
     const back = Math.round(44 * s); // room behind the hub, toward the corner (the hub's glow)
     let U = 0, V = 0;
-    for (const it of L.items) { U = Math.max(U, Math.abs(it.x) + it.size / 2); V = Math.max(V, Math.abs(it.y) + it.size / 2); }
+    for (const it of L.items) { U = Math.max(U, Math.abs(it.x) + (it.w || it.size) / 2); V = Math.max(V, Math.abs(it.y) + it.size / 2); }
     const c = L.caption.all;
     U = Math.max(U, Math.abs(c.x) + c.w, Math.round(440 * s));
     V = Math.max(V, Math.abs(c.y) + c.h, Math.round(560 * s));

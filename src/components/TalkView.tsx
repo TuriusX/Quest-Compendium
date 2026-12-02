@@ -10,7 +10,7 @@
  * the full answer.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Square, Volume2, VolumeX, Send, Telescope, Trash2, MessageCircle, Drama } from './icons';
+import { Mic, Square, Volume2, VolumeX, Send, ZoomIn, Trash2, MessageCircle, Drama } from './icons';
 import type { ChatMessage, GameTab } from '../types';
 import { useT } from '../i18n';
 import { auth } from '../lib/firebase';
@@ -229,6 +229,21 @@ export function TalkView({
       const body: any = await res.json().catch(() => ({}));
       if (body?.userData) window.dispatchEvent(new CustomEvent('quest_quota_updated', { detail: body.userData }));
       if (typeof body?.talkLeft === 'number') setLeft(body.talkLeft);
+      // "Go deeper" said (or typed) to Talk (owner, Dec 2 2026): the server hands back the question for the full answer,
+      // which is asked as the Go deeper button asks it; the conversation notes it.
+      const deeper = res.ok && typeof body?.deeper === 'string' ? body.deeper.trim() : '';
+      if (deeper) {
+        speaker?.stop();
+        onAdd(forTab, [
+          { id: `k${now}-q`, role: 'user', text: q.text || heard || body?.heard || t('talk.spoken'), timestamp: now },
+          { id: `k${now}-a`, role: 'assistant', text: t('talk.deeperNote'), timestamp: now + 1, chat: true, modelUsed: String(body.modelUsed || '') } as ChatMessage,
+        ]);
+        setLive('');
+        setMine('');
+        setP('idle');
+        if (tabIdRef.current === forTab) onGoDeeper(deeper);
+        return;
+      }
       const ok = res.ok && typeof body?.text === 'string' && body.text.trim();
       const reply = ok ? String(body.text).trim() : String(body?.text || body?.error || t('talk.error'));
       onAdd(forTab, [
@@ -335,7 +350,7 @@ export function TalkView({
                   <div className="mt-1 ml-1 flex items-center gap-1">
                     <button type="button" data-qc-go-deeper="" disabled={busy} onClick={() => { stopAll(); onGoDeeper(questionBefore(i)); }} title={t('talk.goDeeperTitle')}
                       className="px-2 py-0.5 rounded-md flex items-center gap-1 text-[11.5px] font-semibold text-[var(--accent-color)] hover:bg-[var(--accent-dim)] disabled:opacity-40 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white">
-                      <Telescope className="w-3 h-3" />{t('talk.goDeeper')}
+                      <ZoomIn className="w-3 h-3" />{t('talk.goDeeper')}
                     </button>
                     {!muted && (
                       <button type="button" disabled={busy || phase === 'listening'} onClick={() => sayAgain(m)} title={t('talk.sayAgain')} aria-label={t('talk.sayAgain')}

@@ -1135,17 +1135,22 @@ app.whenReady().then(() => {
       // "Open the panel" becomes "Back to the game"; with an answer on the card, "Open this answer" comes first.
       const s = quickWheel.strings() || {};
       let items = quickWheel.items();
+      let goDeeperFirst = false;
       if (isAppVisible) items = items.map((i) => (i.key === 'panel' ? { key: 'back', label: s.backToGame || i.label } : i));
       else if (answerCard.orbOn() && answerCard.talkRecent() && s.answerBack) {
         // A Talk reply just now (step 2, Dec 1 2026): the first ring is about it: Answer back, Go deeper, Say it
         // again, Mute (or Unmute). Voice question, quick questions and the rest move one ring out.
+        // Go deeper alone on the inner ring, pointed at as it opens (owner, Dec 2 2026: "the first flare just being used
+        // for go deeper ... then the rest of the options can flare out next"): a tap and A (or a click) take it. The
+        // rest of Talk's items, then everything else, on the outer ring.
         const talkFirst = [
-          { key: 'talkback', label: s.answerBack },
           { key: 'deeper', label: s.goDeeper },
+          { key: 'talkback', label: s.answerBack },
           { key: 'again', label: s.sayAgain },
           { key: 'tmute', label: answerCard.talkVoiceOn() ? s.talkMute : s.talkUnmute },
         ].filter((i) => i.label);
         items = [...talkFirst, ...items.filter((i) => i.key !== 'talk')];
+        goDeeperFirst = items[0] && items[0].key === 'deeper';
       } else if (answerCard.recent() || (answerCard.orbOn() && answerCard.hasLast())) {
         // An answer on the card: More of it first (while there's more), then Open in the panel.
         const extra = [];
@@ -1175,7 +1180,7 @@ app.whenReady().then(() => {
       const shown = pad && padsBefore === 0 ? { ...how, noFocus: true, noPad: true }
         : pad && padOnlyWithGame ? { ...how, noFocus: true } : how;
       if (pad && padsBefore === 0) console.log('[wheel] no controller the app can read: the game keeps focus, pick with the mouse');
-      quickWheel.show(items, fanAt ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '' } } : shown);
+      quickWheel.show(items, fanAt ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '', ...(goDeeperFirst ? { inner: 1, point: 0 } : {}) } } : shown);
       if (pad && !padOnlyWithGame && padsBefore > 0) watchPadOnFocus();
   }
   /**
@@ -1957,7 +1962,8 @@ ipcMain.on('ask-over-game', (event, a = {}) => {
   const fromPanel = isAppVisible;
   if (fromPanel) slideOut();
   quietAskAt = Date.now();
-  if (fromPanel || a.talk || !answerCard.isThinking()) answerCard.thinking({ question: String(a.question || '').slice(0, 200), mode: a.mode === 'pad' ? 'pad' : 'keys', talk: !!a.talk });
+  // (deeper: "go deeper" said to Talk, Dec 2 2026: the full answer's question replaces Talk's thinking caption.)
+  if (fromPanel || a.talk || a.deeper || !answerCard.isThinking()) answerCard.thinking({ question: String(a.question || '').slice(0, 200), mode: a.mode === 'pad' ? 'pad' : 'keys', talk: !!a.talk });
   if (typeof a.screen === 'string' && a.screen.startsWith('data:image')) answerCard.stage({ screen: a.screen });
 });
 // What's happening while a question asked over the game is answered (the card's "Asking Pro…").

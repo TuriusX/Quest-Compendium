@@ -101,7 +101,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     picture: a.picture && typeof a.picture.url === 'string' ? { url: a.picture.url, credit: String(a.picture.credit || ''), video: !!a.picture.video, wide: !!a.picture.wide, tag: String(a.picture.tag || ''), videoId: String(a.picture.videoId || ''), start: Number(a.picture.start) || 0, seconds: Number(a.picture.seconds) || 0, title: String(a.picture.title || '') } : null,
   } : null),
   // Asked from the panel while a game runs: the panel slides away and the answer pops up over the game.
-  askOverGame: (a) => ipcRenderer.send('ask-over-game', a && typeof a === 'object' ? { question: String(a.question || ''), mode: String(a.mode || 'keys'), screen: typeof a.screen === 'string' ? a.screen : undefined, talk: !!a.talk } : {}),
+  askOverGame: (a) => ipcRenderer.send('ask-over-game', a && typeof a === 'object' ? { question: String(a.question || ''), mode: String(a.mode || 'keys'), screen: typeof a.screen === 'string' ? a.screen : undefined, talk: !!a.talk, deeper: !!a.deeper } : {}),
   // Talk over the game (Dec 1 2026): the microphone is listening for Talk (the orb turns green) or not any more.
   talkListening: (on) => ipcRenderer.send('talk-listening', !!on),
   // How loud the voice is now (0-1): the player's while Talk listens, the narrator's while the card is read (the orb moves with it).

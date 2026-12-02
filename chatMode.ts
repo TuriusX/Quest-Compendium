@@ -42,13 +42,26 @@ export const HEARD_RULE = `- The player spoke their question (the audio above). 
  */
 export const TALK_SCREEN_RULE = `- A screenshot of the player's game right now is attached. Use it when the question is about what's on screen ("this", "that", "here", "these", where they are, what they're fighting or have open); otherwise just answer the question. Never describe the screenshot unless that's what they asked.`;
 
-export function chatRuleFor(history: unknown, spoken: boolean, immersive = false, seesScreen = false): string {
+/**
+ * Saying "go deeper" (owner, Dec 2 2026): asking Talk for more ("go deeper", "tell me more", "explain that") gets the
+ * full answer, as the Go deeper button does. Talk doesn't answer it: it writes the question for the full answer, and the
+ * app asks it in Ask. Only for apps that can do that (deeperOk), so an older app never gets an empty reply.
+ */
+export const DEEPER_RULE = `- If the player asks you to go deeper, tell them more, explain it fully or give the full or detailed answer about what you were just talking about, don't answer here: reply with only <qc-deeper>the question to answer in full, written so it makes sense on its own (name the game's thing they mean), in their language</qc-deeper>. Never for a new question that a short reply answers.`;
+
+export function chatRuleFor(history: unknown, spoken: boolean, immersive = false, seesScreen = false, deeperOk = false): string {
   const h = Array.isArray(history) ? history : [];
   const last = [...h].reverse().find((m: any) => m && m.role === 'assistant' && typeof m.text === 'string' && m.text.trim());
   const lastQ = [...h].reverse().find((m: any) => m && m.role === 'user' && typeof m.text === 'string' && m.text.trim());
   const cut = (s: string, n: number) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n)}…` : t; };
   const was = last ? `\n- The conversation just before this message: they asked "${cut(String((lastQ as any)?.text || ''), 160)}" and you replied "${cut(String((last as any).text), 260)}". Their message now follows on from that unless it clearly changes the subject.` : '';
-  return `${CHAT_RULE}${immersive ? `\n${IMMERSIVE_TALK}` : ''}${seesScreen ? `\n${TALK_SCREEN_RULE}` : ''}${was}${spoken ? `\n${HEARD_RULE}` : ''}`;
+  return `${CHAT_RULE}${immersive ? `\n${IMMERSIVE_TALK}` : ''}${seesScreen ? `\n${TALK_SCREEN_RULE}` : ''}${was}${deeperOk ? `\n${DEEPER_RULE}` : ''}${spoken ? `\n${HEARD_RULE}` : ''}`;
+}
+
+/** The full question Talk handed on (<qc-deeper>), if it did: the app asks it in Ask. */
+export function extractDeeper(text: string): string {
+  const m = String(text || '').match(/<qc-deeper>([\s\S]*?)<\/qc-deeper>/i);
+  return m ? m[1].replace(/\s+/g, ' ').trim().slice(0, 400) : '';
 }
 
 /**

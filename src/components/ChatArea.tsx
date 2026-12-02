@@ -816,9 +816,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     // answer (with a screenshot, as any question over the game; the answer goes on the card). Mute: Talk's voice off
     // or back on (the Talk tab's speaker button, the same switch).
     if (state === 'deeper') {
+      // (The question itself when Talk wrote it out: "go deeper" said out loud, Dec 2 2026.)
+      const given = (e as CustomEvent).detail?.question;
       const talk = activeTabRef.current?.talk || [];
-      let q = '';
-      for (let i = talk.length - 1; i >= 0; i--) if (talk[i].role === 'user' && typeof talk[i].text === 'string') { q = talk[i].text.trim(); break; }
+      let q = typeof given === 'string' ? given.trim() : '';
+      if (!q) for (let i = talk.length - 1; i >= 0; i--) if (talk[i].role === 'user' && typeof talk[i].text === 'string') { q = talk[i].text.trim(); break; }
       if (q && !isLoading) void handleSubmit(undefined, q);
       return;
     }

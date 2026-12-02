@@ -88,6 +88,17 @@
   body.open .fi.on { transform: scale(1.16); background: var(--accent); color: #16101f; border-color: transparent;
                      box-shadow: 0 0 24px var(--accent), 0 6px 18px rgba(0, 0, 0, .5); transition-delay: 0s; }
   body.listening .fi { opacity: .25; }
+  /* The hero (owner, Dec 2 2026: Go deeper "a main focus ... more obvious ... bigger"): alone on the inner ring after a
+     Talk reply, a wide pill with its name, in the accent, breathing a soft ring so the eye goes to it. */
+  .fi.hero { width: var(--w); margin-left: calc(var(--w) / -2); border-radius: 999px; gap: calc(9px * var(--s)); padding: 0 calc(16px * var(--s));
+             background: color-mix(in srgb, var(--accent) 88%, #16101f); color: #16101f; border-color: color-mix(in srgb, var(--accent) 55%, white); }
+  .fi.hero svg { width: calc(26px * var(--s)); height: calc(26px * var(--s)); flex: none; stroke-width: 2.4; }
+  .fi.hero .hl { font-size: calc(16px * var(--s)); font-weight: 800; letter-spacing: .01em; white-space: nowrap; }
+  .fi.hero::after { content: ''; position: absolute; inset: -6px; border-radius: inherit; border: 2px solid var(--accent); opacity: 0; pointer-events: none; }
+  body.open .fi.hero::after { animation: heroPulse 1.8s ease-out .35s infinite; }
+  @keyframes heroPulse { 0% { opacity: .75; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18, 1.45); } }
+  body.open .fi.hero.on { transform: scale(1.06); background: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { body.open .fi.hero::after { animation: none; } }
   /* The fan's own hub, where the orb isn't showing (a card is out, or Hide until next answer). */
   .fhub { position: absolute; width: var(--hd); height: var(--hd); margin: calc(var(--hd) / -2) 0 0 calc(var(--hd) / -2); border-radius: 50%; display: none;
           background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 35%, white), var(--accent) 45%, color-mix(in srgb, var(--accent) 50%, black));
@@ -138,10 +149,10 @@
     speak: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
     // Talk (owner, Nov 30 2026): a quick spoken back-and-forth, its reply on the card (audio lines).
     talk: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
-    // Talk first on the fan after a Talk reply (Dec 1 2026): answer back (Talk's sound wave), go deeper (layers), say it again
-    // (repeat), mute Talk (speaker crossed).
+    // Talk first on the fan after a Talk reply (Dec 1 2026): answer back (Talk's sound wave), go deeper (a magnifier with a
+    // plus: look closer, the full answer; Dec 2 2026, it was layers), say it again (repeat), mute Talk (speaker crossed).
     talkback: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
-    deeper: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    deeper: '<circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.6-4.6"/><path d="M11 7.5v7"/><path d="M7.5 11h7"/>',
     again: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
     tmute: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6"/><path d="m22 9-6 6"/>',
     find: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/>',
@@ -259,7 +270,7 @@
   // ---- The fan ------------------------------------------------------------------------------------------------------
   function renderFan() {
     const s = fan.scale;
-    L = Fan.layout(items.length, fan.corner, s);
+    L = Fan.layout(items.length, fan.corner, s, fan.inner);
     const hx = fan.hub.x, hy = fan.hub.y;
     const root = document.documentElement.style;
     root.setProperty('--s', String(s));
@@ -271,7 +282,8 @@
     box.innerHTML = '';
     for (const it of L.items) {
       const el = document.createElement('div');
-      el.className = 'fi' + (it.ring ? ' r1' : '');
+      el.className = 'fi' + (it.ring ? ' r1' : '') + (it.hero ? ' hero' : '');
+      if (it.hero) el.style.setProperty('--w', `${it.w}px`);
       el.dataset.i = String(it.i);
       el.style.left = `${hx + it.x}px`;
       el.style.top = `${hy + it.y}px`;
@@ -282,6 +294,8 @@
       const k = it.ring ? it.i - L.inner : it.i, of = it.ring ? L.outer : L.inner;
       el.style.setProperty('--dl', `${Math.round((90 * k) / Math.max(1, of - 1))}ms`);
       el.innerHTML = svg(items[it.i].key);
+      // (The hero carries its name: Go deeper reads as itself, not only as an icon.)
+      if (it.hero) { const hl = document.createElement('span'); hl.className = 'hl'; hl.textContent = items[it.i].label || ''; el.append(hl); }
       // A click is a pick (the mouse reaches the items only: wheel.cjs lets it in over them); while listening, it asks.
       el.addEventListener('click', () => {
         if (listening) return void window.qcWheel.talk('end');
@@ -336,7 +350,7 @@
     const r = (id, b, i) => list.push({ id, i, x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) });
     if (inList) r('list', document.getElementById('list').getBoundingClientRect(), -1);
     else {
-      for (const it of Fan.visible(L, outerOpen)) list.push({ id: 'item', i: it.i, x: fan.hub.x + it.x - it.size / 2, y: fan.hub.y + it.y - it.size / 2, w: it.size, h: it.size });
+      for (const it of Fan.visible(L, outerOpen)) list.push({ id: 'item', i: it.i, x: fan.hub.x + it.x - (it.w || it.size) / 2, y: fan.hub.y + it.y - it.size / 2, w: it.w || it.size, h: it.size });
       r('caption', document.getElementById('fcap').getBoundingClientRect(), -1);
     }
     const key = JSON.stringify(list);
@@ -428,7 +442,9 @@
     if (accent) document.documentElement.style.setProperty('--accent', accent);
     // The fan opens with nothing pointed at (owner, Nov 19 2026: opening never picks anything; A / Enter with nothing
     // pointed do nothing). The full ring starts on its first item, as before.
-    sel = fan ? -1 : 0;
+    // After a Talk reply, Go deeper (alone on the inner ring) is pointed at as it opens, so A or a click takes it; still
+    // nothing is picked until then (owner, Dec 2 2026).
+    sel = fan ? (Number.isInteger(fan.point) ? fan.point : -1) : 0;
     fring = 0;
     hoverI = -1;
     outerOpen = false; // the inner ring only, until the outer one is asked for
@@ -452,11 +468,13 @@
     }
     if (e.type === 'hover') {
       // The fan: the mouse over an item (wheel.cjs hit-tests it) points at it; off the items, nothing is pointed.
+      const wasOn = hoverI >= 0;
       hoverI = Number.isInteger(e.i) ? e.i : -1;
       moreHover = !!e.more;
       if (!fan || inList || listening) return;
       if (hoverI >= 0) { sel = hoverI; aimed = true; fring = L && L.items[sel] ? L.items[sel].ring : fring; }
-      else { aimed = false; if (mode === 'mouse') sel = -1; }
+      // (Only leaving an item un-points: Go deeper pointed as it opens stays pointed until the mouse goes over another.)
+      else { aimed = false; if (mode === 'mouse' && wasOn) sel = -1; }
       paint();
       return;
     }

@@ -472,13 +472,22 @@ function createAnswerCard(opts) {
   // (Also once the card has gone, for the answer "Open this answer" would still open: Keep reading brings it back.)
   const canKeepReading = () => !!current && !speakingNow && current.state === 'answer' && (!!shownAt || Date.now() - current.at < 120000) && !!current.readStarted && (Number(current.readAt) || 0) < partsOf(current).length;
   const paintRead = () => send('card-read', { more: canKeepReading() });
-  /** The orb's Talk look (Dec 1 2026): 'listen' (green, breathing), 'speak' (a Talk reply being read) or '' (resting). */
+  /**
+   * The orb's living look (Dec 1 2026): 'listen' (green, breathing), 'think' (gathering itself), 'speak' (an answer being
+   * read) or '' (resting). Since Dec 2 2026 (owner: "the game should get quieter when you are talking and when QC is
+   * talking") every answer read aloud gets it, not only Talk's; the game is quieter while the player talks and while an
+   * answer is read, and through the thinking only for Talk (a full answer's 10-20 s of thinking keep the game as it is).
+   */
   let talkNow = '';
+  let quietNow = false;
+  const talkFlow = () => !!((thinkingNow && thinkingNow.talk) || (current && current.caption));
   function talkMode(m) {
-    if (m === talkNow) return;
+    const quiet = m === 'listen' || m === 'speak' || (m === 'think' && talkFlow());
+    if (m === talkNow && quiet === quietNow) return;
+    if (m !== talkNow) send('orb-talk', m);
     talkNow = m;
-    send('orb-talk', m);
-    if (opts.onTalkMode) opts.onTalkMode(prefs.quiet ? m : '');
+    quietNow = quiet;
+    if (opts.onTalkMode) opts.onTalkMode(prefs.quiet && quiet ? m : '');
   }
   function stopSpeaking() {
     talkMode('');
@@ -611,8 +620,8 @@ function createAnswerCard(opts) {
     thinking({ question, mode, place: where, talk } = {}) {
       current = null;
       thinkingNow = { state: 'thinking', question: String(question || ''), mode: mode === 'pad' ? 'pad' : 'keys', place: String(where || ''), ...(talk ? { talk: true } : {}) };
-      // Talk (Dec 1 2026): the orb gathers itself while it thinks, until the narrator starts.
-      talkMode(talk ? 'think' : '');
+      // The orb gathers itself while it thinks, until the narrator starts (Talk, Dec 1 2026; every question, Dec 2).
+      talkMode('think');
       showFor(THINKING_MS, 'thinking');
       send('card-show', { ...thinkingNow, ...look() });
     },
@@ -665,8 +674,8 @@ function createAnswerCard(opts) {
         caption: a.talk === true,
         at: Date.now(),
       };
-      // The orb keeps thinking until the voice starts (speaking: 'speak'); a reply that won't be read lets it rest.
-      if (current.caption) talkMode(current.talk || prefs.speak ? 'think' : '');
+      // The orb keeps thinking until the voice starts (speaking: 'speak'); an answer that won't be read lets it rest.
+      talkMode(current.talk || prefs.speak ? 'think' : '');
       last = current;
       moreState = { more: false, part: 0, parts: 0 };
       if (speakingNow) stopSpeaking();
@@ -719,7 +728,7 @@ function createAnswerCard(opts) {
       if (!shownAt || thinkingNow) return;
       if (on && !speakingNow) {
         speakingNow = true;
-        if (current && current.caption) talkMode('speak');
+        talkMode('speak');
         if (!pausedLeft) {
           clearTimeout(timer);
           pausedLeft = Math.max(1000, endsAt - Date.now());
@@ -787,8 +796,10 @@ function createAnswerCard(opts) {
       }
       talkMode(on ? 'listen' : '');
     },
-    /** Whether the newest answer is a Talk reply (within 2 minutes): the fan then puts Talk first. */
-    talkRecent: () => !!last && !!last.caption && Date.now() - last.at < 120000,
+    /** Whether the newest answer is a Talk reply, however long ago (owner, Dec 2 2026: "if someone asks a question and
+     * then gets distracted for 5 minutes they should be able to still come back and go deeper"): the fan then puts Go
+     * deeper first. */
+    talkRecent: () => !!last && !!last.caption,
     /** What was said for the last Talk reply (Go deeper shows it while the full answer is written). */
     lastTalkQuestion: () => (last && last.caption ? String(last.question || '') : ''),
     /** Whether that Talk reply is read aloud (its Mute / Unmute on the fan). */

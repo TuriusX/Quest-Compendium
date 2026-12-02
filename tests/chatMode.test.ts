@@ -1,6 +1,7 @@
 // Run: npm run test:sync   (or: npx tsx tests/chatMode.test.ts)
 import assert from "node:assert/strict";
-import { CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractHeard, wantsChat } from "../chatMode";
+import { CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractDeeper, extractHeard, wantsChat } from "../chatMode";
+import { isBlankAnswer } from "../searchPolicy";
 import { nextPiece, visiblePart } from "../answerStream";
 
 let passed = 0;
@@ -79,6 +80,20 @@ await test("the rule for a follow-up names what the conversation was just about"
   assert.doesNotMatch(r, /qc-heard/);
   assert.match(chatRuleFor([], true), /qc-heard/);
   assert.doesNotMatch(chatRuleFor([], false), /conversation just before/);
+});
+
+await test("saying go deeper: the rule only for apps that take it, the question handed on, never a blank answer", () => {
+  assert.match(chatRuleFor([], true, false, false, true), /qc-deeper/);
+  assert.doesNotMatch(chatRuleFor([], true), /qc-deeper/);
+  // (It goes before the heard rule, which must stay last for spoken questions.)
+  assert.ok(chatRuleFor([], true, false, false, true).trim().endsWith("then reply."));
+  const raw = "<qc-heard>go deeper on that</qc-heard>\n<qc-deeper>Where is the Atma Weapon in Final Fantasy VI and how do I get it?</qc-deeper>";
+  assert.equal(extractDeeper(extractHeard(raw).text), "Where is the Atma Weapon in Final Fantasy VI and how do I get it?");
+  assert.equal(extractDeeper("Just a normal reply."), "");
+  assert.equal(chatPlain(extractHeard(raw).text), "");
+  assert.equal(isBlankAnswer(raw), false);
+  assert.equal(isBlankAnswer("<qc-deeper> </qc-deeper>"), true);
+  assert.equal(isBlankAnswer("<qc-search/>"), true);
 });
 
 console.log(`\n${passed} passed`);

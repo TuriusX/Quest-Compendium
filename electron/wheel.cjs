@@ -193,7 +193,9 @@ function createWheel(opts) {
     const keys = mode === 'keys';
     let fanPage = null;
     if (f) {
-      const L = fanMath.layout(list.length, f.corner, f.scale);
+      // (inner: fewer on the inner ring; point: the item pointed at as it opens, never picked: Go deeper after a Talk reply.)
+      const inner = Number.isInteger(f.inner) && f.inner > 0 ? f.inner : undefined;
+      const L = fanMath.layout(list.length, f.corner, f.scale, inner);
       const r = fanMath.windowFor(f.hub, L, area);
       w.setBounds({ x: r.x, y: r.y, width: r.width, height: r.height });
       fan = { L, hub: r.hub, mode };
@@ -204,7 +206,7 @@ function createWheel(opts) {
       restFrom = 0;
       outerAsked = false;
       fanMouse(false);
-      fanPage = { corner: L.corner, scale: L.scale, hub: r.hub, dot: !!f.dot, accent: f.accent || '' };
+      fanPage = { corner: L.corner, scale: L.scale, hub: r.hub, dot: !!f.dot, accent: f.accent || '', ...(inner ? { inner } : {}), ...(Number.isInteger(f.point) && f.point >= 0 && f.point < list.length ? { point: f.point } : {}) };
     } else {
       fan = null;
       w.setIgnoreMouseEvents(false); // (the whole ring takes the mouse, as before)

@@ -102,7 +102,8 @@ export function searchMode(o: { newRelease: boolean; dated: boolean; type: Quest
  * returns no text when it tries to call a search tool it wasn't given (finishReason MALFORMED_FUNCTION_CALL).
  */
 export const isBlankAnswer = (text: string) =>
-  String(text || '').replace(/(?:```[a-z]*\s*)?<qc-[a-z-]+(?:\s[^>]*)?>[\s\S]*?<\/qc-[a-z-]+>(?:\s*```)?/gi, '').replace(/<qc-[a-z-]+[^>]*\/?>/gi, '').replace(/```[a-z]*/gi, '').search(/[\p{L}\p{N}]/u) < 0;
+  // (Talk handing a question on to a full answer, <qc-deeper>question</qc-deeper>, is a reply: Dec 2 2026.)
+  !/<qc-deeper>[^<]*[\p{L}\p{N}][^<]*<\/qc-deeper>/iu.test(String(text || '')) && String(text || '').replace(/(?:```[a-z]*\s*)?<qc-[a-z-]+(?:\s[^>]*)?>[\s\S]*?<\/qc-[a-z-]+>(?:\s*```)?/gi, '').replace(/<qc-[a-z-]+[^>]*\/?>/gi, '').replace(/```[a-z]*/gi, '').search(/[\p{L}\p{N}]/u) < 0;
 
 /** Added to the retry after a blank answer. */
 export const NOT_BLANK = `[ANSWER NOW]

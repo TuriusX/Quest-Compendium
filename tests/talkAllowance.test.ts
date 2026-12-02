@@ -9,10 +9,10 @@ function test(name: string, fn: () => void) {
 }
 const A = TALK_DEFAULTS;
 
-test("the owner's numbers: 6 guests, 12 free, Premium 25 a day banking to 100 (Dec 1 2026)", () => {
-  assert.deepEqual(TALK_DEFAULTS, { guest: 6, free: 12, premium: 25, premiumCap: 100 });
+test("the owner's numbers: 6 guests, 12 free, Premium 50 a day banking to 100 (Dec 2 2026)", () => {
+  assert.deepEqual(TALK_DEFAULTS, { guest: 6, free: 12, premium: 50, premiumCap: 100 });
   assert.deepEqual(normalizeTalk(undefined), TALK_DEFAULTS);
-  assert.deepEqual(normalizeTalk({ free: 20, guest: "x", premium: -1, premiumCap: 150 }), { guest: 6, free: 20, premium: 25, premiumCap: 150 });
+  assert.deepEqual(normalizeTalk({ free: 20, guest: "x", premium: -1, premiumCap: 150 }), { guest: 6, free: 20, premium: 50, premiumCap: 150 });
 });
 
 test("free and guests: spent one at a time, fresh the next day, nothing carried over", () => {
@@ -25,25 +25,25 @@ test("free and guests: spent one at a time, fresh the next day, nothing carried 
   assert.equal(talkBalance({ day: "2026-11-30", left: 5, plan: "guest" }, "guest", A, "2026-12-04").left, 6);
 });
 
-test("Premium banks: 25 a day added to what's left, per day passed, capped at 100", () => {
+test("Premium banks: 50 a day added to what's left, per day passed, capped at 100", () => {
   let b = talkBalance(null, "premium", A, "2026-12-01");
-  assert.equal(b.left, 25);
+  assert.equal(b.left, 50);
   for (let i = 0; i < 5; i++) b = spendTalk(b);
-  assert.equal(talkBalance(b, "premium", A, "2026-12-02").left, 45);
-  assert.equal(talkBalance(b, "premium", A, "2026-12-04").left, 95);
+  assert.equal(talkBalance(b, "premium", A, "2026-12-02").left, 95);
+  assert.equal(talkBalance(b, "premium", A, "2026-12-04").left, 100);
   assert.equal(talkBalance(b, "premium", A, "2026-12-10").left, 100);
-  assert.equal(talkBalance({ day: "2026-12-01", left: 0, plan: "premium" }, "premium", A, "2026-12-02").left, 25);
+  assert.equal(talkBalance({ day: "2026-12-01", left: 0, plan: "premium" }, "premium", A, "2026-12-02").left, 50);
 });
 
 test("plan changes the same day: up to Premium's day, down to the plan's day", () => {
-  assert.equal(talkBalance({ day: "2026-12-01", left: 3, plan: "free" }, "premium", A, "2026-12-01").left, 25);
+  assert.equal(talkBalance({ day: "2026-12-01", left: 3, plan: "free" }, "premium", A, "2026-12-01").left, 50);
   assert.equal(talkBalance({ day: "2026-12-01", left: 60, plan: "premium" }, "free", A, "2026-12-01").left, 12);
   assert.equal(talkBalance({ day: "2026-12-01", left: 60, plan: "premium" }, "premium", A, "2026-12-01").left, 60);
 });
 
 test("older records ({ day, used }) read as that day's balance; a time-zone change never resets twice", () => {
   assert.equal(talkBalance({ day: "2026-12-01", used: 3 }, "free", A, "2026-12-01").left, 9);
-  assert.equal(talkBalance({ day: "2026-12-01", used: 30 }, "premium", A, "2026-12-01").left, 0);
+  assert.equal(talkBalance({ day: "2026-12-01", used: 60 }, "premium", A, "2026-12-01").left, 0);
   assert.equal(talkBalance({ day: "2026-11-30", used: 12 }, "free", A, "2026-12-01").left, 12);
   const b = talkBalance({ day: "2026-12-02", left: 4, plan: "free" }, "free", A, "2026-12-01");
   assert.deepEqual([b.day, b.left], ["2026-12-02", 4]);

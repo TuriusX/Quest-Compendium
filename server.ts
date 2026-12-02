@@ -55,7 +55,7 @@ import { registerAnswerReports } from './answerReports';
 import { registerAnswerFeedback, recordMarkerCheck } from './answerFeedback';
 import { registerDiscord } from './discord';
 import { collectStream, limitUnlessWriting, nextPiece, SEARCH_NUMBERS, thoughtHeadline, visiblePart } from './answerStream';
-import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractHeard, wantsChat } from './chatMode';
+import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractDeeper, extractHeard, wantsChat } from './chatMode';
 import { readTalkUse, saveTalkUse, spendTalk, talkAllowance, talkBalance, type TalkBalance } from './talkAllowance';
 import { registerSiteAsk, SITE_ABANDONED_DOLLARS, type SiteAnswerOpts, type SiteAnswerOut, appGuideLines } from './siteAsk';
 import { registerSiteAccount } from './siteAccount';
@@ -2045,7 +2045,8 @@ percentages:
         });
       }
       // Chat mode: its rule is the last thing the model reads (chatMode.ts: anywhere earlier, the context above won).
-      if (chatMode) contentsPayload[contentsPayload.length - 1].parts.push({ text: chatRuleFor(history, !!req.body.audioBase64, aiMode === 'roleplay', talkLooks) });
+      // (deeperOk: the app can take "go deeper" said out loud and ask it in Ask: Dec 2 2026.)
+      if (chatMode) contentsPayload[contentsPayload.length - 1].parts.push({ text: chatRuleFor(history, !!req.body.audioBase64, aiMode === 'roleplay', talkLooks, req.body.deeperOk === true) });
 
       // Banner Generation: Only run if specifically requested in the payload and do not block chat
       let bannerImagePromise: Promise<string | undefined> | null = null;
@@ -2555,9 +2556,12 @@ percentages:
       // A Talk reply as plain talk (chatMode.ts): what the player said (spoken questions) taken out, and whatever
       // formatting the model still wrote.
       let chatHeard = '';
+      let chatDeeper = '';
       if (chatMode) {
         const h = extractHeard(responseText);
         chatHeard = h.heard;
+        // Asked to go deeper (said out loud or typed): the question for the full answer, which the app asks in Ask.
+        chatDeeper = req.body.deeperOk === true ? extractDeeper(h.text) : '';
         responseText = chatPlain(h.text);
       }
       logDebug(`[API Chat] Sending response for uid: ${(req as any).user?.uid}, modelUsed: ${modelUsed}`);
@@ -2622,7 +2626,7 @@ percentages:
         // and who placed the markers when that wasn't the answer's model.
         qtype,
         // A Talk reply (chatMode.ts): the app shows Go deeper under it, and the player's spoken words as their message.
-        ...(chatMode ? { chat: true, talkLeft: talkBal ? talkBal.left : 0, ...(chatHeard ? { heard: chatHeard } : {}) } : {}),
+        ...(chatMode ? { chat: true, talkLeft: talkBal ? talkBal.left : 0, ...(chatHeard ? { heard: chatHeard } : {}), ...(chatDeeper ? { deeper: chatDeeper } : {}) } : {}),
         ...(guideParsed.used.length ? { guideRefs: guideParsed.used } : {}),
         ...(markersBy && points.length ? { markersBy } : {}),
         // Which model's question the answer used ("pro" or "fast"), and whether that wasn't the one the player picked

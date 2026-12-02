@@ -16,7 +16,9 @@ import { daysBetween } from './allowances';
 
 export type TalkPlan = 'guest' | 'free' | 'premium';
 export type TalkAllowance = Record<TalkPlan, number> & { premiumCap: number };
-export const TALK_DEFAULTS: TalkAllowance = { guest: 6, free: 12, premium: 25, premiumCap: 100 };
+// Premium 50 a day (owner, Dec 2 2026: "I already used up all 25 of my talk questions. I did it very fast so maybe 50 a
+// day for premium with a 100 cap would be better").
+export const TALK_DEFAULTS: TalkAllowance = { guest: 6, free: 12, premium: 50, premiumCap: 100 };
 
 const int = (v: unknown, d: number) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.min(10_000, Math.floor(Number(v))) : d);
 export function normalizeTalk(d: any): TalkAllowance {

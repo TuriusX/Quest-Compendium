@@ -115,6 +115,8 @@ export async function talkAsk(w: Who, o: {
     body: JSON.stringify({
       chat: true,
       stream: true,
+      // Saying "go deeper" hands the question on to a full answer (owner, Dec 2 2026; chatMode.ts DEEPER_RULE).
+      deeperOk: true,
       question: o.text || 'Voice message',
       ...(o.audio ? { audioBase64: o.audio } : {}),
       history: o.history.slice(-6),

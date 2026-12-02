@@ -3268,6 +3268,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       body: JSON.stringify({
         chat: true,
         stream: true,
+        // Saying "go deeper" hands the question on to a full answer (owner, Dec 2 2026; chatMode.ts DEEPER_RULE).
+        deeperOk: true,
         question: q.text || tr('chat.voiceMessage'),
         ...(q.audio ? { audioBase64: q.audio } : {}),
         // Talk over the game sees the screen (owner, Dec 1 2026): the orb's screenshot of the game, kept by the server
@@ -3323,6 +3325,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     let heard = '';
     let reply = '';
     let ok = false;
+    let deeper = '';
     try {
       const history = (tab.talk || []).slice(-6).map((m) => ({ role: m.role, text: typeof m.text === 'string' ? m.text : '' }));
       // A screenshot of the game as it is now (the orb and cards are left out of it), while a game runs: Talk over the
@@ -3332,11 +3335,23 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       if (pending) clearTimeout(pending);
       const body: any = await res.json().catch(() => ({}));
       if (body?.userData) window.dispatchEvent(new CustomEvent('quest_quota_updated', { detail: body.userData }));
+      deeper = res.ok && typeof body?.deeper === 'string' ? body.deeper.trim() : '';
       ok = res.ok && typeof body?.text === 'string' && !!body.text.trim();
       reply = ok ? String(body.text).trim() : String(body?.text || body?.error || tr('talk.error'));
       heard = heard || String(body?.heard || '');
     } catch {
       reply = tr('talk.error');
+    }
+    // "Go deeper" said to the orb (owner, Dec 2 2026; chatMode.ts DEEPER_RULE): the full answer to the question Talk wrote
+    // out, asked as the quick menu's Go deeper asks it (with a screenshot), on the card; the Talk conversation notes it.
+    if (deeper) {
+      addTalk(tab.id, [
+        { id: `k${now}-q`, role: 'user', text: heard || tr('talk.spoken'), timestamp: now },
+        { id: `k${now}-a`, role: 'assistant', text: tr('talk.deeperNote'), timestamp: now + 1, chat: true, modelUsed: 'Gemini 3.8 Flash (chat)' },
+      ]);
+      api?.askOverGame?.({ question: deeper.slice(0, 200), mode: 'keys', deeper: true });
+      window.dispatchEvent(new CustomEvent('qc-talk', { detail: { state: 'deeper', question: deeper } }));
+      return;
     }
     const q: ChatMessage = { id: `k${now}-q`, role: 'user', text: heard || tr('talk.spoken'), timestamp: now };
     const a: ChatMessage = { id: `k${now}-a`, role: 'assistant', text: reply, timestamp: now + 1, ...(ok ? { chat: true, modelUsed: 'Gemini 3.8 Flash (chat)' } : { modelUsed: 'Limit Reached' }) };

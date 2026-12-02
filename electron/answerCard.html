@@ -209,7 +209,8 @@
   body.caption .stages { font-size: calc(13px * var(--s)); }
   /* Go deeper on the caption (owner, Dec 1 2026: "a way to click go deeper with the orb"), and where the rest is. */
   .caprow { display: flex; align-items: center; gap: calc(8px * var(--s)); margin-top: calc(2px * var(--s)); }
-  .caprow .btn { font-size: calc(12px * var(--s)); padding: calc(3px * var(--s)) calc(10px * var(--s)); flex: none; }
+  .caprow .btn { font-size: calc(12px * var(--s)); padding: calc(3px * var(--s)) calc(10px * var(--s)); flex: none; display: inline-flex; align-items: center; gap: calc(5px * var(--s)); }
+  .caprow .btn svg { width: calc(14px * var(--s)); height: calc(14px * var(--s)); flex: none; }
   .caphint { font-size: calc(11px * var(--s)); color: var(--muted); min-width: 0; }
   [hidden] { display: none !important; }
 </style>
@@ -468,7 +469,9 @@
     cur = d; expanded = false;
     // A Talk caption: Go deeper, and where the rest of Talk's actions are.
     $('capRow').hidden = !d.caption;
-    $('bDeeper').textContent = S.goDeeper || 'Go deeper';
+    // (With the quick menu's Go deeper mark, a magnifier with a plus: Dec 2 2026.)
+    $('bDeeper').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.6-4.6"/><path d="M11 7.5v7"/><path d="M7.5 11h7"/></svg>';
+    $('bDeeper').append(document.createTextNode(S.goDeeper || 'Go deeper'));
     $('capHint').textContent = S.capHint || '';
     cardParts(false);
     clearTimeout(proTimer);
