@@ -963,14 +963,16 @@ p.innerHTML='<div class="text-[11px] uppercase tracking-wide text-[#c4b0ff]">'+e
 var r=a.getBoundingClientRect();p.style.left=Math.min(window.innerWidth-330,Math.max(8,r.left))+'px';p.style.top=(r.bottom+8)+'px';p.hidden=false;});})();</script>`;
 }
 /** "Services and people" as grouped cards (Merchants, Quest NPCs, Invaders and enemies, Services). */
-function peopleCards(slug: string, own?: { groups?: any[] }): string {
+function peopleCards(slug: string, own?: { groups?: any[] }, bare = false): string {
   const pp = own?.groups?.length ? own : COMP?.people?.[slug];
   if (!pp?.groups?.length) return '';
   const card = (g: { group: string; people: { name: string; role: string; where?: string }[] }) => `<div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
       <h3 class="text-xs font-bold uppercase tracking-wide text-[#c4b0ff]">${esc(g.group)} <span class="text-zinc-500 font-normal">${g.people.length}</span></h3>
       <ul class="mt-2 space-y-2">${g.people.map((x) => `<li class="text-sm"><span class="font-semibold text-white">${rich(x.name)}</span> <span class="text-zinc-400">· ${esc(x.role)}</span>${x.where ? `<span class="block text-xs text-zinc-500 mt-0.5">${esc(x.where)}</span>` : ''}</li>`).join('')}</ul>
     </div>`;
-  return `<section id="people" class="mt-6 scroll-mt-20"><h2 class="text-base font-bold text-white">${esc(ui('infoServices'))}</h2><div class="mt-3 grid gap-3 sm:grid-cols-2">${pp.groups.map(card).join('')}</div></section>`;
+  const grid = `<div class="${bare ? '' : 'mt-3 '}grid gap-3 sm:grid-cols-2">${pp.groups.map(card).join('')}</div>`;
+  // bare: the cards only, for a fold (area pages keep them near the bottom, closed: the walkthrough comes first).
+  return bare ? grid : `<section id="people" class="mt-6 scroll-mt-20"><h2 class="text-base font-bold text-white">${esc(ui('infoServices'))}</h2>${grid}</section>`;
 }
 
 /**
@@ -1055,6 +1057,8 @@ function areaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLink[]
   const missGroups = merged.filter((g) => g.missable);
   const restGroups = merged.filter((g) => !g.missable);
   const missIds = [...missGroups.flatMap((g) => g.ids), ...miss.map((e) => e.id), ...missSec.flatMap((x) => x.entries.map((e) => e.id))];
+  // "Services and people": near the bottom, closed (Dec 2 2026: the walkthrough comes first).
+  const people = peopleCards(a.slug, (a as any).people, true);
   // On this page: links to each section that has something (a closed section opens when its link is used).
   const sectionLinks: [string, string][] = [
     ...((a.walkthrough || []).length ? [['walkthrough', ui('walkthrough')] as [string, string]] : []),
@@ -1067,6 +1071,7 @@ function areaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLink[]
     ...(secretsLeft.length ? [['secrets', ui('secrets')] as [string, string]] : []),
     ...(a.enemies.length ? [['enemies', ui('enemies')] as [string, string]] : []),
     ...(a.shops.length ? [['shops', ui('shops')] as [string, string]] : []),
+    ...(people ? [['people', ui('infoServices')] as [string, string]] : []),
     ...(a.tips.length ? [['tips', ui('tips')] as [string, string]] : []),
   ];
   const jump = sectionLinks.length > 2
@@ -1082,16 +1087,18 @@ function areaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLink[]
   };
   const infoRow = (label: string, html: string) => `<div class="flex gap-2 py-1"><dt class="w-32 shrink-0 text-zinc-500">${esc(label)}</dt><dd class="min-w-0 text-zinc-200">${html}</dd></div>`;
   // Region and levels are in "At a glance" under the heading.
-  const infoBox = info && (info.quests?.length || info.services?.length || info.enemyTypes?.length || info.directions || info.connected?.length || info.coords)
-    ? `<dl class="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm">${[
+  // (Only the rows that have something: a box whose only row was left out drew as an empty bar, Dec 2 2026.)
+  const infoRows = info
+    ? [
         info.directions && infoRow(ui('infoWay'), `${esc(info.directions)}${info.coords ? ` <span class="text-zinc-500">(${esc(info.coords)})</span>` : ''}`),
         !info.directions && info.coords && infoRow(ui('infoCoords'), esc(info.coords)),
         info.connected?.length && infoRow(ui('infoConnected'), info.connected.map(areaLink).join(', ')),
         info.quests?.length && infoRow(ui('relatedQuests'), info.quests.map(esc).join(' · ')),
         info.services?.length && !(a as any).people?.groups?.length && !COMP?.people?.[a.slug] && infoRow(ui('infoServices'), info.services.map(esc).join(' · ') + ((a.incomplete || []).includes('services') ? incompleteTag() : '')),
         info.enemyTypes?.length && infoRow(ui('infoEnemies'), info.enemyTypes.map(esc).join(' · ')),
-      ].filter(Boolean).join('')}</dl>`
+      ].filter(Boolean).join('')
     : '';
+  const infoBox = infoRows ? `<dl class="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm">${infoRows}</dl>` : '';
   // What this page doesn't list, said plainly (a section that's simply missing reads as an oversight).
   // Shops and people listed under "Services and people" count as listed.
   const hasPeople = !!((a as any).people?.groups?.length || COMP?.people?.[a.slug]);
@@ -1189,6 +1196,23 @@ function areaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLink[]
   const box = (id: string) => `<input type="search" data-filter="#${id}" placeholder="${esc(ui('searchAreas'))}" class="w-full mb-2 px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#a87ffb]/60">`;
   const sidebar = (id: string) => `<nav aria-label="${esc(game)}" class="qc-scroll">${`<a href="../index.html" class="block px-2.5 pb-2 text-xs font-bold uppercase tracking-wide text-zinc-400 hover:text-white">${esc(game)}</a>`}${mapLinkHtml(gameKey)}${guideSearchBox(gameKey, `#${id}`, 'mb-2')}<ul id="${id}" class="space-y-0.5">${areaList(areas, a.slug, '../')}</ul></nav>`;
 
+  // The checklists (what to tick off): missables, the page's own lists, achievements, items, secrets and key fights.
+  const checklists = `${dontMiss}
+      ${otherSec
+        .map((x) =>
+          // A custom list gets icon slots only when one of its lines has a kind (a signpost), so plain lists stay as they were.
+          fold(x.title, ICON.list, x.check ? x.entries.map((e, _i, all) => checkRow(e.id, esc(e.text), true, all.some((y) => sectionKind(y)) ? kindIcon(sectionKind(e)) : '')).join('') : `<ul class="list-disc pl-8 space-y-1 text-sm text-zinc-300">${x.entries.map((e) => `<li id="e-${esc(e.id)}" class="scroll-mt-20">${esc(e.text)}</li>`).join('')}</ul>`, {
+            ids: x.check ? x.entries.map((e) => e.id) : undefined,
+            open: true,
+            id: `sec-${otherSec.indexOf(x) + 1}`,
+          }),
+        )
+        .join('')}
+      ${achs.length ? fold(ui('achHere'), ICON.list, achs.slice().sort((x, y) => Number(!!y.missable) - Number(!!x.missable)).map((x) => `<div class="px-3 py-2 text-sm text-zinc-300"><strong class="text-white">${esc(x.name)}</strong>${x.missable ? ` <span class="text-amber-400 text-[11px] font-bold uppercase">${esc(ui('achMissable'))}</span>` : ''}${x.how ? `<span class="block text-zinc-400 text-xs mt-0.5">${esc(x.how)}</span>` : ''}</div>`).join('') + `<p class="px-3 pt-1 text-xs"><a class="text-[#a87ffb] hover:text-white" href="../achievements/index.html">${esc(ui('achLink'))} &rarr;</a></p>`, { open: achs.some((x) => x.missable), id: 'achievements' }) : ''}
+      ${fold(ui('items'), ICON.items, restGroups.map((g) => checkRow(g.ids.join('+'), groupHtml(g), true, groupIcon(g))).join('') + rest.map((e) => checkRow(e.id, itemHtml(e), true, itemIcon(e))).join(''), { ids: [...restGroups.flatMap((g) => g.ids), ...rest.map((e) => e.id)], open: true, id: 'items', incomplete: (a.incomplete || []).includes('items') })}
+      ${fold(ui('secrets'), ICON.secrets, secretsLeft.map((e) => checkRow(e.id, esc(e.text) + entryPic(e.id), true, secretIcon(e))).join(''), { ids: secretsLeft.map((e) => e.id), open: true, id: 'secrets', incomplete: (a.incomplete || []).includes('secrets') })}
+      ${fold(ui('fights'), ICON.enemies, fights, { open: true, id: 'fights', incomplete: (a.incomplete || []).includes('fights') })}`;
+
   return `
   <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_15rem] lg:gap-8">
     <aside class="hidden lg:block"><div class="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto qc-scroll pr-1">${sidebar('qc-areas-side')}</div></aside>
@@ -1211,31 +1235,18 @@ function areaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLink[]
       ${askBox(gameKey, game, a.slug, 'area', a.name)}
       ${missionsHere(a.slug, areas)}
       ${infoBox}
-      ${peopleCards(a.slug, (a as any).people)}
-      ${shortVersion}
+      ${walk ? '' : shortVersion}
       ${jump}
       ${quests.length ? `<p class="mt-3 text-sm text-zinc-400"><span class="text-zinc-500">${esc(ui('relatedQuests'))}:</span> ${quests.map((q) => `<span class="inline-block rounded-md bg-white/[0.05] px-2 py-0.5 text-zinc-200 mr-1 mb-1">${esc(q)}</span>`).join('')}</p>` : ''}
       ${walk}
       ${choices}
+      ${walk ? shortVersion : ''}
       ${playersAsked(gameKey, a.slug)}
-      ${walk ? `<h2 class="mt-10 text-xl font-bold text-white">${esc(ui('checklists'))}</h2>` : ''}
-      ${dontMiss}
-      ${otherSec
-        .map((x) =>
-          // A custom list gets icon slots only when one of its lines has a kind (a signpost), so plain lists stay as they were.
-          fold(x.title, ICON.list, x.check ? x.entries.map((e, _i, all) => checkRow(e.id, esc(e.text), true, all.some((y) => sectionKind(y)) ? kindIcon(sectionKind(e)) : '')).join('') : `<ul class="list-disc pl-8 space-y-1 text-sm text-zinc-300">${x.entries.map((e) => `<li id="e-${esc(e.id)}" class="scroll-mt-20">${esc(e.text)}</li>`).join('')}</ul>`, {
-            ids: x.check ? x.entries.map((e) => e.id) : undefined,
-            open: true,
-            id: `sec-${otherSec.indexOf(x) + 1}`,
-          }),
-        )
-        .join('')}
-      ${achs.length ? fold(ui('achHere'), ICON.list, achs.slice().sort((x, y) => Number(!!y.missable) - Number(!!x.missable)).map((x) => `<div class="px-3 py-2 text-sm text-zinc-300"><strong class="text-white">${esc(x.name)}</strong>${x.missable ? ` <span class="text-amber-400 text-[11px] font-bold uppercase">${esc(ui('achMissable'))}</span>` : ''}${x.how ? `<span class="block text-zinc-400 text-xs mt-0.5">${esc(x.how)}</span>` : ''}</div>`).join('') + `<p class="px-3 pt-1 text-xs"><a class="text-[#a87ffb] hover:text-white" href="../achievements/index.html">${esc(ui('achLink'))} &rarr;</a></p>`, { open: achs.some((x) => x.missable), id: 'achievements' }) : ''}
-      ${fold(ui('items'), ICON.items, restGroups.map((g) => checkRow(g.ids.join('+'), groupHtml(g), true, groupIcon(g))).join('') + rest.map((e) => checkRow(e.id, itemHtml(e), true, itemIcon(e))).join(''), { ids: [...restGroups.flatMap((g) => g.ids), ...rest.map((e) => e.id)], open: true, id: 'items', incomplete: (a.incomplete || []).includes('items') })}
-      ${fold(ui('secrets'), ICON.secrets, secretsLeft.map((e) => checkRow(e.id, esc(e.text) + entryPic(e.id), true, secretIcon(e))).join(''), { ids: secretsLeft.map((e) => e.id), open: true, id: 'secrets', incomplete: (a.incomplete || []).includes('secrets') })}
-      ${fold(ui('fights'), ICON.enemies, fights, { open: true, id: 'fights', incomplete: (a.incomplete || []).includes('fights') })}
+      ${walk && checklists.trim() ? `<h2 class="mt-10 text-xl font-bold text-white">${esc(ui('checklists'))}</h2>` : ''}
+      ${checklists}
       ${fold(ui('enemies'), ICON.enemies, enemies, { id: 'enemies' })}
       ${fold(ui('shops'), ICON.shops, shops, { id: 'shops' })}
+      ${fold(ui('infoServices'), ICON.shops, people, { id: 'people' })}
       ${fold(ui('tips'), ICON.tips, tips, { open: true, id: 'tips' })}
       ${notListed}
       ${upNextCard(prev, next)}
@@ -1458,6 +1469,7 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
   const lastChecked = Math.max(0, ...recs.map((r) => Number(r.checkedAt || 0)));
   const trust = factCount ? `<p class="mt-6 border-t border-white/10 pt-3 text-xs text-zinc-500">${factCount} facts on this page · ${checkedCount} checked${factCount > checkedCount ? ` · ${factCount - checkedCount} still being checked` : ''}${publicSources(a.sources).length ? ` · from ${esc(publicSources(a.sources).slice(0, 5).join(', '))}${publicSources(a.sources).length > 5 ? ' and others' : ''}` : ''}${lastChecked ? ` · last checked ${new Date(lastChecked).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : ''}</p>` : '';
 
+  const peopleHtml = peopleCards(a.slug, (a as any).people, true);
   const sectionLinks: [string, string][] = [
     ...(worth ? [['worth-it', 'Worth it here'] as [string, string]] : []),
     ...(before ? [['before-you-leave', 'Before you leave'] as [string, string]] : []),
@@ -1469,6 +1481,7 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
     ...(secrets ? [['secrets', ui('secrets')] as [string, string]] : []),
     ...(shops ? [['shops', ui('shops')] as [string, string]] : []),
     ...(enemies ? [['enemies', ui('enemies')] as [string, string]] : []),
+    ...(peopleHtml ? [['people', ui('infoServices')] as [string, string]] : []),
   ];
   const jump = sectionLinks.length > 2
     ? `<nav aria-label="${esc(ui('onThisPage'))}" class="mt-4 flex xl:hidden flex-wrap items-center gap-1.5 text-xs"><span class="text-zinc-500 mr-1">${esc(ui('onThisPage'))}:</span>${sectionLinks.map(([id, label]) => `<a href="#${id}" class="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-zinc-300 hover:text-white hover:border-[#a87ffb]/40">${esc(label)}</a>`).join('')}${mapLinkHtml(gameKey, 'rounded-md border border-white/10 bg-white/[0.03] px-2 py-1')}</nav>`
@@ -1505,12 +1518,12 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
       ${choices}
       ${fights}
       ${missionsHere(a.slug, areas)}
-      ${peopleCards(a.slug, (a as any).people)}
       ${shops}
       ${achHtml}
       ${secrets}
       ${sections}
       ${enemies}
+      ${fold(ui('infoServices'), ICON.shops, peopleHtml, { id: 'people' }) /* closed, near the end (Dec 2 2026: long lists of townsfolk pushed the rest down) */}
       ${tips}
       ${playersAsked(gameKey, a.slug)}
       ${askBox(gameKey, game, a.slug, 'area', a.name)}
@@ -2069,7 +2082,7 @@ function renderGame(key: string, gameName: string, visible: { slug: string; name
       path: `guides/${key}/`,
       body: `<article class="max-w-3xl mx-auto">
           <p class="qc-site-only text-sm text-zinc-500 mb-2"><a class="hover:text-white" href="../index.html">${esc(ui('navGuides'))}</a></p>
-          ${artBox(gameName, appId, 'rounded-2xl border border-white/10 mb-5', key, true)}
+          ${artBox(gameName, appId, 'sm:aspect-[16/5] rounded-2xl border border-white/10 mb-5', key, true) /* (a shorter banner from 640px: the guide starts on the first screen) */}
           <h1 class="text-3xl font-bold text-white">${esc(ui('gameH1', { game: gameName }))}</h1>
           ${mapLinkHtml(key, 'mt-2 inline-block rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5')}
           ${igdbFacts(key, gameName)}
@@ -2755,8 +2768,10 @@ function compIndexHtml(key: string, links: AreaLink[], visible: { slug: string; 
       ${x.href ? `<a class="qc-nm min-w-0 text-white hover:text-[#c4b0ff]" href="${esc(x.href)}">${esc(x.name)}</a>` : `<span class="qc-nm min-w-0 text-zinc-500" title="${esc(ui('comingSoon'))}">${esc(x.name)}</span>`}
       <span class="col-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-auto sm:justify-end">${giver ? `<span class="text-xs text-zinc-500">${esc(giver)}</span>` : ''}${q.missables?.length ? tagMiss : ''}${q.choices?.length ? tagChoice : ''}</span></li>`;
   };
+  // A page with an approved picture shows it small beside its name (Dec 2 2026: the list read as a wall of text).
+  const pageThumb = (slug: string) => { const pic = pagePicture(key, slug); return pic ? cardHtml(pic, 96, 54, 'hidden sm:block h-[54px] w-24 shrink-0 rounded-md object-cover') : ''; };
   const pageRow = (l: AreaLink, num?: number) => `<li data-f="${esc(`${l.name} ${l.story || ''}`)}" class="grid ${num ? 'grid-cols-[1.5rem_minmax(0,1fr)] sm:grid-cols-[2rem_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)]'} items-center gap-x-2.5 rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
-      ${num ? `<span class="text-right text-xs tabular-nums text-zinc-500">${num}</span>` : ''}<a class="min-w-0" href="${esc(pageHref(l.slug))}" data-area-link="${esc(l.slug)}" data-name="${esc(l.name)}"><span class="qc-nm block text-white hover:text-[#c4b0ff]">${esc(l.name)}</span>${l.story ? `<span class="block truncate text-xs text-zinc-500">${esc(l.story)}</span>` : ''}</a></li>`;
+      ${num ? `<span class="text-right text-xs tabular-nums text-zinc-500">${num}</span>` : ''}<a class="flex min-w-0 items-center gap-3" href="${esc(pageHref(l.slug))}" data-area-link="${esc(l.slug)}" data-name="${esc(l.name)}">${pageThumb(l.slug)}<span class="min-w-0"><span class="qc-nm block text-white hover:text-[#c4b0ff]">${esc(l.name)}</span>${l.story ? `<span class="block truncate text-xs text-zinc-500">${esc(l.story)}</span>` : ''}</span></a></li>`;
   const chapter = (name: string, rows: string, foot = '', note = '') => `<details data-ch data-fgroup class="mb-2 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
     <summary class="grid cursor-pointer grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-2.5 hover:bg-white/[0.03]"><span class="qc-caret text-zinc-500 transition-transform" aria-hidden="true">&#9656;</span><span class="min-w-0 font-semibold text-white">${esc(name)}${note ? ` <span class="text-xs font-normal text-zinc-500">${esc(note)}</span>` : ''}</span><span class="text-xs tabular-nums text-zinc-500">${(rows.match(/<li data-f=/g) || []).length || ''}</span></summary>
     <ol class="border-t border-white/10 p-1.5">${rows}</ol>${foot}</details>`;

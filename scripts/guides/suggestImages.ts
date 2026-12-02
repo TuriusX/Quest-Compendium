@@ -88,6 +88,9 @@ async function targetsOf(key: string): Promise<{ top: Target[]; all: Target[] }>
     const t = list.find((x) => (x.kind === 'area' || x.kind === 'entity') && x.slug === p.slug);
     if (t) top.push({ ...t, desc: await desc(t), top: true });
   }
+  // --areas: every walkthrough page of the game too, in the guide's order (Dec 2 2026: a new or rebuilt guide's pages
+  // aren't among the most-searched yet, and its chapter list and pages want a picture each).
+  if (arg('areas') === 'true') for (const t of list.filter((x) => x.kind === 'area' && !top.some((y) => y.slug === x.slug))) top.push({ ...t, desc: await desc(t), top: true });
   for (const t of list.filter((x) => x.kind === 'entity' && !top.some((y) => y.slug === x.slug)).slice(0, 80)) top.push({ ...t, desc: await desc(t), top: true });
   const people = list.filter((t) => t.kind === 'entity' && /character|person|npc|boss|companion/i.test(t.label) && !top.some((x) => x.slug === t.slug)).slice(0, 50);
   const all = [...top];
