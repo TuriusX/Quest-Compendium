@@ -4,8 +4,10 @@
  * Fresh each day at the player's midnight, nothing carried over, and no scheduled extras (config/allowances.schedule
  * doesn't touch it). config/allowances.talk = { guest, free, premium } changes the numbers without a release.
  *
- * Signed-in players' counts are in talkUse/{uid}, which only the server can read or write (firestore.rules denies
- * everything not listed), so nobody can reset their own; guests' are kept in memory like their questions.
+ * Counts are in talkUse/{id}, which only the server can read or write (firestore.rules denies everything not listed),
+ * so nobody can reset their own: signed-in players by uid, and guests by their guest id with guest: true (owner,
+ * Dec 1 2026: "Make guest Talk counts persist so we can see them"; they were kept in this server's memory, so a deploy
+ * or restart wiped them, and gave guests a fresh day of Talk).
  */
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -45,13 +47,14 @@ export async function talkAllowance(): Promise<TalkAllowance> {
   return value;
 }
 
-const guests = new Map<string, TalkUse>();
+/** The document for a player (a guest id can't hold a slash; it's short anyway). */
+export const talkDocId = (uid: string) => String(uid || '').replace(/\//g, '_').slice(0, 150);
 
-/** A player's Talk use today (signed in: talkUse/{uid}; guests: this server's memory). Never throws. */
-export async function readTalkUse(uid: string, guest: boolean): Promise<TalkUse> {
-  if (guest) return guests.get(uid) || {};
+/** A player's Talk use today (talkUse/{id}, guests too). Never throws. */
+export async function readTalkUse(uid: string, _guest: boolean): Promise<TalkUse> {
+  if (!uid) return {};
   try {
-    return ((await getFirestore().collection('talkUse').doc(uid).get()).data() as TalkUse) || {};
+    return ((await getFirestore().collection('talkUse').doc(talkDocId(uid)).get()).data() as TalkUse) || {};
   } catch {
     return {};
   }
@@ -59,13 +62,9 @@ export async function readTalkUse(uid: string, guest: boolean): Promise<TalkUse>
 
 /** One Talk reply used. Never throws (a failed write only means this reply wasn't counted). */
 export async function saveTalkUse(uid: string, guest: boolean, u: Required<TalkUse>): Promise<void> {
-  if (guest) {
-    guests.set(uid, u);
-    if (guests.size > 20_000) guests.clear();
-    return;
-  }
+  if (!uid) return;
   try {
-    await getFirestore().collection('talkUse').doc(uid).set({ ...u, at: Date.now() });
+    await getFirestore().collection('talkUse').doc(talkDocId(uid)).set({ ...u, at: Date.now(), ...(guest ? { guest: true } : {}) });
   } catch (e: any) {
     console.warn('[talk] count not saved:', e?.message);
   }
