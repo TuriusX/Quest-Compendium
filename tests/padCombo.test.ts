@@ -81,43 +81,31 @@ function rig(config: any, visible = true) {
   return { at, events, keys, toggles: () => toggles };
 }
 
-test("service: View pressed alone still works (after release); the 1-second hold toggles without it", () => {
+// No button combos over the game (owner, Dec 2 2026: "button combos just aren't going to work. They work okay on some
+// games but then mess up others"): whatever older settings say, no combo opens anything and the buttons stay presses.
+test("no combo opens the quick menu over the game, whatever older settings say", () => {
+  for (const toggle of [undefined, "hold-view-menu", "hold-ls-rs", "double-view", "back+start"]) {
+    const r = rig(toggle ? { toggle } : {});
+    r.at(0, VM); r.at(1100, VM); r.at(1200, 0);
+    r.at(1300, BITS.ls | BITS.rs); r.at(2500, BITS.ls | BITS.rs); r.at(2600, 0);
+    r.at(2700, BITS.back); r.at(2800, 0); r.at(2900, BITS.back); r.at(3000, 0); r.at(4000, 0);
+    assert.equal(r.toggles(), 0, `toggle ${toggle}`);
+  }
+});
+
+test("View, L3 and R3 are plain presses in the app", () => {
   const r = rig({ toggle: "hold-view-menu" });
   r.at(0, BITS.back); r.at(100, 0); r.at(300, 0);
-  assert.deepEqual(r.events.filter((e) => e.type === "button").map((e) => e.button), ["back"]);
-  assert.equal(r.toggles(), 0);
-  const h = rig({ toggle: "hold-view-menu" });
-  h.at(0, VM); h.at(1100, VM); h.at(1200, 0);
-  assert.equal(h.toggles(), 1);
-  assert.equal(h.events.filter((e) => e.type === "button").length, 0, "the combo's buttons don't act");
+  r.at(400, BITS.ls); r.at(500, 0); r.at(700, BITS.rs); r.at(800, 0); r.at(1200, 0);
+  assert.deepEqual(r.events.filter((e) => e.type === "button").map((e) => e.button), ["back", "ls", "rs"]);
 });
 
-test("default (nothing saved): hold L3 + R3; L3 or R3 alone is just a press, a short L3 + R3 too", () => {
-  assert.deepEqual(comboFor(undefined).buttons, ["ls", "rs"], "View + Menu also opens Windows' multitasking view and Game Bar");
-  const r = rig({});
-  r.at(0, BITS.ls); r.at(150, 0); r.at(400, BITS.rs); r.at(550, 0); r.at(800, 0);
-  assert.equal(r.toggles(), 0, "one stick clicked never opens anything");
-  assert.deepEqual(r.events.filter((e) => e.type === "button").map((e) => e.button), ["ls", "rs"]);
-  const s = rig({});
-  s.at(0, BITS.ls | BITS.rs); s.at(400, BITS.ls | BITS.rs); s.at(500, 0); s.at(900, 0);
-  assert.equal(s.toggles(), 0, "a short press of both (a game's own L3 + R3) doesn't open it");
-  assert.equal(s.events.filter((e) => e.type === "button").length, 0, "and doesn't screenshot or switch Pro / Fast either");
-  const h = rig({});
-  h.at(0, BITS.ls | BITS.rs); h.at(1100, BITS.ls | BITS.rs); h.at(1200, 0);
-  assert.equal(h.toggles(), 1, "held for a second, it does");
-  assert.equal(h.events.filter((e) => e.type === "button").length, 0, "and neither stick click acts in the app");
-});
-
-test("service: double-tap View toggles; a single View press reports once the double-tap can't happen", () => {
-  const r = rig({ toggle: "double-view" });
-  r.at(0, BITS.back); r.at(100, 0); r.at(250, BITS.back); r.at(300, 0); r.at(1000, 0);
-  assert.equal(r.toggles(), 1);
-  assert.equal(r.events.filter((e) => e.button === "back").length, 0);
-  const s = rig({ toggle: "double-view" });
-  s.at(0, BITS.back); s.at(100, 0); s.at(200, 0);
-  assert.equal(s.events.filter((e) => e.button === "back").length, 0, "still waiting");
-  s.at(600, 0);
-  assert.equal(s.events.filter((e) => e.button === "back").length, 1);
+test("quest log presses are off, even when older settings turned them on", () => {
+  const r = rig({ toggle: "hold-view-menu", trackerTick: "up", trackerNext: "right", trackerLocate: "down" }, false);
+  r.at(0, BITS.back); r.at(100, BITS.back | BITS.up); r.at(200, BITS.back); r.at(250, BITS.back | BITS.right); r.at(300, BITS.back | BITS.down); r.at(400, 0);
+  const l = rig({ toggle: "hold-ls-rs", trackerTick: "a" }, false);
+  l.at(0, BITS.ls); l.at(100, BITS.ls | BITS.a); l.at(200, 0);
+  assert.equal(r.keys.length + l.keys.length, 0);
 });
 
 test("service: hold Y to talk, tap Y for quick questions; triggers page", () => {
@@ -129,51 +117,6 @@ test("service: hold Y to talk, tap Y for quick questions; triggers page", () => 
   const hidden = rig({ talk: "y" }, false);
   hidden.at(0, BITS.y); hidden.at(800, BITS.y); hidden.at(900, 0);
   assert.equal(hidden.events.length, 0, "no talking while the overlay is hidden");
-});
-
-test("quest log chords: off by default; when on, the show / hide modifier + Up ticks and + Right cycles, overlay hidden or not", () => {
-  const off = rig({ toggle: "hold-view-menu" }, false);
-  off.at(0, BITS.back); off.at(100, BITS.back | BITS.up); off.at(200, 0);
-  assert.equal(off.keys.length, 0, "off unless turned on");
-  const r = rig({ toggle: "hold-view-menu", trackerTick: "up", trackerNext: "right" }, false);
-  r.at(0, BITS.back); r.at(100, BITS.back | BITS.up); r.at(150, BITS.back | BITS.up); r.at(200, BITS.back); r.at(250, BITS.back | BITS.right); r.at(300, 0);
-  assert.deepEqual(r.keys, ["tick", "next"]);
-  const alone = rig({ toggle: "hold-view-menu", trackerTick: "up", trackerNext: "right" }, false);
-  alone.at(0, BITS.up); alone.at(100, 0); alone.at(200, BITS.right); alone.at(300, 0);
-  assert.equal(alone.keys.length, 0);
-  const extra = rig({ toggle: "hold-view-menu", trackerTick: "up" }, false);
-  extra.at(0, BITS.back | BITS.a); extra.at(100, BITS.back | BITS.a | BITS.up);
-  assert.equal(extra.keys.length, 0, "not while another button is down");
-});
-
-test("quest log chords: the modifier follows the show / hide combo (L3 for L3 + R3, a custom combo's first button)", () => {
-  const ls = rig({ toggle: "hold-ls-rs", trackerTick: "a" }, false);
-  ls.at(0, BITS.back); ls.at(100, BITS.back | BITS.a); ls.at(200, 0);
-  ls.at(300, BITS.ls); ls.at(400, BITS.ls | BITS.a); ls.at(500, 0);
-  assert.deepEqual(ls.keys, ["tick"]);
-  assert.deepEqual(chordFor("up", comboFor("custom", { buttons: ["lb", "back"], mode: "hold" })).buttons, ["lb", "up"]);
-  // Never a button of the show / hide combo (pressing the combo would tick), never the modifier itself.
-  assert.equal(chordFor("rb", comboFor("custom", { buttons: ["lb", "rb", "back"], mode: "hold" })), null);
-  assert.equal(chordFor("a", comboFor("custom", { buttons: ["a", "b"], mode: "hold" })), null);
-  // Older values that named View still work.
-  assert.deepEqual(chordFor("view-up", comboFor("hold-view-menu")).buttons, ["back", "up"]);
-  assert.equal(chordFor("off", comboFor("hold-view-menu")), null);
-});
-
-test("quest log chords: the modifier press that starts one isn't a press on the overlay", () => {
-  const r = rig({ toggle: "hold-view-menu", trackerTick: "up" });
-  r.at(0, BITS.back); r.at(100, BITS.back | BITS.up); r.at(200, 0); r.at(1500, 0);
-  assert.deepEqual(r.keys, ["tick"]);
-  assert.equal(r.events.filter((e) => e.button === "back").length, 0);
-});
-
-test("the combo only opens the quick menu: holding on after it opens never listens or asks (Nov 19 2026)", () => {
-  const r = rig({ toggle: "hold-view-menu", talk: "off" }, false);
-  r.at(0, VM); r.at(1050, VM);
-  assert.equal(r.toggles(), 1, "the hold opened the quick menu");
-  r.at(1600, VM); r.at(3000, VM); r.at(3500, 0); r.at(5000, 0);
-  assert.equal(r.events.filter((e) => e.type === "talk").length, 0);
-  assert.equal(r.toggles(), 1);
 });
 
 // Controller mode step 1: closing the panel hands focus back to the game only once every button is let go (the B that
@@ -202,23 +145,3 @@ test("the combo only opens the quick menu: holding on after it opens never liste
     console.log(`\n${passed} passed`);
   });
 }
-
-test("L3 + R3 attempts never act as L3 or R3 (owner, Nov 18 2026: screenshots and Pro / Fast switches while opening the wheel)", () => {
-  // One stick first, the other joins, both let go before the second: nothing.
-  const a = rig({});
-  a.at(0, BITS.ls); a.at(120, BITS.ls | BITS.rs); a.at(600, BITS.rs); a.at(700, 0); a.at(1200, 0);
-  assert.equal(a.events.filter((e) => e.type === "button").length, 0);
-  // A stick slipping off for a moment during the hold: still one hold, it opens, and no stick click acts.
-  const b = rig({});
-  b.at(0, BITS.ls | BITS.rs); b.at(500, BITS.ls | BITS.rs); b.at(560, BITS.rs); b.at(620, BITS.ls | BITS.rs); b.at(1050, BITS.ls | BITS.rs); b.at(1200, 0); b.at(1600, 0);
-  assert.equal(b.toggles(), 1, "a slip under 150 ms doesn't restart the second");
-  assert.equal(b.events.filter((e) => e.type === "button").length, 0);
-  // L3 slipping before R3 joins: the slip isn't a click of its own.
-  const c = rig({});
-  c.at(0, BITS.ls); c.at(60, 0); c.at(100, BITS.ls); c.at(200, BITS.ls | BITS.rs); c.at(1300, BITS.ls | BITS.rs); c.at(1400, 0); c.at(1800, 0);
-  assert.equal(c.toggles(), 1);
-  assert.equal(c.events.filter((e) => e.type === "button").length, 0);
-  // Afterwards a lone L3 click works as before (the attempt is forgotten).
-  c.at(2000, BITS.ls); c.at(2100, 0); c.at(2400, 0);
-  assert.deepEqual(c.events.filter((e) => e.type === "button").map((e) => e.button), ["ls"]);
-});

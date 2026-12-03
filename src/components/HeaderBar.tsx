@@ -41,6 +41,8 @@ interface HeaderBarProps {
   onOpenNotes: () => void;
   onOpenQuests: () => void;
   onToggleAchDrawer: () => void;
+  /** The achievements drawer is open (the trophy shows it pressed). */
+  achOpen?: boolean;
   onOpenFeedback: () => void;
   onOpenPaywall?: () => void;
   onOpenSettings?: () => void;
@@ -97,6 +99,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onOpenNotes,
   onOpenQuests,
   onToggleAchDrawer,
+  achOpen = false,
   onOpenFeedback,
   onOpenPaywall,
   onOpenSettings,
@@ -187,9 +190,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
       {/* Right controls */}
       <div className="flex items-center gap-1 flex-shrink-0">
-        {/* Ask | Guides (and search), drawn here by the chat area, which keeps the choice (owner, Nov 24 2026, overlay
-            audit: one bar instead of the header, the detection line and the tab row). */}
-        <div id="qc-view-slot" className="flex items-center empty:hidden mr-0.5" style={{ WebkitAppRegion: 'no-drag' } as any} />
+        {/* (Ask | Talk | Guide moved out of the bar to its own row under it: owner, Dec 3 2026, "so it's not so crowded up
+            there". The chat area draws it when there's no #qc-view-slot.) */}
         {/* The questions left (AnswerMeter, drawn here by the chat area) */}
         <div id="qc-model-slot" className="flex items-center empty:hidden mr-0.5" />
         {/* Sign in (guests), until the questions pill shows: then it's "3 left · Sign in" (index.css hides this). */}
@@ -209,6 +211,25 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </button>
         )}
 
+        {/* Achievements: a trophy in the bar (owner, Dec 3 2026: it was two clicks away in the ⋯ menu). */}
+        {activeGame && (
+          <button
+            type="button"
+            data-qc-achievements=""
+            style={{ WebkitAppRegion: "no-drag" } as any}
+            onClick={() => {
+              playPageTurnSound(soundEnabled);
+              onToggleAchDrawer();
+            }}
+            aria-pressed={achOpen}
+            title={totalCount > 0 ? `${t('common.achievements')} · ${unlockedCount}/${totalCount}` : t('common.achievements')}
+            aria-label={totalCount > 0 ? `${t('common.achievements')} ${unlockedCount}/${totalCount}` : t('common.achievements')}
+            className={`p-1.5 rounded-lg transition-all cursor-pointer ${achOpen ? 'text-amber-300 bg-amber-500/15' : 'text-amber-400/80 hover:text-amber-300 hover:bg-white/10'}`}
+          >
+            <Trophy className="w-4 h-4" />
+          </button>
+        )}
+
         {/* Tuck the panel away (the quest log has its own bookmark on the panel's edge, and is in the ⋯ menu). */}
         {isDesktop && (
           <>
@@ -224,7 +245,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 aria-label={t('header.tuckAway')}
                 className="p-1.5 rounded-lg text-zinc-400 hover:text-[var(--accent-color)] hover:bg-white/10 transition-all cursor-pointer"
               >
-                <svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" style={tuckSide === 'left' ? { transform: 'scaleX(-1)' } : undefined}>
+                <svg viewBox="0 0 12 12" width="16" height="16" shapeRendering="crispEdges" aria-hidden="true" style={tuckSide === 'left' ? { transform: 'scaleX(-1)' } : undefined}>
                   <path fill="currentColor" d="M1 2h2v2h2v2h2v2H5v2H3v2H1v-2h2V8h2V6H3V4H1zM9 1h2v10H9z" />
                 </svg>
               </button>
@@ -233,7 +254,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </>
         )}
 
-        {/* "More": your playthrough, achievements, settings, quick tour, dock / undock, beta feedback */}
+        {/* "More": your playthrough, settings, quick tour, dock / undock, beta feedback */}
         <div className="relative" style={{ WebkitAppRegion: "no-drag" } as any}>
           <button
             ref={menuBtnRef}
@@ -271,13 +292,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     <Search className="w-4 h-4 text-zinc-400" />
                     <span className="flex-1">{t('search.menu')}</span>
                     <span className="text-[10px] text-zinc-500 font-mono">Ctrl+F</span>
-                  </button>
-                )}
-                {activeGame && (
-                  <button type="button" role="menuitem" onClick={pick(() => { playPageTurnSound(soundEnabled); onToggleAchDrawer(); })} className={menuItem}>
-                    <Trophy className="w-4 h-4 text-amber-400" />
-                    <span className="flex-1">{t('common.achievements')}</span>
-                    {totalCount > 0 && <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 font-mono font-bold">{unlockedCount}/{totalCount}</span>}
                   </button>
                 )}
                 {playthroughs && (

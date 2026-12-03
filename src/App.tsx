@@ -4379,6 +4379,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           onOpenNotes={() => setIsNotesOpen(true)}
           onOpenQuests={() => setIsQuestsOpen(true)}
           onToggleAchDrawer={() => setIsAchDrawerOpen(!isAchDrawerOpen)}
+          achOpen={isAchDrawerOpen}
           onOpenFeedback={() => setIsFeedbackOpen(true)}
           onOpenPaywall={() => setIsPaywallOpen(true)}
           onOpenSettings={() => setIsSettingsOpen(true)}
