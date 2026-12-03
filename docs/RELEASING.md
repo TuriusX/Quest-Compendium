@@ -30,7 +30,12 @@ the Store and skips all of this. Releases go to everyone at once (no staged roll
    --source . --region us-east1 --project quest-compendium-1bccf`. Server changes stay backward compatible.
 7. **Pipeline.** Rebuild the guide-pipeline image and update both jobs (guide-pipeline, guide-flagship). Check no
    core run is publishing before publishing the site or rebuilding the image.
-8. **Microsoft Store.** Submit `Quest Compendium 0.5.N.appx` in Partner Center. Raise `config/desktop_client.minVersion`
+8. **winget** (from 0.9.37, Dec 3 2026; package `QuestCompendium.QuestCompendium` in microsoft/winget-pkgs, from the
+   TuriusX fork). New version: copy the last version's three manifests under
+   `manifests/q/QuestCompendium/QuestCompendium/<version>/`, change the version, the installer URL and its SHA256
+   (`sha256sum release/Quest-Compendium-Setup-<version>.exe`), check with `winget validate --manifest <folder>`, and open
+   a pull request titled "New version: QuestCompendium.QuestCompendium version <version>".
+9. **Microsoft Store.** Submit `Quest Compendium 0.5.N.appx` in Partner Center. Raise `config/desktop_client.minVersion`
    only after Noah confirms the Store version is live.
 
 ## Rollback: pulling a bad release
