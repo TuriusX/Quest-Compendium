@@ -53,7 +53,7 @@ import { questionType } from './src/utils/questionType';
 import { registerReviewQueue, isAdmin } from './reviewQueue';
 import { registerGuideImages } from './guideImages';
 import { ttsPcm, pcmToWav, ttsDirection } from './ttsAudio';
-import { narratorFor, narratorLine, narratorNotes, parseNarrator, type Narrator } from './narrator';
+import { narratorFor, narratorLine, narratorLiveLine, narratorNotes, parseNarrator, type Narrator } from './narrator';
 import { registerOwnerEditor, editorOrAuth } from './ownerEditor';
 import { registerContributions } from './contributions';
 import { registerAnswerReports } from './answerReports';
@@ -613,7 +613,7 @@ async function startServer() {
     getGeminiClient,
     narrator: async (game) => {
       const n = await gameNarrator(game);
-      return n ? { line: narratorLine(n), voice: n.google } : null;
+      return n ? { line: narratorLiveLine(n), voice: n.google } : null;
     },
   });
 

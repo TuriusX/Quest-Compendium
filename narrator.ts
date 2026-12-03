@@ -24,7 +24,7 @@ export type Narrator = { who: string; accent: string; voice: string; delivery: s
 /** The narrator writer's request for a game (JSON reply). */
 export function narratorRequest(game: string): string {
   const list = GOOGLE_VOICES.map((v) => `${v.name} (${v.gender === 'm' ? 'man' : 'woman'}, ${v.style})`).join(', ');
-  return `A narrator who lives in the world of the video game "${game}" talks the player through it: what to do, where, what to watch for. They are not one of the game's named main characters, but someone a fan would recognise as belonging there: their trade, where they're from, their era, and the game's own tone (its humour or grimness). Choose whoever fits this game best, man or woman, young or old, and give them a personality that matches the game's tone (a playful game gets a playful narrator; a grim one, a grim one). Avoid the stock "old, gravelly guide" unless this game truly calls for one. Pick the voice by that personality too.
+  return `A narrator who lives in the world of the video game "${game}" talks the player through it: what to do, where, what to watch for. They are not one of the game's named main characters, but someone a fan would recognise as belonging there: their trade, where they're from, their era, and the game's own tone (its humour or grimness). Choose whoever fits this game best, man or woman, young or old, and give them a personality that matches the game's tone (a playful game gets a playful narrator; a grim one, a grim one). Avoid the stock "old, gravelly guide" unless this game truly calls for one. They must sound like part of the game's own cast: the accent and kind of voice its voice actors use (a game voiced mostly by British actors gets a British narrator; one voiced in American English, an American one), so a fan would hear them and think of the game. Pick the voice by that personality and sound too.
 Describe them for a voice actor, as JSON only:
 {"who": "one short phrase, e.g. a weary frontier stagecoach driver", "accent": "", "voice": "age, man or woman, timbre", "delivery": "tone, pace and attitude in one sentence", "gender": "m" or "f", "google": the one voice from this list that best fits them (same gender): ${list}}`;
 }
@@ -80,6 +80,13 @@ export async function narratorFor(game: string, store: Store, write: Write): Pro
 
 /** The answers' narrator line (searchPolicy ROLEPLAY_PERSONA): the same character the voice is. */
 export const narratorLine = (n: Narrator) => `${n.who}${n.delivery ? `. How you talk: ${n.delivery}` : ''}`;
+
+/**
+ * Live mode's narrator: the character plus how they sound, since Live speaks itself and has no director's notes (Dec 3
+ * 2026: told only who and how they talk, Live spoke Elden Ring's Yorkshire merchant in its plain default voice).
+ */
+export const narratorLiveLine = (n: Narrator) =>
+  `${narratorLine(n)}${n.accent ? `. Your accent: ${n.accent}` : ''}${n.voice ? `. Your voice: ${n.voice}` : ''}`;
 
 /** Director's notes for Google's speech models: only the text after "#### TRANSCRIPT" is read (ttsAudio.ts). */
 export function narratorNotes(n: Narrator): string {
