@@ -436,7 +436,7 @@
     <span class="ptxt"><span class="name" id="placeName"></span><span class="approx" id="approx"></span><span class="story" id="placeStory"></span></span>
     <span class="arr off" id="nextArea">›</span>
     <span class="pctl">
-      <span class="ic" id="bLocate" title="Help me here"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></span>
+      <span class="ic" id="bLocate" title="Help me here" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></span>
       <span class="ic ok" id="placeConfirm" title="Confirm where you are"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
     </span>
   </div>
@@ -509,7 +509,7 @@
     empty: 'Nothing to track here yet', secAnswer: 'From your last answer', secMissable: 'Missable here',
     locatingBig: 'Looking at your screen…', whereTitle: 'Where are you?', whereSub: 'Help me here looks at your screen (the map, your journal, place names) to find where you are in the guide, sets what you are doing as Now, and finds a video or picture for it.',
     whereLooksLike: 'Looks like {place}?', whereYes: 'Yes', whereNo: 'No', whereLast: 'Last time: {place}', whereStill: 'Still here', whereOther: 'Other…', wherePick: "Pick from the guide's areas",
-    inPlace: 'In {place}', hereSub: "What you're doing here isn't clear yet. Ask a question, or press Help me here with your journal or objective on screen.", seenOnScreen: 'On your screen: {what}', fromGuideStep: 'Step details: {step}',
+    inPlace: 'In {place}', hereSub: "What you're doing here isn't clear yet. Ask a question about it.", seenOnScreen: 'On your screen: {what}', fromGuideStep: 'Step details: {step}',
     secNoReturn: 'Point of no return', secCollect: 'To collect', secAch: 'Achievements here', more: '+{n} more',
     next: 'Next: {area}', closest: '{area} (closest match)', showHidden: 'Show {n} hidden', hideEntry: 'Hide',
     limitHint: 'Click: show 3, 6 or all', prevArea: 'Previous area', nextArea: 'Next area', areaList: 'All areas in the guide',
@@ -654,7 +654,7 @@
       else if (sug) mid = `<span class="wt">${esc(L('whereLooksLike').replace('{place}', sug))}</span> <span class="lbtn" data-pick="${esc(sug)}">${esc(L('whereYes'))}</span> <span class="lbtn ghost" data-act="where-no" data-name="${esc(sug)}">${esc(L('whereNo'))}</span>`;
       else if (w.last) mid = `<span class="wt dim">${esc(L('whereLast').replace('{place}', w.last))}</span> <span class="lbtn ghost" data-pick="${esc(w.last)}">${esc(L('whereStill'))}</span>${list ? ` <span class="wl" data-act="where-list">${esc(L('whereOther'))}</span>` : ''}`;
       else mid = `<span class="wt b"${list ? ' data-act="where-list"' : ''}>${esc(L('whereTitle'))}${list ? ` <span class="c">${state.whereOpen ? '▾' : '▸'}</span>` : ''}</span>`;
-      h += `<div class="lwhere"><span class="wp">📍</span><div class="wm">${mid}</div><span class="lbtn${w.locating ? ' busy' : ''}" data-act="locate" title="${esc(L('whereSub'))}">⌖ ${esc(L('locate'))}</span></div>`;
+      h += `<div class="lwhere"><span class="wp">📍</span><div class="wm">${mid}</div></div>`;
       if (state.whereOpen && list) h += `<div class="lareas">${w.areas.map((a) => `<div data-pick="${esc(a)}">${esc(a)}</div>`).join('')}</div>`;
     }
     if (lg.invite && !lg.now && !lg.done && !w) h += `<div class="linvite"><div class="lt">${esc(L('logInvite'))}</div><div class="ls">${esc(L('logInviteSub'))}</div><span class="lbtn" data-act="ask">${esc(L('logAsk'))}</span></div>`;

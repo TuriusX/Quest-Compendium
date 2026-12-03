@@ -4199,7 +4199,6 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   // Help me here" line sits over the conversation instead (owner, Nov 24 2026, overlay audit: an empty log was a third
   // of the panel holding one button). It comes out by itself once there's something in it.
   const logEmpty = !!logView && !logView.place?.name && !logView.now && !logView.next.length && !logView.watch && !logView.pins.length && !logView.done && !logView.here && !logView.offer && !(logView.earlier?.length) && !(logView.sessions?.length);
-  const logWaiting = isDesktop && !companion && questLogAttached && questLogVisible && logEmpty;
   const dockedLogOpen = (isDesktop && questLogAttached && questLogVisible && !!logView && !logEmpty) || (companion && !!logView);
   // Popped out (owner, Nov 15 2026): the same log, in its own window over the game (PopWindow, electron/logWindow.cjs).
   const poppedLogOpen = isDesktop && !questLogAttached && questLogVisible && !!logView;
@@ -4238,8 +4237,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       onLoadSteps={() => trackerEventRef.current({ type: 'load-steps' })}
       onDismissOffer={() => trackerEventRef.current({ type: 'dismiss-offer' })}
       onGotoArea={moveToArea}
-      // (Help me here looks at the game's screen: not in the companion app until it's linked to the PC.)
-      onLocate={companion ? undefined : () => void runHelpHere()}
+      // (No Help me here button: owner, Dec 2-3 2026, "get rid of the help me here function altogether"; the place is found by itself.)
       onPickPlace={moveToArea}
       locateKeys={formatShortcut(settings.locateShortcut || 'CmdOrCtrl+Shift+K')}
       foldMissables={!!worthHere.worth || !!(trackerGame.guideArea?.page as any)?.worth}
@@ -4459,16 +4457,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
             />
           </>
         ) : detectionActionable && <DetectionLine d={detection} soundEnabled={settings.soundEnabled} />)}
-        {logWaiting && activeTab && (
-          <div data-qc-log-waiting="" className="flex-shrink-0 h-9 flex items-center gap-2 px-3 border-b border-white/[0.06] bg-white/[0.02] text-[12.5px] text-zinc-300" style={{ WebkitAppRegion: 'no-drag' } as any}>
-            <MapPin className="w-3.5 h-3.5 text-[var(--accent-color)] flex-shrink-0" aria-hidden="true" />
-            <span className="truncate">{tr('tracker.whereTitle')}</span>
-            <button type="button" data-qc-locate="" onClick={() => void runHelpHere()} title={`${tr('tracker.locate')} (${formatShortcut(settings.locateShortcut || 'CmdOrCtrl+Shift+K')})`}
-              className="ml-auto flex-shrink-0 h-6 px-2.5 rounded-md border border-[var(--accent-border)] text-[var(--accent-color)] text-[12px] font-semibold hover:bg-[var(--accent-dim)] hover:text-white cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white">
-              {tr('tracker.locate')}
-            </button>
-          </div>
-        )}
+        {/* (The empty log's "Where are you? · Help me here" line left with Help me here, owner Dec 3 2026.) */}
         {/* Updates (desktop), under the header: "Version X is ready" and, after one installs, a one-time "What's new". A dev server shows
             both with sample notes at ?previewUpdate (for screenshots). */}
         {(isDesktop || previewUpdate) && (
@@ -4669,7 +4658,6 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                 onOpenPremium={() => setIsPaywallOpen(true)}
                 onChangeMarkerLifetime={(seconds) => setSettings((s) => ({ ...s, markerLifetime: seconds }))}
                 onSetPlace={handleSetPlace}
-                onLocate={isDesktop ? () => void runHelpHere() : undefined}
                 locating={locating}
                 locateNote={locateNote}
                 onTrackOnScreen={isDesktop ? handleTrackOnScreen : undefined}

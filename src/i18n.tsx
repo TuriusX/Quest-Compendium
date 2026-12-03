@@ -568,7 +568,7 @@ const en: Dict = {
   "tracker.youreIn": "You're in",
   "tracker.change": "Change",
   "tracker.inPlace": "In {place}",
-  "tracker.hereSub": "What you're doing here isn't clear yet. Ask a question, or press Help me here with your journal or objective on screen.",
+  "tracker.hereSub": "What you're doing here isn't clear yet. Ask a question about it.",
   "tracker.seenOnScreen": "On your screen: {what}",
   "tracker.fromGuideStep": "Step details: {step}",
   "tracker.logNowFromQuestion": "Now, from your question: {goal}",
