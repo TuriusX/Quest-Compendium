@@ -34,6 +34,9 @@ assert.deepEqual(funnelCounts(rows, '2026-12-01', '2026-12-07'), {
   web: { open: 1, signin: 0, game: 0, question: 0, returned: 0 },
 });
 
+// Installs from before, apart.
+assert.deepEqual(funnelCounts(rows, '2026-12-01', '2026-12-07', true), { desktop: { open: 1, signin: 0, game: 0, question: 1, returned: 0 } });
+
 // The app side: a new install gets an id, and knows whether the app was in use before.
 {
   const mem = new Map<string, string>();

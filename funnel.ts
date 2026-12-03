@@ -39,11 +39,12 @@ export function parseFunnel(b: any, today: string): { id: string; step: FunnelSt
 
 export const installKey = (id: string) => crypto.createHash('sha256').update(`qc-funnel:${id.toLowerCase()}`).digest('hex').slice(0, 20);
 
-/** Pure: for the installs first opened in [from, to] (days, inclusive), not the owner's and not from before: how many reached each step, per app. */
-export function funnelCounts(installs: FunnelInstall[], from: string, to: string) {
+/** Pure: for the installs first opened in [from, to] (days, inclusive), not the owner's and not from before (or, with existing, only those from before): how many reached each step, per app. */
+export function funnelCounts(installs: FunnelInstall[], from: string, to: string, existing = false) {
   const out: Record<string, Record<FunnelStep, number>> = {};
   for (const i of installs) {
-    if (i.owner || i.existing || i.first < from || i.first > to) continue;
+    // existing: only the installs from before the counting began (first seen when they updated), instead of new ones.
+    if (i.owner || !!i.existing !== existing || i.first < from || i.first > to) continue;
     const row = (out[i.app] ||= { open: 0, signin: 0, game: 0, question: 0, returned: 0 });
     for (const s of FUNNEL_STEPS) if (i.steps?.[s]) row[s]++;
   }

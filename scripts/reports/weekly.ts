@@ -90,7 +90,20 @@ async function gather() {
     .sort((a, b) => b.n - a.n).slice(0, 8);
   // From install to first question: installs first opened in the last 7 days (counted from Dec 3 2026's apps on).
   const day = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
-  const funnel = funnelCounts(await funnelInstalls(day(now - 6 * DAY), day(now)).catch(() => []), day(now - 6 * DAY), day(now));
+  const installs = await funnelInstalls(day(now - 6 * DAY), day(now)).catch(() => []);
+  const funnel = funnelCounts(installs, day(now - 6 * DAY), day(now));
+  const funnelOld = funnelCounts(installs, day(now - 6 * DAY), day(now), true);
+  // The pipeline's search share this month (set per month on the guide-pipeline job) and what it has used.
+  const share = (() => {
+    try {
+      const env = JSON.parse(execSync('gcloud run jobs describe guide-pipeline --region us-east1 --project quest-compendium-1bccf --format=json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+        .spec.template.spec.template.spec.containers[0].env as { name: string; value?: string }[];
+      const byMonth = env.find((e) => e.name === 'PIPELINE_MONTHLY_SEARCHES_BY_MONTH')?.value || '';
+      const hit = byMonth.split(',').map((x) => x.trim().split(':')).find(([k]) => k === month);
+      return hit ? Number(hit[1]) : Number(env.find((e) => e.name === 'PIPELINE_MONTHLY_SEARCHES')?.value) || 4800;
+    } catch { return null; }
+  })();
+  const sm = await doc('searchMonths', month);
   const prevSnap = await db.collection('weeklyReports').where('day', '<', today).orderBy('day', 'desc').limit(1).get();
   const prev = prevSnap.empty ? null : (prevSnap.docs[0].data() as any);
   return {
@@ -108,10 +121,11 @@ async function gather() {
       flagshipTotal: num(flagship.spent),
       improverMonth: num(stats.business?.improver?.dollars),
       searchLine: stats.business?.search || '',
+      pipelineSearches: num(sm.pipeline) + num(sm.flagship), pipelineSearchShare: share,
     },
     business: { premium: stats.business.premium, accounts: stats.business.accounts },
     search: sc?.totals ? { range: sc.range, totals: sc.totals, topPages: (sc.topPages || []).slice(0, 8), topQueries: (sc.topQueries || []).slice(0, 8), pulledAt: sc.pulledAt } : null,
-    noGuide, funnel,
+    noGuide, funnel, funnelOld,
     errors: await serverErrors(),
     prev: prev ? { day: prev.day, search: prev.search?.totals || null, flagshipTotal: prev.money?.flagshipTotal ?? null, premium: prev.business?.premium ?? null, accounts: prev.business?.accounts ?? null } : null,
   };
@@ -149,14 +163,15 @@ function chart(rows: { day: string; desktop: number; deck: number; web: number }
   return s + '</svg>';
 }
 
-const STEP_NAMES: [string, string][] = [['open', 'Opened the app'], ['signin', 'Signed in'], ['game', 'A game was detected'], ['question', 'Asked a first question'], ['returned', 'Came back another day']];
+const STEP_NAMES: [string, string][] = [['open', 'Opened the app (Deck: the menu)'], ['signin', 'Signed in'], ['game', 'A game was detected'], ['question', 'Asked a first question'], ['returned', 'Came back another day']];
 const APP_NAMES: Record<string, string> = { desktop: 'Desktop', companion: 'Deck companion', deck: 'Deck plugin', web: 'Web app' };
-function funnelTable(f: Record<string, Record<string, number>>) {
+function funnelTable(f: Record<string, Record<string, number>>, old = false) {
   const apps = Object.keys(f).filter((a) => f[a].open > 0 || f[a].question > 0);
+  if (!apps.length && old) return '';
   if (!apps.length) return '<p class="muted">No new installs counted yet (counting starts with the apps released after Dec 3 2026).</p>';
   const pct = (v: number, of: number) => (of ? ` <span class="muted">${Math.round((100 * v) / of)}%</span>` : '');
   return `<div style="overflow-x:auto"><table><thead><tr><th></th>${apps.map((a) => `<th>${esc(APP_NAMES[a] || a)}</th>`).join('')}</tr></thead><tbody>${STEP_NAMES.map(([k, label]) => `<tr><td>${label}</td>${apps.map((a) => `<td>${n(f[a][k] || 0)}${k === 'open' ? '' : pct(f[a][k] || 0, f[a].open)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-<p class="muted">New installs first opened in these 7 days (your own and test accounts, and installs from before the counting began, left out). Signing in is optional: guests can ask too.</p>`;
+${old ? '' : `<p class="muted">New installs first opened in these 7 days (your own and test accounts, and installs from before the counting began, left out). Signing in is optional: guests can ask too.</p>`}`;
 }
 
 function render(r: Awaited<ReturnType<typeof gather>>) {
@@ -233,6 +248,7 @@ ${row('Website ask box', `${n(r.site?.questions || 0)} questions`, r.site?.uncov
 
 <section><h2>From install to first question</h2>
 ${funnelTable(r.funnel)}
+${Object.keys(r.funnelOld || {}).length ? `<p class="muted">Installs from before the counting, seen for the first time this week (they updated):</p>${funnelTable(r.funnelOld, true)}` : ''}
 </section>
 
 <section><h2>Games</h2>
@@ -247,6 +263,7 @@ ${row(`Guide pipeline, ${esc(m.month)} so far`, usd(m.pipelineMonth))}
 ${row(`Core programme, ${esc(m.month)} so far`, usd(m.coreMonth))}
 ${row(`Auto-improve, ${esc(m.month)} so far`, usd(m.improverMonth))}
 ${row('Flagship builds, all time', usd(m.flagshipTotal), r.prev?.flagshipTotal != null ? `${usd(m.flagshipTotal - r.prev.flagshipTotal)} since last report` : '')}
+${m.pipelineSearchShare != null ? row(`Guide pipeline searches, ${esc(m.month)}`, `${n(m.pipelineSearches)} of ${n(m.pipelineSearchShare)}`, 'The pipeline stops searching when it reaches its share for the month (set on the guide-pipeline job).') : ''}
 ${m.searchLine ? row('Google searches', '', esc(m.searchLine)) : ''}
 </section>
 
