@@ -16,6 +16,7 @@
  * traffic (never recorded: testTraffic.ts) and test accounts (an e2e / test address, or config/players.testUids).
  */
 import { worthDays, ALERT_DOLLARS } from './worthOnDemand';
+import { achievementHelpDays, ALERT_DOLLARS as ACH_ALERT, type HelpDay } from './achievementHelp';
 import { factsDays } from './answerFacts';
 import crypto from 'crypto';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -372,6 +373,13 @@ export async function statsText(window: '24h' | '7d' | '30d' | '' = '', now = Da
     const sum = wd.reduce((s: { dollars: number; areas: number; empty: number; failed: number }, r) => ({ dollars: s.dollars + r.dollars, areas: s.areas + r.areas, empty: s.empty + r.empty, failed: s.failed + r.failed }), { dollars: 0, areas: 0, empty: 0, failed: 0 });
     parts.push(`**Worth getting here on demand** (${winLabel}, UTC days): ${sum.areas} area(s), ${sum.empty} with nothing sourced, ${sum.failed} failed · $${sum.dollars.toFixed(2)}${sum.areas ? ` ($${(sum.dollars / Math.max(1, sum.areas)).toFixed(3)} an area)` : ''}\n` +
       wd.slice(-7).map((r) => `${r.day.slice(5)} ${r.areas} area(s) $${r.dollars.toFixed(2)}${r.dollars > ALERT_DOLLARS ? ' ⚠️' : ''}`).join(' · '));
+  }
+  // Achievement help on demand (achievementHelp.ts, Dec 2 2026): games looked up for players, by UTC day; no cap.
+  const ah = (await achievementHelpDays(31).catch(() => [] as HelpDay[])).filter((r) => r.day >= worthFrom);
+  if (ah.length) {
+    const s = ah.reduce((x, r) => ({ dollars: x.dollars + r.dollars, games: x.games + r.games, tips: x.tips + r.tips, failed: x.failed + r.failed, videos: x.videos + r.videos }), { dollars: 0, games: 0, tips: 0, failed: 0, videos: 0 });
+    parts.push(`**Achievement help on demand** (${winLabel}, UTC days): ${s.games} new game(s), ${s.tips} tip(s), ${s.failed} failed lookup(s), ${s.videos} video(s) · $${s.dollars.toFixed(2)}\n` +
+      ah.slice(-7).map((r) => `${r.day.slice(5)} ${r.games} game(s) $${r.dollars.toFixed(2)}${r.dollars > ACH_ALERT ? ' ⚠️' : ''}`).join(' · '));
   }
   // The nightly guide improver (autoImprove.ts): month to date against its own cap.
   const imp = await improverMonth(now);

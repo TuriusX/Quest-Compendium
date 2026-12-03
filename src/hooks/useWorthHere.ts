@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getApiBaseUrl } from '../utils/api';
 import { readDone, GUIDE_DONE_EVENT } from '../utils/guideProgress';
 import { samePlace } from '../utils/placeName';
+import { ACH_HELP_EVENT } from '../utils/achievementHelp';
 
 /**
  * "Worth getting here" for the player's area, any game, guide or not (owner, Nov 15 2026; server: worthOnDemand.ts).
@@ -36,8 +37,10 @@ export function useWorthHere(game: string | undefined, place: string | undefined
   const apply = useCallback((d: any, forAt: string) => {
     if (want.current !== forAt || !d) return;
     const facts = d.worth || d.achievements;
+    // Achievements alone (achievement help, any game) show while the area has no list of its own.
+    const ready = (d.status === 'ready' && facts) || (!!d.achievements?.length && d.status !== 'running');
     setHere({
-      status: d.status === 'ready' && facts ? 'ready' : d.status === 'running' ? 'filling' : 'none',
+      status: ready ? 'ready' : d.status === 'running' ? 'filling' : 'none',
       key: d.key, slug: d.slug, name: d.name, worth: d.worth, achievements: d.achievements,
       done: d.key && d.slug ? readDone(d.key, d.slug) : new Set(),
     });
@@ -85,6 +88,13 @@ export function useWorthHere(game: string | undefined, place: string | undefined
     window.addEventListener(GUIDE_DONE_EVENT, on);
     return () => window.removeEventListener(GUIDE_DONE_EVENT, on);
   }, []);
+
+  // New achievement help for this game (utils/achievementHelp.ts): the area's achievements again.
+  useEffect(() => {
+    const on = () => { if (want.current) void read(want.current); };
+    window.addEventListener(ACH_HELP_EVENT, on);
+    return () => window.removeEventListener(ACH_HELP_EVENT, on);
+  }, [read]);
 
   /** Help me here or an answer named the player's area: fill it with its ticket, or read it again if it's in now. */
   const redeem = useCallback((w: WorthTicket | null | undefined) => {

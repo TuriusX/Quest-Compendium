@@ -10,7 +10,8 @@ async function getGlobalRarities(appId) {
     const data = await res.json();
     const list = data?.achievementpercentages?.achievements || [];
     const map = {};
-    list.forEach(a => { map[a.name] = parseFloat(a.percent); });
+    // Lower case: the profile's XML gives api names in lower case, Steam's percentages in their own case.
+    list.forEach(a => { map[String(a.name).toLowerCase()] = parseFloat(a.percent); });
     globalPercentagesCache[appId] = map;
     return map;
   } catch (e) {
@@ -18,7 +19,20 @@ async function getGlobalRarities(appId) {
   }
 }
 
+// A player's achievements: their public Steam profile when linked, else (no Steam ID, or the profile is private) Steam's
+// own files on this PC (achievement help, step 4, owner Dec 2 2026: electron/steamLocalStats.cjs).
 async function fetchFullAchievementDetails(appId, steamId) {
+  if (!appId) return null;
+  const fromProfile = steamId ? await fetchProfileAchievements(appId, steamId) : null;
+  if (fromProfile) return fromProfile;
+  try {
+    return await require('./steamLocalStats.cjs').readLocalAchievements(appId, steamId, await getGlobalRarities(appId));
+  } catch {
+    return null;
+  }
+}
+
+async function fetchProfileAchievements(appId, steamId) {
   if (!steamId || !appId) return null;
   try {
     const fetch = require('cross-fetch');
@@ -1961,6 +1975,13 @@ ipcMain.on('show-recap', (event, a) => {
     question: str(a.question, 200), title: str(a.title, 160), text: str(a.text, 2000), place: str(a.place, 120), model: '', combat: false, picture: null,
     steps: (Array.isArray(a.steps) ? a.steps : []).slice(0, 3).map((s) => ({ kind: 'step', label: str(s && s.label, 200), where: '' })),
   });
+});
+// A short note over the game (Dec 2 2026: a followed achievement can be done here, or was just unlocked): the card, not
+// read aloud, only with the panel away. App text, no AI; checked like the recap.
+ipcMain.on('show-note', (event, a) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents || !answerCard || isAppVisible) return;
+  if (!a || typeof a.text !== 'string' || !a.text.trim()) return;
+  answerCard.note({ id: String(a.id || '').slice(0, 80), title: String(a.title || '').slice(0, 160), text: String(a.text).slice(0, 600) });
 });
 // A question asked from the panel while a game runs (owner, Nov 18 2026): the panel slides away and the answer pops up
 // over the game (the full answer stays in the panel). From a shortcut with the panel away, the card already shows it.

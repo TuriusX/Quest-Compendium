@@ -323,10 +323,14 @@ export async function topUpFromAnswer(a: AreaRef | null, facts: { subject?: stri
   return added.length;
 }
 
-/** The area's facts (areaFacts) with its status, for the app. */
+/**
+ * The area's facts (areaFacts) with its status, for the app. Its achievements whatever the list's status (Dec 2 2026:
+ * achievement help, achievementHelp.ts, places achievements in any game's areas, with or without a worth list).
+ */
 async function factsFor(a: AreaRef, status: WorthStatus | 'limited') {
-  const facts = status === 'ready' ? await areaFacts(a.key, a.slug).catch(() => null) : null;
-  return { key: a.key, slug: a.slug, name: a.name, status, ...(facts || {}) };
+  const facts: any = await areaFacts(a.key, a.slug).catch(() => null);
+  const shown = status === 'ready' ? facts || {} : facts?.achievements?.length ? { achievements: facts.achievements } : {};
+  return { key: a.key, slug: a.slug, name: a.name, status, ...shown };
 }
 
 /**

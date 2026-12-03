@@ -11,13 +11,18 @@ import {
   Filter,
   Flame,
   Newspaper,
-  Calendar
+  Calendar,
+  Pin,
+  PlayCircle,
+  MessageCircleQuestion,
+  MapPin,
 } from './icons';
 import { PixelMedal, PixelTrophy, useLofi } from './pixelArt';
-import { Achievement, SteamGameData } from '../types';
+import type { Achievement, SteamGameData } from '../types';
 import { playFanfareSound, playBlipSound } from '../utils/audio';
 import { useLocale, useT } from '../i18n';
 import { openGuideArea, tipMatches, useAchievementGuide } from '../utils/achievementGuide';
+import { type AchHelp, type AchVideo, helpKey, fetchAchievementVideo, videoUrl, PIN_MAX } from '../utils/achievementHelp';
 
 interface AchievementsDrawerProps {
   width: number;
@@ -26,7 +31,19 @@ interface AchievementsDrawerProps {
   onClose: () => void;
   gameData: SteamGameData | null;
   soundEnabled: boolean;
+  /** Looked-up help for games without an achievement guide (utils/achievementHelp.ts), and Steam's public list. */
+  help?: AchHelp;
+  /** Followed achievements (up to 3), and following or not. */
+  pins?: string[];
+  onTogglePin?: (name: string) => boolean;
+  /** "Ask about this": the question goes to Ask (with the screen when a game is running). */
+  onAsk?: (name: string) => void;
+  getToken?: () => Promise<string | null>;
+  /** An achievement to open (from the quest log). */
+  focus?: string | null;
 }
+
+type ShownTip = { how?: string; missable?: boolean; area?: string; areaName?: string; place?: string; looked?: boolean };
 
 export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
   width,
@@ -35,6 +52,12 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
   onClose,
   gameData,
   soundEnabled,
+  help,
+  pins = [],
+  onTogglePin,
+  onAsk,
+  getToken,
+  focus,
 }) => {
   const t = useT();
   const lofi = useLofi();
@@ -42,13 +65,60 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
   const [filter, setFilter] = useState<'all' | 'locked' | 'unlocked' | 'rare' | 'missable'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [openTip, setOpenTip] = useState<string | null>(null);
-  // How to get each achievement, which can be missed, and where (from the achievement guide, when the game has one).
+  // "Watch how" per achievement: loading, a video, or why there's none.
+  const [videos, setVideos] = useState<Record<string, AchVideo | 'loading' | 'none' | 'limited' | 'busy' | 'signin'>>({});
+  const [pinFull, setPinFull] = useState<string | null>(null);
+  // How to get each achievement, which can be missed, and where (from the achievement guide, when the game has one;
+  // else looked up for the game, achievementHelp.ts).
   const locale = useLocale();
   const guide = useAchievementGuide(gameData?.name, gameData?.appId, locale);
-  const tipFor = (name: string) => guide?.list.find((x) => tipMatches(x, name));
-  const hasMissables = !!guide?.list.some((x) => x.missable);
+  const tipFor = (name: string): ShownTip | undefined => {
+    const g = guide?.list.find((x) => tipMatches(x, name));
+    if (g) return g;
+    const h = help?.tips[helpKey(name)];
+    return h ? { how: h.how, missable: h.missable, place: h.place, looked: true } : undefined;
+  };
+  const hasMissables = !!guide?.list.some((x) => x.missable) || Object.values(help?.tips || {}).some((x) => x.missable);
+  const lookingUp = !guide && !!help && (help.filling || help.status === 'running');
+  const isPinned = (name: string) => pins.some((p) => helpKey(p) === helpKey(name));
 
-  const achievements = gameData?.achievements || [];
+  // From the quest log: that achievement opens (all of them shown, so it's in the list).
+  React.useEffect(() => {
+    if (!focus || !isOpen) return;
+    setActiveView('medals');
+    setFilter('all');
+    setSearchQuery('');
+    const hit = (gameData?.achievements?.length ? gameData.achievements : []).find((a) => helpKey(a.name) === helpKey(focus));
+    setOpenTip(hit?.apiname || `pub:${helpKey(focus)}`);
+    setTimeout(() => document.querySelector('[data-qc-ach-open="1"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
+  }, [focus, isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const watch = async (name: string) => {
+    if (!gameData?.appId) return;
+    const k = helpKey(name);
+    const cur = videos[k];
+    if (cur && cur !== 'busy' && cur !== 'loading' && typeof cur === 'object') return openVideo(cur);
+    if (cur === 'loading') return;
+    setVideos((v) => ({ ...v, [k]: 'loading' }));
+    const token = getToken ? await getToken().catch(() => null) : null;
+    const r = await fetchAchievementVideo(gameData.appId, gameData.name, name, token);
+    setVideos((v) => ({ ...v, [k]: r.video || (r.status as any) }));
+    if (r.video) openVideo(r.video);
+  };
+  const openVideo = (v: AchVideo) => {
+    const url = videoUrl(v);
+    const api = (window as any).electronAPI;
+    if (api?.openExternal) api.openExternal(url);
+    else window.open(url, '_blank', 'noopener');
+  };
+
+  // The player's own list (a linked public Steam profile), else Steam's public list: every achievement, none ticked.
+  const ownList = gameData?.achievements || [];
+  const publicOnly = !ownList.length && !!help?.list.length;
+  const achievements: Achievement[] = ownList.length ? ownList : (help?.list || []).map((a) => ({
+    apiname: `pub:${helpKey(a.name)}`, name: a.name, description: a.desc || '', icon: a.icon, unlocked: false, rarity: a.rarity,
+    tier: a.rarity != null && a.rarity < 10 ? 'gold' : a.rarity != null && a.rarity <= 30 ? 'silver' : 'bronze',
+  }));
   const patchNotes = gameData?.patchNotes || [];
   const totalCount = achievements.length;
   const unlockedCount = achievements.filter(a => a.unlocked).length;
@@ -179,8 +249,8 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
 
       {activeView === 'medals' ? (
         <>
-          {/* Progress & Medal Tallies Card */}
-          <div className="px-4 py-3 bg-[#1e2029] border-b border-white/[0.08] space-y-2 flex-shrink-0 relative overflow-hidden">
+          {/* Progress & Medal Tallies Card (not for Steam's public list: nothing in it is the player's) */}
+          {!publicOnly && <div className="px-4 py-3 bg-[#1e2029] border-b border-white/[0.08] space-y-2 flex-shrink-0 relative overflow-hidden">
             {isPlatinum ? (
               <div className="flex flex-col gap-1.5 z-10 relative">
                 <div className="flex items-center justify-between">
@@ -236,7 +306,7 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
                 <span className="font-mono text-xs font-bold text-amber-600">{t('ach.bronze', { n: bronzeCount })}</span>
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* Filter Tabs & Search */}
           <div className="p-3 space-y-2 border-b border-white/[0.08] bg-black/20 flex-shrink-0">
@@ -274,6 +344,13 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
 
           {/* Achievement Cards List */}
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
+            {publicOnly && <div className="px-1 text-[10.5px] leading-snug text-zinc-500">{t('ach.publicList')}</div>}
+            {lookingUp && (
+              <div className="px-1 flex items-center gap-2 text-[10.5px] text-zinc-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-color)] animate-pulse" aria-hidden="true" />
+                {t('ach.lookingUpAll')}
+              </div>
+            )}
             {filtered.length === 0 ? (
               <div className="text-center py-12 text-zinc-500 text-xs">
                 {t('ach.empty')}
@@ -284,11 +361,14 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
                 const tip = tipFor(ach.name);
                 const open = openTip === ach.apiname;
 
+                const pinned = isPinned(ach.name);
+                const vid = videos[helpKey(ach.name)];
                 return (
                   <div
                     key={ach.apiname}
-                    onClick={() => tip?.how && setOpenTip(open ? null : ach.apiname)}
-                    className={`group rounded-xl border p-3 flex items-start gap-3 transition-all ${
+                    data-qc-ach-open={open ? '1' : undefined}
+                    onClick={() => setOpenTip(open ? null : ach.apiname)}
+                    className={`group cursor-pointer rounded-xl border p-3 flex items-start gap-3 transition-all ${
                       ach.unlocked
                         ? isRare 
                           ? 'rare-achievement-glow text-white shadow-lg'
@@ -313,7 +393,8 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
                     {/* Achievement Details */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
-                        <span className={`font-semibold text-xs leading-tight ${ach.unlocked ? 'text-white font-bold' : 'text-zinc-400'}`}>
+                        <span className={`font-semibold text-xs leading-tight ${ach.unlocked || publicOnly ? 'text-white font-bold' : 'text-zinc-400'}`}>
+                          {pinned && <Pin className="inline w-3 h-3 mr-1 -mt-0.5 text-[var(--accent-color)]" aria-label={t('ach.following')} />}
                           {ach.name}
                         </span>
 
@@ -336,21 +417,74 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
                           {t('ach.missable')}
                         </span>
                       )}
-                      {tip?.how && !open && <div className="mt-1 text-[10px] text-[var(--accent-color)]">{t('ach.howTo')} ▸</div>}
-                      {tip?.how && open && (
-                        <div className="mt-1.5 p-2 rounded-lg bg-white/[0.04] border border-white/10 text-[11px] leading-relaxed text-zinc-200">
-                          {tip.how}
-                          {tip.area && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openGuideArea(tip.area!);
-                              }}
-                              className="block mt-1.5 text-[10.5px] font-semibold text-[var(--accent-color)] hover:brightness-125 cursor-pointer"
-                            >
-                              {t('ach.inGuide', { area: tip.areaName || tip.area })} →
+                      {!open && (tip?.how || !ach.unlocked) && <div className="mt-1 text-[10px] text-[var(--accent-color)]">{t('ach.howTo')} ▸</div>}
+                      {open && (
+                        <div onClick={(e) => e.stopPropagation()} className="mt-1.5 p-2 rounded-lg bg-white/[0.04] border border-white/10 text-[11px] leading-relaxed text-zinc-200 cursor-default">
+                          {tip?.how ? (
+                            <>
+                              {tip.how}
+                              {tip.area ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openGuideArea(tip.area!)}
+                                  className="block mt-1.5 text-[10.5px] font-semibold text-[var(--accent-color)] hover:brightness-125 cursor-pointer"
+                                >
+                                  {t('ach.inGuide', { area: tip.areaName || tip.area })} →
+                                </button>
+                              ) : tip.place ? (
+                                <div className="mt-1.5 flex items-center gap-1 text-[10.5px] text-zinc-300">
+                                  <MapPin className="w-3 h-3 text-[var(--accent-color)] flex-shrink-0" />
+                                  {t('ach.where', { place: tip.place })}
+                                </div>
+                              ) : null}
+                              {tip.looked && <div className="mt-1 text-[9.5px] text-zinc-500">{t('ach.notChecked')}</div>}
+                            </>
+                          ) : lookingUp || (!guide && help?.status === 'missing') ? (
+                            <div className="flex items-center gap-2 text-zinc-400">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-color)] animate-pulse" aria-hidden="true" />
+                              {t('ach.lookingUp')}
+                            </div>
+                          ) : (
+                            <div className="text-zinc-400">{help?.status === 'limited' ? t('ach.limited') : t('ach.noTip')}</div>
+                          )}
+                          {/* What to do with it: ask (Ask sees the screen), a video, follow it in the quest log. */}
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {onAsk && (
+                              <button type="button" onClick={() => onAsk(ach.name)} className="qc-ach-act">
+                                <MessageCircleQuestion className="w-3 h-3" />{t('ach.ask')}
+                              </button>
+                            )}
+                            {gameData?.appId && (
+                              <button type="button" onClick={() => void watch(ach.name)} disabled={vid === 'loading'} className="qc-ach-act">
+                                <PlayCircle className="w-3 h-3" />{vid === 'loading' ? t('ach.findingVideo') : t('ach.watch')}
+                              </button>
+                            )}
+                            {onTogglePin && !ach.unlocked && (
+                              <button
+                                type="button"
+                                aria-pressed={pinned}
+                                onClick={() => {
+                                  const ok = onTogglePin(ach.name);
+                                  setPinFull(ok ? null : ach.apiname);
+                                }}
+                                className={`qc-ach-act ${pinned ? 'qc-ach-act-on' : ''}`}
+                              >
+                                <Pin className="w-3 h-3" />{pinned ? t('ach.following') : t('ach.follow')}
+                              </button>
+                            )}
+                          </div>
+                          {pinFull === ach.apiname && <div className="mt-1 text-[10px] text-amber-300/90">{t('ach.pinFull', { n: PIN_MAX })}</div>}
+                          {vid && typeof vid === 'object' && (
+                            <button type="button" onClick={() => openVideo(vid)} className="mt-2 flex w-full items-center gap-2 rounded-lg border border-white/10 bg-black/30 p-1.5 text-left hover:border-white/25 cursor-pointer">
+                              {vid.thumb && <img src={vid.thumb} alt="" className="w-16 h-9 rounded object-cover flex-shrink-0" />}
+                              <span className="min-w-0">
+                                <span className="block text-[10.5px] font-semibold text-white line-clamp-2">{vid.title}</span>
+                                <span className="block text-[9.5px] text-zinc-400 truncate">{vid.channel} · YouTube</span>
+                              </span>
                             </button>
+                          )}
+                          {(vid === 'none' || vid === 'limited' || vid === 'busy' || vid === 'signin') && (
+                            <div className="mt-1 text-[10px] text-zinc-500">{t(vid === 'none' ? 'ach.noVideo' : vid === 'signin' ? 'ach.videoSignIn' : 'ach.videoLater')}</div>
                           )}
                         </div>
                       )}

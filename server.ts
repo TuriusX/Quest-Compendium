@@ -27,6 +27,7 @@ import { takeFindAgain } from './markerFindCap';
 import { registerVisualAnswers, answerVisual, visualAnswersOn, visualEvent, isStandInQuestion } from './visualServer';
 import { registerLocateMe, readPlaceOnScreen, areaForSeenText } from './locateMe';
 import { registerWorthRoutes, areaRef as worthAreaRef, worthTicket, topUpFromAnswer, ASKS_WHATS_WORTH } from './worthOnDemand';
+import { registerAchievementHelpRoutes } from './achievementHelp';
 import { answerSourceLinks, groundingLinks } from './sourceLinks';
 import { answerFactsOn, factsForQuestion, tallyFacts } from './answerFacts';
 import { learnFromAnswer, shouldLearn } from './answerLearn';
@@ -448,6 +449,8 @@ async function startServer() {
   registerGuidesApi(app);
   // "Worth getting here" on demand, for any game (worthOnDemand.ts): an area's list, and filling one with a ticket.
   registerWorthRoutes(app, { requireAuth });
+  // Achievement help for any Steam game (achievementHelp.ts, Dec 2 2026): tips looked up once, videos on request.
+  registerAchievementHelpRoutes(app, { requireAuth });
   // Player corrections to the guides: candidates from conversations, and the Corrections tab of /admin/reviews.
   registerCorrections(app, { requireAuth, isAdmin });
   // Reports on AI answers (Store policy 11.16): saved for review, shown on the Reports tab of /admin/reviews.

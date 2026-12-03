@@ -63,6 +63,7 @@
  * (or PIPELINE_NEW_GUIDES=on) turns new guides back on. The core guides (scripts/guides/core.ts) get the depth.
  */
 import { worthSummaryLine } from '../../worthOnDemand';
+import { achievementHelpSummaryLine } from '../../achievementHelp';
 import { TRANSLATE_SHARE, STEP_MARGIN, BIG_STEP_MIN, WALK_START, RETRY_DAYS, MAX_TRIES, afterFailedTry, rollingDayCap, upkeepRoom } from './budgetRules';
 import { spawnSync } from 'child_process';
 import fs from 'fs';
@@ -1050,6 +1051,9 @@ async function main() {
       const yday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
       const w = await worthSummaryLine(yday);
       if (w) report.push(w);
+      // Achievement help on demand (achievementHelp.ts, Dec 2 2026): the same rule, no cap and a warning above $5.
+      const ah = await achievementHelpSummaryLine(yday).catch(() => '');
+      if (ah) report.push(ah);
     } catch (e: any) {
       console.warn(`Worth on demand skipped: ${e?.message}`);
     }

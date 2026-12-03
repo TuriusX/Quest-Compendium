@@ -89,6 +89,8 @@ import { MigrationNotice, WhichGamePrompt } from './components/SpacesNotice';
 import { GameLine } from './components/GameLine';
 import { PopWindow } from './components/PopWindow';
 import { useWorthHere } from './hooks/useWorthHere';
+import { useAchievementHelp, usePins, togglePin as toggleAchPin, writePins, readPins, helpKey } from './utils/achievementHelp';
+import { useAchievementGuide, tipMatches } from './utils/achievementGuide';
 import { QuestLog } from './components/QuestLog';
 import { buildLogView, objectiveForRequest, nextLogState, answerTitle, placeIsCurrent, doSteps, isNowQuestion, isCuriosityQuestion, heldIds, HELD_DAYS, type LogView, type Foe } from './utils/questLogView';
 import type { EarlierSession } from './utils/earlierSessions';
@@ -964,6 +966,33 @@ export default function App() {
   );
   const redeemWorthRef = useRef(redeemWorth);
   redeemWorthRef.current = redeemWorth;
+  // Achievement help for the game (utils/achievementHelp.ts, Dec 2 2026): looked up once for everyone while its
+  // achievements are open or the quest log knows where the player is (so "Achievements here" has them).
+  const [achFocus, setAchFocus] = useState<string | null>(null);
+  const achGameName = activeTab ? activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name : undefined;
+  const achAppId = Number(activeTab?.activeSteamGame?.appId || activeGame?.appId) || undefined;
+  const achToken = async () => (user && typeof (user as any).getIdToken === 'function' ? await (user as any).getIdToken().catch(() => null) : (user as any)?.isGuest ? String((user as any).uid) : null);
+  const achHelp = useAchievementHelp(achGameName, achAppId, {
+    english: !worthLocale || worthLocale === 'en',
+    active: isAchDrawerOpen || !!(logPlace && (logPlace.sure || logPlace.confirmed)),
+    want: achFocus,
+    token: achToken,
+  });
+  const achGuide = useAchievementGuide(achGameName, achAppId, worthLocale);
+  const achPins = usePins(achAppId);
+  const openAchievement = (name: string) => {
+    setAchFocus(name);
+    setIsAchDrawerOpen(true);
+  };
+  // Followed achievements for the quest log: how, where, and whether it's done in the player's area.
+  const followingForLog = achPins.map((name) => {
+    const g = achGuide?.list.find((x) => tipMatches(x, name));
+    const h = achHelp.tips[helpKey(name)];
+    const slug = g?.area || h?.slug || '';
+    const place = g?.areaName || h?.place || '';
+    const here = (!!slug && slug === worthHere.slug) || (!!place && !!logPlace?.name && samePlace(place, logPlace.name));
+    return { name, how: g?.how || h?.how, place: place || undefined, here };
+  });
   // "Which game?": only while this compendium is the running collection's, and neither its pick nor its name says which.
   if (runningOpen && activeTab && collection?.appId === runningAppId && collection.games.length > 1 && !activeTab.guideKey && !trackerGame.guideKey) {
     detection.choose = { games: collection.games, onPick: (key) => chooseCollectionGame(activeTab.id, key) };
@@ -3075,10 +3104,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         let newAchievements: any = null;
         
         if ((window as any).electronAPI && (window as any).electronAPI.fetchAchievementsLocally) {
-          if (settings.steamId) {
-            const localAch = await (window as any).electronAPI.fetchAchievementsLocally(activeGame.appId, settings.steamId);
-            if (localAch) newAchievements = localAch;
-          }
+          // The linked profile, else Steam's own files on this PC (no Steam ID needed: owner, Dec 2 2026).
+          const localAch = await (window as any).electronAPI.fetchAchievementsLocally(activeGame.appId, settings.steamId || null);
+          if (localAch) newAchievements = localAch;
         } else {
           if (settings.steamId) {
             const res = await fetch(`${getApiBaseUrl()}/api/steam/achievements/${activeGame.appId}?steamId=${encodeURIComponent(settings.steamId)}`);
@@ -3141,11 +3169,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         let patchNotes = activeGame.patchNotes || [];
 
         if ((window as any).electronAPI && (window as any).electronAPI.fetchAchievementsLocally) {
-          // Desktop App Local Fetch
-          if (settings.steamId) {
-            const localAch = await (window as any).electronAPI.fetchAchievementsLocally(activeGame.appId, settings.steamId);
-            if (localAch) achievements = localAch;
-          }
+          // Desktop App Local Fetch (the linked profile, else Steam's files on this PC)
+          const localAch = await (window as any).electronAPI.fetchAchievementsLocally(activeGame.appId, settings.steamId || null);
+          if (localAch) achievements = localAch;
           const localNews = await (window as any).electronAPI.fetchNewsLocally(activeGame.appId);
           if (localNews && localNews.length > 0) patchNotes = localNews.map((n: any) => n.contents);
         } else {
@@ -3240,6 +3266,43 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       nextTurnBusy.current = false;
     }
   };
+
+  /**
+   * "Ask about this" on an achievement (Dec 2 2026): a question about it in Ask, with a fresh look at the screen while a
+   * game runs (Ask sees where the player is), and the achievements panel closes so the answer shows.
+   */
+  const askAboutAchievement = async (name: string) => {
+    const api = (window as any).electronAPI;
+    setIsAchDrawerOpen(false);
+    setAchFocus(null);
+    const image: string | null = globalActiveGame && api?.captureFresh ? await api.captureFresh().catch(() => null) : null;
+    await handleSendMessage(tr('ach.askQ', { name }), image || undefined);
+  };
+
+  // Followed achievements (Dec 2 2026): one Steam says is unlocked stops being followed, with a note over the game; and
+  // reaching the area where one is done says so once (a small note over the game; the quest log shows it first anyway).
+  const achNotedRef = useRef<Set<string>>(new Set());
+  const achUnlockedKey = (activeGame?.achievements || []).filter((a) => a.unlocked).map((a) => helpKey(a.name)).join('|');
+  useEffect(() => {
+    if (!achAppId || !achPins.length || activeGame?.appId !== achAppId) return;
+    const unlocked = new Set(achUnlockedKey.split('|').filter(Boolean));
+    const got = achPins.filter((n) => unlocked.has(helpKey(n)));
+    if (!got.length) return;
+    writePins(achAppId, readPins(achAppId).filter((n) => !unlocked.has(helpKey(n))));
+    (window as any).electronAPI?.showNote?.({ id: `ach-got-${Date.now()}`, title: tr('ach.gotIt', { name: got[0] }), text: tr('ach.gotItBody') });
+  }, [achUnlockedKey, achAppId, achPins.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const achHereKey = followingForLog.filter((f) => f.here).map((f) => f.name).join('|');
+  useEffect(() => {
+    const where = worthHere.slug || logPlace?.name || '';
+    for (const f of followingForLog) {
+      if (!f.here) continue;
+      const k = `${achAppId}|${helpKey(f.name)}|${where}`;
+      if (achNotedRef.current.has(k)) continue;
+      achNotedRef.current.add(k);
+      (window as any).electronAPI?.showNote?.({ id: `ach-here-${Date.now()}`, title: tr('ach.hereNote', { name: f.name }), text: f.how || tr('ach.hereNoteBody') });
+      break; // one note at a time
+    }
+  }, [achHereKey, worthHere.slug, logPlace?.name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** A question waiting for the running game's compendium to open (target) or for the game to be known (null). */
   const pendingAskRef = useRef<{ args: readonly [string, string?, string?, ('pro' | 'flash')?, string?]; target: string | null; at: number } | null>(null);
@@ -4184,8 +4247,12 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         // The area's database sections (item 30; any game, guide or not, from Nov 15 2026: hooks/useWorthHere), only
         // beside what the log already shows. Being found: one quiet line.
         const w = worthHere;
-        if (w.status === 'filling') return <LogFacts facts={{ slug: w.slug || '', worth: undefined, achievements: undefined } as any} game="" gameKey="" done={w.done} onRemove={() => {}} finding />;
-        if (w.status !== 'ready' || !w.key || !w.slug) return null;
+        const steam = activeGame?.achievements?.length ? { list: activeGame.achievements, unlocked: activeGame.unlockedAchievements, total: activeGame.totalAchievements } : null;
+        if (w.status === 'filling') return <LogFacts facts={{ slug: w.slug || '', worth: undefined, achievements: undefined } as any} game="" gameKey="" done={w.done} onRemove={() => {}} finding following={followingForLog} onOpenAchievement={openAchievement} steam={steam} />;
+        if (w.status !== 'ready' || !w.key || !w.slug) {
+          // Followed achievements show anyway (the area has nothing of its own yet).
+          return followingForLog.length ? <LogFacts facts={{ slug: w.slug || '' }} game={activeGame?.name || activeTab?.name || ''} gameKey={w.key || ''} done={w.done} onRemove={() => {}} following={followingForLog} onOpenAchievement={openAchievement} steam={steam} /> : null;
+        }
         return (
           <LogFacts
             facts={{ slug: w.slug, worth: w.worth, achievements: w.achievements }}
@@ -4194,7 +4261,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
             done={w.done}
             // g:<area>:<item id>: removed like any log item (kept where the guide's ticks are; Undo, or Earlier, puts it back).
             onRemove={(id, text) => removeLog({ id, text })}
-            steam={activeGame?.achievements?.length ? { list: activeGame.achievements, unlocked: activeGame.unlockedAchievements, total: activeGame.totalAchievements } : null}
+            steam={steam}
+            following={followingForLog}
+            onOpenAchievement={openAchievement}
           />
         );
       })()}
@@ -4702,9 +4771,15 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
             width={achDrawerWidth}
             isDragging={isDraggingAch}
             isOpen={isAchDrawerOpen}
-            onClose={() => setIsAchDrawerOpen(false)}
+            onClose={() => { setIsAchDrawerOpen(false); setAchFocus(null); }}
             gameData={activeGame}
             soundEnabled={settings.soundEnabled}
+            help={achHelp}
+            pins={achPins}
+            onTogglePin={(name) => (achAppId ? toggleAchPin(achAppId, name) : false)}
+            onAsk={(name) => void askAboutAchievement(name)}
+            getToken={achToken}
+            focus={achFocus}
           />
         </div>
         </div>

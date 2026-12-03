@@ -112,6 +112,26 @@ body {
   100% { background-position: 200% 50%; }
 }
 
+/* An achievement's actions (Ask about this, Watch how, Follow; Dec 2 2026). */
+.qc-ach-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #e4e4e7;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.qc-ach-act:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.25); }
+.qc-ach-act:disabled { opacity: 0.6; cursor: default; }
+.qc-ach-act-on { color: #000; background: var(--accent-color); border-color: var(--accent-color); }
+.qc-ach-act-on:hover { background: var(--accent-color); filter: brightness(1.1); }
+
 .rare-achievement-glow {
   position: relative;
   border-color: rgba(255, 215, 0, 0.7) !important;

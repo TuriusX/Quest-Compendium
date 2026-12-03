@@ -9,6 +9,7 @@ import { db, arg } from './common';
 import { areaRecords, entityRecords, achievementRecords, gameFactRecord, applyExtracted, applyWorth, applyLocated, applyVerified, applyNumbers, type GameRecord } from './records';
 import { loadOwnerEdits, applyOwnerEdits } from './ownerEditsPublish';
 import { loadPageStats, statOf } from './pageStats';
+import { asGuide, type HelpDoc } from '../../achievementHelp';
 
 export const RECORDS = () => db().collection('gameRecords');
 
@@ -39,6 +40,14 @@ async function collect(only = ''): Promise<Map<string, GameRecord[]>> {
     }
     const ach: any = (await g.ref.collection('achievements').doc('main').get()).data();
     if (ach?.list?.length) add(g.id, achievementRecords(g.id, ach));
+  }
+  // Achievement help looked up for players (achievementHelp.ts, Dec 2 2026): any Steam game without an achievement
+  // guide, its looked-up achievements only (unconfirmed), so "Achievements here" works for every game.
+  for (const h of (await db().collection('achievementHelp').get().catch(() => null))?.docs || []) {
+    const d = h.data() as HelpDoc;
+    if (!d?.key || d.guide || !Object.keys(d.tips || {}).length || (only && d.key !== only)) continue;
+    if ((out.get(d.key) || []).some((r) => r.type === 'achievement' && r.origin.from === 'achievements')) continue;
+    add(d.key, achievementRecords(d.key, asGuide(d, true)).filter((r) => r.type === 'achievement'));
   }
   for (const c of (await db().collection('guideCompendium').get()).docs) {
     if (only && c.id !== only) continue;

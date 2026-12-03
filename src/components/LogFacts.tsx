@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ItemCard, type CardItem } from './ItemCard';
-import { ChevronDown, ChevronRight, Trophy, X } from './icons';
+import { ChevronDown, ChevronRight, Pin, Trophy, X } from './icons';
 import { useT } from '../i18n';
 import { achKey } from '../utils/achievementGuide';
 import type { Achievement } from '../types';
@@ -46,6 +46,10 @@ export function LogFacts(p: {
   steam?: { list?: Achievement[]; unlocked?: number; total?: number } | null;
   /** The area's list is being found right now (worthOnDemand.ts): one quiet line in its place. */
   finding?: boolean;
+  /** Achievements the player follows (utils/achievementHelp.ts), with whether they're done in this area. */
+  following?: { name: string; how?: string; place?: string; here?: boolean }[];
+  /** Open an achievement's help in the achievements panel. */
+  onOpenAchievement?: (name: string) => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState<Record<string, boolean>>(readOpen);
@@ -153,21 +157,38 @@ export function LogFacts(p: {
   const list = p.steam?.list || [];
   const unlocked = new Set(list.filter((a) => a.unlocked).map((a) => achKey(a.name)));
   const known = list.length > 0;
+  // Followed achievements (up to 3, utils/achievementHelp.ts) come first, wherever they're done; not again below.
+  const following = (p.following || []).filter((f) => !unlocked.has(achKey(f.name)));
+  const followed = new Set(following.map((f) => achKey(f.name)));
   const here = (p.facts.achievements || [])
-    .filter((a) => !unlocked.has(achKey(a.name)))
+    .filter((a) => !unlocked.has(achKey(a.name)) && !followed.has(achKey(a.name)))
     .sort((x, y) => Number(!!y.lost) - Number(!!x.lost) || Number(!!y.missable) - Number(!!x.missable));
   const total = p.steam?.total || list.length;
   const got = p.steam?.unlocked ?? list.filter((a) => a.unlocked).length;
-  const ach = (p.facts.achievements || []).length ? (
+  // A name opens the achievement's help (how, where, Ask, a video) in the achievements panel.
+  const achName = (name: string) => p.onOpenAchievement ? (
+    <button type="button" onClick={() => p.onOpenAchievement!(name)} className="font-semibold text-white text-left hover:text-[var(--accent-color)] underline-offset-2 hover:underline cursor-pointer">{name}</button>
+  ) : <span className="font-semibold text-white">{name}</span>;
+  const ach = (p.facts.achievements || []).length || following.length ? (
     <div data-qc-log-ach="">
       {head('ach', t('logfacts.ach'), known ? t('logfacts.fromSteam') : '', <Trophy className="w-3 h-3 text-amber-300/80" />)}
       {isOpen('ach') && (
         <div className="flex flex-col gap-1.5">
-          {here.length === 0 && known && <div className="text-[12px] text-emerald-300/90">{t('logfacts.allHere')}</div>}
+          {following.map((f) => (
+            <div key={`f:${f.name}`} data-qc-log-following="" className="text-[13px] leading-snug rounded-md border border-[var(--accent-border)] bg-[var(--accent-dim)] px-2 py-1.5">
+              <div className="flex items-baseline gap-1.5">
+                <Pin className="w-3 h-3 flex-shrink-0 self-center text-[var(--accent-color)]" aria-label={t('logfacts.following')} />
+                {achName(f.name)}
+                <span className={`ml-auto flex-shrink-0 text-[10.5px] ${f.here ? 'text-emerald-300' : 'text-zinc-400'}`}>{f.here ? t('logfacts.here') : f.place || t('logfacts.notHere')}</span>
+              </div>
+              {f.how && <div className="text-[12px] text-zinc-300">{f.how}</div>}
+            </div>
+          ))}
+          {here.length === 0 && !following.length && known && <div className="text-[12px] text-emerald-300/90">{t('logfacts.allHere')}</div>}
           {(all.ach ? here : here.slice(0, SHOW)).map((a) => (
             <div key={a.name} className="text-[13px] leading-snug">
               {(a.missable || a.lost) && missDot('mr-1.5 align-middle')}
-              <span className="font-semibold text-white">{a.name}</span>
+              {achName(a.name)}
               {a.rarity && <span className="ml-1.5 text-[11px] text-emerald-300/80">{t('logfacts.players', { n: a.rarity })}</span>}
               {a.lost && <div className="text-[11.5px] text-amber-300/90">{t('logfacts.goneAt', { when: a.lost })}</div>}
               {!a.lost && a.if && <div className="text-[11.5px] text-amber-300/90">{t('logfacts.lostIf', { what: a.if.replace(/^(lost\s+)?if\s+/i, '') })}</div>}

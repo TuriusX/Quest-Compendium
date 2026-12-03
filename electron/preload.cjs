@@ -83,6 +83,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setPointerPins: (a) => ipcRenderer.send('pointers-pins', a),
   // "Where was I?" (session companion step 1): a recap on the pop-up card over the game.
   showRecap: (a) => ipcRenderer.send('show-recap', a && typeof a === 'object' ? a : null),
+  // A short note over the game (a followed achievement here or unlocked, Dec 2 2026): the card, not read aloud.
+  showNote: (a) => ipcRenderer.send('show-note', a && typeof a === 'object' ? { id: String(a.id || ''), title: String(a.title || ''), text: String(a.text || '') } : null),
   // The quick menu over the game (wheel.cjs): its labels, what was picked there, and "an answer arrived".
   setQuickMenu: (items, strings) => ipcRenderer.send('quick-menu-items', { items, strings }),
   onQuickAction: (callback) => { ipcRenderer.removeAllListeners('quick-action'); ipcRenderer.on('quick-action', (event, key) => callback(String(key || ''))); },

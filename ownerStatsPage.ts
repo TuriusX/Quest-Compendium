@@ -23,6 +23,7 @@ import { visualAnswersOn, visualStatsFor, visualStatsLine } from './visualServer
 import { searchBillLine, searchMonth } from './searchGuard';
 import { factsDays } from './answerFacts';
 import { worthDays } from './worthOnDemand';
+import { achievementHelpDays } from './achievementHelp';
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const WINDOWS = { '24h': DAY, '7d': 7 * DAY, '30d': 30 * DAY } as const;
@@ -84,7 +85,7 @@ export async function statsData(win: Win, now = Date.now()) {
     db.collection('playerCosts').doc(month).collection('players').get(),
   ]);
   const signedUp = (from: number, to: number) => created.filter((t) => t >= from && t < to).length;
-  const [cur, prev, lim, fb, games, loc, site, trials, days, imp, sm, facts, worth, subs, talk, talkPrev] = await Promise.all([
+  const [cur, prev, lim, fb, games, loc, site, trials, days, imp, sm, facts, worth, subs, talk, talkPrev, achHelp] = await Promise.all([
     activity(now - ms, now, w, owners),
     activity(now - 2 * ms, now - ms, w, owners),
     limitsIn(now - ms, now, owners),
@@ -101,12 +102,14 @@ export async function statsData(win: Win, now = Date.now()) {
     premium.empty ? Promise.resolve(0) : getAuth().getUsers(premium.docs.map((d) => ({ uid: d.id }))).then((r) => r.users.filter((u) => !isLeftOut(u, w)).length),
     talkIn(now - ms, now, owners).catch(() => null),
     talkIn(now - 2 * ms, now - ms, owners).catch(() => null),
+    achievementHelpDays(31).catch(() => []),
   ]);
   const returning = await returningOf(cur.ids, now - ms);
   // Cost is kept by Central day: today for 24 hours, else the last 7 or 30 days, today included.
   const costRows = days.slice(-Math.round(ms / DAY));
   const factRows = facts.filter((r) => r.day >= new Date(now - ms).toISOString().slice(0, 10));
   const worthRows = worth.filter((r) => r.day >= new Date(now - ms).toISOString().slice(0, 10));
+  const achRows = achHelp.filter((r) => r.day >= new Date(now - ms).toISOString().slice(0, 10));
   const visual = visualAnswersOn() ? visualStatsLine(await visualStatsFor(win === '30d' ? 30 : win === '7d' ? 7 : 1), win === '24h' ? 'today' : `last ${ms / DAY} days`) : '';
   const homeUsers = async (field: string, value: string) => (await db.collection('users').where(field, '==', value).get()).docs.map((d) => d.data() as any);
   const homeSignups = (await homeUsers('signupSource', 'homepage')).length;
@@ -120,6 +123,7 @@ export async function statsData(win: Win, now = Date.now()) {
     site: { ...site, homePremium, homeSignups },
     cost: { q: costRows.reduce((n, r) => n + r.costQ, 0), dollars: costRows.reduce((n, r) => n + r.dollars, 0), searched: costRows.reduce((n, r) => n + (r.searched || 0), 0) },
     facts: { answers: factRows.reduce((n, r) => n + r.answers, 0), searched: factRows.reduce((n, r) => n + r.searched, 0), flagged: factRows.reduce((n, r) => n + r.flagged, 0), confirmed: factRows.reduce((n, r) => n + r.confirmed, 0), corrected: factRows.reduce((n, r) => n + r.corrected, 0), disputed: factRows.reduce((n, r) => n + r.disputed, 0) },
+    achHelp: { games: achRows.reduce((n, r) => n + r.games, 0), tips: achRows.reduce((n, r) => n + r.tips, 0), videos: achRows.reduce((n, r) => n + r.videos, 0), failed: achRows.reduce((n, r) => n + r.failed, 0), dollars: achRows.reduce((n, r) => n + r.dollars, 0) },
     worth: { areas: worthRows.reduce((n, r) => n + r.areas, 0), dollars: worthRows.reduce((n, r) => n + r.dollars, 0), empty: worthRows.reduce((n, r) => n + r.empty, 0), failed: worthRows.reduce((n, r) => n + r.failed, 0) },
     visual, trials, series: days,
     business: {
@@ -294,6 +298,7 @@ export function page(firebaseConfig: Record<string, string>): string {
           ['Homepage app', d.site.home + ' tries (' + d.site.homeShots + ' with a screenshot) · ' + d.site.homePremium + ' Premium start(s)'],
           ['Checked facts in answers', d.facts.answers + ' answers, ' + d.facts.searched + ' searched anyway' + (d.facts.flagged ? ' · 👎 re-checks ' + d.facts.flagged : '')],
           ['Worth getting here', d.worth.areas + ' area(s), ' + d.worth.failed + ' failed · ' + money(d.worth.dollars)],
+          ['Achievement help', d.achHelp.games + ' new game(s), ' + d.achHelp.tips + ' tip(s), ' + d.achHelp.videos + ' video(s), ' + d.achHelp.failed + ' failed · ' + money(d.achHelp.dollars)],
           ['Daily limit refusals', 'free ' + d.limits.free.refused + ' · guests ' + d.limits.guest.refused + ' · Premium ' + d.limits.premium.refused],
         ]) + (d.visual ? '<p class="note">' + esc(d.visual.replace(/\\*\\*/g, '')) + '</p>' : '') + '</div>' +
         '<div class="card"><h2>Business</h2>' + rows([

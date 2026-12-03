@@ -684,6 +684,24 @@ function createAnswerCard(opts) {
       if (again) paintRead();
       else speak(current.talk);
     },
+    /**
+     * A short note over the game (a followed achievement can be done here, or was just unlocked; Dec 2 2026): the card
+     * for a few seconds, never read aloud, and not "the last answer" (Last answer and Go deeper keep the real one). Never
+     * over a question being answered or an answer still up.
+     */
+    note(a) {
+      if (!a || !a.text || thinkingNow) return false;
+      if (shownAt && current && !current.note) return false;
+      current = {
+        state: 'answer', mode: 'keys', id: String(a.id || `note-${Date.now()}`), question: '', title: String(a.title || '').slice(0, 160),
+        text: String(a.text || '').slice(0, 600), steps: [], model: '', place: '', combat: false, picture: null, readAt: 0,
+        immersive: false, talk: false, caption: false, note: true, at: Date.now(),
+      };
+      moreState = { more: false, part: 0, parts: 0 };
+      showFor(Math.max(6000, readingMs(`${current.title} ${current.text}`, false)), 'answer');
+      send('card-show', { ...current, ...look() });
+      return true;
+    },
     /** The same answer, updated (its picture arrived later): the card redraws without restarting its time. */
     update(a) {
       if (!current || !a || String(a.id || '') !== current.id || !shownAt) return false;

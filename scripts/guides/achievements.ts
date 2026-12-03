@@ -14,9 +14,10 @@
  */
 import { ThinkingLevel } from '@google/genai';
 import { db, gemini, MODEL, gameKey, arg, searchesIn, editionOf, editionNote } from './common';
-import { parseSteamAchievements } from './steamAchievements';
+import { fetchSteamAchievements } from './steamAchievements';
 import { estimateCost } from '../../usage';
 import { acquireGuideLock, isRefusal, lockedLine, releaseGuideLocks } from './guideLock';
+import { MISSABLE, achLineFormat, parseAchLine } from './achievementPrompt';
 
 const game = arg('game');
 const quick = arg('quick') === 'true';
@@ -27,8 +28,6 @@ if (!game) {
 }
 
 type Ach = { name: string; desc: string; rarity: number | null; icon: string; hidden: boolean; missable?: boolean; how?: string; area?: string; areaName?: string; labels?: string[] };
-/** Labels an achievement can carry (the page shows and filters on them; missable is its own field). */
-const LABELS = ['collectible', 'cumulative', 'difficulty', 'online', 'buggy'];
 
 // Steam sometimes sends Windows-1252 control bytes as characters: 0x85 is "…" ("That Is the Evilest Thing…"); the rest
 // of that range is dropped.
@@ -54,14 +53,7 @@ async function findAppId(name: string): Promise<number | null> {
 }
 
 /** Steam's public achievement list for a game (no key needed). */
-async function steamList(appId: number): Promise<Ach[]> {
-  // Always English: Steam otherwise picks the language from the request (browser language or its language cookie).
-  const r = await fetch(`https://steamcommunity.com/stats/${appId}/achievements/?l=english`, {
-    headers: { Cookie: 'Steam_Language=english', 'Accept-Language': 'en-US,en;q=0.9' },
-  });
-  if (!r.ok) throw new Error(`Steam returned ${r.status} for the achievement list`);
-  return parseSteamAchievements(await r.text(), appId);
-}
+const steamList = (appId: number): Promise<Ach[]> => fetchSteamAchievements(appId);
 
 async function main() {
   const key = gameKey(game!);
@@ -106,34 +98,25 @@ async function main() {
   if (edition.remake) console.log(`  edition: the ${edition.year ? `${edition.year} ` : ''}${edition.kind} of ${edition.original || 'an earlier game'}${edition.originalYear ? ` (${edition.originalYear})` : ''}`);
   const versionNote = editionNote(edition, info.game || game!);
 
-  // What counts as missable, the same for every game.
-  const MISSABLE =
-    'Missable means only this: the achievement becomes permanently impossible in that playthrough after a specific point ' +
-    'in the story (a quest that closes, an area you can never return to, a one-time choice). These are NOT missable: ' +
-    'difficulty requirements, collectibles or tasks you can still finish later, and anything you can still get in the ' +
-    'post-game or in New Game+. When in doubt, answer no. ';
-
   /** Ask how to get a batch of achievements, and fill in the ones the reply covers. */
   const askBatch = async (batch: Ach[], label: string) => {
     const text = await call(
       `For the video game "${info.game || game}", explain how to unlock each of these Steam achievements. ${areaHint}${versionNote} ` +
         (quick ? 'Use what you know; leave a field empty if unsure. ' : 'Search the web; do not answer from memory. ') +
-        `Write everything in English, in your own words. ${MISSABLE}Reply with one line per achievement, exactly:\n` +
-        'ACH: achievement name | missable: yes or no | the guide area where it happens, using an area name from the list above (or empty) | labels: any of collectible (find or collect all of something), cumulative (do something many times), difficulty (needs a difficulty setting or a no-death run), online (needs online or co-op play), buggy (known to sometimes not unlock), separated by commas, or none | how to unlock it, in one or two short sentences\n' +
+        `Write everything in English, in your own words. ${MISSABLE}` +
+        achLineFormat('the guide area where it happens, using an area name from the list above (or empty)') +
         batch.map((a) => `- ${a.name}: ${a.desc || '(hidden achievement)'}`).join('\n'),
       label,
     );
     for (const line of text.split('\n')) {
-      // Labels between the area and the how-to (older replies without them still read).
-      const m = line.match(/^\s*[-*]?\s*ACH:\s*(.+?)\s*\|\s*missable:\s*(yes|no)\s*\|\s*([^|]*?)\s*\|\s*(?:labels?:\s*([^|]*?)\s*\|\s*)?(.+)$/i);
+      const m = parseAchLine(line);
       if (!m) continue;
-      const a = batch.find((x) => norm(x.name) === norm(m[1]));
+      const a = batch.find((x) => norm(x.name) === norm(m.name));
       if (!a) continue;
-      a.missable = /yes/i.test(m[2]);
-      a.how = m[5].trim().slice(0, 400);
-      const labels = String(m[4] || '').toLowerCase().split(/\s*,\s*/).filter((l) => LABELS.includes(l));
-      if (labels.length) a.labels = labels;
-      const area = areaBySlugName.get(norm(m[3]));
+      a.missable = m.missable;
+      a.how = m.how;
+      if (m.labels.length) a.labels = m.labels;
+      const area = areaBySlugName.get(norm(m.area));
       if (area) {
         a.area = area.slug;
         a.areaName = area.name;

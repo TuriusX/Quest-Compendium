@@ -64,3 +64,13 @@ export function parseSteamAchievements(html: string, appId: number): SteamAch[] 
   const rows = fromMarkup(html);
   return rows.length ? rows : fromData(html, appId);
 }
+
+/** Steam's public achievement list for a game (no key, no player): names, descriptions, icons and how many have each. */
+export async function fetchSteamAchievements(appId: number): Promise<SteamAch[]> {
+  // Always English: Steam otherwise picks the language from the request (browser language or its language cookie).
+  const r = await fetch(`https://steamcommunity.com/stats/${appId}/achievements/?l=english`, {
+    headers: { Cookie: 'Steam_Language=english', 'Accept-Language': 'en-US,en;q=0.9' },
+  });
+  if (!r.ok) throw new Error(`Steam returned ${r.status} for the achievement list`);
+  return parseSteamAchievements(await r.text(), appId);
+}
