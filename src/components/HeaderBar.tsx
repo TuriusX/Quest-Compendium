@@ -16,6 +16,7 @@ import { closeAppAfterSync } from '../utils/closeApp';
 import { GameTab, SteamGameData, ColorTheme } from '../types';
 import { playBlipSound, playPageTurnSound } from '../utils/audio';
 import { useT } from '../i18n';
+import { openDiscord, DISCORD_PATH } from '../utils/discord';
 import { GameSwitcher } from './GameSwitcher';
 import { GlainIcon } from './GlainIcon';
 import { QuestLogo, QuestLogoOpen } from './QuestLogo';
@@ -336,6 +337,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 <button type="button" role="menuitem" onClick={pick(() => { playBlipSound(soundEnabled); onOpenFeedback(); })} className={menuItem}>
                   <MessageSquareText className="w-4 h-4 text-amber-400" />
                   <span className="flex-1">{t('side.feedback')}</span>
+                </button>
+                {/* Problems and ideas talked over with the owner (Dec 3 2026) */}
+                <button type="button" role="menuitem" title={t('fb.discord')} onClick={pick(() => { playBlipSound(soundEnabled); openDiscord(); })} className={menuItem}>
+                  <svg className="w-4 h-4 text-[#a87ffb]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={DISCORD_PATH} /></svg>
+                  <span className="flex-1">{t('side.discord')}</span>
                 </button>
               </div>
             </>

@@ -8,6 +8,7 @@ import { LogOut, Monitor, Gamepad2, Sparkles, Globe, Zap, Undo2 } from 'lucide-r
 import { LOCALES, type Locale } from '../i18n';
 import { logOut, signInWithGoogle, signInWithGoogleRedirect } from '../lib/firebase';
 import { forgetGuest, type Status, type Who } from './webApi';
+import { DISCORD_INVITE, DISCORD_PATH } from '../utils/discord';
 
 export type AnswerStyle = 'pro' | 'flash';
 
@@ -108,6 +109,14 @@ export function MeView({ who, status, style, onStyle, locale, onLocale, onPremiu
           <a className="w-chip" style={{ textDecoration: 'none' }} href={STORE} target="_blank" rel="noopener noreferrer">Microsoft Store</a>
           <a className="w-chip" style={{ textDecoration: 'none' }} href={DECK} target="_blank" rel="noopener noreferrer"><Gamepad2 size={14} /> Steam Deck</a>
         </div>
+      </section>
+
+      <section className="w-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
+        <div className="w-label">Problems or ideas?</div>
+        <div style={{ fontSize: 14, color: 'var(--w-dim)' }}>Tell us on Discord if something isn't working or you'd like the app to do something new. Every message is read, and ideas that fit get built.</div>
+        <a className="w-chip" style={{ textDecoration: 'none', justifySelf: 'start' }} href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">
+          <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={DISCORD_PATH} /></svg> Join the Discord
+        </a>
       </section>
 
       <button className="w-chip" style={{ justifySelf: 'start', color: 'var(--w-dim)' }} onClick={onOldApp}><Undo2 size={14} /> Use the old web app</button>

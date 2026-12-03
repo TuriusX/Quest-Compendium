@@ -3,6 +3,8 @@ import { MessageSquareQuote, Send, Loader2 } from './icons';
 import { collection, addDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { User } from 'firebase/auth';
+import { useT } from '../i18n';
+import { openDiscord, DISCORD_PATH } from '../utils/discord';
 
 interface BetaFeedbackModalProps {
   isOpen: boolean;
@@ -15,6 +17,7 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const t = useT();
 
   if (!isOpen) return null;
 
@@ -38,7 +41,7 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
         setSuccess(false);
         setMessage('');
         setType('general');
-      }, 2000);
+      }, 4000);
     } catch (error: any) {
       console.error('Failed to submit feedback:', error);
       alert('Couldn’t send your feedback. Check your internet connection and try again.');
@@ -84,6 +87,11 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
               </div>
               <h3 className="text-xl font-bold text-white mb-2">Thank You!</h3>
               <p className="text-zinc-400">Your feedback has been submitted successfully.</p>
+              {/* The Discord, for talking a problem or an idea over (owner, Dec 3 2026) */}
+              <button type="button" onClick={openDiscord} className="mt-4 inline-flex items-center gap-2 text-sm text-[#a87ffb] hover:text-white transition-colors cursor-pointer">
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={DISCORD_PATH} /></svg>
+                {t('fb.discord')}
+              </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -118,7 +126,11 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
                 />
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <button type="button" onClick={openDiscord} className="inline-flex items-center gap-2 text-left text-[13px] text-[#a87ffb] hover:text-white transition-colors cursor-pointer">
+                  <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={DISCORD_PATH} /></svg>
+                  {t('fb.discord')}
+                </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || !message.trim()}

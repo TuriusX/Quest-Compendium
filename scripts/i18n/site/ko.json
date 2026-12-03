@@ -285,5 +285,7 @@
   "When you ask or talk, the app sends your question (or your recording, when you talk), the game name and, if you include one, a screenshot to the Quest Compendium server, which passes them to Google's Gemini AI to write the answer. If you sign in, your questions, notes and progress sync to the cloud. Details are in the": "질문하거나 말하면 앱이 질문(말한 경우 녹음), 게임 이름, 첨부한 경우 스크린샷을 Quest Compendium 서버로 보내고, 서버는 답변 작성을 위해 Google의 Gemini AI에 전달합니다. 로그인하면 질문, 메모, 진행 상황이 클라우드에 동기화됩니다. 자세한 내용은",
   "No. Quest Compendium spots the game you start by itself. Linking Steam is optional: it adds your library and your achievements, which are read from Steam's own files on your PC or Deck, so your profile doesn't need to be public.": "아니요. Quest Compendium은 실행한 게임을 스스로 알아봅니다. Steam 연동은 선택 사항으로, 라이브러리와 도전 과제를 더해 줍니다. 도전 과제는 PC나 Deck에 있는 Steam 자체 파일에서 읽으므로 프로필을 공개할 필요가 없습니다.",
   "It's a Decky Loader plugin. Install it from DeckyHub, or from a link in Decky's Developer settings. Follow the steps in the": "Decky Loader 플러그인입니다. DeckyHub에서, 또는 Decky 개발자 설정의 링크로 설치하세요. 위쪽의",
-  "Use Send beta feedback in the app's ⋯ menu,": "앱의 ⋯ 메뉴에서 '베타 피드백 보내기'를 이용하시거나,"
+  "Use Send beta feedback in the app's ⋯ menu,": "앱의 ⋯ 메뉴에서 '베타 피드백 보내기'를 이용하시거나,",
+  "Problems or ideas? Come tell us.": "문제나 아이디어가 있나요? 알려 주세요.",
+  "Join the Discord to report anything that isn't working or to suggest what the app should do next. Every message is read, and ideas that fit get built.": "작동하지 않는 부분을 알려 주시거나 앱에 다음으로 추가됐으면 하는 기능을 제안하려면 Discord에 참여하세요. 모든 메시지를 읽고, 잘 맞는 아이디어는 실제로 만듭니다."
 }

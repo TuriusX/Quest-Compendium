@@ -1774,7 +1774,7 @@ ipcMain.on('open-external', (event, url) => {
   try {
     const u = new URL(String(url || ''));
     const ours = [mainWindow, settingsWindow].some((w) => w && !w.isDestroyed() && event.sender === w.webContents);
-    const ok = (u.protocol === 'https:' && (/^(checkout|billing)\.stripe\.com$/.test(u.hostname) || u.hostname === 'questcompendium.com' || /^quest-compendium-[a-z0-9-]+\.run\.app$/.test(u.hostname)))
+    const ok = (u.protocol === 'https:' && (/^(checkout|billing)\.stripe\.com$/.test(u.hostname) || u.hostname === 'questcompendium.com' || u.hostname === 'discord.gg' || /^quest-compendium-[a-z0-9-]+\.run\.app$/.test(u.hostname)))
       || (ours && (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password);
     if (ok) shell.openExternal(u.toString());
     else console.warn('[open-external] refused', u.hostname);

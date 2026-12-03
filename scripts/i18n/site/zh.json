@@ -285,5 +285,7 @@
   "When you ask or talk, the app sends your question (or your recording, when you talk), the game name and, if you include one, a screenshot to the Quest Compendium server, which passes them to Google's Gemini AI to write the answer. If you sign in, your questions, notes and progress sync to the cloud. Details are in the": "当你提问或说话时，应用会把你的问题（说话时则是录音）、游戏名称以及截图（如果有）发送到 Quest Compendium 服务器，再转交给 Google 的 Gemini AI 生成回答。登录后，你的提问、笔记和进度会同步到云端。详情请参阅",
   "No. Quest Compendium spots the game you start by itself. Linking Steam is optional: it adds your library and your achievements, which are read from Steam's own files on your PC or Deck, so your profile doesn't need to be public.": "不需要。Quest Compendium 会自动识别你启动的游戏。关联 Steam 是可选的：它会加入你的游戏库和成就，而成就是从你电脑或 Deck 上 Steam 自己的文件中读取的，所以你的资料无需公开。",
   "It's a Decky Loader plugin. Install it from DeckyHub, or from a link in Decky's Developer settings. Follow the steps in the": "它是一个 Decky Loader 插件。可以从 DeckyHub 安装，或通过 Decky 开发者设置中的链接安装。按照上文",
-  "Use Send beta feedback in the app's ⋯ menu,": "可以使用应用 ⋯ 菜单中的“发送测试反馈”，"
+  "Use Send beta feedback in the app's ⋯ menu,": "可以使用应用 ⋯ 菜单中的“发送测试反馈”，",
+  "Problems or ideas? Come tell us.": "遇到问题或有想法？告诉我们。",
+  "Join the Discord to report anything that isn't working or to suggest what the app should do next. Every message is read, and ideas that fit get built.": "加入 Discord，告诉我们哪里不正常，或者建议应用接下来该做什么。每条消息我们都会看，合适的想法会被做出来。"
 }

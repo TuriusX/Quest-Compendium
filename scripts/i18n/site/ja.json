@@ -285,5 +285,7 @@
   "When you ask or talk, the app sends your question (or your recording, when you talk), the game name and, if you include one, a screenshot to the Quest Compendium server, which passes them to Google's Gemini AI to write the answer. If you sign in, your questions, notes and progress sync to the cloud. Details are in the": "質問したり話しかけたりすると、アプリは質問（話しかけた場合は録音）、ゲーム名、添付した場合はスクリーンショットをQuest Compendiumのサーバーに送信し、そこからGoogleのGemini AIに渡して回答を作成します。サインインしている場合、質問、メモ、進行状況はクラウドに同期されます。詳細は",
   "No. Quest Compendium spots the game you start by itself. Linking Steam is optional: it adds your library and your achievements, which are read from Steam's own files on your PC or Deck, so your profile doesn't need to be public.": "いいえ。Quest Compendiumは起動したゲームを自動で認識します。Steamの連携は任意です。連携するとライブラリと実績が追加され、実績はPCやDeck上のSteam自身のファイルから読み取るので、プロフィールを公開する必要はありません。",
   "It's a Decky Loader plugin. Install it from DeckyHub, or from a link in Decky's Developer settings. Follow the steps in the": "Decky Loaderのプラグインです。DeckyHubから、またはDeckyの開発者設定にあるリンクからインストールできます。上記の",
-  "Use Send beta feedback in the app's ⋯ menu,": "アプリの⋯メニューにある「ベータ版のフィードバックを送信」をご利用いただくか、"
+  "Use Send beta feedback in the app's ⋯ menu,": "アプリの⋯メニューにある「ベータ版のフィードバックを送信」をご利用いただくか、",
+  "Problems or ideas? Come tell us.": "問題やアイデアがあれば、教えてください。",
+  "Join the Discord to report anything that isn't working or to suggest what the app should do next. Every message is read, and ideas that fit get built.": "うまく動かないことの報告や、アプリに次に追加してほしい機能の提案は、Discordへどうぞ。すべてのメッセージに目を通し、合うアイデアは実装します。"
 }
