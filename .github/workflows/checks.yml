@@ -1,0 +1,37 @@
+name: Checks
+
+# The type check and the test suite (npm run lint, npm run test:sync) on every push to main and every pull request,
+# so a break shows up on GitHub before a release is built. Nothing here deploys or publishes; no secrets are used.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          rm -f package-lock.json
+          npm install --no-audit --no-fund
+
+      - name: Type check
+        run: npm run lint
+
+      - name: Tests
+        run: npm run test:sync
