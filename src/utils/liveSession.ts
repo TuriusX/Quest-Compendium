@@ -52,6 +52,8 @@ const FRAME_W = 768;
 const REPORT_MS = 30_000;
 /** Without a change on screen, a frame still goes up this often (so "the latest frame" is never stale for long). */
 const KEEPALIVE_FRAME_MS = 10_000;
+/** How far ahead of now a reply's first piece of voice is played (room for the next pieces to arrive in time). */
+const START_LEAD_S = 0.3;
 /** Tap-to-talk (the orb, the quick menu): stops listening if nothing at all is heard for this long. */
 const AUTO_SILENT_MS = 8_000;
 
@@ -382,7 +384,10 @@ class LiveController {
     const s = o.ctx.createBufferSource();
     s.buffer = buf;
     s.connect(o.gain);
-    const at = Math.max(o.ctx.currentTime + 0.02, o.nextAt);
+    // A reply's first piece starts a little later than it could, so the pieces after it arrive before they're due
+    // (Dec 3 2026, real game: the voice paused and started again mid-answer when a piece came late).
+    const now = o.ctx.currentTime;
+    const at = o.nextAt > now + 0.005 ? o.nextAt : now + (o.sources.size ? 0.02 : START_LEAD_S);
     s.start(at);
     o.nextAt = at + buf.duration;
     o.sources.add(s);

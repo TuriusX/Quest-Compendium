@@ -33,6 +33,7 @@ assert.equal(parseLiveConfig({ dailyUsd: 2, sessionMinutes: 10, model: 'gemini-3
 assert.equal(liveVoice('Charon'), 'Charon');
 assert.equal(liveVoice('device'), 'Puck');
 assert.equal(liveVoice(undefined, 'Kore'), 'Kore');
+assert.equal(liveVoice('charon'), 'Charon'); // the app keeps its voice ids in lower case
 
 // Instructions: the game, the place, search only when on, the narrator when immersive, the language.
 {

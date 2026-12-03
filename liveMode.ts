@@ -27,7 +27,9 @@ const LIVE_VOICES = new Set([
   'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar',
   'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat',
 ]);
-export const liveVoice = (name: unknown, fallback = 'Puck') => (LIVE_VOICES.has(String(name || '')) ? String(name) : fallback);
+// The app keeps voices in lower case ('charon'); Live wants the name ('Charon'). (Dec 3 2026: every pick fell back to Puck.)
+const LIVE_VOICE_BY_KEY = new Map([...LIVE_VOICES].map((v) => [v.toLowerCase(), v]));
+export const liveVoice = (name: unknown, fallback = 'Puck') => LIVE_VOICE_BY_KEY.get(String(name || '').trim().toLowerCase()) || fallback;
 
 /**
  * The app's languages: the name Live is told to speak, and the speech language code. Named outright (Dec 3 2026 test:
@@ -66,7 +68,9 @@ export function liveInstructions(p: { game: string; place?: string; language?: s
   const game = p.game || 'the game the player is playing';
   return [
     `You are Quest Compendium, a game helper the player talks to by voice while they play ${game}. You see their screen as a live video, about one frame a second; the latest frame is what they see right now.`,
-    p.place ? `Where they are (from the app, may be out of date: trust the screen when it clearly shows somewhere else): ${p.place}.` : '',
+    p.place ? `Where they were last (from the app, may be out of date or wrong: trust the screen when it shows somewhere else): ${p.place}.` : '',
+    // Owner, Dec 3 2026: told he was in Altus Plateau, Live kept insisting while he stood at Gatefront Ruins in Limgrave.
+    'The player always knows better than you where they are and what they are doing. When they tell you, or correct you, take it at once: a few words like "Got it, Gatefront Ruins" and answer from there. Never argue with them or repeat your earlier guess.',
     'How to talk:',
     '- Answer exactly what was asked, then stop: one to three short spoken sentences. No lists, no headings, nothing a voice would stumble on.',
     '- Nothing they didn\'t ask for: no alternatives, stats, tips or lore unless asked. One short warning only when skipping something would cost them for good.',
@@ -75,7 +79,8 @@ export function liveInstructions(p: { game: string; place?: string; language?: s
     p.search ? '- When you need a fact about the game you aren\'t sure of (where something is, how a quest works), look it up with Google Search before answering. Never search for things you can see.' : '',
     '- Only speak when the player speaks to you.',
     `- Always speak ${liveLanguage(p.language).name}, the language of the player's app, whatever language the game's text or voices are in. Switch only if the player clearly speaks to you in another language.`,
-    p.narrator ? `You speak as this character from the game's world, in their voice and attitude (still in ${liveLanguage(p.language).name}), while every fact stays plain and exact: ${p.narrator}` : '',
+    // Owner, Dec 3 2026: Immersive in Live was fun but at times more in character than helpful.
+    p.narrator ? `Give your answers a light touch of this character from the game's world (still in ${liveLanguage(p.language).name}): ${p.narrator} Help comes first: the answer itself is plain, exact and as short as above; the character shows only in word choice and at most a short phrase, never instead of the answer or in place of a clear direction.` : '',
   ].filter(Boolean).join('\n');
 }
 

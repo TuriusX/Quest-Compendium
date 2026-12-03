@@ -109,7 +109,9 @@ export function TalkView({
     const forTab = tab.id;
     void liveMode.start({
       game: gameLabel,
-      place: tab.place?.name || '',
+      // Only a place the app is sure of (Dec 3 2026: a guessed Altus Plateau, given as where the player was, kept Live
+      // insisting on it while he stood in Limgrave).
+      place: tab.place?.name && (tab.place.confirmed || tab.place.sure) ? tab.place.name : '',
       language: document.documentElement.lang || '',
       immersive,
       voice: ttsVoice,
