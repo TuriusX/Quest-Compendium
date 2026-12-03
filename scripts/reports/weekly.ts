@@ -18,6 +18,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 if (!getApps().length) initializeApp({ projectId: 'quest-compendium-1bccf' });
 const { statsData } = await import('../../ownerStatsPage');
+const { funnelInstalls, funnelCounts } = await import('../../funnel');
 
 const DAY = 86_400_000;
 const PROJECT = 'quest-compendium-1bccf';
@@ -87,6 +88,9 @@ async function gather() {
   const noGuide = topics.docs.map((d) => d.data() as any).filter((d) => d.noGuide)
     .map((d) => ({ game: String(d.game || d.key), n: Object.values(d.topics || {}).reduce((s: number, t: any) => s + num(t?.n), 0) as number }))
     .sort((a, b) => b.n - a.n).slice(0, 8);
+  // From install to first question: installs first opened in the last 7 days (counted from Dec 3 2026's apps on).
+  const day = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  const funnel = funnelCounts(await funnelInstalls(day(now - 6 * DAY), day(now)).catch(() => []), day(now - 6 * DAY), day(now));
   const prevSnap = await db.collection('weeklyReports').where('day', '<', today).orderBy('day', 'desc').limit(1).get();
   const prev = prevSnap.empty ? null : (prevSnap.docs[0].data() as any);
   return {
@@ -107,7 +111,7 @@ async function gather() {
     },
     business: { premium: stats.business.premium, accounts: stats.business.accounts },
     search: sc?.totals ? { range: sc.range, totals: sc.totals, topPages: (sc.topPages || []).slice(0, 8), topQueries: (sc.topQueries || []).slice(0, 8), pulledAt: sc.pulledAt } : null,
-    noGuide,
+    noGuide, funnel,
     errors: await serverErrors(),
     prev: prev ? { day: prev.day, search: prev.search?.totals || null, flagshipTotal: prev.money?.flagshipTotal ?? null, premium: prev.business?.premium ?? null, accounts: prev.business?.accounts ?? null } : null,
   };
@@ -143,6 +147,16 @@ function chart(rows: { day: string; desktop: number; deck: number; web: number }
     if (i % 2 === rows.length % 2) s += `<text x="${x + bw / 2}" y="${H - 8}" class="tick" text-anchor="middle">${r.day.slice(5).replace('-', '/')}</text>`;
   });
   return s + '</svg>';
+}
+
+const STEP_NAMES: [string, string][] = [['open', 'Opened the app'], ['signin', 'Signed in'], ['game', 'A game was detected'], ['question', 'Asked a first question'], ['returned', 'Came back another day']];
+const APP_NAMES: Record<string, string> = { desktop: 'Desktop', companion: 'Deck companion', deck: 'Deck plugin', web: 'Web app' };
+function funnelTable(f: Record<string, Record<string, number>>) {
+  const apps = Object.keys(f).filter((a) => f[a].open > 0 || f[a].question > 0);
+  if (!apps.length) return '<p class="muted">No new installs counted yet (counting starts with the apps released after Dec 3 2026).</p>';
+  const pct = (v: number, of: number) => (of ? ` <span class="muted">${Math.round((100 * v) / of)}%</span>` : '');
+  return `<div style="overflow-x:auto"><table><thead><tr><th></th>${apps.map((a) => `<th>${esc(APP_NAMES[a] || a)}</th>`).join('')}</tr></thead><tbody>${STEP_NAMES.map(([k, label]) => `<tr><td>${label}</td>${apps.map((a) => `<td>${n(f[a][k] || 0)}${k === 'open' ? '' : pct(f[a][k] || 0, f[a].open)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+<p class="muted">New installs first opened in these 7 days (your own and test accounts, and installs from before the counting began, left out). Signing in is optional: guests can ask too.</p>`;
 }
 
 function render(r: Awaited<ReturnType<typeof gather>>) {
@@ -186,6 +200,10 @@ svg{width:100%;height:auto;display:block}
 ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
 code{font:12.5px "IBM Plex Mono",monospace;word-break:break-word}
 .muted{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 10px 6px 0;border-top:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:13px;border-top:0}
+td+td,th+th{text-align:right}
 </style>
 <main>
 <header><h1>Monday report · ${esc(r.day)}</h1><p>Last 7 days (${range}), against the 7 days before. Your own and test accounts are left out.</p></header>
@@ -211,6 +229,10 @@ ${row('Answer feedback 👍 · 👎 · reports', `${n(r.feedback?.up || 0)} · $
 ${chart(r.series)}
 <div class="legend"><span><i style="background:var(--desktop)"></i>Desktop ${n(a.desktop || 0)} ${delta(a.desktop || 0, ap.desktop || 0)}</span><span><i style="background:var(--deck)"></i>Deck ${n(a.deck || 0)} ${delta(a.deck || 0, ap.deck || 0)}</span><span><i style="background:var(--web)"></i>Web app ${n(a.web || 0)} ${delta(a.web || 0, ap.web || 0)}</span></div>
 ${row('Website ask box', `${n(r.site?.questions || 0)} questions`, r.site?.uncovered ? `${n(r.site.uncovered)} were about games with no guide` : '')}
+</section>
+
+<section><h2>From install to first question</h2>
+${funnelTable(r.funnel)}
 </section>
 
 <section><h2>Games</h2>

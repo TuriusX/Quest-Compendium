@@ -10,6 +10,7 @@ import { getApiBaseUrl } from '../utils/api';
 import { deviceId } from '../utils/deviceId';
 import { appSource } from '../utils/source';
 import { markAsked } from '../utils/newVersionReload';
+import { funnelStep } from '../utils/funnel';
 import { readChatStream } from '../utils/chatStream';
 import type { SourceLink } from '../components/SourceLinks';
 import type { VisualData } from '../components/VisualCard';
@@ -108,6 +109,7 @@ export async function talkAsk(w: Who, o: {
 }, signal: AbortSignal): Promise<Response> {
   const tok = await token(w);
   markAsked();
+  funnelStep('question');
   return fetch(`${getApiBaseUrl()}/api/chat`, {
     method: 'POST',
     signal,

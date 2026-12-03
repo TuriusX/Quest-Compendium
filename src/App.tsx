@@ -32,6 +32,7 @@ import { db } from './lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { getApiBaseUrl, DEFAULT_CLOUD_URL } from './utils/api';
 import { markAsked } from './utils/newVersionReload';
+import { funnelOpened, funnelStep } from './utils/funnel';
 import { settleCheck, type CheckFound } from './utils/markerCheck';
 declare const __APP_BUILD__: { version: string } | undefined;
 const APP_VERSION = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__.version : 'dev';
@@ -458,6 +459,9 @@ export default function App() {
   }, [isDraggingAch]);
 
   const { user, subscriptionStatus, userData, isInitializing, isOutdated, syncDiagnostics } = useCloudSync(settings, legacyTabs, setSettings, setLegacyTabs);
+  // From install to first question (utils/funnel.ts): opened, signed in; the game and the question are counted below.
+  useEffect(() => { funnelOpened(); }, []);
+  useEffect(() => { if (user && !(user as any).isAnonymous) funnelStep('signin'); }, [user?.uid]);
 
   // A streaming app whose title names no game (owner, Dec 3 2026): the server names the game from a quiet screenshot
   // (streamingApps.ts), then every minute until it can (a library or menu shows no game), and every 5 minutes after
@@ -623,6 +627,7 @@ export default function App() {
   // and that guide's name, so an edition or a collection finds the right compendium. Only the game's name (and Steam
   // app) is sent; at most 4 seconds are waited for it, then the names alone decide.
   const runId = runningId(globalActiveGame);
+  useEffect(() => { if (runId) funnelStep('game'); }, [runId]);
   const [resolvedRun, setResolvedRun] = useState<(ResolvedGame & { id: string }) | null>(null);
   useEffect(() => {
     if (!runId || !globalActiveGame) { setResolvedRun(null); return; }
@@ -3370,6 +3375,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const tab = activeTab;
     if (!user || !tab) throw new Error('no game');
     markAsked();
+    funnelStep('question');
     lastQcUseRef.current = Date.now();
     let token: string | null = null;
     try { token = await user.getIdToken(); } catch { token = null; }
@@ -3520,6 +3526,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const aside = typed ? asideGameIn(text, tabs, activeTab.id) : null;
     const asideTab = aside ? tabs.find((t) => t.id === aside.tabId) : undefined;
     markAsked(); // a new web app version no longer reloads this page
+    funnelStep('question');
     // The last answer's drawing over the game is about the last question: it goes when a new one is asked.
     (window as any).electronAPI?.hideDrawnLayer?.();
 

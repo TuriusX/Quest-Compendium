@@ -29,6 +29,7 @@ import { quickChips, quickLabelKey, type QuickId } from '../utils/quickQuestions
 import { LOCALES, detectLocale, useT, type Locale } from '../i18n';
 import { isPhone } from '../utils/source';
 import { markAsked } from '../utils/newVersionReload';
+import { funnelOpened, funnelStep } from '../utils/funnel';
 
 const SITE = 'https://questcompendium.com';
 const MD_PLUGINS = [remarkGfm];
@@ -373,6 +374,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
     const question = o.question.trim() || (image ? t('chat.defaultShotQ') : '');
     if (!question && !o.audio) return;
     markAsked();
+    funnelStep('question');
     // A screenshot asked about without words: the heading says so; the server still gets the full instruction.
     const turn: Turn = { id: `t${Date.now()}`, q: typed ? question : image ? 'About your screenshot' : question, at: Date.now(), ...(shot ? { thumb: shot.thumb } : {}), ...(o.audio ? { voice: true } : {}) };
     const history = state.turns;
@@ -604,6 +606,8 @@ const PaywallModal = React.lazy(() => import('../components/PaywallModal').then(
 // ---------------------------------------------------------------- root
 
 export default function WebApp() {
+  // From opening to first question (utils/funnel.ts).
+  useEffect(() => { funnelOpened(); }, []);
   const [locale, setLocale] = useState<Locale>(() => (LOCALES.some((l) => l.id === LS.get('qcw_lang')) ? (LS.get('qcw_lang') as Locale) : detectLocale()));
   const language = useMemo(() => {
     const l = LOCALES.find((x) => x.id === locale) || LOCALES[0];

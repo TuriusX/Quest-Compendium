@@ -39,6 +39,7 @@ import { registerGuidesApi, guidePageFor, guideEntriesForMarkers, guideMarkersPr
 import { gameFromQuestion } from './gameFromQuestion';
 import { streamingService, gameFromStreamTitle, gameFromScreen } from './streamingApps';
 import { registerLiveMode } from './liveMode';
+import { registerFunnel } from './funnel';
 import { routing, takePlayerPro, PRO_CHAT_MODEL } from './chatRouting';
 import { releaseOf, isNewRelease, cutoffs, searchMode as searchModeFor, asksForSearch, stripSearchAsk, isBlankAnswer, wantsSpecifics, NOT_BLANK, EXISTENCE_RULES, ASK_RULES, FORCE_RULES, FORCE_AGAIN, type SearchMode, withProRules, ROLEPLAY_PERSONA, WHAT_NEXT_IN_FULL, VOICE_RULE, splitPerQuestion } from './searchPolicy';
 import { asksWhatNext } from './src/utils/whatNext';
@@ -600,6 +601,9 @@ async function startServer() {
   // screenshot and voice questions gpt-6-luna was only medium-sure and dropped 5 of 9 that needed a video or picture,
   // Gemini 3.8 Flash none (answers with a visual fell from about half to under a tenth after Nov 19).
   registerVisualAnswers(app, { requireAuth, getGeminiClient: getGeminiClient as any, log: (label, model, res) => logUsage(label, model, res), guideKeyFor: (game) => guideKeyFor(game) });
+
+  // From install to first question (owner, Dec 3 2026): each install's steps, anonymous (funnel.ts).
+  registerFunnel(app);
 
   // Live mode alpha, step 1 (owner, Dec 3 2026): locked short-lived keys for Gemini Live, owner only, $5 a day.
   // (The narrator is looked up when a session starts, well after gameNarrator below is set up.)
