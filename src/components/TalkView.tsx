@@ -19,6 +19,8 @@ import { playBlipSound } from '../utils/audio';
 import { readChatStream } from '../utils/chatStream';
 import { TalkSpeaker } from '../utils/talkVoice';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
+import { live as liveMode } from '../utils/liveSession';
+import { useLive, useLiveAvailable, GoLiveButton, LiveControls } from './LivePanel';
 
 const MUTE_KEY = 'qc_talk_muted';
 /** The voices to pick from when Immersive is off (the same as Settings, Voice). */
@@ -97,6 +99,31 @@ export function TalkView({
   const recRef = useRef<{ rec: MediaRecorder; stream: MediaStream; stopLevel: () => void; send: boolean } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const tabIdRef = useRef(tab.id);
+  // Live mode (alpha, Dec 3 2026): offered on the owner's desktop; while it runs, the controls below are Live's and
+  // each exchange is written into this conversation.
+  const liveInfo = useLive();
+  const liveOn = liveInfo.state !== 'off';
+  const liveOffered = useLiveAvailable();
+  const startLive = () => {
+    stopAll();
+    const forTab = tab.id;
+    void liveMode.start({
+      game: gameLabel,
+      place: tab.place?.name || '',
+      language: document.documentElement.lang || '',
+      immersive,
+      voice: ttsVoice,
+      micDeviceId,
+      token: voiceToken || (async () => (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null)),
+      onTurn: (you, qc) => {
+        const now = Date.now();
+        onAdd(forTab, [
+          ...(you ? [{ id: `v${now}-q`, role: 'user', text: you, timestamp: now }] : []),
+          ...(qc ? [{ id: `v${now}-a`, role: 'assistant', text: qc, timestamp: now + 1, chat: true, modelUsed: 'Live (alpha)' }] : []),
+        ] as ChatMessage[]);
+      },
+    });
+  };
 
   // Another game: everything stops (a reply on its way is still saved to its own game).
   useEffect(() => {
@@ -105,7 +132,7 @@ export function TalkView({
   useEffect(() => () => stopAll(), []);
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
-  }, [msgs.length, live, mine]);
+  }, [msgs.length, live, mine, liveInfo.hearing, liveInfo.saying]);
 
   function stopSpeaking() {
     speakerRef.current?.stop();
@@ -369,6 +396,16 @@ export function TalkView({
                 </div>
               </div>
             )}
+            {liveOn && liveInfo.hearing && (
+              <div className="flex justify-end">
+                <div className="max-w-[85%] px-3.5 py-2 rounded-2xl rounded-br-md bg-emerald-500/10 border border-emerald-400/30 text-[14px] text-white whitespace-pre-wrap break-words">{liveInfo.hearing}</div>
+              </div>
+            )}
+            {liveOn && liveInfo.saying && (
+              <div className="flex flex-col items-start">
+                <div className="max-w-[90%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-white/[0.04] border border-emerald-400/25 text-[14px] text-zinc-100 leading-relaxed whitespace-pre-wrap break-words" style={{ fontFamily: 'var(--chat-font-family)' }}>{liveInfo.saying}</div>
+              </div>
+            )}
             {live && (
               <div className="flex flex-col items-start" data-qc-talk-live="">
                 <div className="max-w-[90%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-white/[0.04] border border-white/[0.08] text-[14px] text-zinc-100 leading-relaxed whitespace-pre-wrap break-words" style={{ fontFamily: 'var(--chat-font-family)' }}>{live}</div>
@@ -379,6 +416,8 @@ export function TalkView({
       </div>
 
       <div className="flex-shrink-0 px-3 pt-2 pb-3 border-t border-white/[0.08] bg-[#0a0b10]/90">
+        {liveOn ? <LiveControls info={liveInfo} /> : (<>
+        {liveOffered && <GoLiveButton onStart={startLive} error={liveInfo.error} />}
         {/* How it talks: Immersive (the game's narrator, in character) or the player's own pick of voice. */}
         <div className="flex items-center justify-center gap-2 mb-1.5 flex-wrap">
           <button
@@ -462,6 +501,7 @@ export function TalkView({
             <Send className="w-4 h-4" />
           </button>
         </form>
+        </>)}
       </div>
     </div>
   );

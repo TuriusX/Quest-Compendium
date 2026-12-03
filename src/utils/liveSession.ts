@@ -1,0 +1,533 @@
+/**
+ * Live mode alpha, step 1: the voice core on the desktop (owner, Dec 3 2026). One Live session at a time, talking with
+ * Gemini Live directly:
+ *  - the server hands out a locked, short-lived key (liveMode.ts): model, instructions, voice and tools are fixed in it;
+ *  - the player's voice goes up while push-to-talk is held (the Quest Compendium button, the voice shortcut, the orb, or
+ *    the Live panel's button), or all the time with "open mic" (headphones: Live would hear itself through speakers);
+ *  - one frame of the game's screen a second (768 wide, as tested), skipped while the screen hasn't changed; our own
+ *    overlays are kept out of the capture while Live watches (main.cjs live-capture);
+ *  - Live's voice is played as it arrives and stops the moment the player talks over it;
+ *  - each reply is written into the Talk conversation and shown as a caption on the pop-up card;
+ *  - it ends at the session limit (20 min), at the daily cap ($5), or when the player ends it; the cost comes from
+ *    Live's own usage reports (liveCost.ts) and is reported to the server every 30 s and at the end.
+ * Google closes a Live connection every few minutes (it says so first: goAway); the session carries on over a new one
+ * with its resumption handle, which doesn't use up the key.
+ */
+import type { GoogleGenAI, LiveServerMessage, Session } from '@google/genai';
+import { getApiBaseUrl } from './api';
+import { liveCostOf, LIVE_SEARCH_USD } from './liveCost';
+
+export type LiveLine = { id: string; who: 'you' | 'qc'; text: string; at: number };
+export type MicMode = 'hold' | 'open';
+export type LiveInfo = {
+  state: 'off' | 'starting' | 'live' | 'ending';
+  listening: boolean;
+  speaking: boolean;
+  seconds: number;
+  usd: number;
+  spentToday: number;
+  dailyUsd: number;
+  sessionMinutes: number;
+  error: string;
+  lines: LiveLine[];
+  hearing: string;
+  saying: string;
+  micMode: MicMode;
+  game: string;
+};
+export type LiveStart = {
+  game: string;
+  place?: string;
+  language?: string;
+  immersive?: boolean;
+  voice?: string;
+  micDeviceId?: string;
+  token: () => Promise<string | null>;
+  /** Each finished exchange (what the player said, what Live said), for the Talk conversation. */
+  onTurn?: (you: string, qc: string) => void;
+};
+
+const MIC_KEY = 'qc_live_mic';
+const FRAME_W = 768;
+const REPORT_MS = 30_000;
+/** Without a change on screen, a frame still goes up this often (so "the latest frame" is never stale for long). */
+const KEEPALIVE_FRAME_MS = 10_000;
+/** Tap-to-talk (the orb, the quick menu): stops listening if nothing at all is heard for this long. */
+const AUTO_SILENT_MS = 8_000;
+
+const api = () => (typeof window !== 'undefined' ? (window as any).electronAPI : null);
+
+function b64OfBytes(bytes: Uint8Array): string {
+  let s = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH) as unknown as number[]);
+  return btoa(s);
+}
+function pcm16b64(f32: Float32Array): string {
+  const out = new Int16Array(f32.length);
+  for (let i = 0; i < f32.length; i++) {
+    const v = Math.max(-1, Math.min(1, f32[i]));
+    out[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+  }
+  return b64OfBytes(new Uint8Array(out.buffer));
+}
+
+class LiveController {
+  info: LiveInfo = {
+    state: 'off', listening: false, speaking: false, seconds: 0, usd: 0, spentToday: 0, dailyUsd: 5, sessionMinutes: 20,
+    error: '', lines: [], hearing: '', saying: '', micMode: (() => { try { return localStorage.getItem(MIC_KEY) === 'open' ? 'open' : 'hold'; } catch { return 'hold'; } })(), game: '',
+  };
+  private subs = new Set<(i: LiveInfo) => void>();
+  private ai: GoogleGenAI | null = null;
+  private audioOnly: unknown[] = [];
+  private search = true;
+  private session: Session | null = null;
+  private model = '';
+  private sessionId = '';
+  private tokenFn: (() => Promise<string | null>) | null = null;
+  private onTurn: LiveStart['onTurn'];
+  private handle = '';
+  private swapping = false;
+  private startedAt = 0;
+  private tick: ReturnType<typeof setInterval> | null = null;
+  private lastReport = 0;
+  private reportedUsd = 0;
+  private turns = 0;
+  private searches = 0;
+  private mic: { stream: MediaStream; ctx: AudioContext; node: ScriptProcessorNode; src: MediaStreamAudioSourceNode } | null = null;
+  private micOpen = false;
+  private autoTalk: { since: number; heard: boolean } | null = null;
+  private screen: { stream: MediaStream; video: HTMLVideoElement; canvas: HTMLCanvasElement; small: HTMLCanvasElement; timer: ReturnType<typeof setInterval>; last: Float32Array | null; sentAt: number } | null = null;
+  private out: { ctx: AudioContext; gain: GainNode; analyser: AnalyserNode; nextAt: number; sources: Set<AudioBufferSourceNode> } | null = null;
+  private you = '';
+  private qc = '';
+
+  subscribe(fn: (i: LiveInfo) => void): () => void {
+    this.subs.add(fn);
+    fn(this.info);
+    return () => { this.subs.delete(fn); };
+  }
+  private set(p: Partial<LiveInfo>) {
+    this.info = { ...this.info, ...p };
+    for (const f of this.subs) f(this.info);
+  }
+  running(): boolean {
+    return this.info.state === 'live' || this.info.state === 'starting';
+  }
+
+  setMicMode(m: MicMode) {
+    try { localStorage.setItem(MIC_KEY, m); } catch { /* fine */ }
+    this.set({ micMode: m });
+    if (this.info.state === 'live') this.listen(m === 'open');
+  }
+
+  async start(o: LiveStart): Promise<void> {
+    if (this.info.state !== 'off') return;
+    this.set({ state: 'starting', error: '', lines: [], hearing: '', saying: '', usd: 0, seconds: 0, game: o.game });
+    this.tokenFn = o.token;
+    this.onTurn = o.onTurn;
+    this.handle = '';
+    this.turns = 0;
+    this.searches = 0;
+    this.reportedUsd = 0;
+    try {
+      const auth = await o.token();
+      const res = await fetch(`${getApiBaseUrl()}/api/live/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
+        body: JSON.stringify({ game: o.game, place: o.place || '', language: o.language || '', immersive: !!o.immersive, voice: o.voice || '' }),
+      });
+      const data: any = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.token) throw new Error(String(data?.error || 'Could not start Live mode.'));
+      this.sessionId = String(data.sessionId);
+      this.model = String(data.model);
+      this.search = data.search !== false;
+      this.set({ spentToday: Number(data.spentToday) || 0, dailyUsd: Number(data.dailyUsd) || 5, sessionMinutes: Number(data.sessionMinutes) || 20 });
+      // (Loaded only when Live starts: the app doesn't carry Google's library otherwise.)
+      const genai = await import('@google/genai');
+      this.audioOnly = [genai.Modality.AUDIO];
+      this.ai = new genai.GoogleGenAI({ apiKey: String(data.token), httpOptions: { apiVersion: 'v1alpha' } });
+      await this.connect();
+      await this.startOutput();
+      await this.startMic(o.micDeviceId);
+      await this.startScreen(Number(data.fps) || 1);
+      this.startedAt = Date.now();
+      this.lastReport = Date.now();
+      this.tick = setInterval(() => this.everySecond(), 1000);
+      this.set({ state: 'live' });
+      this.listen(this.info.micMode === 'open');
+      console.log(`[live] started: ${this.model}, session ${this.sessionId}`);
+    } catch (err: any) {
+      console.warn('[live] could not start:', err?.message || err);
+      await this.stop('failed', String(err?.message || 'Could not start Live mode.'));
+    }
+  }
+
+  /** One Live connection (a fresh one, or the same conversation carried on with the resumption handle). */
+  private connect(): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      let ready = false;
+      const timeout = setTimeout(() => { if (!ready) reject(new Error('Live mode took too long to answer.')); }, 15_000);
+      const ai = this.ai!;
+      let mine: Session | null = null;
+      ai.live
+        .connect({
+          model: this.model,
+          // (The key fixes the setup; the resumption handle and the search tool are ours to give.)
+          config: {
+            responseModalities: this.audioOnly as any,
+            sessionResumption: this.handle ? { handle: this.handle } : {},
+            ...(this.search ? { tools: [{ googleSearch: {} }] } : {}),
+          },
+          callbacks: {
+            onopen: () => {},
+            onmessage: (m: LiveServerMessage) => {
+              if ((m as any).setupComplete && !ready) {
+                ready = true;
+                clearTimeout(timeout);
+                resolve();
+              }
+              this.onMessage(m);
+            },
+            onerror: (e: any) => console.warn('[live] error:', e?.message || e),
+            onclose: (e: any) => {
+              clearTimeout(timeout);
+              if (!ready) return reject(new Error(e?.reason || 'Live mode closed the connection.'));
+              // An old connection closing after the swap to a new one: nothing to do.
+              if (mine !== this.session || this.swapping) return;
+              if (this.info.state !== 'live') return;
+              console.log(`[live] connection closed (${e?.code} ${e?.reason || ''}): carrying on`);
+              void this.swap();
+            },
+          },
+        })
+        .then((s) => {
+          mine = s;
+          this.session = s;
+        })
+        .catch((err) => {
+          clearTimeout(timeout);
+          reject(err);
+        });
+    });
+  }
+
+  /** Carry the conversation on over a new connection (goAway, or the connection dropped). */
+  private async swap() {
+    if (this.swapping || this.info.state !== 'live') return;
+    if (!this.handle) return void this.stop('lost', 'Live mode lost the connection.');
+    this.swapping = true;
+    const old = this.session;
+    try {
+      await this.connect();
+      try { old?.close(); } catch { /* fine */ }
+      console.log('[live] carried on over a new connection');
+    } catch (err: any) {
+      console.warn('[live] could not carry on:', err?.message || err);
+      this.swapping = false;
+      return void this.stop('lost', 'Live mode lost the connection.');
+    }
+    this.swapping = false;
+  }
+
+  private onMessage(m: LiveServerMessage) {
+    const any = m as any;
+    const r = any.sessionResumptionUpdate;
+    if (r?.resumable && r.newHandle) this.handle = String(r.newHandle);
+    if (any.goAway) void this.swap();
+    const u = any.usageMetadata;
+    if (u) this.set({ usd: this.info.usd + liveCostOf(u) });
+    const sc = any.serverContent;
+    if (!sc) return;
+    if (sc.inputTranscription?.text) {
+      this.you += sc.inputTranscription.text;
+      if (this.autoTalk) this.autoTalk.heard = true;
+      this.set({ hearing: this.you.trim() });
+    }
+    if (sc.outputTranscription?.text) {
+      this.qc += sc.outputTranscription.text;
+      this.set({ saying: this.qc.trim() });
+    }
+    const parts: any[] = sc.modelTurn?.parts || [];
+    for (const p of parts) {
+      const d = p?.inlineData;
+      if (d?.data && String(d.mimeType || '').startsWith('audio/')) {
+        // Live has started answering: a tap-to-talk stops listening now (it would hear its own voice otherwise).
+        if (this.autoTalk) this.talk('end');
+        this.play(String(d.data), Number(String(d.mimeType).match(/rate=(\d+)/)?.[1]) || 24000);
+      }
+    }
+    const q = sc.groundingMetadata?.webSearchQueries;
+    if (Array.isArray(q) && q.length) {
+      this.searches += q.length;
+      this.set({ usd: this.info.usd + q.length * LIVE_SEARCH_USD });
+    }
+    if (sc.interrupted) this.silence();
+    if (sc.turnComplete || sc.interrupted) this.finishTurn();
+  }
+
+  private finishTurn() {
+    const you = this.you.trim();
+    const qc = this.qc.trim();
+    this.you = '';
+    this.qc = '';
+    if (!you && !qc) return;
+    this.turns++;
+    const at = Date.now();
+    const lines = [...this.info.lines];
+    if (you) lines.push({ id: `l${at}y`, who: 'you', text: you, at });
+    if (qc) lines.push({ id: `l${at}q`, who: 'qc', text: qc, at: at + 1 });
+    this.set({ lines: lines.slice(-40), hearing: '', saying: '' });
+    try { this.onTurn?.(you, qc); } catch { /* the conversation is a convenience */ }
+    // The caption over the game, as Talk's replies have (not read aloud: Live already said it).
+    if (qc) api()?.answerArrived?.({ id: `live${at}`, question: you.slice(0, 200), title: '', text: qc.slice(0, 6000), steps: [], model: 'Live', place: '', combat: false, picture: null, immersive: false, talk: true, readAloud: false });
+  }
+
+  // ---- The player's voice ----------------------------------------------------------------------------------------
+
+  private async startMic(deviceId?: string) {
+    const want: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+    const stream = await (deviceId
+      ? navigator.mediaDevices.getUserMedia({ audio: { ...want, deviceId: { exact: deviceId } } }).catch(() => navigator.mediaDevices.getUserMedia({ audio: want }))
+      : navigator.mediaDevices.getUserMedia({ audio: want }));
+    // Live wants 16 kHz, 16-bit mono: the audio context resamples the microphone for us.
+    const ctx = new AudioContext({ sampleRate: 16000 });
+    const src = ctx.createMediaStreamSource(stream);
+    const node = ctx.createScriptProcessor(2048, 1, 1);
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    node.onaudioprocess = (ev) => {
+      if (!this.micOpen || !this.session || this.swapping) return;
+      const f32 = ev.inputBuffer.getChannelData(0);
+      let sum = 0;
+      for (let i = 0; i < f32.length; i += 4) sum += f32[i] * f32[i];
+      api()?.orbLevel?.(Math.min(1, Math.sqrt(sum / (f32.length / 4)) * 6));
+      try { this.session.sendRealtimeInput({ audio: { data: pcm16b64(f32), mimeType: 'audio/pcm;rate=16000' } }); } catch { /* the connection is being swapped */ }
+    };
+    src.connect(node);
+    node.connect(mute);
+    mute.connect(ctx.destination);
+    this.mic = { stream, ctx, node, src };
+  }
+
+  /** Listening on or off (the orb shows it). Off sends "the player stopped", so Live answers straight away. */
+  private listen(on: boolean) {
+    if (this.micOpen === on) return;
+    this.micOpen = on;
+    this.set({ listening: on });
+    api()?.talkListening?.(on);
+    if (on) this.silence(); // the player talking over Live stops its voice at once
+    else {
+      try { this.session?.sendRealtimeInput({ audioStreamEnd: true }); } catch { /* fine */ }
+      api()?.orbLevel?.(0);
+    }
+  }
+
+  /**
+   * Push-to-talk from the app's controls (ControllerLayer 'talk-*' while Live runs, and the Live panel's button):
+   * 'tstart' listens until 'end' (a held button); 'tauto' listens until Live starts answering (a tap: the orb, the
+   * quick menu's Talk); 'cancel' stops listening.
+   */
+  talk(state: string) {
+    if (this.info.state !== 'live') return;
+    if (this.info.micMode === 'open') {
+      if (state === 'tauto') api()?.voiceDone?.('cancel');
+      return;
+    }
+    if (state === 'tstart' || state === 'tauto' || state === 'start' || state === 'auto') {
+      this.autoTalk = state === 'tauto' || state === 'auto' ? { since: Date.now(), heard: false } : null;
+      this.listen(true);
+    } else if (state === 'end' || state === 'cancel') {
+      if (this.autoTalk) api()?.voiceDone?.('end');
+      this.autoTalk = null;
+      this.listen(false);
+    }
+  }
+
+  /** Typed to Live (the panel's box): the same conversation, without speaking. */
+  say(text: string) {
+    const t = String(text || '').trim();
+    if (!t || this.info.state !== 'live' || !this.session) return;
+    this.silence();
+    this.you = t;
+    this.set({ hearing: t });
+    try { this.session.sendRealtimeInput({ text: t }); } catch { /* fine */ }
+  }
+
+  // ---- Live's voice ---------------------------------------------------------------------------------------------
+
+  private async startOutput() {
+    const ctx = new AudioContext();
+    const gain = ctx.createGain();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    gain.connect(analyser);
+    analyser.connect(ctx.destination);
+    if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+    this.out = { ctx, gain, analyser, nextAt: 0, sources: new Set() };
+  }
+
+  private play(b64: string, rate: number) {
+    const o = this.out;
+    if (!o) return;
+    const bin = atob(b64);
+    const n = bin.length >> 1;
+    if (!n) return;
+    const buf = o.ctx.createBuffer(1, n, rate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const v = (bin.charCodeAt(i * 2) | (bin.charCodeAt(i * 2 + 1) << 8)) << 16 >> 16;
+      ch[i] = v / 0x8000;
+    }
+    const s = o.ctx.createBufferSource();
+    s.buffer = buf;
+    s.connect(o.gain);
+    const at = Math.max(o.ctx.currentTime + 0.02, o.nextAt);
+    s.start(at);
+    o.nextAt = at + buf.duration;
+    o.sources.add(s);
+    s.onended = () => {
+      o.sources.delete(s);
+      if (!o.sources.size) this.speaking(false);
+    };
+    this.speaking(true);
+  }
+
+  /** Stop Live's voice now (the player talked over it, or Live was interrupted). */
+  private silence() {
+    const o = this.out;
+    if (!o) return;
+    for (const s of o.sources) { try { s.onended = null; s.stop(); } catch { /* fine */ } }
+    o.sources.clear();
+    o.nextAt = 0;
+    this.speaking(false);
+  }
+
+  private speaking(on: boolean) {
+    if (this.info.speaking === on) return;
+    this.set({ speaking: on });
+    // The game quieter while Live speaks (as for Talk), and the orb moving with the voice.
+    api()?.liveSpeaking?.(on);
+    if (!on) api()?.orbLevel?.(0);
+  }
+
+  // ---- The screen -------------------------------------------------------------------------------------------------
+
+  private async startScreen(fps: number) {
+    const src = await api()?.liveCapture?.(true);
+    if (!src?.sourceId) throw new Error('Could not see the game screen.');
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: src.sourceId, maxWidth: 1920, maxHeight: 1920, maxFrameRate: 5 } } as any,
+    });
+    const video = document.createElement('video');
+    video.muted = true;
+    video.srcObject = stream;
+    await video.play();
+    const canvas = document.createElement('canvas');
+    const small = document.createElement('canvas');
+    small.width = 32;
+    small.height = 18;
+    const every = Math.round(1000 / Math.max(0.2, Math.min(2, fps)));
+    const timer = setInterval(() => void this.sendFrame(), every);
+    this.screen = { stream, video, canvas, small, timer, last: null, sentAt: 0 };
+    void this.sendFrame();
+  }
+
+  private async sendFrame() {
+    const sc = this.screen;
+    if (!sc || !this.session || this.swapping || this.info.state !== 'live') return;
+    const vw = sc.video.videoWidth;
+    const vh = sc.video.videoHeight;
+    if (!vw || !vh) return;
+    // Unchanged screen (a menu, a pause): nothing new to send, except now and then.
+    const sctx = sc.small.getContext('2d', { willReadFrequently: true })!;
+    sctx.drawImage(sc.video, 0, 0, 32, 18);
+    const px = sctx.getImageData(0, 0, 32, 18).data;
+    const g = new Float32Array(32 * 18);
+    for (let i = 0; i < g.length; i++) g[i] = px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11;
+    let diff = Infinity;
+    if (sc.last) { diff = 0; for (let i = 0; i < g.length; i++) diff += Math.abs(g[i] - sc.last[i]); diff /= g.length; }
+    if (diff < 1.5 && Date.now() - sc.sentAt < KEEPALIVE_FRAME_MS) return;
+    sc.last = g;
+    const w = Math.min(FRAME_W, vw);
+    const h = Math.round((vh * w) / vw);
+    if (sc.canvas.width !== w || sc.canvas.height !== h) { sc.canvas.width = w; sc.canvas.height = h; }
+    sc.canvas.getContext('2d')!.drawImage(sc.video, 0, 0, w, h);
+    const blob: Blob | null = await new Promise((r) => sc.canvas.toBlob(r, 'image/jpeg', 0.72));
+    if (!blob || !this.session) return;
+    const data = b64OfBytes(new Uint8Array(await blob.arrayBuffer()));
+    try {
+      this.session.sendRealtimeInput({ video: { data, mimeType: 'image/jpeg' } });
+      sc.sentAt = Date.now();
+    } catch { /* the connection is being swapped */ }
+  }
+
+  // ---- Limits, reports, the end -----------------------------------------------------------------------------------
+
+  private everySecond() {
+    if (this.info.state !== 'live') return;
+    const seconds = (Date.now() - this.startedAt) / 1000;
+    this.set({ seconds });
+    if (this.autoTalk && !this.autoTalk.heard && Date.now() - this.autoTalk.since > AUTO_SILENT_MS) this.talk('cancel');
+    if (seconds >= this.info.sessionMinutes * 60) return void this.stop('time', '');
+    if (this.info.spentToday + this.info.usd >= this.info.dailyUsd) return void this.stop('cap', `Live mode has used today's $${this.info.dailyUsd} limit.`);
+    if (Date.now() - this.lastReport >= REPORT_MS) void this.report(false);
+  }
+
+  private async report(done: boolean, reason = '') {
+    this.lastReport = Date.now();
+    if (!this.sessionId || !this.tokenFn) return;
+    if (!done && this.info.usd - this.reportedUsd < 0.001) return;
+    try {
+      const auth = await this.tokenFn();
+      const res = await fetch(`${getApiBaseUrl()}/api/live/usage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
+        body: JSON.stringify({ sessionId: this.sessionId, usd: this.info.usd, seconds: this.info.seconds, turns: this.turns, searches: this.searches, done, reason }),
+      });
+      const data: any = await res.json().catch(() => ({}));
+      this.reportedUsd = this.info.usd;
+      // The day's total includes this session's reported part: keep the cap check on the rest.
+      if (typeof data?.spentToday === 'number') this.set({ spentToday: Math.max(0, data.spentToday - this.info.usd) });
+    } catch { /* the next report carries it */ }
+  }
+
+  /** End the session: everything stopped and let go, the cost reported. `error` is shown in the panel. */
+  async stop(reason = 'ended', error = '') {
+    if (this.info.state === 'off' || this.info.state === 'ending') return;
+    const wasLive = !!this.sessionId;
+    this.set({ state: 'ending' });
+    if (this.tick) clearInterval(this.tick);
+    this.tick = null;
+    this.finishTurn();
+    this.listen(false);
+    this.silence();
+    try { this.session?.close(); } catch { /* fine */ }
+    this.session = null;
+    if (this.screen) {
+      clearInterval(this.screen.timer);
+      this.screen.stream.getTracks().forEach((t) => t.stop());
+      this.screen = null;
+    }
+    api()?.liveCapture?.(false);
+    if (this.mic) {
+      try { this.mic.node.disconnect(); this.mic.src.disconnect(); } catch { /* fine */ }
+      this.mic.stream.getTracks().forEach((t) => t.stop());
+      void this.mic.ctx.close().catch(() => {});
+      this.mic = null;
+    }
+    if (this.out) {
+      void this.out.ctx.close().catch(() => {});
+      this.out = null;
+    }
+    if (wasLive) await this.report(true, reason);
+    console.log(`[live] ended (${reason}): $${this.info.usd.toFixed(3)}, ${Math.round(this.info.seconds)} s, ${this.turns} replies`);
+    this.sessionId = '';
+    this.ai = null;
+    this.set({ state: 'off', listening: false, speaking: false, error, hearing: '', saying: '' });
+  }
+}
+
+/** The one Live session (a module-wide controller: the panel, push-to-talk and the orb all reach the same one). */
+export const live = new LiveController();

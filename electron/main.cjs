@@ -468,7 +468,7 @@ async function slideIn(opts = {}) {
       } finally {
         openingInProgress = false;
         // (seen in recordings and the player's own screenshots again)
-        try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setContentProtection(false); } catch {}
+        try { if (mainWindow && !mainWindow.isDestroyed() && !liveWatching) mainWindow.setContentProtection(false); } catch {}
       }
       console.log(`[open] snapshot ${openSnapshot ? 'taken' : 'none'} ${openAt()}`);
       if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -1899,6 +1899,52 @@ ipcMain.on('set-dock-position', (event, pos) => {
   }
 });
 
+/**
+ * Live mode (alpha, Dec 3 2026): while Live watches the screen (the app streams it, about a frame a second), our own
+ * windows stay out of every capture, the panel included, so Live sees the game and not us; afterwards each one is back
+ * to the player's "show in recordings" setting. Returns the screen to stream: the one showing the game, else the one
+ * under the mouse.
+ */
+let liveWatching = false;
+function overlaysRecordable(on) {
+  tracker.setVisibleInRecordings(on);
+  logWindow.setVisibleInRecordings(on);
+  if (answerCard) answerCard.setRecordable(on);
+  if (quickWheel) quickWheel.setRecordable(on);
+}
+ipcMain.handle('live-capture', async (event, on) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return null;
+  if (!on) {
+    if (!liveWatching) return null;
+    liveWatching = false;
+    overlaysRecordable(markersInRecordings);
+    try { if (!openingInProgress) mainWindow.setContentProtection(false); } catch {}
+    gameVolume.restore();
+    console.log('[live] stopped watching the screen');
+    return null;
+  }
+  try {
+    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
+    const display = gameDisplay() || screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    const src = sources.find((s) => s.display_id === String(display.id)) || sources[0];
+    if (!src) return null;
+    liveWatching = true;
+    overlaysRecordable(false);
+    try { mainWindow.setContentProtection(true); } catch {}
+    console.log(`[live] watching screen ${src.display_id || src.id}`);
+    return { sourceId: src.id, width: display.size.width, height: display.size.height };
+  } catch (err) {
+    console.warn('[live] no screen to watch:', err && err.message);
+    return null;
+  }
+});
+// Live speaking: the game quieter meanwhile, as for Talk.
+ipcMain.on('live-speaking', (event, on) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents || !liveWatching) return;
+  if (on) gameVolume.duck();
+  else gameVolume.restore();
+});
+
 ipcMain.on('set-overlay-options', (event, opts) => {
   if (opts && typeof opts.snapshotOnOpen === 'boolean') snapshotOnOpen = opts.snapshotOnOpen;
   if (opts && typeof opts.stickyPointers === 'boolean') stickyPointers = opts.stickyPointers;
@@ -1911,6 +1957,7 @@ ipcMain.on('set-overlay-options', (event, opts) => {
     // ...and the pop-up card and the quick menu (owner, Nov 24 2026), still never in the AI's screenshots.
     if (answerCard) answerCard.setRecordable(markersInRecordings);
     if (quickWheel) quickWheel.setRecordable(markersInRecordings);
+    if (liveWatching) overlaysRecordable(false); // (back to the setting when Live stops watching)
   }
   if (opts && Number.isFinite(opts.markerLifetimeMs) && opts.markerLifetimeMs >= 0) {
     markerLifetimeMs = opts.markerLifetimeMs;

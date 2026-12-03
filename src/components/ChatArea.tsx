@@ -72,6 +72,7 @@ import { voiceEnd, rmsOf } from '../utils/voiceEnd';
 import type { Detection } from './DetectionLine';
 import { padClicking } from '../utils/padClick';
 import { TalkView, type TalkAsk } from './TalkView';
+import { live } from '../utils/liveSession';
 declare const __APP_BUILD__: { version: string } | undefined;
 const BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : { version: 'dev' };
 
@@ -811,6 +812,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   /** Hold to talk: 'start' while held, 'end' when let go. */
   const handleTalk = (e: Event) => {
     const state = (e as CustomEvent).detail?.state;
+    // Live mode on (alpha, Dec 3 2026): every way of talking (the Quest Compendium button held, the voice shortcut,
+    // the orb, the quick menu's Talk) talks to Live instead.
+    if (live.running() && ['start', 'auto', 'tstart', 'tauto', 'end', 'cancel'].includes(String(state))) {
+      live.talk(String(state));
+      return;
+    }
     // 'auto': Voice from the quick menu, which ends by itself once the player stops talking.
     // The fan's Talk items over the game (Dec 1 2026, step 2). Go deeper: the last thing said in Talk, asked as a full
     // answer (with a screenshot, as any question over the game; the answer goes on the card). Mute: Talk's voice off

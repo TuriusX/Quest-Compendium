@@ -104,6 +104,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   } : null),
   // Asked from the panel while a game runs: the panel slides away and the answer pops up over the game.
   askOverGame: (a) => ipcRenderer.send('ask-over-game', a && typeof a === 'object' ? { question: String(a.question || ''), mode: String(a.mode || 'keys'), screen: typeof a.screen === 'string' ? a.screen : undefined, talk: !!a.talk, deeper: !!a.deeper } : {}),
+  // Live mode (alpha, Dec 3 2026): start or stop watching the game's screen (our windows kept out of the picture
+  // meanwhile; returns { sourceId } to stream), and Live speaking (the game quieter meanwhile).
+  liveCapture: (on) => ipcRenderer.invoke('live-capture', !!on),
+  liveSpeaking: (on) => ipcRenderer.send('live-speaking', !!on),
   // Talk over the game (Dec 1 2026): the microphone is listening for Talk (the orb turns green) or not any more.
   talkListening: (on) => ipcRenderer.send('talk-listening', !!on),
   // How loud the voice is now (0-1): the player's while Talk listens, the narrator's while the card is read (the orb moves with it).
