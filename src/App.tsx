@@ -413,7 +413,12 @@ export default function App() {
   /** The tab just opened for a game (createdFor), so Undo can close it and go back to where the player was. */
   const [createdFor, setCreatedFor] = useState<{ id: string; tabId: string; prevTabId: string | null; name: string } | null>(null);
   const programVerdict = useMemo(() => resolveProgram(programGame, settings.learnedPrograms), [programGame, settings.learnedPrograms]);
-  const globalActiveGame: SteamGameData | null = steamGame || (programVerdict.state === 'game' ? programVerdict.game : null);
+  /** The game a streaming app shows (GeForce NOW and the like, named from a screenshot by the server): its program key and name. */
+  const [streamGame, setStreamGame] = useState<{ key: string; name: string } | null>(null);
+  const streamedGame: (SteamGameData & { source: string }) | null = programVerdict.state === 'stream' && streamGame?.key === programVerdict.key
+    ? { name: streamGame.name, appId: 0, isAutoDetected: true, source: 'stream' }
+    : null;
+  const globalActiveGame: SteamGameData | null = steamGame || (programVerdict.state === 'game' ? programVerdict.game : streamedGame);
 
   // --- Resizing States ---
   const [achDrawerWidth, setAchDrawerWidth] = useState(384);
@@ -453,6 +458,44 @@ export default function App() {
   }, [isDraggingAch]);
 
   const { user, subscriptionStatus, userData, isInitializing, isOutdated, syncDiagnostics } = useCloudSync(settings, legacyTabs, setSettings, setLegacyTabs);
+
+  // A streaming app whose title names no game (owner, Dec 3 2026): the server names the game from a quiet screenshot
+  // (streamingApps.ts), then every minute until it can (a library or menu shows no game), and every 5 minutes after
+  // that in case another game started; a new stream starts over.
+  const streamKey = programVerdict.state === 'stream' && !steamGame ? programVerdict.key : null;
+  const streamService = programVerdict.state === 'stream' ? programVerdict.service : '';
+  useEffect(() => {
+    if (!streamKey) return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const look = async () => {
+      const api = (window as any).electronAPI;
+      try {
+        const r = api?.locateCapture ? await api.locateCapture().catch(() => null) : null;
+        if (r?.image && !stop) {
+          const u: any = locateUserRef.current;
+          const token = u && typeof u.getIdToken === 'function' ? await u.getIdToken().catch(() => null) : u?.isGuest ? String(u.uid) : null;
+          const res = await fetch(`${getApiBaseUrl()}/api/stream-game`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+            body: JSON.stringify({ service: streamService, title: programGame?.title || '', imageBase64: await shrinkForLocate(r.image) }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!stop && typeof data?.game === 'string' && data.game.trim()) {
+            setStreamGame({ key: streamKey, name: data.game.trim() });
+            // Looked at again now and then: the player may start another game in the same stream.
+            if (!stop) timer = setTimeout(look, 5 * 60_000);
+            return;
+          }
+          if (data?.limited) return;
+        }
+      } catch { /* tried again below */ }
+      if (!stop) timer = setTimeout(look, 60_000);
+    };
+    timer = setTimeout(look, 3000);
+    return () => { stop = true; if (timer) clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamKey]);
 
   // Switch and isolate tabs when user transitions between Guest and Authenticated User
   const lastUserIdentityRef = useRef<string | null>(null);

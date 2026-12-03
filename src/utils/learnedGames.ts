@@ -29,7 +29,7 @@ export const gameSpacesOn = (): boolean => {
 
 /** What the desktop app reports (electron/gameDetect.cjs classify, without the process id). */
 export type ProgramGame = {
-  source: 'steam' | 'epic' | 'gog' | 'xbox' | 'battlenet' | 'ea' | 'ubisoft' | 'rockstar' | 'installed' | 'emulator' | 'unknown';
+  source: 'steam' | 'epic' | 'gog' | 'xbox' | 'battlenet' | 'ea' | 'ubisoft' | 'rockstar' | 'installed' | 'emulator' | 'stream' | 'unknown';
   name: string | null;
   sure: boolean;
   key: string;
@@ -37,6 +37,8 @@ export type ProgramGame = {
   title?: string;
   storeId?: string;
   emulator?: string;
+  /** A streaming app's service (GeForce NOW, Moonlight…): source 'stream'. */
+  service?: string;
   /** The key before hashing (this device only): answers remembered under it by earlier test builds still count. */
   oldKey?: string;
   /** The name came from the file the emulator loaded. */
@@ -53,12 +55,20 @@ export const LEARNED_MAX = 300;
 export type ProgramVerdict =
   | { state: 'game'; game: SteamGameData & { source: string } }
   | { state: 'ask'; guess: string | null; via: string }
+  /** A streaming app whose title names no game: the app asks the server to name it from a screenshot (App.tsx). */
+  | { state: 'stream'; service: string; key: string }
   | { state: 'ignore' };
 
 const viaOf = (p: ProgramGame) => (p.source === 'emulator' ? p.emulator || 'emulator' : p.source === 'unknown' ? p.exe : p.source);
 
 export function resolveProgram(p: ProgramGame | null | undefined, learned: LearnedPrograms | undefined): ProgramVerdict {
   if (!p) return { state: 'ignore' };
+  // Streaming apps (owner, Dec 3 2026): every stream can be another game, so nothing is asked or remembered for them.
+  if (p.source === 'stream') {
+    return p.name
+      ? { state: 'game', game: { name: p.name, appId: 0, isAutoDetected: true, source: 'stream' } }
+      : { state: 'stream', service: p.service || 'a streaming app', key: p.key };
+  }
   const said = learned?.[p.key] || (p.oldKey ? learned?.[p.oldKey] : undefined);
   if (said) return 'none' in said ? { state: 'ignore' } : { state: 'game', game: { name: said.name, appId: said.appId || 0, isAutoDetected: true, source: p.source } };
   if ((p.sure || p.source === 'emulator') && p.name) {

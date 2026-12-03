@@ -117,4 +117,20 @@ test("keys leave the detector hashed: no program or file names", () => {
   assert.notEqual(k, hashKey("retroarch|f:other"));
 });
 
+test("streaming apps: the game in the title, else none (the server names it from a screenshot)", () => {
+  const sep = String.fromCharCode(92);
+  const gfn = ["C:", "Program Files", "NVIDIA Corporation", "GeForceNOW", "CEF", "GeForceNOW.exe"].join(sep);
+  const d = [{ x: 0, y: 0, width: 1920, height: 1080 }];
+  const named = classify({ path: gfn, title: "Cyberpunk 2077® on GeForce NOW", rect: { x: 0, y: 0, width: 800, height: 600 } }, [], d);
+  assert.equal(named.source, "stream");
+  assert.equal(named.name, "Cyberpunk 2077");
+  assert.equal(named.sure, true);
+  const menu = classify({ path: gfn, title: "GeForce NOW", rect: { x: 0, y: 0, width: 1920, height: 1080 } }, [], d);
+  assert.equal(menu.source, "stream");
+  assert.equal(menu.name, null);
+  assert.equal(menu.service, "GeForce NOW");
+  const moon = classify({ path: ["C:", "Moonlight", "Moonlight.exe"].join(sep), title: "Moonlight", rect: { x: 0, y: 0, width: 1920, height: 1080 } }, [], d);
+  assert.equal(moon.source, "stream");
+});
+
 console.log(`\n${passed} passed`);

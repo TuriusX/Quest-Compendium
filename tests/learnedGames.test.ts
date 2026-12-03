@@ -53,4 +53,10 @@ test("at most LEARNED_MAX answers, the newest kept", () => {
   assert.equal(Object.keys(l).pop(), "k5");
 });
 
+test("streaming apps: the title's game is the game; with none, the app looks at the screen and nothing is asked", () => {
+  const base = { source: "stream", sure: false, key: "k1", exe: "geforcenow.exe", service: "GeForce NOW" } as ProgramGame;
+  assert.deepEqual(resolveProgram({ ...base, name: "Fortnite", sure: true }, {}), { state: "game", game: { name: "Fortnite", appId: 0, isAutoDetected: true, source: "stream" } });
+  assert.deepEqual(resolveProgram({ ...base, name: null }, { k1: { name: "Old answer" } }), { state: "stream", service: "GeForce NOW", key: "k1" });
+});
+
 console.log(`\n${passed} passed`);

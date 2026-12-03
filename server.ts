@@ -37,6 +37,7 @@ import { deckUpdateNote } from './deckNotice';
 import { DONE_RULES, PLAYTHROUGH_RULES, extractDone } from './src/utils/progressMemory';
 import { registerGuidesApi, guidePageFor, guideEntriesForMarkers, guideMarkersPrompt, GUIDE_MARKER_LIMIT, guideNotesForPrompt, guideGroundingForPrompt, extractGuideRefs, guideFightNotes, guideLinesForPanel, guideAreasWithPages, passedAreaNames, type GuideRef , guideKeyFor, gameForTab, baseGameKey, warmGuides } from './guidesApi';
 import { gameFromQuestion } from './gameFromQuestion';
+import { streamingService, gameFromStreamTitle, gameFromScreen } from './streamingApps';
 import { routing, takePlayerPro, PRO_CHAT_MODEL } from './chatRouting';
 import { releaseOf, isNewRelease, cutoffs, searchMode as searchModeFor, asksForSearch, stripSearchAsk, isBlankAnswer, wantsSpecifics, NOT_BLANK, EXISTENCE_RULES, ASK_RULES, FORCE_RULES, FORCE_AGAIN, type SearchMode, withProRules, ROLEPLAY_PERSONA, WHAT_NEXT_IN_FULL, VOICE_RULE, splitPerQuestion } from './searchPolicy';
 import { asksWhatNext } from './src/utils/whatNext';
@@ -1308,7 +1309,7 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
         imageBase64,
         aiMode = 'standard',
         isGameRunningLocally = false,
-        activeGame,
+        activeGame: activeGameSent,
         achievements,
         news,
         language: languageRaw = 'English',
@@ -1424,6 +1425,18 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       // at the cached rate. Off, the prompt is exactly as before (the marks are simply dropped).
       const promptSplit = !site && (process.env.QC_PROMPT_SPLIT === '1' || (await routing()).promptSplit === true);
       const perQ = (s: string) => `\u0001${s}\u0002`;
+      // A streaming app is where the game runs, not the game (streamingApps.ts; owner, Dec 3 2026: a Deck player on
+      // GeForce NOW got answers filed under "NVIDIA GeForce NOW"). Apps that know the game send it; for older ones the
+      // game comes from the screenshot here, else from the question below, else there's none.
+      let activeGame = activeGameSent;
+      const streamService = streamingService(activeGameSent?.name);
+      if (streamService) {
+        const seen = typeof imageBase64 === 'string'
+          ? await withTimeout(gameFromScreen(getGeminiClient(), imageBase64, streamService), 5000, 'Game on the stream').catch(() => null) as string | null
+          : null;
+        activeGame = seen ? { name: seen } : null;
+        console.log(`[chat] ${streamService}: ${seen ? `the game on screen is ${seen}` : 'no game seen on screen'}`);
+      }
       // Check if a game is detected either by local process detection, tab selection, or inquiry text
       // No running game (the website, or the desktop with the game closed): the tab's game, when its name or its guide
       // matches a published guide (guidesApi.ts gameForTab).
@@ -2710,6 +2723,29 @@ percentages:
     return chatHandler(req, out);
   };
   app.post('/api/chat', requireAuth, chatRoute);
+
+  /**
+   * The game on a streaming app (streamingApps.ts; owner, Dec 3 2026): the Windows app and the Deck ask when GeForce NOW
+   * or the like is running, so the game gets its own compendium, guide and achievements. The window title first (free),
+   * else the screenshot (well under a cent). At most 150 screenshots a player a day.
+   */
+  const streamLooks = new Map<string, { day: string; n: number }>();
+  app.post('/api/stream-game', requireAuth, async (req, res) => {
+    const uid = String((req as any).user?.uid || '');
+    const service = streamingService(req.body?.service) || 'a game streaming app';
+    const fromTitle = gameFromStreamTitle(req.body?.title);
+    if (fromTitle) return res.json({ game: fromTitle, from: 'title' });
+    if (typeof req.body?.imageBase64 !== 'string') return res.json({ game: null });
+    const day = new Date().toISOString().slice(0, 10);
+    const u = streamLooks.get(uid);
+    const used = u?.day === day ? u.n : 0;
+    if (used >= 150) return res.json({ game: null, limited: true });
+    if (streamLooks.size > 5000) streamLooks.clear();
+    streamLooks.set(uid, { day, n: used + 1 });
+    const game = await withTimeout(gameFromScreen(getGeminiClient(), req.body.imageBase64, service), 8000, 'Game on the stream').catch(() => null) as string | null;
+    console.log(`[stream-game] ${service}: ${game || 'no game seen'}`);
+    return res.json({ game, from: 'screen' });
+  });
 
   /**
    * The pop-up's summary (owner, Nov 19 2026): what to do now, from the finished answer, shown and read aloud on the

@@ -68,7 +68,33 @@ const NOT_GAMES = new Set(('chrome msedge firefox opera opera_gx brave vivaldi a
   'potplayermini64 potplayermini code devenv notepad notepad++ windowsterminal cmd powershell pwsh taskmgr electron teams ms-teams slack zoom ' +
   'whatsapp telegram msiafterburner rtss wallpaper32 wallpaper64 livelywpf mspaint photoshop excel winword powerpnt outlook ' +
   'onenote applicationframehost systemsettings searchhost startmenuexperiencehost shellexperiencehost lockapp playnite.desktopapp ' +
-  'playnite.fullscreenapp launchbox bigbox steamvr vrmonitor parsecd moonlight sunshine').split(' ').concat(['quest compendium', 'nvidia app', 'nvidia share', 'nvidia overlay']));
+  'playnite.fullscreenapp launchbox bigbox steamvr vrmonitor parsecd sunshine').split(' ').concat(['quest compendium', 'nvidia app', 'nvidia share', 'nvidia overlay']));
+
+/**
+ * Streaming apps (owner, Dec 3 2026): where a game runs, not the game. The game comes from the window title when it
+ * names one ("Cyberpunk 2077 on GeForce NOW"); else the app asks the server to name it from a screenshot
+ * (streamingApps.ts), and nothing is asked of the player or remembered for the program, since every stream is another game.
+ */
+const STREAMERS = [
+  { id: 'geforcenow', name: 'GeForce NOW', exe: /^geforcenow\.exe$/i },
+  { id: 'moonlight', name: 'Moonlight', exe: /^moonlight(-qt)?\.exe$/i },
+  { id: 'boosteroid', name: 'Boosteroid', exe: /^boosteroid\.exe$/i },
+  { id: 'shadow', name: 'Shadow', exe: /^shadow\.exe$/i },
+  { id: 'chiaki', name: 'Chiaki', exe: /^chiaki(-ng)?\.exe$/i },
+  { id: 'greenlight', name: 'Greenlight', exe: /^greenlight\.exe$/i },
+  { id: 'remoteplay', name: 'PlayStation Remote Play', exe: /^remoteplay\.exe$/i },
+  { id: 'steamlink', name: 'Steam Link', exe: /^steamlink\.exe$/i },
+  { id: 'luna', name: 'Amazon Luna', exe: /^luna\.exe$/i },
+];
+
+/** The game a streaming window's title names ("X on GeForce NOW", "GeForce NOW - X"), or null. */
+function streamTitleGame(title) {
+  const t = String(title || '').trim();
+  const m = t.match(/^(.+?)\s+(?:on|auf|sur|en|em|su|na|на|で|에서|在)\s+(?:nvidia\s+)?geforce\s*now$/i)
+    || t.match(/^(?:nvidia\s+)?geforce\s*now\s*[-–—|:]\s*(.+)$/i);
+  const name = m ? m[1].replace(/[®™]/g, '').trim() : '';
+  return name && name.length <= 120 && !/^(nvidia\s+)?geforce\s*now$/i.test(name) ? name : null;
+}
 
 /** A window title as a game name: bracketed codes, regions, versions and "Disc 1" gone. */
 function cleanTitle(s) {
@@ -121,6 +147,11 @@ function classify(win, installed, displays) {
   if (NOT_GAMES.has(exe.replace(/\.exe$/, '')) || /^[a-z]:\\windows\\/.test(dir)) return null;
   const title = String(win.title || '').trim();
   const key = `${exe}|${path.win32.basename(dir)}`;
+  const streamer = STREAMERS.find((st) => st.exe.test(exe));
+  if (streamer) {
+    const name = streamTitleGame(title);
+    return { source: 'stream', service: streamer.name, name, sure: !!name, key: `stream|${streamer.id}|${loose(name)}`, exe, title };
+  }
   if (BATTLENET[exe]) return { source: 'battlenet', name: BATTLENET[exe], sure: true, key, exe, title };
   // The deepest installed folder holding the program (a DOSBox inside a GOG game's folder is that game).
   let best = null;
@@ -350,6 +381,6 @@ async function scanInstalled() {
 }
 
 module.exports = {
-  EMULATORS, BATTLENET, classify, parseEmulatorTitle, cleanTitle, fillsScreen, scanInstalled, parseReg,
+  EMULATORS, BATTLENET, STREAMERS, streamTitleGame, classify, parseEmulatorTitle, cleanTitle, fillsScreen, scanInstalled, parseReg,
   splitArgs, romFromCommandLine, nameFromFile, nameFromPath, withFile, lastHistoryItem, hashKey,
 };
