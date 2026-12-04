@@ -111,9 +111,11 @@ export function TalkView({
     const forTab = tab.id;
     void liveMode.start({
       game: gameLabel,
-      // Only a place the app is sure of (Dec 3 2026: a guessed Altus Plateau, given as where the player was, kept Live
-      // insisting on it while he stood in Limgrave).
-      place: tab.place?.name && (tab.place.confirmed || tab.place.sure) ? tab.place.name : '',
+      // Only a place the player confirmed (Dec 3 2026: a guessed Altus Plateau kept Live insisting on it while he stood
+      // in Limgrave; then on a new game an automatic check, "sure", called the opening chapel the Academy of Raya Lucaria).
+      place: tab.place?.name && tab.place.confirmed ? tab.place.name : '',
+      // Where the player told Live they are (or an area banner showed): this game's place, confirmed (App).
+      onPlace: (name) => window.dispatchEvent(new CustomEvent('qc-live-place', { detail: { tabId: forTab, name } })),
       language: document.documentElement.lang || '',
       immersive,
       voice: ttsVoice,

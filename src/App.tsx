@@ -2789,6 +2789,22 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   tabsRef.current = tabs;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  // Live mode's set_place (Dec 3 2026): where the player told Live they are, or an area banner Live read, becomes that
+  // game's place, confirmed, like picking it under an answer (handleSetPlace), for the game Live is running for.
+  const livePlaceRef = useRef<(tabId: string, name: string) => void>(() => {});
+  livePlaceRef.current = (tabId, name) => {
+    const t = tabsRef.current.find((x) => x.id === tabId);
+    if (!t || !name || (t.place?.confirmed && samePlace(t.place.name, name))) return;
+    const next = { ...dropDoingIfMoved(t.place, name), name, confirmed: true, checkedAt: Date.now() };
+    setTabs((prev) => prev.map((x) => (x.id === tabId ? { ...x, place: next, lastActive: Date.now() } : x)));
+    rememberGameProgress(t, next);
+    noteAreaChange(t, t.place?.name, name);
+  };
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent).detail || {}; livePlaceRef.current(String(d.tabId || ''), String(d.name || '').trim()); };
+    window.addEventListener('qc-live-place', on);
+    return () => window.removeEventListener('qc-live-place', on);
+  }, []);
   const locateUserRef = useRef<any>(null);
   locateUserRef.current = user;
   const locateGameRef = useRef<SteamGameData | null>(null);

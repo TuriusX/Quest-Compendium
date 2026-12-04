@@ -45,6 +45,8 @@ export type LiveStart = {
   token: () => Promise<string | null>;
   /** Each finished exchange (what the player said, what Live said), for the Talk conversation. */
   onTurn?: (you: string, qc: string) => void;
+  /** Where the player is, as they told Live or as an area banner showed it (Live's set_place): the app's place, confirmed. */
+  onPlace?: (place: string) => void;
 };
 
 const MIC_KEY = 'qc_live_mic';
@@ -96,6 +98,14 @@ class LiveController {
   private reportedUsd = 0;
   private turns = 0;
   private searches = 0;
+  /** Live's look_up and set_place this session (Dec 3 2026), and how many replies used a lookup. */
+  private tools: any[] = [];
+  private lookups = 0;
+  private lookupReplies = 0;
+  private lookedUpThisTurn = false;
+  private places = 0;
+  private place = '';
+  private onPlace: LiveStart['onPlace'];
   private mic: { stream: MediaStream; ctx: AudioContext; node: ScriptProcessorNode; src: MediaStreamAudioSourceNode } | null = null;
   private micOpen = false;
   /** The connection was made for hold to talk (the player's button marks their turn). */
@@ -179,6 +189,12 @@ class LiveController {
     this.handle = '';
     this.turns = 0;
     this.searches = 0;
+    this.lookups = 0;
+    this.lookupReplies = 0;
+    this.lookedUpThisTurn = false;
+    this.places = 0;
+    this.place = o.place || '';
+    this.onPlace = o.onPlace;
     this.reportedUsd = 0;
     try {
       const auth = await o.token();
@@ -191,7 +207,8 @@ class LiveController {
       if (!res.ok || !data?.token) throw new Error(String(data?.error || 'Could not start Live mode.'));
       this.sessionId = String(data.sessionId);
       this.model = String(data.model);
-      this.search = data.search !== false;
+      this.search = data.search === true;
+      this.tools = Array.isArray(data.tools) ? data.tools : [];
       this.set({ spentToday: Number(data.spentToday) || 0, dailyUsd: Number(data.dailyUsd) || 5, sessionMinutes: Number(data.sessionMinutes) || 20 });
       // (Loaded only when Live starts: the app doesn't carry Google's library otherwise.)
       const genai = await import('@google/genai');
@@ -229,7 +246,7 @@ class LiveController {
           config: {
             responseModalities: this.audioOnly as any,
             sessionResumption: this.handle ? { handle: this.handle } : {},
-            ...(this.search ? { tools: [{ googleSearch: {} }] } : {}),
+            ...(this.search || this.tools.length ? { tools: [...(this.tools.length ? [{ functionDeclarations: this.tools }] : []), ...(this.search ? [{ googleSearch: {} }] : [])] } : {}),
             // Hold to talk: the player's button says when they start and stop, not Google's ear (Dec 3 2026 video: still
             // holding the button, a short pause let Live start answering, then a sound cut it off and it started the
             // same sentence again). Open mic keeps Google's ear.
@@ -291,6 +308,7 @@ class LiveController {
     const r = any.sessionResumptionUpdate;
     if (r?.resumable && r.newHandle) this.handle = String(r.newHandle);
     if (any.goAway) void this.swap();
+    if (any.toolCall?.functionCalls?.length) void this.answerTools(any.toolCall.functionCalls);
     const u = any.usageMetadata;
     if (u) this.set({ usd: this.info.usd + liveCostOf(u) });
     const sc = any.serverContent;
@@ -326,6 +344,50 @@ class LiveController {
     if (sc.turnComplete || sc.interrupted) this.finishTurn();
   }
 
+  /**
+   * Live's tools (Dec 3 2026): look_up goes to the server (checked facts, then a quick sourced answer) and its answer
+   * back to Live; set_place sets the app's place for this game, confirmed, and the lookups use it from then on.
+   */
+  private async answerTools(calls: any[]) {
+    const responses = await Promise.all(calls.map(async (c) => {
+      const args = c?.args || {};
+      let result = '';
+      if (c?.name === 'set_place') {
+        const place = String(args.place || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        if (place) {
+          this.place = place;
+          this.places++;
+          console.log(`[live] place set: ${place}`);
+          try { this.onPlace?.(place); } catch { /* the place is a convenience */ }
+        }
+        result = place ? `Recorded: ${place}.` : 'No place given.';
+      } else if (c?.name === 'look_up') {
+        this.lookups++;
+        this.lookedUpThisTurn = true;
+        const t0 = Date.now();
+        try {
+          const auth = await this.tokenFn?.();
+          const res = await fetch(`${getApiBaseUrl()}/api/live/lookup`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
+            body: JSON.stringify({ sessionId: this.sessionId, question: String(args.question || ''), place: this.place }),
+          });
+          const data: any = await res.json().catch(() => ({}));
+          result = String(data?.text || data?.error || 'Nothing found.');
+          if (Number(data?.usd) > 0) this.set({ usd: this.info.usd + Number(data.usd) });
+          console.log(`[live] look_up (${((Date.now() - t0) / 1000).toFixed(1)} s): ${String(args.question || '').slice(0, 80)}`);
+        } catch {
+          result = 'The lookup failed: say you are not sure rather than guess.';
+        }
+      } else {
+        result = 'Unknown tool.';
+      }
+      return { id: c?.id, name: c?.name, response: { result } };
+    }));
+    if (this.info.state !== 'live') return;
+    try { (this.session as any)?.sendToolResponse({ functionResponses: responses }); } catch (e: any) { console.warn('[live] tool answer not sent:', e?.message || e); }
+  }
+
   private finishTurn() {
     const you = this.you.trim();
     const qc = this.qc.trim();
@@ -333,6 +395,8 @@ class LiveController {
     this.qc = '';
     if (!you && !qc) return;
     this.turns++;
+    if (this.lookedUpThisTurn && qc) this.lookupReplies++;
+    if (qc) this.lookedUpThisTurn = false;
     const at = Date.now();
     const lines = [...this.info.lines];
     if (you) lines.push({ id: `l${at}y`, who: 'you', text: you, at });
@@ -573,7 +637,7 @@ class LiveController {
       const res = await fetch(`${getApiBaseUrl()}/api/live/usage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
-        body: JSON.stringify({ sessionId: this.sessionId, usd: this.info.usd, seconds: this.info.seconds, turns: this.turns, searches: this.searches, interrupts: this.interrupts, done, reason }),
+        body: JSON.stringify({ sessionId: this.sessionId, usd: this.info.usd, seconds: this.info.seconds, turns: this.turns, searches: this.searches, lookups: this.lookups, lookupReplies: this.lookupReplies, places: this.places, interrupts: this.interrupts, done, reason }),
       });
       const data: any = await res.json().catch(() => ({}));
       this.reportedUsd = this.info.usd;

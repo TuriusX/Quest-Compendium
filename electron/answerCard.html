@@ -177,7 +177,7 @@
      Listening keeps the orb's green; speaking swells the ring with the voice; the last two minutes run the ring down
      and the eye shows the time left. */
   #liveRing, #liveSpark, #liveEye { display: none; position: absolute; pointer-events: none; }
-  body.live #liveRing, body.live #liveSpark, body.live #liveEye { display: block; }
+  body.live #liveRing, body.live #liveSpark { display: block; }
   #liveRing { left: calc(var(--pad) - 6px); top: calc(var(--pad) - 6px); width: calc(var(--d) + 12px); height: calc(var(--d) + 12px); overflow: visible;
     transform: scale(calc(1 + var(--lv, 0) * .14)); transition: transform 70ms linear; }
   #liveRing circle { fill: none; stroke-width: 3.2; }
@@ -193,10 +193,9 @@
   body.livelow #liveSpark, body.talklisten #liveSpark { display: none; }
   @keyframes liveOrbit { to { transform: rotate(360deg); } }
   #liveEye { height: calc(17px * var(--s)); min-width: calc(17px * var(--s)); box-sizing: border-box; border-radius: 99px; background: #08372d; border: 1px solid #5dcaa5;
-    color: #b6ecd8; font: 600 calc(10px * var(--s))/1 system-ui, sans-serif; padding: 0 calc(3px * var(--s)); align-items: center; justify-content: center; gap: 3px; }
-  body.live #liveEye { display: flex; }
-  #liveEye svg { width: calc(11px * var(--s)); height: calc(11px * var(--s)); flex: none; }
-  #liveLeft { display: none; } body.livelow #liveLeft { display: inline; }
+    color: #b6ecd8; font: 600 calc(10px * var(--s))/1 system-ui, sans-serif; padding: 0 calc(5px * var(--s)); align-items: center; justify-content: center; gap: 3px; }
+  /* Only the time left, in the last two minutes (owner, Dec 3 2026: the eye was unnecessary). */
+  body.live.livelow #liveEye { display: flex; }
   body.right #liveEye { left: calc(var(--pad) - 7px); } body:not(.right) #liveEye { right: calc(var(--pad) - 7px); }
   body.bottom #liveEye { top: calc(var(--pad) - 7px); } body:not(.bottom) #liveEye { bottom: calc(var(--pad) - 7px); }
   #menu button[hidden] { display: none; }
@@ -272,7 +271,7 @@
   <div class="timer" id="timerBar"><i id="timer"></i></div>
 </div>
 </div>
-<div id="orb" role="button"><canvas id="orbGl"></canvas><div id="orbCss"></div><img id="orbIcon" src="orb-icon.svg" alt="" draggable="false"><div id="orbDot"></div><svg id="liveRing" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="46"/><circle class="run" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100 100"/></svg><div id="liveSpark"></div><div id="liveEye" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="liveLeft"></span></div></div>
+<div id="orb" role="button"><canvas id="orbGl"></canvas><div id="orbCss"></div><img id="orbIcon" src="orb-icon.svg" alt="" draggable="false"><div id="orbDot"></div><svg id="liveRing" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="46"/><circle class="run" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100 100"/></svg><div id="liveSpark"></div><div id="liveEye" aria-hidden="true"><span id="liveLeft"></span></div></div>
 <div id="menu" role="menu">
   <button data-k="live" role="menuitem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span></span><i></i></button>
   <button data-k="open" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg><span></span><i></i></button>

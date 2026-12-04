@@ -72,7 +72,8 @@ export function LiveTopButtonView({ on, starting, left, compact, onClick }: { on
         on ? 'border-teal-300/60 bg-teal-700/60 text-teal-50 hover:bg-teal-700/80' : 'border-teal-400/45 text-teal-200 bg-teal-500/10 hover:bg-teal-500/20'
       }`}
     >
-      <Eye className="w-3.5 h-3.5" />
+      {/* (The eye only on the start button: while Live is on, the time says enough. Owner, Dec 3 2026.) */}
+      {!on && <Eye className="w-3.5 h-3.5" />}
       {on ? (
         <>
           <span className="tabular-nums">{starting ? 'Live' : `Live · ${clock(left)}`}</span>
@@ -108,7 +109,6 @@ export function LiveControls({ info, soundEnabled }: { info: LiveInfo; soundEnab
     <div data-qc-live="" className="flex flex-col">
       <div className="flex items-center gap-2 mb-1">
         <span className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-200 tabular-nums min-w-0" title="Time left this session · cost this session (today, of the daily limit)">
-          <Eye className="w-3.5 h-3.5 flex-shrink-0" aria-label="It sees your game" />
           {starting ? 'Live' : `Live · ${clock(left)}`}
           <span className="font-normal text-zinc-500 truncate">· ${info.usd.toFixed(2)} <span className="text-zinc-600">(${(info.spentToday + info.usd).toFixed(2)} / ${info.dailyUsd.toFixed(0)} today)</span></span>
         </span>

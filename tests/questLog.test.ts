@@ -93,6 +93,8 @@ test("Locate me is used only when confident: a read, or high confidence (the map
   const r = (j: string) => parseLocateMeReply(j, names);
   assert.equal(isConfident(r('{"area":"Ravaged Beach","how":"map","confidence":"high","evidence":"guessed","seenText":""}')), true);
   assert.equal(isConfident(r('{"area":"Ravaged Beach","how":"surroundings","confidence":"medium","evidence":"guessed","seenText":""}')), false);
+  // Scenery alone never sets the place, even "high" (Dec 3 2026: Elden Ring's opening chapel taken for Raya Lucaria).
+  assert.equal(isConfident(r('{"area":"Ravaged Beach","how":"surroundings","confidence":"high","evidence":"guessed","seenText":""}')), false);
   assert.equal(isConfident(r('{"area":"Emerald Grove","how":"read","confidence":"low","evidence":"read","seenText":"Emerald Grove"}')), true);
   // "unknown" is never confident, whatever it says.
   assert.equal(isConfident(r('{"area":"unknown","confidence":"high"}')), false);

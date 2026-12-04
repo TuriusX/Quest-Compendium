@@ -2,7 +2,7 @@
 // Live mode's cost from Live's usage reports, and the server's config and instructions.
 import assert from 'node:assert/strict';
 import { liveCostOf, clock } from '../src/utils/liveCost';
-import { parseLiveConfig, liveInstructions, liveVoice, LIVE_DEFAULTS } from '../liveMode';
+import { parseLiveConfig, liveInstructions, liveVoice, LIVE_DEFAULTS, LIVE_TOOLS, lookupPrompt } from '../liveMode';
 
 // A reply from the Dec 3 test: 10,794 prompt tokens (mostly screen frames), a spoken answer.
 {
@@ -48,5 +48,24 @@ assert.equal(liveVoice('charon'), 'Charon'); // the app keeps its voice ids in l
   assert.doesNotMatch(plain, /Where they are/);
   assert.match(plain, /the game the player is playing/);
   assert.match(plain, /Always speak English/);
+}
+
+// look_up (Dec 3 2026: 25 replies, no searches, wrong pickups): on by default; Live is told facts come from it, that
+// what's written on screen wins, that loot can't be named from a glow, and to record the place the player gives.
+{
+  assert.equal(LIVE_DEFAULTS.lookup, true);
+  assert.equal(parseLiveConfig({ lookup: false }).lookup, false);
+  assert.equal(parseLiveConfig({ lookupModel: 'drop table' }).lookupModel, LIVE_DEFAULTS.lookupModel);
+  assert.deepEqual(LIVE_TOOLS.map((t) => t.name), ['look_up', 'set_place']);
+  const s = liveInstructions({ game: 'Elden Ring', search: true, lookup: true });
+  assert.match(s, /call it before you name or explain an item/);
+  assert.match(s, /call set_place/);
+  assert.match(s, /can't be identified from the screen until it is picked up/);
+  assert.match(s, /read an item pop-up, a menu, a shop list/);
+  assert.doesNotMatch(s, /Google Search first/);
+  const p = lookupPrompt({ game: 'Elden Ring', place: 'Church of Elleh', question: 'What does Kale sell?', facts: '- Kalé (npc): a merchant' });
+  assert.match(p, /now at Church of Elleh/);
+  assert.match(p, /CHECKED FACTS/);
+  assert.doesNotMatch(lookupPrompt({ game: 'Elden Ring', place: '', question: 'q', facts: '' }), /CHECKED FACTS|now at/);
 }
 console.log('liveCost: all passed');

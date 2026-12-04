@@ -615,6 +615,7 @@ async function startServer() {
       const n = await gameNarrator(game);
       return n ? { line: narratorLiveLine(n), voice: n.google } : null;
     },
+    factsKey: async (game) => (await guideKeyFor(game).catch(() => null)) || baseGameKey(game),
   });
 
   // --- API Health Check ---

@@ -105,3 +105,22 @@ export async function factsForQuestion(key: string, question: string, placeSlug 
     text: `[CHECKED FACTS FROM THE QUEST COMPENDIUM DATABASE]\nThese facts about what the player named were checked against sources. Use them as reference: they are reliable for what they say. If they cover what the player asked, answer from them without searching; if the player asks for something they don't cover, ask for a search as instructed.\n${ordered.map(line).join('\n')}`,
   };
 }
+
+/**
+ * The checked facts placed where the player is (Live's lookups, Dec 3 2026): records whose place is this one, by name
+ * (the place given as said or read on screen: "Limgrave", "Church of Elleh"), items, characters and bosses first. At
+ * most `max`; `text` is empty when none.
+ */
+export async function factsForPlace(key: string, place: string, max = 20): Promise<{ text: string; count: number }> {
+  const want = norm(place);
+  if (!key || want.trim().length < 3) return { text: '', count: 0 };
+  const recs = await checkedRecords(key);
+  const here = recs.filter((r) => {
+    const p = norm(r.placeName || r.place || '');
+    return p.trim().length >= 3 && (p === want || p.includes(want) || want.includes(p));
+  });
+  const rank = (r: Rec) => (r.missable ? 0 : 1) + (['item', 'npc', 'boss', 'character', 'merchant'].includes(r.type) ? 0 : 2);
+  const kept = here.sort((a, b) => rank(a) - rank(b)).slice(0, max);
+  if (!kept.length) return { text: '', count: 0 };
+  return { count: kept.length, text: [`Checked facts placed at ${place}:`, ...kept.map(line)].join('\n') };
+}

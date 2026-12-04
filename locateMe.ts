@@ -128,10 +128,11 @@ export function parseLocateMeReply(text: string, areaNames: string[]): LocateMeR
 
 /**
  * Good enough to set the place without asking: a place name read on screen that the server checked names the area, or
- * "high" confidence (the map's marker, the journal's current location, unmistakable surroundings). Anything less: the
- * app asks "Where are you?".
+ * "high" confidence from the map's marker or the journal's current location. Scenery alone is never enough (owner's
+ * new Elden Ring game, Dec 3 2026: the dark opening chapel was taken, "high", for the Academy of Raya Lucaria's library;
+ * the opening areas aren't in the guide's list). Anything less: the app asks "Where are you?".
  */
-export const isConfident = (r: LocateMeReply): boolean => r.area !== 'unknown' && (r.evidence === 'read' || r.confidence === 'high');
+export const isConfident = (r: LocateMeReply): boolean => r.area !== 'unknown' && (r.evidence === 'read' || (r.confidence === 'high' && r.how !== 'surroundings'));
 
 /** Locate me's question to the Fast model: which listed area, from everything on screen, and how sure. */
 export function locateMePrompt(game: string, areas: { name: string; story: string }[]): string {
