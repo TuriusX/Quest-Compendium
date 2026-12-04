@@ -358,7 +358,7 @@ export function page(firebaseConfig: Record<string, string>): string {
         '<div class="card"><h2>Business</h2>' + rows([
           ['Premium subscribers', d.business.premium],
           ['Accounts', d.business.accounts],
-          ['Player AI cost this month', money(d.business.playerCostMonth)],
+          ['Ask and Talk answers this month (players only, not you or tests)', money(d.business.playerCostMonth)],
           ['Guide improvements this month', money(d.business.improver.dollars) + ' of ' + money(d.business.improver.cap, 0) + (d.business.improver.capAt ? ' (cap reached)' : '')],
           ...(d.trials ? [['Free trials · ' + LABEL[d.window], d.trials.started + ' started · ' + d.trials.converted + ' converted · ' + d.trials.cancelled + ' cancelled' + (d.trials.live ? ' · ' + d.trials.live + ' in trial' : '')]] : []),
           ['Homepage app sign-ups (all time)', d.site.homeSignups],
