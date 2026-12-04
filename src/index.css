@@ -440,3 +440,11 @@ html[data-ui="lofi"] .qc-inline-badge { border-radius: 0; font-family: 'Silkscre
 .qc-log-swing-l { transform-origin: right center; animation: qc-log-swing-l 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
 .qc-log-swing-r { transform-origin: left center; animation: qc-log-swing-r 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
 @media (prefers-reduced-motion: reduce) { .qc-book-flip, .qc-log-swing-l, .qc-log-swing-r { animation: none; } }
+
+/* The Talk dock's round button (TalkMic.tsx, Dec 3 2026): a gentle voice wave when the mic level isn't known (Live), and
+   the thinking dots. */
+@keyframes qc-talk-bar { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+.qc-talk-bar { animation: qc-talk-bar 0.9s ease-in-out infinite; transform-origin: center; }
+@keyframes qc-talk-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.qc-talk-dot { animation: qc-talk-dot 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .qc-talk-bar, .qc-talk-dot { animation: none; } }

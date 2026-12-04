@@ -1,10 +1,11 @@
 /**
- * Live mode's controls in the Talk tab (alpha, step 1, Dec 3 2026: the owner's account, Windows desktop only). Off:
- * a "Go Live" button. On: what Live is doing, time and cost against the limits, a hold-to-talk button, open mic for
+ * Live mode's controls in the Talk tab (alpha, step 1, Dec 3 2026: the owner's account, Windows desktop only). Live is
+ * started from its button in the title bar (LiveTopButton). On: what Live is doing, time and cost against the limits, a hold-to-talk button, open mic for
  * headphones, a box to type to Live, and End. The words are English only while it's an owner-only alpha.
  */
 import React, { useEffect, useState } from 'react';
-import { Mic, Square, Send, Headphones, Eye } from './icons';
+import { Send, Headphones, Eye } from './icons';
+import { TalkMicButton } from './TalkMic';
 import { auth } from '../lib/firebase';
 import { getApiBaseUrl } from '../utils/api';
 import { live, type LiveInfo } from '../utils/liveSession';
@@ -40,25 +41,6 @@ export function useLiveAvailable(): boolean {
     return () => { on = false; };
   }, [auth.currentUser?.uid]);
   return ok;
-}
-
-export function GoLiveButton({ onStart, error }: { onStart: () => void; error: string }) {
-  return (
-    <div className="flex flex-col items-center gap-1 mb-2">
-      <button
-        type="button"
-        data-qc-live-start=""
-        onClick={onStart}
-        title="Live mode (alpha): talk while it sees your game"
-        className="px-3 py-1.5 rounded-lg text-[12.5px] font-semibold flex items-center gap-1.5 border border-teal-400/45 text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white"
-      >
-        <Eye className="w-3.5 h-3.5" />
-        Live
-        <span className="ml-1 px-1.5 py-px rounded text-[9.5px] font-bold tracking-wider uppercase bg-emerald-400/20">alpha</span>
-      </button>
-      {error && <div className="text-[11.5px] text-rose-300 text-center">{error}</div>}
-    </div>
-  );
 }
 
 /**
@@ -107,61 +89,39 @@ export function LiveControls({ info, soundEnabled }: { info: LiveInfo; soundEnab
   const [text, setText] = useState('');
   void soundEnabled;
   const starting = info.state === 'starting';
-  const left = info.sessionMinutes * 60 - info.seconds;
+  const open = info.micMode === 'open';
+  const left = Math.max(0, info.sessionMinutes * 60 - info.seconds);
+  // (Dec 3 2026 redesign: the Talk dock's layout in teal, the same round button held to talk; no red, no "LIVE".)
   const status = starting
     ? 'Connecting…'
     : info.state === 'ending'
       ? 'Ending…'
       : info.listening
-        ? info.micMode === 'open' ? 'Listening (open mic)' : 'Listening…'
+        ? open ? 'Listening · open mic' : 'Listening · let go to send'
         : info.speaking
           ? 'Speaking'
-          : info.micMode === 'open' ? 'Listening (open mic)' : 'Watching · hold to talk';
+          : open ? 'Listening · open mic' : 'Hold to talk · it sees your game';
   // Hold to talk: pressed = listening, let go = Live answers. (The Quest Compendium button and the voice shortcut do the same.)
   const down = (e: React.PointerEvent) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); live.talk('tstart'); };
   const up = () => live.talk('end');
   return (
-    <div data-qc-live="" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2 text-[11.5px]">
-        <span className="flex items-center gap-1.5 font-semibold text-emerald-300">
-          <span className={`w-2 h-2 rounded-full ${starting ? 'bg-amber-300 animate-pulse' : 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]'}`} />
-          LIVE
-          <span className="px-1 py-px rounded text-[9px] font-bold tracking-wider uppercase bg-emerald-400/20">alpha</span>
-          <Eye className="w-3 h-3 ml-1 text-zinc-400" aria-label="Watching your screen" />
+    <div data-qc-live="" className="flex flex-col">
+      <div className="flex items-center gap-2 mb-1">
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-200 tabular-nums min-w-0" title="Time left this session · cost this session (today, of the daily limit)">
+          <Eye className="w-3.5 h-3.5 flex-shrink-0" aria-label="It sees your game" />
+          {starting ? 'Live' : `Live · ${clock(left)}`}
+          <span className="font-normal text-zinc-500 truncate">· ${info.usd.toFixed(2)} <span className="text-zinc-600">(${(info.spentToday + info.usd).toFixed(2)} / ${info.dailyUsd.toFixed(0)} today)</span></span>
         </span>
-        <span className="text-zinc-400 tabular-nums" title="Time left this session · cost this session (today, of the daily limit)">
-          {clock(left)} left · ${info.usd.toFixed(3)} <span className="text-zinc-600">(${(info.spentToday + info.usd).toFixed(2)} / ${info.dailyUsd.toFixed(0)} today)</span>
-        </span>
-      </div>
-      <div role="status" aria-live="polite" className="h-5 text-center text-[12px] font-semibold text-[var(--accent-color)]">{status}</div>
-      <div className="flex items-center justify-center gap-3">
         <button
           type="button"
-          onClick={() => live.setMicMode(info.micMode === 'open' ? 'hold' : 'open')}
-          aria-pressed={info.micMode === 'open'}
-          title={info.micMode === 'open' ? 'Open mic is on (use headphones). Tap for hold to talk.' : 'Open mic: Live always listens. Use headphones, or it hears itself.'}
-          className={`w-10 h-10 rounded-full flex items-center justify-center border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white ${info.micMode === 'open' ? 'border-emerald-400/50 text-emerald-300 bg-emerald-500/15' : 'border-white/15 text-zinc-300 hover:text-white hover:bg-white/10'}`}
+          data-qc-live-openmic=""
+          onClick={() => live.setMicMode(open ? 'hold' : 'open')}
+          aria-pressed={open}
+          title={open ? 'Open mic is on (use headphones). Tap for hold to talk.' : 'Open mic: Live always listens. Use headphones, or it hears itself.'}
+          className={`ml-auto flex-shrink-0 h-[26px] px-2.5 rounded-full border text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors ${open ? 'border-teal-300/50 bg-teal-500/15 text-teal-100' : 'border-white/10 text-zinc-300 hover:text-white hover:bg-white/[0.07]'}`}
         >
-          <Headphones className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          data-qc-live-talk=""
-          disabled={info.state !== 'live' || info.micMode === 'open'}
-          onPointerDown={down}
-          onPointerUp={up}
-          onPointerCancel={up}
-          onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); live.talk('tstart'); } }}
-          onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') live.talk('end'); }}
-          aria-label="Hold to talk to Live"
-          title="Hold to talk"
-          className={`w-16 h-16 rounded-full flex items-center justify-center select-none cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white transition-all disabled:opacity-50 disabled:cursor-default ${
-            info.listening
-              ? 'bg-red-500/25 text-red-200 border-2 border-red-400/60 shadow-[0_0_22px_rgba(239,68,68,0.45)] animate-pulse'
-              : 'bg-emerald-400 text-black shadow-[0_0_18px_rgba(52,211,153,0.55)] hover:scale-105'
-          }`}
-        >
-          <Mic className="w-7 h-7" />
+          <Headphones className="w-3.5 h-3.5" />
+          Open mic
         </button>
         <button
           type="button"
@@ -169,13 +129,29 @@ export function LiveControls({ info, soundEnabled }: { info: LiveInfo; soundEnab
           onClick={() => void live.stop('ended')}
           disabled={info.state === 'ending'}
           title="End Live"
-          aria-label="End Live"
-          className="w-10 h-10 rounded-full flex items-center justify-center border border-rose-400/40 text-rose-300 hover:bg-rose-500/15 disabled:opacity-30 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="flex-shrink-0 h-[26px] px-2.5 rounded-full border border-white/12 text-[12px] font-semibold text-zinc-200 hover:text-white hover:bg-white/[0.07] disabled:opacity-40 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-          <Square className="w-3.5 h-3.5 fill-current" />
+          End
         </button>
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); live.say(text); setText(''); }} className="flex items-center gap-2 rounded-2xl bg-[#13141d] border border-white/15 focus-within:border-emerald-400/60 pl-3.5 pr-1.5 py-1.5">
+      <div className="flex flex-col items-center gap-2 pt-1.5 pb-2.5">
+        <TalkMicButton
+          data-qc-live-talk=""
+          tone="teal"
+          look={info.listening ? 'listening' : info.speaking ? 'speaking' : 'ready'}
+          disabled={info.state !== 'live' || open}
+          label="Hold to talk to Live"
+          onPointerDown={down}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); live.talk('tstart'); } }}
+          onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') live.talk('end'); }}
+        />
+        <div role="status" aria-live="polite" className="min-h-[18px] text-center text-[12px] font-semibold text-teal-100">
+          {info.error ? <span className="font-normal text-rose-300">{info.error}</span> : status}
+        </div>
+      </div>
+      <form onSubmit={(e) => { e.preventDefault(); live.say(text); setText(''); }} className="flex items-center gap-2 rounded-2xl bg-[#13141d] border border-white/15 focus-within:border-teal-400/60 pl-3.5 pr-1.5 py-1.5">
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -184,7 +160,7 @@ export function LiveControls({ info, soundEnabled }: { info: LiveInfo; soundEnab
           placeholder="Type to Live…"
           className="flex-1 min-w-0 bg-transparent text-[14px] text-white outline-none placeholder:text-zinc-500"
         />
-        <button type="submit" disabled={!text.trim() || info.state !== 'live'} aria-label="Send to Live" className="p-2 rounded-xl bg-emerald-400 text-black disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">
+        <button type="submit" disabled={!text.trim() || info.state !== 'live'} aria-label="Send to Live" className="p-2 rounded-xl bg-teal-400 text-black disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">
           <Send className="w-4 h-4" />
         </button>
       </form>

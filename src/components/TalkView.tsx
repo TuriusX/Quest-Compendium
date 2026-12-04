@@ -10,7 +10,8 @@
  * the full answer.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Square, Volume2, VolumeX, Send, ZoomIn, Trash2, MessageCircle, Drama } from './icons';
+import { Volume2, VolumeX, Send, ZoomIn, Trash2, MessageCircle } from './icons';
+import { TalkMicButton, VoiceChip } from './TalkMic';
 import type { ChatMessage, GameTab } from '../types';
 import { useT } from '../i18n';
 import { auth } from '../lib/firebase';
@@ -20,7 +21,7 @@ import { readChatStream } from '../utils/chatStream';
 import { TalkSpeaker } from '../utils/talkVoice';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
 import { live as liveMode } from '../utils/liveSession';
-import { useLive, useLiveAvailable, GoLiveButton, LiveControls } from './LivePanel';
+import { useLive, useLiveAvailable, LiveControls } from './LivePanel';
 
 const MUTE_KEY = 'qc_talk_muted';
 /** The voices to pick from when Immersive is off (the same as Settings, Voice). */
@@ -96,6 +97,7 @@ export function TalkView({
   const [left, setLeft] = useState<number | null>(null); // Talk replies left today (from the last reply)
   const speakerRef = useRef<TalkSpeaker | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const micLevel = useRef(0); // the voice's level while it listens (0 to 1), drawn in the round button
   const recRef = useRef<{ rec: MediaRecorder; stream: MediaStream; stopLevel: () => void; send: boolean } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const tabIdRef = useRef(tab.id);
@@ -214,7 +216,9 @@ export function TalkView({
     const iv = setInterval(() => {
       if (rec.state !== 'recording') return;
       analyser.getFloatTimeDomainData(buf);
-      const s = decide(rmsOf(buf), performance.now() - t0);
+      const rms = rmsOf(buf);
+      micLevel.current = Math.min(1, Math.sqrt(rms) * 2.2);
+      const s = decide(rms, performance.now() - t0);
       if (s === 'end') stopListening(true);
       else if (s === 'nothing') { setHF(false); stopListening(false); }
     }, 50);
@@ -430,76 +434,57 @@ export function TalkView({
 
       <div className="flex-shrink-0 px-3 pt-2 pb-3 border-t border-white/[0.08] bg-[#0a0b10]/90">
         {liveOn ? <LiveControls info={liveInfo} /> : (<>
-        {liveOffered && <GoLiveButton onStart={startLive} error={liveInfo.error} />}
-        {/* How it talks: Immersive (the game's narrator, in character) or the player's own pick of voice. */}
-        <div className="flex items-center justify-center gap-2 mb-1.5 flex-wrap">
-          <button
-            type="button"
-            data-qc-talk-immersive=""
-            onClick={() => { playBlipSound(soundEnabled); stopSpeaking(); if (phaseRef.current === 'speaking') setP('idle'); onSettings({ talkImmersive: !immersive }); }}
-            aria-pressed={immersive}
-            title={t('talk.immersiveTitle')}
-            className={`px-2.5 py-1 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white ${
-              immersive ? 'bg-[var(--accent-dim)] text-[var(--accent-color)] border-[var(--accent-border)]' : 'text-zinc-400 border-white/10 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            <Drama className="w-3.5 h-3.5" />
-            {t('talk.immersive')}
-          </button>
-          {immersive ? (
-            <span className="text-[11.5px] text-zinc-500">{t('talk.immersiveVoice')}</span>
-          ) : (
-            <select
-              value={ttsVoice || 'device'}
-              data-qc-talk-voice=""
-              onChange={(e) => { playBlipSound(soundEnabled); stopSpeaking(); if (phaseRef.current === 'speaking') setP('idle'); onSettings({ talkVoice: e.target.value }); }}
-              aria-label={t('talk.voice')}
-              title={t('talk.voice')}
-              className="bg-black/50 border border-white/10 rounded-lg px-2 py-1 text-[12px] text-zinc-200 outline-none focus:border-[var(--accent-border)] cursor-pointer"
-            >
-              {TALK_VOICES.map((v) => (
-                <option key={v.id} value={v.id} className="bg-zinc-900 text-white">{v.label ? `${v.name} (${t(v.label)})` : t('set.voiceDevice')}</option>
-              ))}
-            </select>
-          )}
-        </div>
-        <div role="status" aria-live="polite" className="h-5 text-center text-[12px] text-[var(--accent-color)] font-semibold">{note ? <span className="text-rose-300 font-normal">{note}</span> : status || (left !== null ? <span className="text-zinc-500 font-normal">{t('talk.left', { n: left })}</span> : '')}</div>
-        <div className="flex items-center justify-center gap-3 mb-2.5">
+        {/* (Live has its own button in the title bar since Dec 3 2026, so it isn't offered down here.) How it sounds,
+            in one chip (the game's narrator, or a voice), and mute, both small; the big round button in the middle. */}
+        <div className="flex items-center gap-2 mb-1">
+          <VoiceChip
+            immersive={immersive}
+            voice={ttsVoice}
+            voices={TALK_VOICES.map((v) => ({ id: v.id, name: v.name || t('talk.voiceDevice'), note: v.label ? t(v.label) : '' }))}
+            labels={{ narrator: t('talk.narrator'), narratorNote: t('talk.narratorNote'), voices: t('talk.voices'), title: t('talk.voiceChip') }}
+            onPick={(p) => {
+              playBlipSound(soundEnabled);
+              stopSpeaking();
+              if (phaseRef.current === 'speaking') setP('idle');
+              onSettings(p.immersive ? { talkImmersive: true } : { talkImmersive: false, talkVoice: p.voice });
+            }}
+          />
           <button
             type="button"
             onClick={() => { playBlipSound(soundEnabled); setMuted(!muted); }}
             aria-pressed={muted}
             title={muted ? t('talk.unmute') : t('talk.mute')}
             aria-label={muted ? t('talk.unmute') : t('talk.mute')}
-            className={`w-10 h-10 rounded-full flex items-center justify-center border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white ${muted ? 'border-rose-400/40 text-rose-300 bg-rose-500/10' : 'border-white/15 text-zinc-300 hover:text-white hover:bg-white/10'}`}
+            className={`ml-auto w-8 h-8 rounded-full flex items-center justify-center cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors ${muted ? 'text-rose-300 bg-rose-500/10' : 'text-zinc-400 hover:text-white hover:bg-white/10'}`}
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
-          <button
-            type="button"
+        </div>
+        <div className="flex flex-col items-center gap-2 pt-1.5 pb-2.5">
+          <TalkMicButton
             data-qc-talk-mic=""
-            onClick={micTap}
+            look={phase === 'idle' ? 'ready' : phase}
+            level={micLevel}
             disabled={busy}
-            aria-label={phase === 'listening' ? t('talk.stopListening') : t('talk.tapToTalk')}
-            title={phase === 'listening' ? t('talk.stopListening') : t('talk.tapToTalk')}
-            className={`w-16 h-16 rounded-full flex items-center justify-center cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white transition-all disabled:opacity-50 ${
-              phase === 'listening'
-                ? 'bg-red-500/25 text-red-200 border-2 border-red-400/60 shadow-[0_0_22px_rgba(239,68,68,0.45)] animate-pulse'
-                : 'bg-[var(--accent-color)] text-black shadow-[0_0_18px_var(--accent-glow)] hover:scale-105'
-            }`}
-          >
-            <Mic className="w-7 h-7" />
-          </button>
-          <button
-            type="button"
-            onClick={() => { playBlipSound(soundEnabled); stopAll(); }}
-            disabled={!handsFree && phase !== 'speaking' && phase !== 'listening'}
-            title={t('talk.end')}
-            aria-label={t('talk.end')}
-            className="w-10 h-10 rounded-full flex items-center justify-center border border-white/15 text-zinc-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-default cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <Square className="w-3.5 h-3.5 fill-current" />
-          </button>
+            label={phase === 'listening' ? t('talk.stopListening') : phase === 'speaking' ? t('talk.stopSpeaking') : t('talk.tapToTalk')}
+            onClick={() => {
+              // One button: talk, done talking, or stop it speaking (the stop button it replaces did the same).
+              if (phase === 'speaking') { playBlipSound(soundEnabled); stopAll(); return; }
+              micTap();
+            }}
+          />
+          <div role="status" aria-live="polite" className="min-h-[18px] text-center text-[12px] text-zinc-400 px-2">
+            {note ? (
+              <span className="text-rose-300">{note}</span>
+            ) : liveInfo.error ? (
+              <span className="text-rose-300">{liveInfo.error}</span>
+            ) : (
+              <>
+                <b className="font-semibold text-violet-100">{phase === 'idle' ? t('talk.tapToTalk') : status}</b>
+                {phase === 'listening' ? ` · ${t('talk.tapDone')}` : phase === 'speaking' ? ` · ${t('talk.tapStop')}` : phase === 'idle' && left !== null ? ` · ${t('talk.left', { n: left })}` : ''}
+              </>
+            )}
+          </div>
         </div>
         <form onSubmit={(e) => { e.preventDefault(); sendTyped(); }} className="flex items-center gap-2 rounded-2xl bg-[#13141d] border border-white/15 focus-within:border-[var(--accent-color)] pl-3.5 pr-1.5 py-1.5">
           <input
