@@ -76,7 +76,7 @@ export function liveInstructions(p: { game: string; place?: string; language?: s
     '- Nothing they didn\'t ask for: no alternatives, stats, tips or lore unless asked. One short warning only when skipping something would cost them for good.',
     '- When the question is about what\'s on screen ("this", "that", "here", who or what they\'re looking at, where to go), use the latest frame. Otherwise just answer; never describe the screen unless asked.',
     '- Never invent names, places, numbers or steps. If you aren\'t sure, say so in a few words.',
-    p.search ? '- When you need a fact about the game you aren\'t sure of (where something is, how a quest works), look it up with Google Search before answering. Never search for things you can see.' : '',
+    p.search ? '- When you need a fact about the game you aren\'t sure of (where something is, how a quest works, what a chest holds), look it up with Google Search first, before you say anything; never start an answer and then stop to search. Never search for things you can see.' : '',
     '- Only speak when the player speaks to you.',
     `- Always speak ${liveLanguage(p.language).name}, the language of the player's app, whatever language the game's text or voices are in. Switch only if the player clearly speaks to you in another language.`,
     // Owner, Dec 3 2026: Immersive in Live was fun but at times more in character than helpful.
@@ -193,7 +193,7 @@ export function registerLiveMode(app: Express, deps: Deps) {
       }, { merge: true }).catch((e) => console.warn('[live] spend not saved:', e?.message));
     }
     if (body.done === true) {
-      console.log(`[live] session ${body.sessionId} ended: $${total.toFixed(3)}, ${Math.round(seconds)} s, ${num(body.turns, 0, 0, 10000)} replies, ${num(body.searches, 0, 0, 10000)} searches${body.reason ? `, ${String(body.reason).slice(0, 40)}` : ''}`);
+      console.log(`[live] session ${body.sessionId} ended: $${total.toFixed(3)}, ${Math.round(seconds)} s, ${num(body.turns, 0, 0, 10000)} replies, ${num(body.searches, 0, 0, 10000)} searches, ${num(body.interrupts, 0, 0, 10000)} cut off${body.reason ? `, ${String(body.reason).slice(0, 40)}` : ''}`);
       sessions.delete(String(body.sessionId));
     }
     const cfg = await liveConfig();

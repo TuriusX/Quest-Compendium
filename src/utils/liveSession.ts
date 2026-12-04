@@ -98,6 +98,12 @@ class LiveController {
   private searches = 0;
   private mic: { stream: MediaStream; ctx: AudioContext; node: ScriptProcessorNode; src: MediaStreamAudioSourceNode } | null = null;
   private micOpen = false;
+  /** The connection was made for hold to talk (the player's button marks their turn). */
+  private manual = false;
+  /** Live cut off mid-reply this session (Google heard the player, or something it took for them). */
+  private interrupts = 0;
+  /** Tap to talk with the button marking turns: when the player was last heard (the end comes from a short quiet). */
+  private lastLoud = 0;
   private autoTalk: { since: number; heard: boolean } | null = null;
   private screen: { stream: MediaStream; video: HTMLVideoElement; canvas: HTMLCanvasElement; small: HTMLCanvasElement; timer: ReturnType<typeof setInterval>; last: Float32Array | null; sentAt: number } | null = null;
   private out: { ctx: AudioContext; gain: GainNode; analyser: AnalyserNode; nextAt: number; sources: Set<AudioBufferSourceNode> } | null = null;
@@ -120,7 +126,12 @@ class LiveController {
   setMicMode(m: MicMode) {
     try { localStorage.setItem(MIC_KEY, m); } catch { /* fine */ }
     this.set({ micMode: m });
-    if (this.info.state === 'live') this.listen(m === 'open');
+    if (this.info.state !== 'live') return;
+    this.listen(false);
+    // The other kind of turn-taking is set when connecting: carry the conversation on over a new connection.
+    const manual = m !== 'open';
+    if (manual !== this.manual) { this.manual = manual; void this.swap().then(() => this.listen(m === 'open')); }
+    else this.listen(m === 'open');
   }
 
   async start(o: LiveStart): Promise<void> {
@@ -149,6 +160,8 @@ class LiveController {
       const genai = await import('@google/genai');
       this.audioOnly = [genai.Modality.AUDIO];
       this.ai = new genai.GoogleGenAI({ apiKey: String(data.token), httpOptions: { apiVersion: 'v1alpha' } });
+      this.manual = this.info.micMode !== 'open';
+      this.interrupts = 0;
       await this.connect();
       await this.startOutput();
       await this.startMic(o.micDeviceId);
@@ -180,6 +193,10 @@ class LiveController {
             responseModalities: this.audioOnly as any,
             sessionResumption: this.handle ? { handle: this.handle } : {},
             ...(this.search ? { tools: [{ googleSearch: {} }] } : {}),
+            // Hold to talk: the player's button says when they start and stop, not Google's ear (Dec 3 2026 video: still
+            // holding the button, a short pause let Live start answering, then a sound cut it off and it started the
+            // same sentence again). Open mic keeps Google's ear.
+            ...(this.manual ? { realtimeInputConfig: { automaticActivityDetection: { disabled: true } } } : {}),
           },
           callbacks: {
             onopen: () => {},
@@ -264,7 +281,11 @@ class LiveController {
       this.searches += q.length;
       this.set({ usd: this.info.usd + q.length * LIVE_SEARCH_USD });
     }
-    if (sc.interrupted) this.silence();
+    if (sc.interrupted) {
+      this.interrupts++;
+      console.log(`[live] interrupted (listening: ${this.micOpen}, hold to talk: ${this.manual})`);
+      this.silence();
+    }
     if (sc.turnComplete || sc.interrupted) this.finishTurn();
   }
 
@@ -303,7 +324,18 @@ class LiveController {
       const f32 = ev.inputBuffer.getChannelData(0);
       let sum = 0;
       for (let i = 0; i < f32.length; i += 4) sum += f32[i] * f32[i];
-      api()?.orbLevel?.(Math.min(1, Math.sqrt(sum / (f32.length / 4)) * 6));
+      const level = Math.sqrt(sum / (f32.length / 4));
+      api()?.orbLevel?.(Math.min(1, level * 6));
+      // A tap with the button marking turns: the player's turn ends after a short quiet once they've spoken, or
+      // after a while with nothing said.
+      if (this.manual && this.autoTalk) {
+        const now = Date.now();
+        if (level > 0.02) { this.lastLoud = now; this.autoTalk.heard = true; }
+        if ((this.autoTalk.heard && now - this.lastLoud > 1200) || (!this.autoTalk.heard && now - this.autoTalk.since > 8000)) {
+          const said = this.autoTalk.heard;
+          setTimeout(() => this.talk(said ? 'end' : 'cancel'), 0);
+        }
+      }
       try { this.session.sendRealtimeInput({ audio: { data: pcm16b64(f32), mimeType: 'audio/pcm;rate=16000' } }); } catch { /* the connection is being swapped */ }
     };
     src.connect(node);
@@ -318,9 +350,12 @@ class LiveController {
     this.micOpen = on;
     this.set({ listening: on });
     api()?.talkListening?.(on);
-    if (on) this.silence(); // the player talking over Live stops its voice at once
-    else {
-      try { this.session?.sendRealtimeInput({ audioStreamEnd: true }); } catch { /* fine */ }
+    if (on) {
+      this.silence(); // the player talking over Live stops its voice at once
+      this.lastLoud = 0;
+      if (this.manual) try { this.session?.sendRealtimeInput({ activityStart: {} }); } catch { /* fine */ }
+    } else {
+      try { this.session?.sendRealtimeInput(this.manual ? { activityEnd: {} } : { audioStreamEnd: true }); } catch { /* fine */ }
       api()?.orbLevel?.(0);
     }
   }
@@ -489,7 +524,7 @@ class LiveController {
       const res = await fetch(`${getApiBaseUrl()}/api/live/usage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
-        body: JSON.stringify({ sessionId: this.sessionId, usd: this.info.usd, seconds: this.info.seconds, turns: this.turns, searches: this.searches, done, reason }),
+        body: JSON.stringify({ sessionId: this.sessionId, usd: this.info.usd, seconds: this.info.seconds, turns: this.turns, searches: this.searches, interrupts: this.interrupts, done, reason }),
       });
       const data: any = await res.json().catch(() => ({}));
       this.reportedUsd = this.info.usd;
