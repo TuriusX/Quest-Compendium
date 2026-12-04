@@ -39,19 +39,14 @@ export function AnswerMeter({ balances, quota, guest = false, onSignIn }: { bala
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={signIn ? `${label} · ${t('signin.header')}` : label}
-        title={signIn ? `${label} · ${t('signin.headerTitle')}` : label}
+        aria-label={label}
+        title={label}
         className={`qc-px-frame h-8 px-2 rounded-lg border flex items-center gap-1.5 text-[12px] font-semibold leading-none whitespace-nowrap cursor-pointer transition-colors ${
           open ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white' : none ? 'bg-black/30 border-amber-400/30 text-amber-200 hover:border-amber-300/60' : signIn ? 'bg-black/30 border-[var(--accent-border)] text-zinc-100 hover:bg-[var(--accent-dim)]' : 'bg-black/30 border-white/10 text-zinc-100 hover:border-[var(--accent-border)]'
         }`}
       >
         <span className="tabular-nums">{short}</span>
-        {signIn && (
-          <>
-            <span className="text-zinc-500" aria-hidden="true">·</span>
-            <span className="text-[var(--accent-color)]">{t('signin.header')}</span>
-          </>
-        )}
+        {/* (" · Sign in" left the pill Dec 4 2026: Sign up / Sign in is its own filled button in the top bar now.) */}
       </button>
       {open && (
         <>

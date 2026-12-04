@@ -11,7 +11,7 @@ interface PaywallModalProps {
   onSignIn?: () => void;
   /** Already Premium: this is "Your plan", with Manage or cancel. */
   isPremium?: boolean;
-  /** The beta: on-screen markers and Gemini voices are free for everyone for now. */
+  /** The beta: the Gemini voices are free for everyone for now (markers left the list Dec 4 2026, owner). */
   beta?: boolean;
   /** Who manages Premium ('stripe': the portal; 'grant': given by hand), and when it renews or ends. */
   premiumSource?: string;
@@ -141,7 +141,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({ onClose, isGuest = f
               )}
               <ul className="space-y-1.5 text-zinc-200">
                 <li className="flex items-start gap-2"><Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-[var(--accent-color)]" /><span>{t('prem.premiumQ')}</span></li>
-                {extra(t('prem.markers'))}
                 {extra(t('prem.voices'))}
               </ul>
             </div>

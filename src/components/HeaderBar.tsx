@@ -196,8 +196,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             there". The chat area draws it when there's no #qc-view-slot.) */}
         {/* The questions left (AnswerMeter, drawn here by the chat area) */}
         <div id="qc-model-slot" className="flex items-center empty:hidden mr-0.5" />
-        {/* Sign in (guests), until the questions pill shows: then it's "3 left · Sign in" (index.css hides this). */}
-        {onSignIn && (
+        {/* Front and center (owner, Dec 4 2026: "Guests need front and center on all apps a button to sign up and sign in
+            and people who have signed in and not subscribed need a subscribe button"): a filled button that always shows,
+            Sign up / Sign in for guests, Subscribe for signed-in players without Premium. */}
+        {onSignIn ? (
           <button
             data-qc-header-signin=""
             style={{ WebkitAppRegion: "no-drag" } as any}
@@ -206,12 +208,26 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               onSignIn();
             }}
             title={t('signin.headerTitle')}
-            className="ml-0.5 h-7 px-2 rounded-lg border border-[var(--accent-border)] text-[var(--accent-color)] hover:text-white hover:bg-[var(--accent-dim)] transition-all cursor-pointer flex items-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap"
+            className="ml-0.5 h-7 px-2.5 rounded-lg bg-[var(--accent-color)] text-black hover:brightness-110 shadow-[0_0_10px_var(--accent-dim)] transition-all cursor-pointer flex items-center gap-1.5 text-[11.5px] font-bold whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
           >
             <LogIn className="w-3.5 h-3.5" />
-            {t('signin.header')}
+            {t('signin.both')}
           </button>
-        )}
+        ) : onOpenPaywall && userData && userData.isPremium !== true ? (
+          <button
+            data-qc-header-subscribe=""
+            style={{ WebkitAppRegion: "no-drag" } as any}
+            onClick={() => {
+              playBlipSound(soundEnabled);
+              onOpenPaywall?.();
+            }}
+            title={t('prem.headerTitle')}
+            className="ml-0.5 h-7 px-2.5 rounded-lg bg-[var(--accent-color)] text-black hover:brightness-110 shadow-[0_0_10px_var(--accent-dim)] transition-all cursor-pointer flex items-center gap-1.5 text-[11.5px] font-bold whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <span aria-hidden="true">✦</span>
+            {t('prem.header')}
+          </button>
+        ) : null}
 
         {/* Live mode (Dec 3 2026): its own button up here, where it's always in reach (the owner's account for now). */}
         {isDesktop && <LiveTopButton />}

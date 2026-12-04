@@ -79,9 +79,18 @@ function AccountButton({ who, onOpen }: { who: Who; onOpen: () => void }) {
   const initial = (who.user?.displayName || who.user?.email || '?').trim().charAt(0).toUpperCase();
   return who.user ? (
     <button className="w-icon-btn" onClick={onOpen} aria-label="Your account" style={{ borderRadius: 999, background: 'var(--w-acc-dim)', color: 'var(--w-acc)', fontWeight: 700 }}>{initial}</button>
-  ) : (
-    <button className="w-chip" onClick={onOpen} style={{ padding: '6px 12px', fontSize: 13 }}>Sign in</button>
-  );
+  ) : null;
+}
+
+/**
+ * Front and center (owner, Dec 4 2026: "Guests need front and center on all apps a button to sign up and sign in and
+ * people who have signed in and not subscribed need a subscribe button"): in the game list's top bar and in every game's.
+ */
+function AccountCta({ who, status, onSignIn, onSubscribe }: { who: Who; status: Status | null; onSignIn: () => void; onSubscribe: () => void }) {
+  const look: React.CSSProperties = { padding: '7px 13px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', borderRadius: 10, background: 'var(--w-acc)', color: '#111', flexShrink: 0 };
+  if (!who.user) return <button className="w-btn" style={look} onClick={onSignIn} title="Free account: more questions each day, and your games on all your devices">Sign up / Sign in</button>;
+  if (status && status.isPremium !== true) return <button className="w-btn" style={look} onClick={onSubscribe} title="Premium: more questions every day">✦ Subscribe</button>;
+  return null;
 }
 
 // ---------------------------------------------------------------- start
@@ -91,7 +100,7 @@ function Cover({ src, w, h }: { src?: string; w: number; h: number }) {
   return src && !bad ? <img className="w-cover" src={src} alt="" width={w} height={h} style={{ width: w, height: h }} onError={() => setBad(true)} loading="lazy" /> : <div className="w-cover" style={{ width: w, height: h, display: 'grid', placeItems: 'center', color: 'var(--w-faint)' }}><Gamepad2 size={Math.min(w, h) / 2.4} /></div>;
 }
 
-function Start({ who, onPick, onAccount }: { who: Who; onPick: (g: Game) => void; onAccount: () => void }) {
+function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) => void; onAccount: () => void; cta: React.ReactNode }) {
   // Signed in: the account's games too (the desktop app's spaces), newest first, then this device's.
   const [cloud, setCloud] = useState<(Game & { placeName?: string })[]>([]);
   useEffect(() => {
@@ -131,7 +140,10 @@ function Start({ who, onPick, onAccount }: { who: Who; onPick: (g: Game) => void
     <div className="w-col" style={{ paddingTop: 18, paddingBottom: 48, display: 'grid', gap: 26 }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div className="w-head" style={{ fontSize: 15, color: 'var(--w-dim)' }}>Quest Compendium</div>
-        <AccountButton who={who} onOpen={onAccount} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {cta}
+          <AccountButton who={who} onOpen={onAccount} />
+        </div>
       </header>
       <section style={{ display: 'grid', gap: 14 }}>
         <h1 className="w-head" style={{ fontSize: 'clamp(26px, 7vw, 34px)', margin: 0 }}>What are you playing?</h1>
@@ -255,7 +267,10 @@ function TurnView({ turn, busy, soFar = '', step = '', onSignIn }: { turn: Turn;
 // Talk first (owner, Nov 30 2026: "talk mode should also be the main feature tab of the web app").
 type Tab = 'talk' | 'ask' | 'guide' | 'play' | 'me';
 
-function GameView({ who, game, locale, language, style, onAnswered, onBack, me, initialAsk, onInitialAsked }: {
+function GameView({ who, game, locale, language, style, onAnswered, onBack, me, initialAsk, onInitialAsked, status, onSubscribe }: {
+  /** The plan, for the top bar's Sign up / Sign in or Subscribe. */
+  status: Status | null;
+  onSubscribe: () => void;
   /** A question to ask on opening (a guide page's "Ask in the app" link, ?ask=). */
   initialAsk?: string | null;
   onInitialAsked?: () => void;
@@ -486,6 +501,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
             <div style={{ fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{game.name}</div>
             {state.place?.name ? <div style={{ minWidth: 0, overflow: 'hidden' }}><button className="w-place" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => setTab('play')}><MapPin size={12} /><span>{String(state.place.name)}</span></button></div> : null}
           </div>
+          <AccountCta who={who} status={status} onSignIn={() => setTab('me')} onSubscribe={onSubscribe} />
         </div>
       </header>
 
@@ -725,14 +741,14 @@ export default function WebApp() {
       {!who ? (
         <div style={{ minHeight: '100dvh' }} />
       ) : game ? (
-        <GameView key={gameId(game)} who={who} game={game} locale={locale} language={language} style={style} onAnswered={() => refreshStatus()} onBack={back} me={me} initialAsk={pendingAsk} onInitialAsked={() => setPendingAsk(null)} />
+        <GameView key={gameId(game)} who={who} game={game} locale={locale} language={language} style={style} onAnswered={() => refreshStatus()} onBack={back} me={me} initialAsk={pendingAsk} onInitialAsked={() => setPendingAsk(null)} status={status} onSubscribe={() => setPaywall(true)} />
       ) : meOpen ? (
         <div className="w-col" style={{ paddingTop: 14, paddingBottom: 48, display: 'grid', gap: 8 }}>
           <button className="w-chip" style={{ justifySelf: 'start' }} onClick={() => setMeOpen(false)}><ArrowLeft size={14} /> Your games</button>
           {me}
         </div>
       ) : (
-        <Start who={who} onPick={pick} onAccount={() => setMeOpen(true)} />
+        <Start who={who} onPick={pick} onAccount={() => setMeOpen(true)} cta={<AccountCta who={who} status={status} onSignIn={() => setMeOpen(true)} onSubscribe={() => setPaywall(true)} />} />
       )}
       {paywall && who && (
         <React.Suspense fallback={null}>

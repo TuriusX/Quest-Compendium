@@ -347,8 +347,6 @@ body:has([data-qc-log]) [data-qc-scroll] [data-qc-now-undo] { display: none; }
 body:has([data-qc-log-waiting]) [data-qc-noplace] { display: none; }
 /* The quest log's keys line only while it has the keyboard (it's for using the log without a mouse). */
 [data-qc-log]:not(:focus-within) [data-qc-keyhints] { display: none; }
-/* The one-bar header (Nov 24 2026): a guest's Sign in is part of the questions pill once that shows ("3 left · Sign in"). */
-#qc-model-slot:has([data-qc-meter]) ~ [data-qc-header-signin] { display: none; }
 /* The switch in the top bar (one-bar header, Nov 24 2026): the badges sit just inside its ends. */
 html.qc-pad [data-qc-tabs].qc-viewseg::before, html.qc-pad [data-qc-tabs].qc-viewseg::after { margin: 0 1px; padding: 1px 3px; font-size: 8.5px; }
 /* With a controller the top bar's Hide button makes way for those badges (the game's name keeps its room): holding B
