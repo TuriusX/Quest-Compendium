@@ -5,26 +5,51 @@
  * Google voice that fits (owner preferred Google's voices on Nov 20 2026, after hearing Google's and OpenAI's).
  */
 
-/** Google's speech voices (all 30), with the character Google gives each and whether it reads as a man or a woman. */
-export const GOOGLE_VOICES: { name: string; style: string; gender: 'm' | 'f' }[] = [
-  { name: 'Zephyr', style: 'bright', gender: 'f' }, { name: 'Puck', style: 'upbeat', gender: 'm' }, { name: 'Charon', style: 'informative', gender: 'm' },
-  { name: 'Kore', style: 'firm', gender: 'f' }, { name: 'Fenrir', style: 'excitable', gender: 'm' }, { name: 'Leda', style: 'youthful', gender: 'f' },
-  { name: 'Orus', style: 'firm', gender: 'm' }, { name: 'Aoede', style: 'breezy', gender: 'f' }, { name: 'Callirrhoe', style: 'easy-going', gender: 'f' },
-  { name: 'Autonoe', style: 'bright', gender: 'f' }, { name: 'Enceladus', style: 'breathy', gender: 'm' }, { name: 'Iapetus', style: 'clear', gender: 'm' },
-  { name: 'Umbriel', style: 'easy-going', gender: 'm' }, { name: 'Algieba', style: 'smooth', gender: 'm' }, { name: 'Despina', style: 'smooth', gender: 'f' },
-  { name: 'Erinome', style: 'clear', gender: 'f' }, { name: 'Algenib', style: 'gravelly', gender: 'm' }, { name: 'Rasalgethi', style: 'informative', gender: 'm' },
-  { name: 'Laomedeia', style: 'upbeat', gender: 'f' }, { name: 'Achernar', style: 'soft', gender: 'f' }, { name: 'Alnilam', style: 'firm', gender: 'm' },
-  { name: 'Schedar', style: 'even', gender: 'm' }, { name: 'Gacrux', style: 'mature', gender: 'f' }, { name: 'Pulcherrima', style: 'forward', gender: 'f' },
-  { name: 'Achird', style: 'friendly', gender: 'm' }, { name: 'Zubenelgenubi', style: 'casual', gender: 'm' }, { name: 'Vindemiatrix', style: 'gentle', gender: 'f' },
-  { name: 'Sadachbia', style: 'lively', gender: 'm' }, { name: 'Sadaltager', style: 'knowledgeable', gender: 'm' }, { name: 'Sulafat', style: 'warm', gender: 'f' },
+/**
+ * Google's speech voices (all 30): man or woman, the word Google gives each (style), and how each really sounds
+ * (owner, Dec 3 2026: "the AI should do a better job choosing"; Google's words say nothing about depth, so "deep"
+ * kept landing on Charon). hz: the median speaking pitch measured from a plain sample of each (scratchpad/voices-all,
+ * gemini-3.8-flash-lite-tts); sound: depth from that, then age and timbre as Gemini heard the sample. Deepest first.
+ */
+export const GOOGLE_VOICES: { name: string; gender: 'm' | 'f'; style: string; hz: number; sound: string }[] = [
+  { name: 'Algenib', gender: 'm', style: 'gravelly', hz: 106, sound: 'the deepest man; young-sounding, smooth, low-key' },
+  { name: 'Umbriel', gender: 'm', style: 'easy-going', hz: 112, sound: 'very deep; middle-aged, resonant' },
+  { name: 'Algieba', gender: 'm', style: 'smooth', hz: 121, sound: 'deep; middle-aged, resonant' },
+  { name: 'Sadachbia', gender: 'm', style: 'lively', hz: 124, sound: 'deep; mid-30s, clear' },
+  { name: 'Charon', gender: 'm', style: 'informative', hz: 126, sound: 'deep; middle-aged, resonant, plain American delivery' },
+  { name: 'Puck', gender: 'm', style: 'upbeat', hz: 130, sound: 'low-mid; young, light and soft' },
+  { name: 'Alnilam', gender: 'm', style: 'firm', hz: 131, sound: 'low; middle-aged baritone, smooth' },
+  { name: 'Sadaltager', gender: 'm', style: 'knowledgeable', hz: 135, sound: 'low-mid; adult, smooth, resonant' },
+  { name: 'Achird', gender: 'm', style: 'friendly', hz: 140, sound: 'medium; young adult, smooth' },
+  { name: 'Iapetus', gender: 'm', style: 'clear', hz: 142, sound: 'medium-low; middle-aged, warm and smooth, carries a refined accent well' },
+  { name: 'Zubenelgenubi', gender: 'm', style: 'casual', hz: 145, sound: 'medium; 30s, warm' },
+  { name: 'Schedar', gender: 'm', style: 'even', hz: 153, sound: 'medium; middle-aged, resonant, steady' },
+  { name: 'Rasalgethi', gender: 'm', style: 'informative', hz: 154, sound: 'medium; 30s, warm, clear' },
+  { name: 'Enceladus', gender: 'm', style: 'breathy', hz: 160, sound: 'medium-high; middle-aged, warm, breathy' },
+  { name: 'Fenrir', gender: 'm', style: 'excitable', hz: 166, sound: 'higher; 20s, textured, energetic' },
+  { name: 'Orus', gender: 'm', style: 'firm', hz: 171, sound: 'the highest man; young adult, smooth' },
+  { name: 'Pulcherrima', gender: 'f', style: 'forward', hz: 151, sound: 'the lowest woman; breathy, can sound like a young man' },
+  { name: 'Erinome', gender: 'f', style: 'clear', hz: 173, sound: 'low; adult, crisp' },
+  { name: 'Aoede', gender: 'f', style: 'breezy', hz: 182, sound: 'low-mid; young, dry' },
+  { name: 'Gacrux', gender: 'f', style: 'mature', hz: 187, sound: 'medium; mature adult, crisp' },
+  { name: 'Kore', gender: 'f', style: 'firm', hz: 191, sound: 'medium; young, crisp, firm' },
+  { name: 'Vindemiatrix', gender: 'f', style: 'gentle', hz: 197, sound: 'medium; mature, warm, gentle' },
+  { name: 'Leda', gender: 'f', style: 'youthful', hz: 198, sound: 'medium; young, clear' },
+  { name: 'Achernar', gender: 'f', style: 'soft', hz: 200, sound: 'medium; young adult, soft' },
+  { name: 'Sulafat', gender: 'f', style: 'warm', hz: 202, sound: 'medium; young, warm' },
+  { name: 'Zephyr', gender: 'f', style: 'bright', hz: 206, sound: 'medium-high; young, bright' },
+  { name: 'Autonoe', gender: 'f', style: 'bright', hz: 209, sound: 'medium-high; young, bright, smooth' },
+  { name: 'Despina', gender: 'f', style: 'smooth', hz: 214, sound: 'high; young, crisp, smooth' },
+  { name: 'Callirrhoe', gender: 'f', style: 'easy-going', hz: 221, sound: 'high; young, easy-going' },
+  { name: 'Laomedeia', gender: 'f', style: 'upbeat', hz: 223, sound: 'the highest woman; young, upbeat' },
 ];
 
 export type Narrator = { who: string; accent: string; voice: string; delivery: string; gender: 'm' | 'f'; google: string };
 
 /** The narrator writer's request for a game (JSON reply). */
 export function narratorRequest(game: string): string {
-  const list = GOOGLE_VOICES.map((v) => `${v.name} (${v.gender === 'm' ? 'man' : 'woman'}, ${v.style})`).join(', ');
-  return `A narrator who lives in the world of the video game "${game}" talks the player through it: what to do, where, what to watch for. They are not one of the game's named main characters, but someone a fan would recognise as belonging there: their trade, where they're from, their era, and the game's own tone (its humour or grimness). Choose whoever fits this game best, man or woman, young or old, and give them a personality that matches the game's tone (a playful game gets a playful narrator; a grim one, a grim one). Avoid the stock "old, gravelly guide" unless this game truly calls for one. They must sound like part of the game's own cast: the accent and kind of voice its voice actors use (a game voiced mostly by British actors gets a British narrator; one voiced in American English, an American one), so a fan would hear them and think of the game. Pick the voice by that personality and sound too.
+  const list = GOOGLE_VOICES.map((v) => `${v.name} (${v.gender === 'm' ? 'man' : 'woman'}: ${v.sound})`).join('; ');
+  return `A narrator who lives in the world of the video game "${game}" talks the player through it: what to do, where, what to watch for. They are not one of the game's named main characters, but someone a fan would recognise as belonging there: their trade, where they're from, their era, and the game's own tone (its humour or grimness). First find out how the game itself sounds: who voices its characters and narrator, and the accents they use (look it up). Choose whoever fits this game best, man or woman, young or old, and give them a personality that matches the game's tone (a playful game gets a playful narrator; a grim one, a grim one). Avoid the stock "old, gravelly guide" unless this game truly calls for one. They must sound like part of the game's own cast: the accent and kind of voice its voice actors use (a game voiced mostly by British actors gets a British narrator; one voiced in American English, an American one), so a fan would hear them and think of the game. Then pick the voice whose real sound (depth, age, timbre) is closest to that character: a deep, grave character gets one of the deeper voices, a young lively one a younger, lighter one. The accent comes from the directions, not the voice, so pick for depth, age and timbre.
 Describe them for a voice actor, as JSON only:
 {"who": "one short phrase, e.g. a weary frontier stagecoach driver", "accent": "", "voice": "age, man or woman, timbre", "delivery": "tone, pace and attitude in one sentence", "gender": "m" or "f", "google": the one voice from this list that best fits them (same gender): ${list}}`;
 }
@@ -32,7 +57,9 @@ Describe them for a voice actor, as JSON only:
 /** The writer's reply as a Narrator, or null (a missing or unknown voice falls back to one of the right gender). */
 export function parseNarrator(text: string): Narrator | null {
   try {
-    const j = JSON.parse(String(text || '').replace(/^\s*```(?:json)?|```\s*$/g, '').trim());
+    // The JSON object in the reply (a writer that looked things up may say a word before or after it).
+    const t = String(text || '');
+    const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
     const clean = (v: unknown, n: number) => String(v ?? '').replace(/[\r\n#"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
     const gender: 'm' | 'f' = j.gender === 'f' ? 'f' : 'm';
     const who = clean(j.who, 90);

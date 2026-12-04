@@ -1246,13 +1246,17 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
     },
     set: async (key: string, n: Narrator) => { await getFirestore().collection('narrators').doc(key).set({ ...n, at: Date.now() }); },
   };
+  // Owner, Dec 3 2026 ("the AI should do a better job choosing"): the stronger model, and it looks up how the game
+  // sounds (its voice cast and accents) before choosing; about 2-3 cents, once per game. (Search and a JSON-only reply
+  // don't mix, so the JSON is taken from the reply's text.)
   const writeNarrator = async (request: string) => {
+    const model = 'gemini-4-hydrogen';
     const r: any = await withTimeout(getHelperClient().models.generateContent({
-      model: 'gemini-3.8-flash',
+      model,
       contents: [{ role: 'user', parts: [{ text: request }] }],
-      config: { temperature: 0.9, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
-    }), 15000, 'narrator');
-    logUsage('narrator', 'gemini-3.8-flash', r);
+      config: { temperature: 0.9, tools: [{ googleSearch: {} }], thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
+    }), 45000, 'narrator');
+    logUsage('narrator', model, r);
     return String(r?.text || '');
   };
   const gameNarrator = (game: string): Promise<Narrator | null> =>
