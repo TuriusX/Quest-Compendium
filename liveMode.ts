@@ -96,7 +96,7 @@ export function lookupPrompt(p: { game: string; place: string; question: string;
  * What Live is told: watching this game with the player, talking like Talk does (short, spoken, exactly what was asked),
  * the screen used only when the question is about it. Live only speaks when spoken to (the test: never unprompted).
  */
-export function liveInstructions(p: { game: string; place?: string; language?: string; narrator?: string | null; search: boolean; lookup?: boolean }): string {
+export function liveInstructions(p: { game: string; place?: string; language?: string; narrator?: string | null; search: boolean; lookup?: boolean; earlier?: string }): string {
   const game = p.game || 'the game the player is playing';
   return [
     `You are Quest Compendium, a game helper the player talks to by voice while they play ${game}. You see their screen as a live video, about one frame a second; the latest frame is what they see right now.`,
@@ -113,12 +113,18 @@ export function liveInstructions(p: { game: string; place?: string; language?: s
     // Owner's Elden Ring test, Dec 3 2026: 25 replies, no search; three pickups named wrong, a cookbook the merchant
     // doesn't sell, a boss fight's point missed. Facts come from look_up now, and what's written on screen wins.
     p.lookup
-      ? '- Game facts come from look_up, never from memory: call it before you name or explain an item, pickup, character, enemy or boss, what something drops, rewards or sells, what is at a place, or how a quest or fight goes. You may say "Let me check" first. Answer from what it returns: keep its exact names (items, places, characters) and the point that matters most for what was asked (that a fight is optional or meant to be lost, what exactly a merchant sells), in one to three short sentences. Never swap its specifics for general advice.'
+      ? '- Game facts come from look_up, never from memory: call it before you name or explain an item, pickup, character, enemy or boss, what something drops, rewards or sells, what is at a place, or how a quest or fight goes. Before it returns say nothing but "Let me check" (and only when you really call it): never give an answer or a guess first. Then answer once, from what it returns: keep its exact names (items, places, characters) and the point that matters most for what was asked (that a fight is optional or meant to be lost, what exactly a merchant sells), in one to three short sentences. Never swap its specifics for general advice, and never say the same answer twice.'
       : p.search ? '- When you need a fact about the game you aren\'t sure of (where something is, how a quest works, what a chest holds), look it up with Google Search first, before you say anything; never start an answer and then stop to search. Never search for things you can see.' : '',
     '- What is written on screen is the answer for what it names: read an item pop-up, a menu, a shop list or a name label exactly, and only suggest what is actually listed there.',
     '- Loot lying on the ground or on a body (a glow, a sparkle) can\'t be identified from the screen until it is picked up: never guess its name from how it looks. Look up what is known to be at that spot, or say it shows when they pick it up.',
+    // Owner's Elden Ring test, Dec 3 2026 (second video): the Astrologer's Staff called a Clayman's Harpoon "based on your
+    // equipment menu" (no menu was open), then a twinblade.
+    "- The player's own weapon, shield, armour or spells can't be told apart from how they look at this size: unless a menu or text on screen names them, or the player told you, say you can't be sure from here and ask them to open the equipment menu. Never say you saw something (a menu, a name) that isn't on screen.",
+    "- Your voice, the game's narrator (immersive) and open mic are chosen by the player in the Live panel; if they ask you to change them, tell them where, in a few words.",
     '- Only speak when the player speaks to you.',
     `- Always speak ${liveLanguage(p.language).name}, the language of the player's app, whatever language the game's text or voices are in. Switch only if the player clearly speaks to you in another language.`,
+    // Owner, Dec 3 2026: switching to the narrator started a new session that had forgotten his correction.
+    p.earlier ? `Earlier in this play session you were talking with the player (the same conversation, carried over; what they told or corrected there still holds):\n${p.earlier}` : '',
     // Owner, Dec 3 2026: Immersive in Live was fun but at times more in character than helpful.
     p.narrator ? `Give your answers a light touch of this character from the game's world (still in ${liveLanguage(p.language).name}): ${p.narrator} Help comes first: the answer itself is plain, exact and as short as above; the character shows only in word choice and at most a short phrase, never instead of the answer or in place of a clear direction.` : '',
   ].filter(Boolean).join('\n');
@@ -176,6 +182,7 @@ export function registerLiveMode(app: Express, deps: Deps) {
     const place = String(body.place || '').trim().slice(0, 200);
     const language = String(body.language || '').replace(/[^A-Za-z-]/g, '').slice(0, 12);
     const immersive = body.immersive === true;
+    const earlier = String(body.earlier || '').slice(-2400);
     // Only an app that answers Live's tool calls (0.9.40 and later says so): an older one keeps Live's own search.
     const lookup = cfg.lookup && body.tools === true;
     const n = immersive && game && deps.narrator ? await deps.narrator(game).catch(() => null) : null;
@@ -194,7 +201,7 @@ export function registerLiveMode(app: Express, deps: Deps) {
             model: cfg.model,
             config: {
               responseModalities: [Modality.AUDIO],
-              systemInstruction: liveInstructions({ game, place, language, narrator: n?.line || null, search: cfg.search, lookup }),
+              systemInstruction: liveInstructions({ game, place, language, narrator: n?.line || null, search: cfg.search, lookup, earlier }),
               speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } }, languageCode: liveLanguage(language).code },
               inputAudioTranscription: {},
               outputAudioTranscription: {},

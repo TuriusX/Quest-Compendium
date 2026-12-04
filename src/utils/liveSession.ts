@@ -183,7 +183,12 @@ class LiveController {
 
   async start(o: LiveStart): Promise<void> {
     if (this.info.state !== 'off') return;
-    this.set({ state: 'starting', error: '', lines: [], hearing: '', saying: '', usd: 0, seconds: 0, game: o.game });
+    // The same game again within half an hour (a new voice or the narrator starts a new session: owner, Dec 3 2026, it
+    // had forgotten his correction): the conversation carries over, on screen and for Live.
+    const prev = this.info.lines;
+    const carry = o.game && o.game === this.info.game && prev.length && Date.now() - prev[prev.length - 1].at < 30 * 60_000 ? prev : [];
+    const earlier = carry.slice(-12).map((l) => `${l.who === 'you' ? 'Player' : 'You'}: ${l.text.replace(/\s+/g, ' ').slice(0, 400)}`).join('\n').slice(-2400);
+    this.set({ state: 'starting', error: '', lines: carry, hearing: '', saying: '', usd: 0, seconds: 0, game: o.game });
     this.tokenFn = o.token;
     this.onTurn = o.onTurn;
     this.handle = '';
@@ -201,7 +206,7 @@ class LiveController {
       const res = await fetch(`${getApiBaseUrl()}/api/live/session`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
-        body: JSON.stringify({ game: o.game, place: o.place || '', language: o.language || '', immersive: !!o.immersive, voice: o.voice || '', tools: true }),
+        body: JSON.stringify({ game: o.game, place: o.place || '', language: o.language || '', immersive: !!o.immersive, voice: o.voice || '', tools: true, earlier }),
       });
       const data: any = await res.json().catch(() => ({}));
       if (!res.ok || !data?.token) throw new Error(String(data?.error || 'Could not start Live mode.'));
@@ -385,6 +390,15 @@ class LiveController {
       return { id: c?.id, name: c?.name, response: { result } };
     }));
     if (this.info.state !== 'live') return;
+    // Live sometimes answers from memory while the lookup runs, then says it all again from the result (owner, Dec 3
+    // 2026: "Why did you say that twice?"). What it already said goes back with the result.
+    const said = this.qc.replace(/\s+/g, ' ').trim();
+    if (said.length > 40) {
+      for (const r of responses) {
+        if (r.name !== 'look_up') continue;
+        r.response.result += `\n\nYou already said to the player: "${said.slice(-600)}". Don't say it again. If this agrees, add nothing (or one missing detail in a few words); if it differs, correct yourself in one short sentence.`;
+      }
+    }
     try { (this.session as any)?.sendToolResponse({ functionResponses: responses }); } catch (e: any) { console.warn('[live] tool answer not sent:', e?.message || e); }
   }
 

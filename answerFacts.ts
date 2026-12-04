@@ -14,7 +14,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 type Rec = { id: string; type: string; name: string; place?: string; placeName?: string; fields?: Record<string, string>; status?: string; missable?: boolean; short?: string };
 
 // (Apostrophes dropped, Nov 30 2026: "big pilgrims key" names the Big Pilgrim's Key; players often leave them out.)
-const norm = (s: string) => ` ${String(s || '').toLowerCase().normalize('NFKC').replace(/[‘’ʼ`']/g, '').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+const norm = (s: string) => ` ${String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[‘’ʼ`']/g, '').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
 const TTL = 30 * 60 * 1000;
 const cache = new Map<string, { at: number; recs: Rec[] }>();
 let cfg: { at: number; on: boolean } = { at: 0, on: false };
@@ -92,7 +92,9 @@ export async function factsForQuestion(key: string, question: string, placeSlug 
   const q = norm(question);
   if (!key || q.trim().length < 4) return { text: '', count: 0, ids: [] };
   const recs = await checkedRecords(key);
-  const named = recs.filter((r) => q.includes(norm(r.name)))
+  // A name with a note in brackets ("Merchant Kalé (Church of Elleh)") also matches without it (Dec 3 2026).
+  const bare = (r: Rec) => norm(String(r.name || '').replace(/\s*\([^)]*\)/g, ''));
+  const named = recs.filter((r) => q.includes(norm(r.name)) || (bare(r).trim().length >= 4 && q.includes(bare(r))))
     // A name inside a longer named one ("Mask" in "Mask Shard") is dropped when the longer one matched.
     .sort((a, b) => norm(b.name).length - norm(a.name).length);
   const kept: Rec[] = [];
@@ -119,8 +121,22 @@ export async function factsForPlace(key: string, place: string, max = 20): Promi
     const p = norm(r.placeName || r.place || '');
     return p.trim().length >= 3 && (p === want || p.includes(want) || want.includes(p));
   });
-  const rank = (r: Rec) => (r.missable ? 0 : 1) + (['item', 'npc', 'boss', 'character', 'merchant'].includes(r.type) ? 0 : 2);
-  const kept = here.sort((a, b) => rank(a) - rank(b)).slice(0, max);
+  const rank = (r: Rec) => (r.missable ? 0 : 1) + (['item', 'npc', 'boss', 'character', 'merchant', 'shop'].includes(r.type) ? 0 : 2);
+  if (here.length) {
+    const kept = here.sort((a, b) => rank(a) - rank(b)).slice(0, max);
+    return { count: kept.length, text: [`Checked facts placed at ${place}:`, ...kept.map(line)].join('\n') };
+  }
+  // Facts are often filed by region, not by spot (Dec 3 2026: Elden Ring's are under "Limgrave", none under "Church of
+  // Elleh"). The facts that mention the spot tell its region: those first, then the region's.
+  const mention = recs.filter((r) => norm(`${r.name} ${r.short || ''}`).includes(want));
+  const count = new Map<string, number>();
+  for (const r of mention) {
+    const p = String(r.placeName || r.place || '').trim();
+    if (p && norm(p) !== want) count.set(p, (count.get(p) || 0) + 1);
+  }
+  const region = [...count].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  const inRegion = region ? recs.filter((r) => norm(r.placeName || r.place || '') === norm(region) && !mention.includes(r)) : [];
+  const kept = [...mention.sort((a, b) => rank(a) - rank(b)), ...inRegion.sort((a, b) => rank(a) - rank(b))].slice(0, max);
   if (!kept.length) return { text: '', count: 0 };
-  return { count: kept.length, text: [`Checked facts placed at ${place}:`, ...kept.map(line)].join('\n') };
+  return { count: kept.length, text: [`Checked facts for ${place}${region ? ` (in ${region})` : ''}:`, ...kept.map(line)].join('\n') };
 }

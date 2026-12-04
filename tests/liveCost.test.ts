@@ -63,6 +63,14 @@ assert.equal(liveVoice('charon'), 'Charon'); // the app keeps its voice ids in l
   assert.match(s, /can't be identified from the screen until it is picked up/);
   assert.match(s, /read an item pop-up, a menu, a shop list/);
   assert.doesNotMatch(s, /Google Search first/);
+  // Second Elden Ring video: answers said twice, gear guessed "from the equipment menu", a voice switch forgot.
+  assert.match(s, /never give an answer or a guess first/);
+  assert.match(s, /never say the same answer twice/);
+  assert.match(s, /can't be told apart from how they look/);
+  assert.match(s, /chosen by the player in the Live panel/);
+  assert.doesNotMatch(s, /Earlier in this play session/);
+  const e = liveInstructions({ game: 'Elden Ring', search: true, lookup: true, earlier: 'Player: this is the Astrologer\'s Staff' });
+  assert.match(e, /Earlier in this play session[^\n]*\nPlayer: this is the Astrologer's Staff/);
   const p = lookupPrompt({ game: 'Elden Ring', place: 'Church of Elleh', question: 'What does Kale sell?', facts: '- Kalé (npc): a merchant' });
   assert.match(p, /now at Church of Elleh/);
   assert.match(p, /CHECKED FACTS/);
