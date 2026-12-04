@@ -24,6 +24,7 @@ import { searchBillLine, searchMonth } from './searchGuard';
 import { factsDays } from './answerFacts';
 import { worthDays } from './worthOnDemand';
 import { achievementHelpDays } from './achievementHelp';
+import { spendStats } from './spendStats';
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const WINDOWS = { '24h': DAY, '7d': 7 * DAY, '30d': 30 * DAY } as const;
@@ -85,7 +86,7 @@ export async function statsData(win: Win, now = Date.now()) {
     db.collection('playerCosts').doc(month).collection('players').get(),
   ]);
   const signedUp = (from: number, to: number) => created.filter((t) => t >= from && t < to).length;
-  const [cur, prev, lim, fb, games, loc, site, trials, days, imp, sm, facts, worth, subs, talk, talkPrev, achHelp] = await Promise.all([
+  const [cur, prev, lim, fb, games, loc, site, trials, days, imp, sm, facts, worth, subs, talk, talkPrev, achHelp, spend] = await Promise.all([
     activity(now - ms, now, w, owners),
     activity(now - 2 * ms, now - ms, w, owners),
     limitsIn(now - ms, now, owners),
@@ -103,6 +104,8 @@ export async function statsData(win: Win, now = Date.now()) {
     talkIn(now - ms, now, owners).catch(() => null),
     talkIn(now - 2 * ms, now - ms, owners).catch(() => null),
     achievementHelpDays(31).catch(() => []),
+    // Everything spent, by what it went to (spendStats.ts): the Central days of the window, as the answer cost is kept.
+    spendStats(Math.round(ms / DAY), now).catch((e) => { console.warn('[admin-stats] spend:', e?.message || e); return null; }),
   ]);
   const returning = await returningOf(cur.ids, now - ms);
   // Cost is kept by Central day: today for 24 hours, else the last 7 or 30 days, today included.
@@ -125,7 +128,7 @@ export async function statsData(win: Win, now = Date.now()) {
     facts: { answers: factRows.reduce((n, r) => n + r.answers, 0), searched: factRows.reduce((n, r) => n + r.searched, 0), flagged: factRows.reduce((n, r) => n + r.flagged, 0), confirmed: factRows.reduce((n, r) => n + r.confirmed, 0), corrected: factRows.reduce((n, r) => n + r.corrected, 0), disputed: factRows.reduce((n, r) => n + r.disputed, 0) },
     achHelp: { games: achRows.reduce((n, r) => n + r.games, 0), tips: achRows.reduce((n, r) => n + r.tips, 0), videos: achRows.reduce((n, r) => n + r.videos, 0), failed: achRows.reduce((n, r) => n + r.failed, 0), dollars: achRows.reduce((n, r) => n + r.dollars, 0) },
     worth: { areas: worthRows.reduce((n, r) => n + r.areas, 0), dollars: worthRows.reduce((n, r) => n + r.dollars, 0), empty: worthRows.reduce((n, r) => n + r.empty, 0), failed: worthRows.reduce((n, r) => n + r.failed, 0) },
-    visual, trials, series: days,
+    visual, trials, series: days, spend,
     business: {
       premium: subs, playerCostMonth: costs.docs.filter((d) => !owners.has(playerHash(d.id))).reduce((n, d) => n + (Number((d.data() as any).dollars) || 0), 0),
       accounts: created.length, improver: imp, search: sm ? searchBillLine(sm) : '',
@@ -161,6 +164,22 @@ export function page(firebaseConfig: Record<string, string>): string {
 <style>
   :root { color-scheme: dark; --bg: #07070a; --card: #111118; --line: #24242e; --text: #e4e4e7; --dim: #a1a1aa; --accent: #a87ffb; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; --bar2: #5eead4; }
   html.qc-light { --bar2: #0f766e; }
+  :root { --g-apps: var(--accent); --g-live: #f472b6; --g-website: var(--bar2); --g-guides: var(--warn); --g-local: #60a5fa; --g-other: #8b8b96; }
+  html.qc-light { --g-live: #be185d; --g-local: #1d4ed8; --g-other: #8a8796; }
+  .spend-head { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-end; justify-content: space-between; }
+  .spend-total { font-size: 36px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .spend-month .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; } .spend-month { text-align: right; } @media (max-width: 520px) { .spend-month { text-align: left; } }
+  .share { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 14px 0 4px; background: var(--line); gap: 2px; }
+  .share i { display: block; height: 100%; min-width: 3px; }
+  .spend-groups { margin-top: 12px; display: grid; gap: 0; }
+  .spend-groups details { border-top: 1px solid var(--line); } .spend-groups details:first-child { border-top: 0; }
+  .spend-groups summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; align-items: center; }
+  .spend-groups summary::-webkit-details-marker { display: none; }
+  .spend-groups summary .nm { display: flex; align-items: center; gap: 8px; font-weight: 600; min-width: 0; }
+  .spend-groups summary .nm::before { content: '▸'; color: var(--dim); font-size: 11px; width: 10px; transition: transform .15s; } .spend-groups details[open] summary .nm::before { transform: rotate(90deg); }
+  .spend-groups summary .amt { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; } .spend-groups summary .amt span { color: var(--dim); font-weight: 400; margin-left: 6px; }
+  .spend-groups summary .bar { grid-column: 1 / -1; margin: 0 0 0 18px; height: 4px; opacity: .85; }
+  .spend-lines { margin: 0 0 10px 18px; width: calc(100% - 18px); } .spend-lines td { font-size: 13px; } .spend-lines .det { font-size: 12px; color: var(--dim); padding-left: 12px; }
   * { box-sizing: border-box; } body { margin: 0; font: 14px/1.5 Inter, system-ui, sans-serif; background: var(--bg); color: var(--text); }
   header { position: sticky; top: 0; z-index: 2; background: rgba(7,7,10,.92); border-bottom: 1px solid var(--line); padding: 12px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   h1 { font-size: 16px; margin: 0; flex: 1; min-width: 140px; } main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
@@ -257,6 +276,40 @@ export function page(firebaseConfig: Record<string, string>): string {
     '</div>';
   }
 
+  // Spending (owner, Dec 4 2026: "overall costs of everything and then breaking it down from there").
+  const GCOL = { apps: 'var(--g-apps)', live: 'var(--g-live)', website: 'var(--g-website)', guides: 'var(--g-guides)', local: 'var(--g-local)', other: 'var(--g-other)' };
+  const GNAME = { apps: 'Players in the apps', live: 'Live mode', website: 'Website', guides: 'Guides', local: 'Scripts on a computer', other: 'Other' };
+  function spendCard(d) {
+    const sp = d.spend, tot = sp.total || 0;
+    const usd = (v) => v >= 100 ? '$' + Math.round(v).toLocaleString('en-US') : money(v, v > 0 && v < 0.1 ? 3 : 2);
+    const pct = (v) => tot ? (v / tot * 100 < 1 && v > 0 ? '<1' : Math.round(v / tot * 100)) + '%' : '';
+    const ch = sp.prev ? Math.round((tot - sp.prev) / sp.prev * 100) : null;
+    const monthName = new Date(d.at).toLocaleString('en-US', { month: 'long', timeZone: 'America/Chicago' });
+    const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
+    const per = (v, n, s) => (n ? n.toLocaleString('en-US') + ' call' + (n === 1 ? '' : 's') : '') + (s ? (n ? ' · ' : '') + s.toLocaleString('en-US') + ' search' + (s === 1 ? '' : 'es') : '');
+    const groups = sp.groups.map((g) => '<details><summary><span class="nm"><i class="sw" style="background:' + GCOL[g.id] + ';margin:0"></i>' + esc(g.label) + '</span><span class="amt">' + usd(g.d) + '<span>' + pct(g.d) + '</span></span>' +
+      '<div class="bar" style="width:calc(' + (tot ? 100 * g.d / tot : 0) + '% - 18px);background:' + GCOL[g.id] + '"></div></summary>' +
+      '<table class="spend-lines">' + g.lines.map((l) => '<tr><td>' + esc(cap(l.label)) + (l.n || l.s ? '<div class="note">' + per(l.d, l.n, l.s) + (l.n && l.d && !l.detail.length ? ' · ' + money(l.d / l.n, 4) + ' a call' : '') + '</div>' : '') + '</td><td>' + usd(l.d) + '</td></tr>' +
+        (l.detail.length > 1 ? l.detail.map((x) => '<tr><td class="det">' + esc(cap(x.label)) + '</td><td class="det">' + usd(x.d) + '</td></tr>').join('') : '')).join('') + '</table></details>').join('');
+    const share = sp.groups.map((g) => '<i style="width:' + (100 * g.d / (tot || 1)) + '%;background:' + GCOL[g.id] + '" data-tip="' + esc('<b>' + g.label + '</b><br>' + usd(g.d) + ' · ' + pct(g.d)) + '"></i>').join('');
+    const ids = Object.keys(GCOL);
+    const seen = ids.filter((id) => sp.series.some((x) => x[id] > 0));
+    const chart = bars(sp.series, seen, seen.map((id) => GCOL[id]), { label: 'Spending a day', money: true, ...(innerWidth < 600 ? { w: 380, small: true } : {}), tip: (x) => '<b>' + x.day + '</b> · ' + usd(x.total) + '<br>' + seen.filter((id) => x[id] > 0).map((id) => GNAME[id] + ' ' + usd(x[id])).join('<br>') });
+    const before = sp.beforeStart ? '<p class="note">Before ' + sp.startedDay + ' the days are rebuilt from the server’s logs and the pipeline’s nightly totals; scripts run on a computer were only counted by month (' + sp.localMonths.map((m) => new Date(m.month + '-15').toLocaleString('en-US', { month: 'long' }) + ' ' + usd(m.dollars)).join(', ') + ') and aren’t in these days.</p>' : '';
+    return '<div class="card"><div class="spend-head"><div><h2>All spending · ' + LABEL[d.window] + '</h2><div class="spend-total">' + usd(tot) + '</div>' +
+        '<div class="s dim">' + (ch === null ? '' : '<span class="' + (ch > 0 ? 'down' : 'up') + '">' + (ch > 0 ? '+' : '') + ch + '%</span> vs ' + usd(sp.prev) + ' ' + PREV[d.window]) + '</div></div>' +
+        '<div class="spend-month"><div class="l dim">' + monthName + ' so far</div><div class="v">' + usd(sp.month.total) + '</div><div class="s dim">on pace for ' + usd(sp.month.projected) + ' by the ' + sp.month.daysInMonth + (sp.month.daysInMonth === 31 ? 'st' : 'th') + '</div></div></div>' +
+        '<div class="share">' + share + '</div>' +
+        '<div class="spend-groups">' + (groups || '<p class="dim">Nothing spent.</p>') + '</div>' +
+        '<p class="note">Tap a line to see what’s in it. AI and Google Search only: hosting, the database and Store and Stripe fees aren’t included. Your own and test use are included (it’s what the bill sees).' + (sp.month.localBefore > 0.005 ? ' ' + monthName + ' so far includes ' + usd(sp.month.localBefore) + ' of scripts on a computer from before daily counting began.' : '') + '</p></div>' +
+      '<div class="grid2">' +
+        '<div class="card"><h2>Spending a day · last 30 days</h2>' + chart + '<div class="legend">' + seen.map((id) => '<span><i class="sw" style="background:' + GCOL[id] + '"></i>' + GNAME[id] + '</span>').join('') + '</div>' + before + '</div>' +
+        '<div class="card"><h2>By model · ' + LABEL[d.window] + '</h2>' + (sp.models.length ? rows(sp.models.map((m) => [esc(m.model.replace(/_/g, '.')) + '<div class="bar" style="width:' + (100 * m.d / (sp.models[0].d || 1)) + '%"></div>', usd(m.d) + ' <span class="dim">· ' + m.n.toLocaleString('en-US') + '</span>'])) : '<p class="dim">No model counts yet.</p>') +
+          '<p class="note">Calls counted by model ' + (sp.modelsFrom ? 'from ' + sp.modelsFrom : '') + ' (the guide pipeline’s from ' + (sp.startedDay || 'today') + ' on). Live mode’s voice isn’t a model call here.</p>' +
+          '<h2 style="margin-top:16px">Google Search</h2>' + rows([['Searches', sp.searches.toLocaleString('en-US')], ['Their cost (part of the totals above)', usd(sp.searchDollars) + (tot ? ' · ' + pct(sp.searchDollars) : '')]]) + '</div>' +
+      '</div>';
+  }
+
   function render(d) {
     const n = d.now, p = d.prev, all = n.players + n.guests, pAll = p.players + p.guests;
     const perQ = d.cost.q ? money(d.cost.dollars / d.cost.q, 3) : '–';
@@ -277,6 +330,7 @@ export function page(firebaseConfig: Record<string, string>): string {
     const f = d.feedback;
     $('out').innerHTML =
       '<div class="kpis">' + k + '</div>' +
+      (d.spend ? spendCard(d) : '') +
       '<div class="card"><h2>Questions a day · last 30 days</h2>' + bars(s, ['desktop', 'deck', 'web'], ['var(--accent)', 'var(--bar2)', 'var(--warn)'], { label: 'Questions a day', ...(innerWidth < 600 ? { w: 380, small: true } : {}), tip: (x) => '<b>' + x.day + '</b><br>' + x.q + ' questions · ' + (x.players + x.guests) + ' players<br>desktop ' + x.desktop + ' · Deck ' + x.deck + ' · web ' + x.web }) +
         '<div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Desktop</span><span><i class="sw" style="background:var(--bar2)"></i>Deck</span><span><i class="sw" style="background:var(--warn)"></i>Web</span></div></div>' +
       '<div class="grid2">' +

@@ -5,7 +5,8 @@ import express from 'express';
 
 const logDebug = (...args: any[]) => {};
 import { GoogleGenAI, Modality, HarmCategory, HarmBlockThreshold, ThinkingLevel } from '@google/genai';
-import { logBanner, logUsage, withOutputCap, maybeBilledFailure, worstCaseDollars, requestCost } from './usage';
+import { logBanner, logUsage, withOutputCap, maybeBilledFailure, worstCaseDollars, requestCost, billedUsage } from './usage';
+import { recordSpend, spendArea, spendAreaMiddleware, setSpendArea, inSpendArea } from './spendLedger';
 import dotenv from 'dotenv';
 import xml2js from 'xml2js';
 import { initializeApp, getApp } from 'firebase-admin/app';
@@ -281,15 +282,51 @@ function getGeminiClient(): GoogleGenAI {
     });
     // Every call gets an output cap unless it sets its own (a runaway reply is billed to the model's ceiling), and a call
     // that fails after it may have run is logged at its worst case, so the logs' costs don't undercount the bill.
+    // And every call's cost goes to the spending record by area (spendLedger.ts) for /admin/stats.
+    const count = (model: string, dollars: number, searches = 0) =>
+      void recordSpend({ source: 'server', area: spendArea.getStore()?.area || 'background', model, dollars, searches, buffered: true });
     const generate = client.models.generateContent.bind(client.models);
     (client.models as any).generateContent = async (request: any) => {
       const capped = withOutputCap(request);
       try {
-        return await generate(capped);
+        const res = await generate(capped);
+        try {
+          const u = billedUsage(String(capped?.model || ''), res);
+          count(String(capped?.model || ''), u.tokenDollars + u.searchDollars, u.searches);
+        } catch { /* not counted */ }
+        return res;
       } catch (e) {
-        if (maybeBilledFailure(e)) console.log(`[usage] failed-call ${capped?.model} worst case ≈ $${worstCaseDollars(capped).toFixed(4)} (${String((e as any)?.message || e).slice(0, 80)})`);
+        if (maybeBilledFailure(e)) {
+          const worst = worstCaseDollars(capped);
+          console.log(`[usage] failed-call ${capped?.model} worst case ≈ $${worst.toFixed(4)} (${String((e as any)?.message || e).slice(0, 80)})`);
+          count(String(capped?.model || ''), worst);
+        }
         throw e;
       }
+    };
+    // Streamed answers: counted from the last chunk's usage once the stream ends (searches from any chunk).
+    const stream = client.models.generateContentStream.bind(client.models);
+    (client.models as any).generateContentStream = async (request: any) => {
+      const capped = request;
+      const model = String(capped?.model || '');
+      const it = await stream(capped);
+      const store = spendArea.getStore();
+      return (async function* () {
+        let usageMetadata: any = null;
+        const queries = new Set<string>();
+        try {
+          for await (const ch of it as any) {
+            if (ch?.usageMetadata) usageMetadata = ch.usageMetadata;
+            for (const q of ch?.candidates?.[0]?.groundingMetadata?.webSearchQueries || []) queries.add(String(q));
+            yield ch;
+          }
+        } finally {
+          try {
+            const u = billedUsage(model, { usageMetadata: usageMetadata || {}, candidates: [{ groundingMetadata: { webSearchQueries: [...queries] } }] });
+            void recordSpend({ source: 'server', area: store?.area || 'background', model, dollars: u.tokenDollars + u.searchDollars, searches: u.searches, buffered: true });
+          } catch { /* not counted */ }
+        }
+      })();
     };
     return client;
   }
@@ -377,6 +414,8 @@ async function startServer() {
   // of reach (Node.js security release of Oct 2026, a compressed-body bug among its fixes).
   app.use(express.json({ limit: '50mb', inflate: false }));
   app.use(express.urlencoded({ extended: true, limit: '50mb', inflate: false }));
+  // Each request's AI calls are counted under its path (spendLedger.ts; after the body parsers, which can lose the context).
+  app.use(spendAreaMiddleware);
 
   // --- Auth Middleware ---
   // Require authenticated user (supports Firebase Auth tokens or guest trial tokens)
@@ -1277,6 +1316,8 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       // Chat mode (chatMode.ts, owner Nov 30 2026): a quick conversational reply from the question only.
       const chatMode = wantsChat(req.body, !!site);
       if (chatMode) chatOnlyBody(req.body);
+      // Talk's replies are counted apart from answers (the website's stay under site/ask).
+      if (chatMode && !site) setSpendArea('talk');
       // Talk over the game sees the screen (owner, Dec 1 2026): the orb's Talk sends a screenshot with every turn; it's
       // read by the question model at low thinking (10/10 screens right in the test, first words in 3-5 s), in Talk's
       // short style. Talk elsewhere (the panel, the web app, the Deck) stays text-only on the chat model.
@@ -2573,7 +2614,7 @@ percentages:
       // The website's answers too (their searches cost the same). Off with LEARN_FROM_ANSWERS=0.
       if (process.env.LEARN_FROM_ANSWERS !== '0' && effectiveGame?.name && shouldLearn({ searched: searchesUsed, grounded: groundedSeen, reported: factsParsed.facts })) {
         const learnGame = effectiveGame.name, learnGrounded = [...groundedSeen], learnSources = [...searchSourcesSeen];
-        void learnFromAnswer(getGeminiClient(), { game: learnGame, grounded: learnGrounded })
+        void inSpendArea('learn-facts', () => learnFromAnswer(getGeminiClient(), { game: learnGame, grounded: learnGrounded }))
           .then((facts) => {
             const n = facts.length ? saveGameFacts(learnGame, facts, { searched: true, place: factsPlace, story: factsStory, sources: learnSources }) : 0;
             console.log(`[learn] ${learnGame} | ${n} fact(s) saved${facts.length ? `: ${facts.map((f) => f.subject).join(', ').slice(0, 200)}` : ''}`);
@@ -2584,12 +2625,12 @@ percentages:
       // with the guide page it's about (a game without a guide: only the question's topic, for starting its guide). Off
       // unless config/answerGuides mode is "shadow" or "live"; the player never waits.
       if (!site && effectiveGame?.name && chargedBucket) {
-        void checkAnswerAgainstGuide(getGeminiClient(), {
+        void inSpendArea('guide-check', () => checkAnswerAgainstGuide(getGeminiClient(), {
           game: effectiveGame.name, guideKey, appId: gameAppId, page: guidePage,
           question: String(question || ''), answer: responseText, grounded: [...groundedSeen], talk: !!chatMode,
           uid: userId, isGuest, language,
           already: { missing: missingParsed.missing.map((m) => m.name), corrections: corrections.map((c) => c.entry) },
-        });
+        }));
       }
 
       let bannerImageUrl: string | undefined;

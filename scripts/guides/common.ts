@@ -11,6 +11,7 @@ import { pipelineSearchRoom, pipelineShare, PLAYER_MONTHLY, recordMonthly, month
 import { GoogleGenAI } from '@google/genai';
 import { AsyncLocalStorage } from 'async_hooks';
 import { billedUsage, withOutputCap, maybeBilledFailure, worstCaseDollars } from '../../usage';
+import { recordSpend, scriptSpendSource, spendArea } from '../../spendLedger';
 import { openaiFor, openaiGenerate } from '../../openaiGemini';
 import { openaiUnavailable } from '../../openaiAnswer';
 
@@ -40,6 +41,15 @@ async function recordLocal(dollars: number, searches: number) {
   if (!IS_LOCAL || !(dollars > 0) || process.env.CORE_CHARGED === '1') return;
   const m = new Date().toISOString().slice(0, 7);
   await getFirestore().collection('system').doc('localSpend').set({ months: { [m]: { dollars: FieldValue.increment(dollars), calls: FieldValue.increment(1), searches: FieldValue.increment(searches) } }, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+}
+/**
+ * The spending record by area for /admin/stats (spendLedger.ts): inside the server (Worth getting here, achievement help)
+ * under the request's area, kept and written with the server's; in a script under the job and script's name, now.
+ */
+const IN_SERVER = !!process.env.K_SERVICE;
+async function countSpend(model: string, dollars: number, searches: number) {
+  if (IN_SERVER) return void recordSpend({ source: 'server', area: spendArea.getStore()?.area || 'background', model, dollars, searches, buffered: true });
+  await recordSpend({ ...scriptSpendSource(), model, dollars, searches });
 }
 /**
  * Per-task usage when several run at once (flagship pages in parallel): calls made inside usageScope.run(scope, ...)
@@ -114,6 +124,7 @@ export function gemini(): GoogleGenAI {
         if (scope) scope.dollars += worst;
         printLedgerOnExit();
         await recordLocal(worst, 0);
+        await countSpend(String(request?.model || ''), worst, 0);
       }
       throw e;
     }
@@ -129,6 +140,7 @@ export function gemini(): GoogleGenAI {
     if (scope) { scope.dollars += u.tokenDollars + u.searchDollars; scope.searches += u.searches; }
     printLedgerOnExit();
     await recordLocal(u.tokenDollars + u.searchDollars, u.searches);
+    await countSpend(String(request?.model || ''), u.tokenDollars + u.searchDollars, u.searches);
     return res;
   };
   // Streamed calls (the model comparisons' replay) are counted too, once the stream ends (owner, Nov 16 2026: they
@@ -138,15 +150,19 @@ export function gemini(): GoogleGenAI {
     const forPlayers = searchForPlayers.getStore() === 'players';
     const it = await stream(request);
     return (async function* () {
-      let n = 0;
+      let n = 0, usageMetadata: any = null;
       for await (const ch of it) {
         n = Math.max(n, searchesIn(ch));
+        if ((ch as any)?.usageMetadata) usageMetadata = (ch as any).usageMetadata;
         yield ch;
       }
       if (n) {
         await Promise.all([recordSearchDay(n, forPlayers ? 'players' : 'pipeline'), recordMonthly(n, forPlayers ? 'players' : undefined)]);
         ledger.searches += n;
       }
+      // The spending record has the tokens too (from the last chunk's usage), with the searches.
+      const u = billedUsage(String(request?.model || ''), { usageMetadata: usageMetadata || {}, candidates: [{ groundingMetadata: { webSearchQueries: Array(n).fill('') } }] });
+      await countSpend(String(request?.model || ''), u.tokenDollars + u.searchDollars, n);
     })();
   };
   return client;
