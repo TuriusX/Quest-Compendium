@@ -201,7 +201,7 @@ class LiveController {
       const res = await fetch(`${getApiBaseUrl()}/api/live/session`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
-        body: JSON.stringify({ game: o.game, place: o.place || '', language: o.language || '', immersive: !!o.immersive, voice: o.voice || '' }),
+        body: JSON.stringify({ game: o.game, place: o.place || '', language: o.language || '', immersive: !!o.immersive, voice: o.voice || '', tools: true }),
       });
       const data: any = await res.json().catch(() => ({}));
       if (!res.ok || !data?.token) throw new Error(String(data?.error || 'Could not start Live mode.'));

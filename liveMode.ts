@@ -176,6 +176,8 @@ export function registerLiveMode(app: Express, deps: Deps) {
     const place = String(body.place || '').trim().slice(0, 200);
     const language = String(body.language || '').replace(/[^A-Za-z-]/g, '').slice(0, 12);
     const immersive = body.immersive === true;
+    // Only an app that answers Live's tool calls (0.9.40 and later says so): an older one keeps Live's own search.
+    const lookup = cfg.lookup && body.tools === true;
     const n = immersive && game && deps.narrator ? await deps.narrator(game).catch(() => null) : null;
     const voiceName = n ? liveVoice(n.voice) : liveVoice(body.voice);
     const minutes = cfg.sessionMinutes;
@@ -192,7 +194,7 @@ export function registerLiveMode(app: Express, deps: Deps) {
             model: cfg.model,
             config: {
               responseModalities: [Modality.AUDIO],
-              systemInstruction: liveInstructions({ game, place, language, narrator: n?.line || null, search: cfg.search, lookup: cfg.lookup }),
+              systemInstruction: liveInstructions({ game, place, language, narrator: n?.line || null, search: cfg.search, lookup }),
               speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } }, languageCode: liveLanguage(language).code },
               inputAudioTranscription: {},
               outputAudioTranscription: {},
@@ -211,9 +213,9 @@ export function registerLiveMode(app: Express, deps: Deps) {
       const sessionId = `${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
       sessions.set(sessionId, { uid: String(req.user?.uid || ''), at: now, reported: 0, game, lookups: 0 });
       for (const [k, v] of sessions) if (now - v.at > 6 * 3600_000) sessions.delete(k);
-      console.log(`[live] session ${sessionId}: ${cfg.model}, ${game || 'no game'}${place ? ` at ${place}` : ''}, voice ${voiceName}${n ? ' (narrator)' : ''}${cfg.lookup ? ', look_up' : ''}, $${spent.toFixed(2)} of $${cfg.dailyUsd} spent today`);
+      console.log(`[live] session ${sessionId}: ${cfg.model}, ${game || 'no game'}${place ? ` at ${place}` : ''}, voice ${voiceName}${n ? ' (narrator)' : ''}${lookup ? ', look_up' : ''}, $${spent.toFixed(2)} of $${cfg.dailyUsd} spent today`);
       // With look_up, Live's own Google Search is left off: it never used it, and one way to look things up is clearer.
-      res.json({ token: token.name, sessionId, model: cfg.model, voice: voiceName, search: cfg.search && !cfg.lookup, lookup: cfg.lookup, tools: cfg.lookup ? LIVE_TOOLS : [], sessionMinutes: minutes, fps: cfg.fps, spentToday: spent, dailyUsd: cfg.dailyUsd });
+      res.json({ token: token.name, sessionId, model: cfg.model, voice: voiceName, search: cfg.search && !lookup, lookup, tools: lookup ? LIVE_TOOLS : [], sessionMinutes: minutes, fps: cfg.fps, spentToday: spent, dailyUsd: cfg.dailyUsd });
     } catch (err: any) {
       console.warn('[live] could not make a session key:', err?.message);
       res.status(502).json({ error: 'Could not start Live mode.' });
