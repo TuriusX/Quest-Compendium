@@ -39,4 +39,4 @@ export function setupFor(seen: Seen | null): Setup {
 }
 
 /** How many numbered steps each setup has (their text: qcb.s.<kind>.<n>). */
-export const SETUP_STEPS: Record<SetupKind, number> = { '8bitdo-dinput': 1, '8bitdo-xinput': 2, gamesir: 3, elite2: 3, steam: 3, dinput: 1, none: 1 };
+export const SETUP_STEPS: Record<SetupKind, number> = { '8bitdo-dinput': 2, '8bitdo-xinput': 2, gamesir: 3, elite2: 3, steam: 3, dinput: 2, none: 1 };
