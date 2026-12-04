@@ -49,7 +49,7 @@ export const TALK_SCREEN_RULE = `- A screenshot of the player's game right now i
  * full answer, as the Go deeper button does. Talk doesn't answer it: it writes the question for the full answer, and the
  * app asks it in Ask. Only for apps that can do that (deeperOk), so an older app never gets an empty reply.
  */
-export const DEEPER_RULE = `- If the player asks you to go deeper, tell them more, explain it fully or give the full or detailed answer about what you were just talking about, don't answer here: reply with only <qc-deeper>the question to answer in full, written so it makes sense on its own (name the game's thing they mean), in their language</qc-deeper>. Never for a new question that a short reply answers.`;
+export const DEEPER_RULE = `- If the player asks you to go deeper or for more about what you were just talking about ("go deeper", "tell me more", "more info", "more details", "explain it fully", "the full answer", or the same in their language), don't answer here: reply with only <qc-deeper>the question to answer in full, written so it makes sense on its own (name the game's thing they mean), in their language</qc-deeper>. Never for a new question that a short reply answers.`;
 
 /**
  * Where the player says they are (Dec 4 2026, as Live's set_place): Talk ends its reply with <qc-here>, and the app makes

@@ -10,12 +10,15 @@
 export const VOICE_END = {
   calibrateMs: 250, // the room's noise, measured first
   minSpeechMs: 250, // this much loud time counts as having spoken (a cough or a click doesn't)
-  silenceMs: 1300, // quiet this long after speaking: done
+  // Quiet this long after speaking: done. (1.3 s cut players off mid-question: owner, Dec 4 2026, "sometimes the app
+  // ends the question in the middle of me talking".)
+  silenceMs: 1800,
   noSpeechMs: 8000, // nothing said in this long: nothing to send
   maxMs: 45000, // the longest a spoken question may be
   floor: 0.012, // the quietest a voice can be (RMS)
   ceiling: 0.06, // the noise-based threshold never needs more than this
   factor: 2.8, // a voice is this many times louder than the room
+  keep: 0.6, // once talking, softer words (this share of the threshold) still count as talking
 };
 export type VoiceEndState = 'listen' | 'end' | 'nothing';
 
@@ -34,11 +37,14 @@ export function voiceEnd(opts: Partial<typeof VOICE_END> = {}) {
     const age = t - start;
     const v = Number.isFinite(level) ? Math.max(0, level) : 0;
     if (age < o.calibrateMs) {
-      noise = (noise * samples + v) / (samples + 1);
+      // The quietest moment, not the average: a player who starts talking at once doesn't count as the room's noise
+      // (which made the threshold so high that softer words counted as quiet: owner, Dec 4 2026).
+      noise = samples ? Math.min(noise, v) : v;
       samples++;
       return 'listen';
     }
-    const threshold = Math.max(o.floor, Math.min(o.ceiling, noise * o.factor));
+    const base = Math.max(o.floor, Math.min(o.ceiling, noise * o.factor));
+    const threshold = speech > 0 ? Math.max(o.floor, base * o.keep) : base;
     if (v >= threshold) {
       speech += dt;
       lastLoud = t;

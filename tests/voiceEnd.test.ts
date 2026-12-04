@@ -12,10 +12,25 @@ function run(level: (t: number) => number, opts = {}) {
   return { s: 'listen', t: -1 };
 }
 
-// Quiet room, talks from 0.5 s to 2.5 s, then quiet: ends ~1.3 s after the last word.
+// Quiet room, talks from 0.5 s to 2.5 s, then quiet: ends ~1.8 s after the last word.
 let r = run((t) => (t >= 500 && t < 2500 ? 0.1 : 0.003));
 assert.equal(r.s, 'end');
-assert.ok(r.t >= 3700 && r.t <= 3900, `ended at ${r.t}`);
+assert.ok(r.t >= 4200 && r.t <= 4400, `ended at ${r.t}`);
+
+// A pause of 1.5 s mid-question doesn't end it (owner, Dec 4 2026).
+r = run((t) => ((t >= 500 && t < 2000) || (t >= 3500 && t < 5000) ? 0.1 : 0.003));
+assert.equal(r.s, 'end');
+assert.ok(r.t > 5000, `ended in the pause at ${r.t}`);
+
+// Talking from the very start, then softer: the soft words still count (the room isn't measured as the voice).
+r = run((t) => (t >= 100 && t < 1500 ? 0.12 : t >= 1500 && t < 4000 ? 0.045 : 0.003));
+assert.equal(r.s, 'end');
+assert.ok(r.t > 4000, `cut off at ${r.t}`);
+
+// Over game sound (0.03), softer words after the start still count; the game sound alone then ends it.
+r = run((t) => (t >= 600 && t < 1500 ? 0.15 : t >= 1500 && t < 3500 ? 0.045 : 0.03));
+assert.equal(r.s, 'end');
+assert.ok(r.t > 3500, `cut off at ${r.t}`);
 
 // Short pauses between words don't end it.
 r = run((t) => (t >= 500 && t < 5000 && Math.floor(t / 700) % 2 === 0 ? 0.1 : 0.003));

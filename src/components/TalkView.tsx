@@ -340,6 +340,8 @@ export function TalkView({
     setText('');
     void send({ text: q });
   };
+  // The latest reply: its Go deeper is the big one.
+  const lastAi = msgs.map((m) => m.role).lastIndexOf('assistant');
   const questionBefore = (i: number) => {
     for (let j = i - 1; j >= 0; j--) if (msgs[j].role === 'user') return msgs[j].text;
     return '';
@@ -394,7 +396,30 @@ export function TalkView({
                 <div className={`max-w-[90%] px-3.5 py-2.5 rounded-2xl rounded-bl-md border text-[14px] leading-relaxed whitespace-pre-wrap break-words ${m.chat ? 'bg-white/[0.04] border-white/[0.08] text-zinc-100' : 'bg-amber-500/10 border-amber-500/20 text-amber-100'}`} style={{ fontFamily: 'var(--chat-font-family)' }}>
                   {m.text}
                 </div>
-                {m.chat && (
+                {/* Go deeper, front and center on the latest reply (owner, Dec 4 2026: "a prominent go deeper button ... I see
+                    the talk and go deeper actions a core part of the app"): the full answer with steps, pictures and video,
+                    and saying "tell me more" does the same (chatMode.ts DEEPER_RULE). Earlier replies keep the small link. */}
+                {m.chat && i === lastAi && m.text !== t('talk.deeperNote') ? (
+                  <div className="mt-2 w-full max-w-[90%] flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <button type="button" data-qc-go-deeper="" data-qc-go-deeper-main="" disabled={busy} onClick={() => { stopAll(); onGoDeeper(questionBefore(i)); }} title={t('talk.goDeeperTitle')}
+                        className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--accent-color)] text-black hover:brightness-110 shadow-[0_0_10px_var(--accent-dim)] disabled:opacity-40 flex items-center gap-2.5 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white">
+                        <ZoomIn className="w-4 h-4 flex-shrink-0" />
+                        <span className="min-w-0">
+                          <span className="block text-[13px] font-bold leading-tight">{t('talk.goDeeper')}</span>
+                          <span className="block text-[11px] font-medium opacity-75 leading-tight">{t('talk.goDeeperSub')}</span>
+                        </span>
+                      </button>
+                      {!muted && (
+                        <button type="button" disabled={busy || phase === 'listening'} onClick={() => sayAgain(m)} title={t('talk.sayAgain')} aria-label={t('talk.sayAgain')}
+                          className="p-2 rounded-lg border border-white/10 text-zinc-400 hover:text-white disabled:opacity-40 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white">
+                          <Volume2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="ml-1 text-[11px] text-zinc-500">{t('talk.sayMore')}</div>
+                  </div>
+                ) : m.chat && (
                   <div className="mt-1 ml-1 flex items-center gap-1">
                     <button type="button" data-qc-go-deeper="" disabled={busy} onClick={() => { stopAll(); onGoDeeper(questionBefore(i)); }} title={t('talk.goDeeperTitle')}
                       className="px-2 py-0.5 rounded-md flex items-center gap-1 text-[11.5px] font-semibold text-[var(--accent-color)] hover:bg-[var(--accent-dim)] disabled:opacity-40 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white">
