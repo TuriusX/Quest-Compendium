@@ -10,7 +10,7 @@
  * Written to spendDays/{day}~backfill-{server|pipeline|flagship} with backfill: true (replaced on every run, so it can
  * run again). Scripts run on a computer were only counted by month (system/localSpend) and aren't in it.
  *
- *   npx tsx scripts/reports/spendBackfill.ts --until=2026-12-04T20:00:00Z [--from=2026-11-05] [--dry]
+ *   npx tsx scripts/reports/spendBackfill.ts [--until=…] [--live-revision=quest-compendium-00317-jrc] [--from=2026-11-05] [--dry]
  *
  * --until: when the live record began (the deploy), so nothing is counted twice.
  */
@@ -78,7 +78,9 @@ function areaOf(feature: string): string {
   if (/^(visual|wiki|find|drawn|marker|screen)/.test(feature)) return 'visual';
   return feature;
 }
-const server = await logs('resource.type="cloud_run_revision" AND resource.labels.service_name="quest-compendium" AND textPayload:"[usage]"');
+// --live-revision: the first revision that counts its own calls (its lines are left out).
+const liveRev = arg('live-revision');
+const server = await logs(`resource.type="cloud_run_revision" AND resource.labels.service_name="quest-compendium" AND textPayload:"[usage]"${liveRev ? ` AND resource.labels.revision_name!="${liveRev}"` : ''}`);
 let unread = 0;
 for (const e of server) {
   const t = String(e.textPayload || '');
