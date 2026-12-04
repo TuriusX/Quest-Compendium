@@ -155,6 +155,9 @@ function createAnswerCard(opts) {
   let endsAt = 0;
   let pausedLeft = 0;
   let mouseOver = false;
+  // Live mode on the orb (Dec 3 2026): its state as the app sends it, and whether this account has Live (the menu's item).
+  let liveNow = { on: false };
+  let liveOfferedNow = false;
   let videoOn = false; // a video plays on the card (Nov 20 2026): its time waits until it stops
   // The orb's mouse: the parts of the page the mouse may reach ({ id, x, y, w, h }, window coordinates), what it's over
   // now, whether the window takes the mouse (null: unknown, right after a show), and when it last was over the menu.
@@ -223,6 +226,8 @@ function createAnswerCard(opts) {
       for (const [c, p] of queue) w.webContents.send(c, p);
       queue = [];
       if (fanOn) w.webContents.send('orb-fan', true);
+      w.webContents.send('orb-live', liveNow);
+      w.webContents.send('orb-live-offered', liveOfferedNow);
     });
     win.loadFile(path.join(__dirname, 'answerCard.html'));
     // Full screen: the window is click-through and never focused, so neither Esc nor the player's exit button would
@@ -612,7 +617,7 @@ function createAnswerCard(opts) {
     dispatch({ type: 'menu', open: false });
     if (what === 'mute') return void toggleSpeak(false);
     if (what === 'hide') return void dispatch({ type: 'hide' });
-    if (['open', 'log', 'ask'].includes(what) && opts.onOrb) opts.onOrb(what);
+    if (['open', 'log', 'ask', 'live'].includes(what) && opts.onOrb) opts.onOrb(what);
   });
 
   const api = {
@@ -835,6 +840,16 @@ function createAnswerCard(opts) {
       talkMode('think');
       speak(true);
       return true;
+    },
+    /** Live mode's state ({on, listening, speaking, left}): the orb's ring and eye (Dec 3 2026). */
+    live(o) {
+      liveNow = o && typeof o === 'object' ? { on: !!o.on, listening: !!o.listening, speaking: !!o.speaking, left: Number(o.left) || 0 } : { on: false };
+      if (alive()) send('orb-live', liveNow);
+    },
+    /** Whether this account has Live (the orb's menu offers it). */
+    liveOffered(on) {
+      liveOfferedNow = !!on;
+      if (alive()) send('orb-live-offered', liveOfferedNow);
     },
     /** How loud the voice is now, 0-1 (the orb moves with it while it listens or a Talk reply is read). */
     level(v) {

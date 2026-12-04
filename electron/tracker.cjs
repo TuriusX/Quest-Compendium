@@ -344,9 +344,10 @@ const shouldHideAttached = () => {
   const a = anchor();
   if (!a) return true; // nothing to stick to
   if (headsUntil > Date.now()) return false; // a heads-up beside the spine
-  // Out: the log is the column inside the panel. Tucked in with the panel away: the spine's badge stands in for the
-  // bookmark. So only the bookmark on the open panel shows.
-  return settingsFor(current.gameKey).view !== 'away' || a.kind === 'spine';
+  // Out: the log is the column inside the panel. Tucked in with the panel away: the spine's badge stands in for it.
+  // Tucked in with the panel open: nothing either (owner, Dec 3 2026: "get rid of the little bookmark"; the book in the
+  // panel's header, with its count, brings the log out).
+  return true;
 };
 
 /**

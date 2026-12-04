@@ -118,6 +118,43 @@ class LiveController {
   private set(p: Partial<LiveInfo>) {
     this.info = { ...this.info, ...p };
     for (const f of this.subs) f(this.info);
+    this.toOrb();
+  }
+
+  /**
+   * The orb over the game shows Live (owner, Dec 3 2026: "you can't tell just by looking"): on, listening, speaking,
+   * and the seconds left (it runs down in the last two minutes). Sent when any of them changes.
+   */
+  private orbWas = '';
+  private toOrb() {
+    const i = this.info;
+    const on = i.state === 'live' || i.state === 'starting';
+    const left = on ? Math.max(0, Math.round(i.sessionMinutes * 60 - i.seconds)) : 0;
+    const o = { on, listening: on && i.listening, speaking: on && i.speaking, left };
+    const key = JSON.stringify(o);
+    if (key === this.orbWas) return;
+    this.orbWas = key;
+    api()?.liveOrb?.(o);
+  }
+
+  /**
+   * Start or end Live from anywhere (the quick menu, the orb's menu, the top bar: Dec 3 2026). Starting needs the Talk
+   * tab's game and conversation, so it's asked for here and the Talk tab starts it (ChatArea shows Talk, TalkView takes
+   * the request).
+   */
+  private startAsked = false;
+  request(action: 'start' | 'stop' | 'toggle') {
+    const a = action === 'toggle' ? (this.info.state === 'off' ? 'start' : 'stop') : action;
+    if (a === 'stop') return void this.stop('ended');
+    if (this.info.state !== 'off') return;
+    this.startAsked = true;
+    window.dispatchEvent(new CustomEvent('qc-live-request'));
+  }
+  /** Whether a start was asked for (and not taken yet); taking it clears it. */
+  takeStartRequest(): boolean {
+    const r = this.startAsked;
+    this.startAsked = false;
+    return r;
   }
   running(): boolean {
     return this.info.state === 'live' || this.info.state === 'starting';
@@ -448,8 +485,20 @@ class LiveController {
     this.set({ speaking: on });
     // The game quieter while Live speaks (as for Talk), and the orb moving with the voice.
     api()?.liveSpeaking?.(on);
-    if (!on) api()?.orbLevel?.(0);
+    if (this.levelTimer) { clearInterval(this.levelTimer); this.levelTimer = null; }
+    if (!on) return void api()?.orbLevel?.(0);
+    // Live's voice moves the orb (and its ring), 20 times a second while it speaks.
+    const a = this.out?.analyser;
+    if (!a) return;
+    const buf = new Float32Array(a.fftSize);
+    this.levelTimer = setInterval(() => {
+      a.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i += 2) sum += buf[i] * buf[i];
+      api()?.orbLevel?.(Math.min(1, Math.sqrt(sum / (buf.length / 2)) * 5));
+    }, 50);
   }
+  private levelTimer: ReturnType<typeof setInterval> | null = null;
 
   // ---- The screen -------------------------------------------------------------------------------------------------
 

@@ -21,6 +21,7 @@ import { GameSwitcher } from './GameSwitcher';
 import { GlainIcon } from './GlainIcon';
 import { QuestLogo, QuestLogoOpen } from './QuestLogo';
 import type { Detection } from './DetectionLine';
+import { LiveTopButton } from './LivePanel';
 
 interface HeaderBarProps {
   userData?: any;
@@ -211,6 +212,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             {t('signin.header')}
           </button>
         )}
+
+        {/* Live mode (Dec 3 2026): its own button up here, where it's always in reach (the owner's account for now). */}
+        {isDesktop && <LiveTopButton />}
 
         {/* Achievements: a trophy in the bar (owner, Dec 3 2026: it was two clicks away in the ⋯ menu). */}
         {activeGame && (
@@ -409,7 +413,8 @@ const LogBook: React.FC<{ open: boolean; ready: boolean; peek?: { now?: string; 
           {open ? <QuestLogoOpen size={30} /> : <QuestLogo size={30} compact />}
         </span>
         {!open && ready && !!peek?.steps && (
-          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[var(--accent-color)] text-black text-[10px] font-black tabular-nums flex items-center justify-center shadow-[0_0_0_2px_#0a0b10]" aria-hidden="true">{peek.steps > 9 ? '9+' : peek.steps}</span>
+          // A round count, like a notification's, in the pixel look too (owner, Dec 3 2026: it showed as a square).
+          <span className={`qc-count-dot absolute -top-1 -right-1 h-4 ${peek.steps > 9 ? 'min-w-[18px] px-1' : 'w-4'} rounded-full bg-[var(--accent-color)] text-black text-[10px] font-black tabular-nums flex items-center justify-center shadow-[0_0_0_2px_#0a0b10]`} aria-hidden="true">{peek.steps > 9 ? '9+' : peek.steps}</span>
         )}
       </button>
       {showPeek && (

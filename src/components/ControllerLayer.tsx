@@ -30,7 +30,9 @@ import { createRingPointer, nextStop, ringSpot, type Stop } from '../utils/padSt
 import { glyph, styleFromId, type PadStyle } from '../utils/padGlyphs';
 import { applySuggestion, buildVocab, deleteWord, suggest, type Vocab } from '../utils/padWords';
 import { padClick } from '../utils/padClick';
-import { AudioLines, BookOpenText, Camera, CircleHelp, EyeOff, Gamepad2, Keyboard, LocateFixed, Mic, Move, ScanSearch, ScrollText, Settings, Zap } from 'lucide-react';
+import { live } from '../utils/liveSession';
+import { useLive, useLiveAvailable } from './LivePanel';
+import { AudioLines, BookOpenText, Camera, CircleHelp, Eye, EyeOff, Gamepad2, Keyboard, LocateFixed, Mic, Move, ScanSearch, ScrollText, Settings, Zap } from 'lucide-react';
 
 type Btn = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'start' | 'back' | 'ls' | 'rs';
 type PadEvent =
@@ -513,9 +515,15 @@ export function ControllerLayer({
    * desktop, so only the full answer by voice ("Ask in full") is here.
    */
   const desktop = !!electronAPI();
+  // Live mode (Dec 3 2026, owner: "a live button pretty prominently in through the orb"): first on the quick menu where
+  // this account has it (an owner-only alpha for now, its words English).
+  const liveOffered = useLiveAvailable();
+  const liveOn = useLive().state !== 'off';
+  useEffect(() => { electronAPI()?.liveOffered?.(liveOffered); }, [liveOffered]);
   const quickMenu: { key: string; label: string; Icon: React.ComponentType<{ className?: string }>; run: () => void }[] = [
     // The full, thorough answer, asked out loud (owner, Dec 2 2026: "one of the flare out buttons should be the option to
     // choose the deeper ask function out right instead of talking and going deeper").
+    ...(liveOffered ? [{ key: 'live', label: liveOn ? 'End Live' : 'Live', Icon: Eye, run: () => live.request(liveOn ? 'stop' : 'start') }] : []),
     { key: 'speak', label: t('pad.askFull'), Icon: BookOpenText, run: () => emit('trigger-voice-record') },
     // Talk where the orb doesn't do it (the panel's own menu off the desktop): say something, the short reply spoken.
     ...(!desktop ? [{ key: 'talk', label: t('main.talk'), Icon: AudioLines, run: () => emit('qc-talk', { state: 'tauto' }) }] : []),
@@ -642,11 +650,13 @@ export function ControllerLayer({
         },
       },
     );
-  }, [locale, t, style, questionLabels.join('\n'), quickIds.join(','), comboLabel]);
+  }, [locale, t, style, questionLabels.join('\n'), quickIds.join(','), comboLabel, liveOffered, liveOn]);
   useEffect(() => {
     electronAPI()?.onQuickAction?.((key: string) => {
       // Speak from the ring: listening while it's up; A asks, B cancels.
       if (key.startsWith('talk-')) return emit('qc-talk', { state: key.slice(5) });
+      // Live from the orb's menu: on or off.
+      if (key === 'live-toggle') return live.request('toggle');
       // A quick question picked from the list over the game.
       if (key.startsWith('ask:')) {
         const i = quickIdsRef.current.indexOf(key.slice(4) as never);

@@ -190,6 +190,9 @@ html[data-ui="lofi"] .font-code.uppercase {
 html[data-ui="lofi"] [class*="rounded"]:not(.animate-spin) {
   border-radius: 0 !important;
 }
+/* The quest log book's count stays round (owner, Dec 3 2026: "a circle instead of a square so it looks more like one"). */
+/* (Doubled class: it has to beat the [class*="rounded"]:not(...) rule above.) */
+html[data-ui="lofi"] .qc-count-dot.qc-count-dot.qc-count-dot { border-radius: 9999px !important; }
 html[data-ui="lofi"] .rare-achievement-glow::before {
   border-radius: 0;
   filter: none;

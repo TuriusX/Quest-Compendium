@@ -172,6 +172,35 @@
             top: calc(var(--pad) + var(--d) * .06); }
   body.right #orbDot { left: calc(var(--pad) + var(--d) * .78); } body:not(.right) #orbDot { left: calc(var(--pad) + var(--d) * .78); }
   body.dot #orbDot { display: block; }
+  /* ---- Live mode on the orb (owner, Dec 3 2026: "you can't tell just by looking"; not a red "LIVE", which reads as
+     streaming): a teal ring that breathes, a spark circling it, and an eye on its inner side (it can see the game).
+     Listening keeps the orb's green; speaking swells the ring with the voice; the last two minutes run the ring down
+     and the eye shows the time left. */
+  #liveRing, #liveSpark, #liveEye { display: none; position: absolute; pointer-events: none; }
+  body.live #liveRing, body.live #liveSpark, body.live #liveEye { display: block; }
+  #liveRing { left: calc(var(--pad) - 6px); top: calc(var(--pad) - 6px); width: calc(var(--d) + 12px); height: calc(var(--d) + 12px); overflow: visible;
+    transform: scale(calc(1 + var(--lv, 0) * .14)); transition: transform 70ms linear; }
+  #liveRing circle { fill: none; stroke-width: 3.2; }
+  #liveRing .trk { stroke: #5dcaa5; animation: liveBreathe 2.8s ease-in-out infinite; }
+  #liveRing .run { stroke: #c9f2e3; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; display: none; }
+  body.livelow #liveRing .trk { stroke: #0f6e56; animation: none; }
+  body.livelow #liveRing .run { display: inline; }
+  body.livespeak #liveRing .trk { animation: none; opacity: 1; }
+  @keyframes liveBreathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+  #liveSpark { left: calc(var(--pad) + var(--d) / 2); top: calc(var(--pad) + var(--d) / 2); width: 0; height: 0; animation: liveOrbit 4.2s linear infinite; }
+  #liveSpark::after { content: ''; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #e1f5ee; box-shadow: 0 0 6px #5dcaa5, 0 0 12px #5dcaa5;
+    left: -3px; top: calc(-1 * (var(--d) / 2 + 6px) - 3px); }
+  body.livelow #liveSpark, body.talklisten #liveSpark { display: none; }
+  @keyframes liveOrbit { to { transform: rotate(360deg); } }
+  #liveEye { height: calc(17px * var(--s)); min-width: calc(17px * var(--s)); box-sizing: border-box; border-radius: 99px; background: #08372d; border: 1px solid #5dcaa5;
+    color: #b6ecd8; font: 600 calc(10px * var(--s))/1 system-ui, sans-serif; padding: 0 calc(3px * var(--s)); align-items: center; justify-content: center; gap: 3px; }
+  body.live #liveEye { display: flex; }
+  #liveEye svg { width: calc(11px * var(--s)); height: calc(11px * var(--s)); flex: none; }
+  #liveLeft { display: none; } body.livelow #liveLeft { display: inline; }
+  body.right #liveEye { left: calc(var(--pad) - 7px); } body:not(.right) #liveEye { right: calc(var(--pad) - 7px); }
+  body.bottom #liveEye { top: calc(var(--pad) - 7px); } body:not(.bottom) #liveEye { bottom: calc(var(--pad) - 7px); }
+  #menu button[hidden] { display: none; }
+  #menu button[data-k="live"] svg { color: #5dcaa5; }
   /* Its right-click menu: drawn here (a native menu would take focus from the game). */
   #menu { position: absolute; display: none; min-width: calc(232px * var(--s)); padding: calc(6px * var(--s)); box-sizing: border-box;
           background: rgba(16, 13, 28, .95); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: calc(14px * var(--s));
@@ -243,8 +272,9 @@
   <div class="timer" id="timerBar"><i id="timer"></i></div>
 </div>
 </div>
-<div id="orb" role="button"><canvas id="orbGl"></canvas><div id="orbCss"></div><img id="orbIcon" src="orb-icon.svg" alt="" draggable="false"><div id="orbDot"></div></div>
+<div id="orb" role="button"><canvas id="orbGl"></canvas><div id="orbCss"></div><img id="orbIcon" src="orb-icon.svg" alt="" draggable="false"><div id="orbDot"></div><svg id="liveRing" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="46"/><circle class="run" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100 100"/></svg><div id="liveSpark"></div><div id="liveEye" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="liveLeft"></span></div></div>
 <div id="menu" role="menu">
+  <button data-k="live" role="menuitem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span></span><i></i></button>
   <button data-k="open" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg><span></span><i></i></button>
   <button data-k="log" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg><span></span><i></i></button>
   <button data-k="ask" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span></span><i></i></button>
@@ -256,6 +286,8 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   let S = {}; // strings from the app
+  let L = { on: false }; // Live mode on the orb (Dec 3 2026)
+  let liveOffered = false;
   let cur = null; // what's on the card
   let expanded = false;
   let readMore = false; // more of the answer to read aloud (Keep reading on the quick menu)
@@ -865,6 +897,9 @@
     if (O.on) {
       const m = $('menu');
       const label = (k, s) => { const el = m.querySelector(`[data-k="${k}"] span`); if (el) el.textContent = s || ''; };
+      // Live (owner-only alpha, English): start it, or end it while it's on.
+      label('live', L.on ? 'End Live' : 'Live');
+      m.querySelector('[data-k="live"]').hidden = !liveOffered;
       label('open', S.orbOpen || 'Open Quest Compendium');
       label('log', S.orbLog || 'Quest log');
       label('ask', S.orbAsk || 'Open the wheel');
@@ -940,7 +975,26 @@
     orbGlow();
   });
 
-  window.qcCard.onLevel((v) => Glass.level(v));
+  window.qcCard.onLevel((v) => {
+    Glass.level(v);
+    if (L.on) document.body.style.setProperty('--lv', String(Math.max(0, Math.min(1, v))));
+  });
+  // Live mode (Dec 3 2026): the ring, the spark and the eye; the last two minutes run the ring down.
+  window.qcCard.onLive((o) => {
+    L = o || { on: false };
+    const b = document.body.classList;
+    const low = !!L.on && L.left > 0 && L.left <= 120;
+    b.toggle('live', !!L.on);
+    b.toggle('livelow', low);
+    b.toggle('livespeak', !!L.on && !!L.speaking);
+    if (!L.on || !L.speaking) document.body.style.setProperty('--lv', '0');
+    if (low) {
+      document.querySelector('#liveRing .run').setAttribute('stroke-dasharray', `${(L.left / 120) * 100} 100`);
+      $('liveLeft').textContent = `${Math.floor(L.left / 60)}:${String(L.left % 60).padStart(2, '0')}`;
+    }
+    paintOrb();
+  });
+  window.qcCard.onLiveOffered((on) => { liveOffered = on; paintOrb(); });
   window.qcCard.onTalk((m) => {
     Glass.talk(m);
     document.body.classList.toggle('talklisten', m === 'listen');

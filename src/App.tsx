@@ -4459,20 +4459,6 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           playthroughs={playthroughMenu}
           runningTabId={spacesOn && spaces ? runningTab?.id : undefined}
         />
-        {/* The tucked-in quest log's bookmark is its own window just outside the panel's edge, which keyboard focus
-            can't reach: this invisible stop sits under it on the panel's inner edge. Focused (Tab, or the controller's
-            d-pad toward the edge), it rings the bookmark; Enter, Space or A slides the log out. */}
-        {isDesktop && questLogTucked && (
-          <button
-            type="button"
-            onClick={toggleQuestLog}
-            onFocus={() => (window as any).electronAPI?.trackerKey?.('bookmark-focus')}
-            onBlur={() => (window as any).electronAPI?.trackerKey?.('bookmark-blur')}
-            aria-label={`${tr('tracker.slideOut')} (${formatShortcut(settings.questLogShortcut || 'CmdOrCtrl+Shift+L')})`}
-            className={`absolute top-2 ${tuckSide === 'right' ? 'left-0' : 'right-0'} z-[90] w-1 h-3.5 opacity-0 outline-none`}
-            style={{ WebkitAppRegion: 'no-drag' } as any}
-          />
-        )}
         {/* With one space per game (flag on): the "Which game is this?" line, or the playthrough when there are several (the name is in the header), the
             detection line only when it has something to do, and the one-time migration notice. */}
         {(spacesOn && spaces ? (

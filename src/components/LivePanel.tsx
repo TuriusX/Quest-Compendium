@@ -4,7 +4,7 @@
  * headphones, a box to type to Live, and End. The words are English only while it's an owner-only alpha.
  */
 import React, { useEffect, useState } from 'react';
-import { Mic, Radio, Square, Send, Headphones, Eye } from './icons';
+import { Mic, Square, Send, Headphones, Eye } from './icons';
 import { auth } from '../lib/firebase';
 import { getApiBaseUrl } from '../utils/api';
 import { live, type LiveInfo } from '../utils/liveSession';
@@ -49,15 +49,57 @@ export function GoLiveButton({ onStart, error }: { onStart: () => void; error: s
         type="button"
         data-qc-live-start=""
         onClick={onStart}
-        title="Live mode (alpha): talk while it watches your game"
-        className="px-3 py-1.5 rounded-lg text-[12.5px] font-semibold flex items-center gap-1.5 border border-emerald-400/40 text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white"
+        title="Live mode (alpha): talk while it sees your game"
+        className="px-3 py-1.5 rounded-lg text-[12.5px] font-semibold flex items-center gap-1.5 border border-teal-400/45 text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white"
       >
-        <Radio className="w-3.5 h-3.5" />
-        Go Live
+        <Eye className="w-3.5 h-3.5" />
+        Live
         <span className="ml-1 px-1.5 py-px rounded text-[9.5px] font-bold tracking-wider uppercase bg-emerald-400/20">alpha</span>
       </button>
       {error && <div className="text-[11.5px] text-rose-300 text-center">{error}</div>}
     </div>
+  );
+}
+
+/**
+ * Live in the title bar on its own (owner, Dec 3 2026: "a live button pretty prominently ... at the top of the main
+ * overlay window", and Ask / Talk / Guide stay in their row; teal and an eye, not a red "LIVE" that reads as
+ * streaming). Off: "Live". On: the time left and End. Only where this account has Live. Starting it shows Talk.
+ */
+export function LiveTopButton({ compact }: { compact?: boolean }) {
+  const onStart = () => live.request('start');
+  const offered = useLiveAvailable();
+  const info = useLive();
+  if (!offered) return null;
+  const on = info.state !== 'off';
+  const left = Math.max(0, info.sessionMinutes * 60 - info.seconds);
+  return <LiveTopButtonView on={on} starting={info.state === 'starting'} left={left} compact={compact} onClick={() => (on ? live.request('stop') : onStart())} />;
+}
+
+/** The top bar's Live button as it looks (also drawn on its own for screenshots). */
+export function LiveTopButtonView({ on, starting, left, compact, onClick }: { on: boolean; starting?: boolean; left: number; compact?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      data-qc-live-top=""
+      style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+      onClick={onClick}
+      title={on ? 'End Live' : 'Live mode (alpha): talk while it sees your game'}
+      aria-label={on ? `Live, ${clock(left)} left. End Live` : 'Live'}
+      className={`flex-shrink-0 ${compact ? 'h-[26px]' : 'h-7'} px-2.5 rounded-full text-[12.5px] font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white ${
+        on ? 'border-teal-300/60 bg-teal-700/60 text-teal-50 hover:bg-teal-700/80' : 'border-teal-400/45 text-teal-200 bg-teal-500/10 hover:bg-teal-500/20'
+      }`}
+    >
+      <Eye className="w-3.5 h-3.5" />
+      {on ? (
+        <>
+          <span className="tabular-nums">{starting ? 'Live' : `Live · ${clock(left)}`}</span>
+          <span className="text-teal-100/80 font-medium ml-0.5">End</span>
+        </>
+      ) : (
+        'Live'
+      )}
+    </button>
   );
 }
 

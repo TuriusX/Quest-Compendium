@@ -116,9 +116,9 @@ async function test(name, fn) {
     assert.equal(env.keys.visible, true, 'the tick / next keys stay on while there is a log (a tick out of sight gets a heads-up)');
     env.panel = { x: 0, y: 0, width: 550, height: 800 }; tracker.panelShown();
     assert.equal(win.opacity, 0, 'out: the column inside the panel');
-    // Tucked in: the bookmark on the panel's edge.
+    // Tucked in: nothing on the panel's edge (no bookmark since Dec 3 2026: the header's book brings it out).
     assert.equal(await tracker.toggle(null), 'away');
-    assert.equal(win.opacity, 1, 'the bookmark');
+    assert.equal(win.opacity, 0, 'no bookmark');
     tracker.hide();
   });
 
@@ -144,7 +144,7 @@ async function test(name, fn) {
     tracker.hide();
   });
 
-  await test('tucked in: a bookmark on the panel edge near its top; dragging does nothing; the quest log shortcut brings it out', async () => {
+  await test('tucked in: nothing on the panel edge (no bookmark, Dec 3 2026); dragging does nothing; the quest log shortcut brings it out', async () => {
     const { tracker, win, env, handlers } = await setup({ existing: false });
     env.panel = { x: 1370, y: 0, width: 550, height: 800 };
     tracker.panelShown();
@@ -154,7 +154,7 @@ async function test(name, fn) {
     // The page reports the bookmark's size.
     handlers['tracker-msg']({ sender: win.webContents }, { type: 'size', width: 72, height: 40, view: 'away', hasData: true });
     assert.deepEqual(win.getBounds(), { x: 1298, y: 8, width: 72, height: 40 }, 'flush with the panel, 8 px down');
-    assert.equal(win.opacity, 1, 'the bookmark shows');
+    assert.equal(win.opacity, 0, 'no bookmark (owner, Dec 3 2026)');
     assert.ok(win.js.some((c) => c.includes('"edge":"right"')), 'anchored on the side facing the panel');
     assert.equal(tracker.getBounds(), null, 'the spine does not step around an attached log');
     assert.equal(await handlers['tracker-key'](null, 'next'), true, 'next goes to the app (it moves the pick, or shows it as a heads-up)');
@@ -201,11 +201,11 @@ async function test(name, fn) {
     assert.equal(await tracker.toggle(null), 'shown');
     assert.equal(opened, 1, 'the panel opens');
     assert.equal(tracker.badgeCount(), 0);
-    // Tucked in again, then the panel opens: the bookmark is back on the panel's edge and the book's badge goes.
+    // Tucked in again, then the panel opens: the book's badge goes (no bookmark since Dec 3 2026; the heads-up above
+    // may still be showing, so the window's own visibility isn't checked here).
     await tracker.toggle(null);
     env.spine = null; env.panel = { x: 1370, y: 0, width: 550, height: 800 };
     tracker.panelShown();
-    assert.equal(win.opacity, 1, 'the bookmark on the open panel');
     assert.equal(tracker.badgeCount(), 0);
     tracker.hide();
   });

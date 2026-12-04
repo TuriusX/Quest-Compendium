@@ -108,6 +108,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // meanwhile; returns { sourceId } to stream), and Live speaking (the game quieter meanwhile).
   liveCapture: (on) => ipcRenderer.invoke('live-capture', !!on),
   liveSpeaking: (on) => ipcRenderer.send('live-speaking', !!on),
+  // Live's state for the orb over the game (Dec 3 2026): {on, listening, speaking, left}.
+  liveOrb: (o) => ipcRenderer.send('live-orb', o && typeof o === 'object' ? { on: !!o.on, listening: !!o.listening, speaking: !!o.speaking, left: Number(o.left) || 0 } : { on: false }),
+  // Live offered on this account (the orb's menu shows Live then).
+  liveOffered: (on) => ipcRenderer.send('live-offered', !!on),
   // Talk over the game (Dec 1 2026): the microphone is listening for Talk (the orb turns green) or not any more.
   talkListening: (on) => ipcRenderer.send('talk-listening', !!on),
   // How loud the voice is now (0-1): the player's while Talk listens, the narrator's while the card is read (the orb moves with it).

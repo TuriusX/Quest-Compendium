@@ -25,4 +25,7 @@ contextBridge.exposeInMainWorld('qcCard', {
   onTalk: (cb) => ipcRenderer.on('orb-talk', (e, m) => cb(String(m || ''))),
   // How loud the voice is (0-1), 20 a second while one is going: the orb moves with it (Dec 1 2026).
   onLevel: (cb) => ipcRenderer.on('orb-level', (e, v) => cb(Number(v) || 0)),
+  // Live mode (Dec 3 2026): {on, listening, speaking, left}, and whether the account has it (the menu's item).
+  onLive: (cb) => ipcRenderer.on('orb-live', (e, o) => cb(o && typeof o === 'object' ? o : { on: false })),
+  onLiveOffered: (cb) => ipcRenderer.on('orb-live-offered', (e, on) => cb(!!on)),
 });

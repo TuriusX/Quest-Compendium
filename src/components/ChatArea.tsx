@@ -1795,6 +1795,15 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       </form>
   );
 
+  // Live asked for from anywhere (Dec 3 2026: the quick menu, the orb's menu, the title bar): the Talk tab, where Live
+  // runs (TalkView takes the request).
+  useEffect(() => {
+    if (!onTalkAsk) return;
+    const toTalk = () => setMode('talk');
+    window.addEventListener('qc-live-request', toTalk);
+    return () => window.removeEventListener('qc-live-request', toTalk);
+  }, [!!onTalkAsk]);
+
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-gradient-to-b from-[#0d0e14] via-[#090a0f] to-[#07070b] relative crt-grid">
       {/* (Find an answer is in the top bar's ⋯ menu and on Ctrl+F when the switch is up there: no room for its icon.) */}

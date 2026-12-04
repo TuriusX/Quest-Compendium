@@ -904,6 +904,8 @@ app.whenReady().then(() => {
       if (what === 'open') { if (!isAppVisible) slideIn(); return; }
       if (what === 'log') return void tracker.toggle(null).then((r) => { if (r === 'empty' && !isAppVisible) slideIn(); }).catch(() => {});
       if (what === 'ask') return void openQuickMenu({ mode: 'mouse', from: 'menu' });
+      // Live from the orb's menu (Dec 3 2026): started or ended in the app (it has the game and the conversation).
+      if (what === 'live') { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('quick-action', 'live-toggle'); return; }
       if (what === 'fan') return void openQuickMenu({ mode: 'mouse', from: 'hover' });
       // A click on the orb with no card to bring back: the fan (already open from resting on it: it stays).
       if (what === 'fan-click') { if (!quickWheel.isOpen()) openQuickMenu({ mode: 'mouse', from: 'hover' }); return; }
@@ -922,6 +924,8 @@ app.whenReady().then(() => {
    * 'tauto' listens until the player stops talking; 'tstart' until the button is let go ('end').
    */
   let talkListeningNow = false;
+  /** Live mode's state as the app last sent it ({on, listening, speaking, left}). */
+  let liveOrbNow = { on: false };
   /** Go deeper (the quick menu's, or the Talk caption's button): the last Talk question as a full answer, on the card. */
   function goDeeper() {
     if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -942,6 +946,17 @@ app.whenReady().then(() => {
     if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
     talkListeningNow = !!on;
     if (answerCard) answerCard.listening(!!on);
+  });
+  // Live on the orb (owner, Dec 3 2026: "we also need the orb to do something to show that it's in live mode"): its
+  // ring, and Live in the orb's menu when this account has it.
+  ipcMain.on('live-orb', (event, o) => {
+    if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+    liveOrbNow = o && typeof o === 'object' ? o : { on: false };
+    if (answerCard) answerCard.live(liveOrbNow);
+  });
+  ipcMain.on('live-offered', (event, on) => {
+    if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+    if (answerCard) answerCard.liveOffered(!!on);
   });
   answerCard.setRecordable(markersInRecordings); // in the player's own screenshots with the setting on (Nov 24 2026)
   // Asked over the game (the quick menu, or a keyboard shortcut with the panel away): the card shows the question,
@@ -1176,6 +1191,13 @@ app.whenReady().then(() => {
         // The last answer, once its card has gone (Dec 1 2026: the orb's click talks; this was the click).
         const back = !answerCard.recent() && answerCard.hasLast() && s.lastCard ? [{ key: 'last', label: s.lastCard }] : [];
         items = [...extra, ...first, ...back, ...items];
+      }
+      // Live first (owner, Dec 3 2026: "this may end up a huge part of the app"), after Go deeper when that's in the
+      // middle.
+      const liveItem = items.find((i) => i.key === 'live');
+      if (liveItem) {
+        items = items.filter((i) => i !== liveItem);
+        items.splice(goDeeperFirst ? 1 : 0, 0, liveItem);
       }
       // The card stays where it is (it's in a corner); its time stops while the menu is open. With a card out, the
       // fan flares from the card's inner corner instead of folding it (its first items act on it).

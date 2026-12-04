@@ -127,6 +127,17 @@ export function TalkView({
     });
   };
 
+  // Live asked for from elsewhere (the quick menu, the orb's menu, the top bar: Dec 3 2026): started here, where the
+  // game and the conversation are, once Live is known to be offered.
+  const startLiveRef = useRef(startLive);
+  startLiveRef.current = startLive;
+  useEffect(() => {
+    const take = () => { if (liveOffered && liveMode.info.state === 'off' && liveMode.takeStartRequest()) startLiveRef.current(); };
+    take();
+    window.addEventListener('qc-live-request', take);
+    return () => window.removeEventListener('qc-live-request', take);
+  }, [liveOffered]);
+
   // Another game: everything stops (a reply on its way is still saved to its own game).
   useEffect(() => {
     if (tabIdRef.current !== tab.id) { tabIdRef.current = tab.id; stopAll(); }
