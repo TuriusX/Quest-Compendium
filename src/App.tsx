@@ -2789,8 +2789,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   tabsRef.current = tabs;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  // Live mode's set_place (Dec 3 2026): where the player told Live they are, or an area banner Live read, becomes that
-  // game's place, confirmed, like picking it under an answer (handleSetPlace), for the game Live is running for.
+  // Where the player said they are (Live's set_place, Dec 3 2026; Talk's <qc-here>, Dec 4 2026) becomes that game's
+  // place, confirmed, like picking it under an answer (handleSetPlace), for the game they were talking about.
   const livePlaceRef = useRef<(tabId: string, name: string) => void>(() => {});
   livePlaceRef.current = (tabId, name) => {
     const t = tabsRef.current.find((x) => x.id === tabId);
@@ -2802,8 +2802,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   };
   useEffect(() => {
     const on = (e: Event) => { const d = (e as CustomEvent).detail || {}; livePlaceRef.current(String(d.tabId || ''), String(d.name || '').trim()); };
-    window.addEventListener('qc-live-place', on);
-    return () => window.removeEventListener('qc-live-place', on);
+    window.addEventListener('qc-place-told', on);
+    return () => window.removeEventListener('qc-place-told', on);
   }, []);
   const locateUserRef = useRef<any>(null);
   locateUserRef.current = user;
@@ -3477,6 +3477,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       const body: any = await res.json().catch(() => ({}));
       if (body?.userData) window.dispatchEvent(new CustomEvent('quest_quota_updated', { detail: body.userData }));
       deeper = res.ok && typeof body?.deeper === 'string' ? body.deeper.trim() : '';
+      // The player told Talk where they are (Dec 4 2026): that game's place, confirmed.
+      if (res.ok && typeof body?.told === 'string' && body.told.trim()) window.dispatchEvent(new CustomEvent('qc-place-told', { detail: { tabId: tab.id, name: body.told.trim() } }));
       ok = res.ok && typeof body?.text === 'string' && !!body.text.trim();
       reply = ok ? String(body.text).trim() : String(body?.text || body?.error || tr('talk.error'));
       heard = heard || String(body?.heard || '');

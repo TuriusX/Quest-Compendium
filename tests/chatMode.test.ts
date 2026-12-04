@@ -1,6 +1,6 @@
 // Run: npm run test:sync   (or: npx tsx tests/chatMode.test.ts)
 import assert from "node:assert/strict";
-import { CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractDeeper, extractHeard, wantsChat } from "../chatMode";
+import { CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractDeeper, extractHeard, extractHere, TALK_SCREEN_RULE, wantsChat } from "../chatMode";
 import { isBlankAnswer } from "../searchPolicy";
 import { nextPiece, visiblePart } from "../answerStream";
 
@@ -94,6 +94,17 @@ await test("saying go deeper: the rule only for apps that take it, the question 
   assert.equal(isBlankAnswer(raw), false);
   assert.equal(isBlankAnswer("<qc-deeper> </qc-deeper>"), true);
   assert.equal(isBlankAnswer("<qc-search/>"), true);
+});
+
+await test("where the player says they are: the rule always, the place taken out, never shown; Live's screen rules", () => {
+  assert.match(chatRuleFor([], false), /qc-here/);
+  assert.ok(chatRuleFor([], true, false, false, true).trim().endsWith("then reply."));
+  const raw = "Got it, Gatefront Ruins. Rest at the grace there to meet Melina.\n<qc-here>Gatefront Ruins</qc-here>";
+  assert.equal(extractHere(raw), "Gatefront Ruins");
+  assert.equal(extractHere("Just a normal reply."), "");
+  assert.equal(chatPlain(raw), "Got it, Gatefront Ruins. Rest at the grace there to meet Melina.");
+  assert.match(TALK_SCREEN_RULE, /can't be identified from the screenshot until it is picked up/);
+  assert.match(TALK_SCREEN_RULE, /unless a menu or text on screen names them/);
 });
 
 console.log(`\n${passed} passed`);

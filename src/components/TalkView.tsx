@@ -115,7 +115,7 @@ export function TalkView({
       // in Limgrave; then on a new game an automatic check, "sure", called the opening chapel the Academy of Raya Lucaria).
       place: tab.place?.name && tab.place.confirmed ? tab.place.name : '',
       // Where the player told Live they are (or an area banner showed): this game's place, confirmed (App).
-      onPlace: (name) => window.dispatchEvent(new CustomEvent('qc-live-place', { detail: { tabId: forTab, name } })),
+      onPlace: (name) => window.dispatchEvent(new CustomEvent('qc-place-told', { detail: { tabId: forTab, name } })),
       language: document.documentElement.lang || '',
       immersive,
       voice: ttsVoice,
@@ -275,6 +275,8 @@ export function TalkView({
       const body: any = await res.json().catch(() => ({}));
       if (body?.userData) window.dispatchEvent(new CustomEvent('quest_quota_updated', { detail: body.userData }));
       if (typeof body?.talkLeft === 'number') setLeft(body.talkLeft);
+      // The player told Talk where they are (Dec 4 2026, as Live's set_place): that game's place, confirmed.
+      if (res.ok && typeof body?.told === 'string' && body.told.trim()) window.dispatchEvent(new CustomEvent('qc-place-told', { detail: { tabId: forTab, name: body.told.trim() } }));
       // "Go deeper" said (or typed) to Talk (owner, Dec 2 2026): the server hands back the question for the full answer,
       // which is asked as the Go deeper button asks it; the conversation notes it.
       const deeper = res.ok && typeof body?.deeper === 'string' ? body.deeper.trim() : '';

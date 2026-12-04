@@ -29,7 +29,7 @@ import { registerLocateMe, readPlaceOnScreen, areaForSeenText } from './locateMe
 import { registerWorthRoutes, areaRef as worthAreaRef, worthTicket, topUpFromAnswer, ASKS_WHATS_WORTH } from './worthOnDemand';
 import { registerAchievementHelpRoutes } from './achievementHelp';
 import { answerSourceLinks, groundingLinks } from './sourceLinks';
-import { answerFactsOn, factsForQuestion, tallyFacts } from './answerFacts';
+import { answerFactsOn, factsForPlace, factsForQuestion, tallyFacts } from './answerFacts';
 import { learnFromAnswer, shouldLearn } from './answerLearn';
 import { checkAnswerAgainstGuide } from './answerGuideCheck';
 import { registerSpot } from './spot';
@@ -60,7 +60,7 @@ import { registerAnswerReports } from './answerReports';
 import { registerAnswerFeedback, recordMarkerCheck } from './answerFeedback';
 import { registerDiscord } from './discord';
 import { collectStream, limitUnlessWriting, nextPiece, SEARCH_NUMBERS, thoughtHeadline, visiblePart } from './answerStream';
-import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractDeeper, extractHeard, wantsChat } from './chatMode';
+import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractDeeper, extractHeard, extractHere, wantsChat } from './chatMode';
 import { MARKERS_ON } from './src/utils/markersOn';
 import { readTalkUse, saveTalkUse, spendTalk, talkAllowance, talkBalance, type TalkBalance } from './talkAllowance';
 import { registerSiteAsk, SITE_ABANDONED_DOLLARS, type SiteAnswerOpts, type SiteAnswerOut, appGuideLines } from './siteAsk';
@@ -1918,6 +1918,16 @@ percentages:
           console.log('[chat] no checked facts:', String(e?.message || e).slice(0, 120));
         }
       }
+      // Checked facts for where the player is (Dec 4 2026 test, local servers only for now: evalPlaceFacts): the place
+      // the player confirmed, or its region when facts are filed by region (answerFacts.factsForPlace).
+      if (chatMode && !process.env.K_SERVICE && req.body.evalPlaceFacts === true && place?.confirmed && effectiveGame?.name && factsOn) {
+        try {
+          const f = await withTimeout(factsForPlace(guideKey || baseGameKey(effectiveGame.name), place.name, 20), 3000, 'Place facts') as Awaited<ReturnType<typeof factsForPlace>>;
+          if (f.count) systemInstruction += perQ(`\n\n[CHECKED FACTS FOR WHERE THE PLAYER IS]\nThese were checked against sources; they are reliable for what they say. Use them when they answer the question; otherwise ignore them.\n${f.text}`);
+        } catch (e: any) {
+          console.log('[chat] no place facts:', String(e?.message || e).slice(0, 120));
+        }
+      }
       // A local Talk search test (owner, Dec 2 2026; never on Cloud Run): evalTalkSearch 'ask' makes Talk answer first and
       // search only when it asks (<qc-search/>), as the app's other answers do; 'offer' is Talk as it is.
       if (chatMode && !process.env.K_SERVICE && req.body.evalTalkSearch === 'ask' && searchMode === 'offer') searchMode = 'ask';
@@ -2610,9 +2620,12 @@ percentages:
       // formatting the model still wrote.
       let chatHeard = '';
       let chatDeeper = '';
+      let chatHere = '';
       if (chatMode) {
         const h = extractHeard(responseText);
         chatHeard = h.heard;
+        // Where the player said they are (<qc-here>, Dec 4 2026): the app makes it the game's place, confirmed.
+        chatHere = extractHere(h.text);
         // Asked to go deeper (said out loud or typed): the question for the full answer, which the app asks in Ask.
         chatDeeper = req.body.deeperOk === true ? extractDeeper(h.text) : '';
         responseText = chatPlain(h.text);
@@ -2679,7 +2692,7 @@ percentages:
         // and who placed the markers when that wasn't the answer's model.
         qtype,
         // A Talk reply (chatMode.ts): the app shows Go deeper under it, and the player's spoken words as their message.
-        ...(chatMode ? { chat: true, talkLeft: talkBal ? talkBal.left : 0, ...(chatHeard ? { heard: chatHeard } : {}), ...(chatDeeper ? { deeper: chatDeeper } : {}) } : {}),
+        ...(chatMode ? { chat: true, talkLeft: talkBal ? talkBal.left : 0, ...(chatHeard ? { heard: chatHeard } : {}), ...(chatDeeper ? { deeper: chatDeeper } : {}), ...(chatHere ? { told: chatHere } : {}) } : {}),
         ...(guideParsed.used.length ? { guideRefs: guideParsed.used } : {}),
         ...(markersBy && points.length ? { markersBy } : {}),
         // Which model's question the answer used ("pro" or "fast"), and whether that wasn't the one the player picked

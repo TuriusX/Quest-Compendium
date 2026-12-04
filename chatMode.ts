@@ -40,7 +40,9 @@ export const HEARD_RULE = `- The player spoke their question (the audio above). 
  * scratchpad/model-compare/results-talkscreen*.jsonl): the orb's Talk sends a screenshot with every turn, used when the
  * words are about it.
  */
-export const TALK_SCREEN_RULE = `- A screenshot of the player's game right now is attached. Use it when the question is about what's on screen ("this", "that", "here", "these", where they are, what they're fighting or have open); otherwise just answer the question. Never describe the screenshot unless that's what they asked.`;
+export const TALK_SCREEN_RULE = `- A screenshot of the player's game right now is attached. Use it when the question is about what's on screen ("this", "that", "here", "these", where they are, what they're fighting or have open); otherwise just answer the question. Never describe the screenshot unless that's what they asked.
+- Loot lying on the ground or on a body (a glow, a sparkle) can't be identified from the screenshot until it is picked up: never guess its name from how it looks. Say what is known to be at that spot, or that it shows when they pick it up.
+- The player's own weapon, shield, armour or spells are small on screen: unless a menu or text on screen names them, or they told you, say what it looks like and that you can't be sure, never a firm name. Never say you saw something (a menu, a name) that isn't on screen.`;
 
 /**
  * Saying "go deeper" (owner, Dec 2 2026): asking Talk for more ("go deeper", "tell me more", "explain that") gets the
@@ -49,13 +51,25 @@ export const TALK_SCREEN_RULE = `- A screenshot of the player's game right now i
  */
 export const DEEPER_RULE = `- If the player asks you to go deeper, tell them more, explain it fully or give the full or detailed answer about what you were just talking about, don't answer here: reply with only <qc-deeper>the question to answer in full, written so it makes sense on its own (name the game's thing they mean), in their language</qc-deeper>. Never for a new question that a short reply answers.`;
 
+/**
+ * Where the player says they are (Dec 4 2026, as Live's set_place): Talk ends its reply with <qc-here>, and the app makes
+ * that the game's place, confirmed. Only what the player said, never a guess from the screen or a place asked about.
+ */
+export const HERE_RULE = `- If the player tells you where they are, or corrects where you thought they were ("I'm at Gatefront Ruins", "no, this is Stormveil"), end your reply with <qc-here>the place's name as they said it</qc-here>. Never for a place they only ask about, one you see on screen, or a guess.`;
+
+/** The place the player said they're at (<qc-here>), if any. */
+export function extractHere(text: string): string {
+  const m = String(text || '').match(/<qc-here>([\s\S]*?)<\/qc-here>/i);
+  return m ? m[1].replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+}
+
 export function chatRuleFor(history: unknown, spoken: boolean, immersive = false, seesScreen = false, deeperOk = false): string {
   const h = Array.isArray(history) ? history : [];
   const last = [...h].reverse().find((m: any) => m && m.role === 'assistant' && typeof m.text === 'string' && m.text.trim());
   const lastQ = [...h].reverse().find((m: any) => m && m.role === 'user' && typeof m.text === 'string' && m.text.trim());
   const cut = (s: string, n: number) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n)}…` : t; };
   const was = last ? `\n- The conversation just before this message: they asked "${cut(String((lastQ as any)?.text || ''), 160)}" and you replied "${cut(String((last as any).text), 260)}". Their message now follows on from that unless it clearly changes the subject.` : '';
-  return `${CHAT_RULE}${immersive ? `\n${IMMERSIVE_TALK}` : ''}${seesScreen ? `\n${TALK_SCREEN_RULE}` : ''}${was}${deeperOk ? `\n${DEEPER_RULE}` : ''}${spoken ? `\n${HEARD_RULE}` : ''}`;
+  return `${CHAT_RULE}${immersive ? `\n${IMMERSIVE_TALK}` : ''}${seesScreen ? `\n${TALK_SCREEN_RULE}` : ''}${was}${deeperOk ? `\n${DEEPER_RULE}` : ''}\n${HERE_RULE}${spoken ? `\n${HEARD_RULE}` : ''}`;
 }
 
 /** The full question Talk handed on (<qc-deeper>), if it did: the app asks it in Ask. */
