@@ -33,6 +33,7 @@ import { answerSourceLinks, groundingLinks } from './sourceLinks';
 import { answerFactsOn, factsForPlace, factsForQuestion, tallyFacts } from './answerFacts';
 import { learnFromAnswer, shouldLearn } from './answerLearn';
 import { checkAnswerAgainstGuide } from './answerGuideCheck';
+import { countForPulse } from './gamePulse';
 import { registerSpot } from './spot';
 import { deckUpdateNote } from './deckNotice';
 import { DONE_RULES, PLAYTHROUGH_RULES, extractDone } from './src/utils/progressMemory';
@@ -2609,6 +2610,11 @@ percentages:
       const factsSaved = site ? false : saveGameFacts(effectiveGame?.name, factsBackedBySearch(factsParsed.facts, groundedSeen), {
         searched: searchesUsed > 0, place: factsPlace, story: factsStory, sources: searchSourcesSeen,
       });
+      // Game pulse (gamePulse.ts, owner Dec 5 2026): the question counted for its game, day, app and place. Free, no AI;
+      // players by hash only. The website's "where players get stuck" is built from it.
+      if (effectiveGame?.name && responseText) {
+        countForPulse({ game: effectiveGame.name, guideKey, place: factsPlace, uid: userId, talk: !!chatMode, app: site ? 'site' : String(req.headers['x-qc-app'] || ''), ua: String(req.headers['user-agent'] || '') });
+      }
       // Answers grow the knowledge base (answerLearn.ts, owner Nov 22 2026): a searched answer that reported no facts
       // itself gets one cheap look at its search-backed parts, so the next player's question needn't search again.
       // The website's answers too (their searches cost the same). Off with LEARN_FROM_ANSWERS=0.
