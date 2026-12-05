@@ -47,19 +47,42 @@ export function coverCandidates(g: Pick<Game, 'appId' | 'art'>): string[] {
   return [...new Set(out)];
 }
 
-/** A game with its art filled in when it had none (looked up once by name, kept on this device). */
+/**
+ * Covers that didn't load (a newer Steam game keeps its pictures at addresses only Steam's own data gives): those games
+ * are looked up like games without art.
+ */
+const broken = new Set<string>();
+const brokenSubs = new Set<() => void>();
+function markBroken(name: string): void {
+  const k = key(name);
+  if (broken.has(k)) return;
+  broken.add(k);
+  brokenSubs.forEach((f) => f());
+}
+
+/** A game with its art filled in when it had none or its art didn't load (looked up once by name, kept on this device). */
 export function useWithArt<T extends Game>(who: Who, games: T[]): T[] {
   const [found, setFound] = useState<Record<string, Found>>(readArt);
-  const missing = useMemo(() => games.filter((g) => !g.art && !isSteamId(g.appId) && !found[key(g.name)]).map((g) => g.name), [games, found]);
+  const [brokenN, setBrokenN] = useState(0);
+  useEffect(() => {
+    const f = () => setBrokenN((n) => n + 1);
+    brokenSubs.add(f);
+    return () => void brokenSubs.delete(f);
+  }, []);
+  const missing = useMemo(
+    () => games.filter((g) => ((!g.art && !isSteamId(g.appId)) || broken.has(key(g.name))) && !found[key(g.name)]),
+    [games, found, brokenN], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   useEffect(() => {
     if (!missing.length) return;
     let alive = true;
     (async () => {
       // One at a time, at most 8 a visit.
-      for (const name of missing.slice(0, 8)) {
+      for (const { name, appId } of missing.slice(0, 8)) {
         const hits = await searchGames(who, name).catch(() => [] as Game[]);
         const k = key(name);
-        const hit = hits.find((h) => sameGame(h.name, name));
+        // The same name, or the same Steam game under its store name.
+        const hit = hits.find((h) => sameGame(h.name, name)) || (isSteamId(appId) ? hits.find((h) => h.appId === appId && !!h.art) : undefined);
         const f: Found = { ...(hit?.appId ? { appId: hit.appId } : {}), ...(hit?.art ? { art: hit.art } : {}), at: Date.now() };
         writeArt(k, f);
         if (!alive) return;
@@ -67,12 +90,14 @@ export function useWithArt<T extends Game>(who: Who, games: T[]): T[] {
       }
     })();
     return () => { alive = false; };
-  }, [missing.join('\u0001')]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [missing.map((g) => g.name).join('\u0001')]); // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => games.map((g) => {
-    if (g.art || isSteamId(g.appId)) return g;
     const f = found[key(g.name)];
+    // A cover that didn't load takes the one found (its own addresses are tried first, then this).
+    if (broken.has(key(g.name))) return f?.art ? { ...g, art: f.art } : g;
+    if (g.art || isSteamId(g.appId)) return g;
     return f && (f.art || f.appId) ? { ...g, ...(f.art ? { art: f.art } : {}), ...(f.appId && !g.appId ? { appId: f.appId } : {}) } : g;
-  }), [games, found]);
+  }), [games, found, brokenN]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** A color of its own for a game without art (from its name). */
@@ -89,6 +114,9 @@ export function CoverArt({ game, className, style }: { game: Pick<Game, 'name' |
   const [i, setI] = useState(0);
   useEffect(() => setI(0), [list.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
   const src = list[i];
+  useEffect(() => {
+    if (!src) markBroken(game.name);
+  }, [src, game.name]);
   if (src) return <img className={`w-art ${className || ''}`} style={style} src={src} alt="" loading="lazy" onError={() => setI((n) => n + 1)} />;
   const h = hue(game.name);
   return (
