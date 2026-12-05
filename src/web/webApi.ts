@@ -339,3 +339,33 @@ export async function userStatus(w: Who, fresh = false): Promise<Status | null> 
     return null;
   }
 }
+
+/** A chapter of the playthrough's story (server chronicle.ts). */
+export type Chapter = { id: string; n: number; title: string; text: string; previously: string; at: number };
+export type ChronicleState = { on: boolean; chapters: Chapter[]; canWrite?: boolean; newCount?: number };
+
+/** This game's story so far (signed in; on: false while the Chronicle isn't open to this account). */
+export async function fetchChronicle(w: Who, game: Pick<Game, 'name' | 'appId'>): Promise<ChronicleState | null> {
+  if (!w.user) return null;
+  try {
+    const tok = await token(w);
+    const res = await fetch(`${getApiBaseUrl()}/api/chronicle?game=${encodeURIComponent(game.name)}&appId=${game.appId || 0}`, { headers: headers(tok) });
+    if (!res.ok) return null;
+    const d: any = await res.json();
+    return { on: !!d.on, chapters: Array.isArray(d.chapters) ? d.chapters : [], canWrite: !!d.canWrite, newCount: Number(d.newCount) || 0 };
+  } catch {
+    return null;
+  }
+}
+
+/** Writes the next chapter from what happened since the last one. */
+export async function writeChapter(w: Who, game: Pick<Game, 'name' | 'appId'>): Promise<{ chapter?: Chapter; reason?: string }> {
+  try {
+    const tok = await token(w);
+    const res = await fetch(`${getApiBaseUrl()}/api/chronicle/write`, { method: 'POST', headers: headers(tok), body: JSON.stringify({ game: { name: game.name, appId: game.appId || 0 } }) });
+    const d: any = await res.json().catch(() => ({}));
+    return d?.chapter ? { chapter: d.chapter } : { reason: String(d?.reason || d?.error || 'failed') };
+  } catch {
+    return { reason: 'failed' };
+  }
+}

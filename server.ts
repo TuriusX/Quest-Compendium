@@ -5,7 +5,8 @@ import express from 'express';
 
 const logDebug = (...args: any[]) => {};
 import { GoogleGenAI, Modality, HarmCategory, HarmBlockThreshold, ThinkingLevel } from '@google/genai';
-import { logBanner, logUsage, withOutputCap, maybeBilledFailure, worstCaseDollars, requestCost, billedUsage } from './usage';
+import { logBanner, logUsage, withOutputCap, maybeBilledFailure, worstCaseDollars, requestCost, billedUsage, estimateCost } from './usage';
+import { playKey } from './src/utils/playthrough';
 import { recordSpend, spendArea, spendAreaMiddleware, setSpendArea, inSpendArea } from './spendLedger';
 import dotenv from 'dotenv';
 import xml2js from 'xml2js';
@@ -34,6 +35,7 @@ import { answerFactsOn, factsForPlace, factsForQuestion, tallyFacts } from './an
 import { learnFromAnswer, shouldLearn } from './answerLearn';
 import { checkAnswerAgainstGuide } from './answerGuideCheck';
 import { countForPulse } from './gamePulse';
+import { chronicleMaterial, chroniclePrompt, parseChapter, readChronicle, saveChapter, reserveChapter, addChapterCost, normalizeChronicleConfig, CHRONICLE_MODEL, MIN_NEW, type Chapter, type ChronicleConfig } from './chronicle';
 import { registerSpot } from './spot';
 import { deckUpdateNote } from './deckNotice';
 import { DONE_RULES, PLAYTHROUGH_RULES, extractDone } from './src/utils/progressMemory';
@@ -3001,6 +3003,84 @@ percentages:
     } catch (err: any) {
       console.log('[account] turns not read:', err?.message);
       return res.status(500).json({ error: "Couldn't read your account." });
+    }
+  });
+
+  /**
+   * Chronicle (chronicle.ts, owner Dec 5 2026): the running story of a playthrough. GET reads a game's chapters and how
+   * much has happened since the last one; POST /write writes the next chapter (Flash, about $0.015) when enough has.
+   * Signed in only (the material is the account's). config/chronicle mode: 'owner' (default, the owner's account only),
+   * 'all' or 'off'; a day's cost stop and a per-account daily count.
+   */
+  const chronicleSource = async (uid: string, game: { name: string; appId: number }) => {
+    const db = getFirestore();
+    const data: any = (await db.collection('users').doc(uid).get()).data() || {};
+    const tab: any = tabFor(liveTabs({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }), game);
+    if (!tab) return null;
+    const key = playKey(tab.name);
+    const [play, doc] = await Promise.all([
+      db.collection('users').doc(uid).collection('playthrough').doc(key).get().then((d) => d.data() || null),
+      readChronicle(uid, key),
+    ]);
+    return { tab, key, play, doc };
+  };
+  const chronicleAllowed = async (req: express.Request): Promise<ChronicleConfig | null> => {
+    const cfg = normalizeChronicleConfig((await getFirestore().collection('config').doc('chronicle').get().catch(() => null))?.data());
+    if (cfg.mode === 'all') return cfg;
+    if (cfg.mode === 'owner' && isOwnerEmail(String((req as any).user?.email || '').toLowerCase())) return cfg;
+    return null;
+  };
+  app.get('/api/chronicle', requireAuth, async (req, res) => {
+    const uid = accountUid(req, res);
+    if (!uid) return;
+    try {
+      if (!(await chronicleAllowed(req))) return res.json({ ok: true, on: false, chapters: [] });
+      const game = accountGame({ name: req.query.game, appId: req.query.appId });
+      if (!game) return res.status(400).json({ error: 'Missing the game.' });
+      const src = await chronicleSource(uid, game);
+      if (!src) return res.json({ ok: true, on: true, chapters: [], newCount: 0 });
+      const m = chronicleMaterial(src.tab, src.play, src.doc?.lastTo || 0);
+      return res.json({ ok: true, on: true, chapters: src.doc?.chapters || [], newCount: m.count, canWrite: m.count >= MIN_NEW });
+    } catch (err: any) {
+      console.log('[chronicle] not read:', err?.message);
+      return res.status(500).json({ error: "Couldn't read your story." });
+    }
+  });
+  app.post('/api/chronicle/write', requireAuth, async (req, res) => {
+    const uid = accountUid(req, res);
+    if (!uid) return;
+    try {
+      const cfg = await chronicleAllowed(req);
+      if (!cfg) return res.status(403).json({ error: 'Not available yet.' });
+      const game = accountGame(req.body?.game);
+      if (!game) return res.status(400).json({ error: 'Missing the game.' });
+      const src = await chronicleSource(uid, game);
+      if (!src) return res.status(404).json({ error: 'Ask something about this game first.' });
+      const last = src.doc?.chapters?.length ? src.doc.chapters[src.doc.chapters.length - 1] : null;
+      const m = chronicleMaterial(src.tab, src.play, src.doc?.lastTo || 0);
+      if (m.count < MIN_NEW) return res.json({ ok: false, reason: 'little', newCount: m.count });
+      const room = await reserveChapter(uid, cfg);
+      if (room !== 'ok') return res.json({ ok: false, reason: room });
+      const narrator = await gameNarrator(src.tab.name);
+      const r: any = await inSpendArea('chronicle', () => withTimeout(
+        getHelperClient().models.generateContent({
+          model: CHRONICLE_MODEL,
+          contents: [{ role: 'user', parts: [{ text: chroniclePrompt({ material: m.text, narrator, last, n: (last?.n || 0) + 1 }) }] }],
+          config: { temperature: 0.9, maxOutputTokens: 12000, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM } },
+        }),
+        90000,
+        'chronicle',
+      ));
+      logUsage('chronicle', CHRONICLE_MODEL, r);
+      await addChapterCost(estimateCost(CHRONICLE_MODEL, r) || 0.02).catch(() => {});
+      const ch = parseChapter(r?.text || '');
+      if (!ch) return res.json({ ok: false, reason: 'failed' });
+      const chapter: Chapter = { id: `c${Date.now().toString(36)}`, n: (last?.n || 0) + 1, ...ch, at: Date.now(), from: m.from, to: m.to };
+      await saveChapter(uid, src.key, src.tab.name, chapter);
+      return res.json({ ok: true, chapter });
+    } catch (err: any) {
+      console.log('[chronicle] not written:', err?.message);
+      return res.status(500).json({ error: "Couldn't write the chapter." });
     }
   });
 

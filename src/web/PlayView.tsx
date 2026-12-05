@@ -118,7 +118,7 @@ function Line({ label, value, onSave, placeholder }: { label: string; value: str
   );
 }
 
-export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide, goal, onMoveOn, onAsk, onSetPlace, onLocate, facts }: {
+export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide, goal, onMoveOn, onAsk, onSetPlace, onLocate, facts, story }: {
   game: string;
   place: Place | null;
   play: Playthrough;
@@ -133,6 +133,8 @@ export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide, g
   onLocate: () => void;
   /** Worth getting here and achievements for the area (the desktop's LogFacts), when there are any. */
   facts?: React.ReactNode;
+  /** Your story (the Chronicle's chapters), when there is one. */
+  story?: React.ReactNode;
 }) {
   const st = play.state;
   const choices = play.entries.filter((e) => e.kind === 'choice');
@@ -149,6 +151,7 @@ export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide, g
 
       {goal && <GoalCard goal={goal} onMoveOn={onMoveOn} onAsk={onAsk} />}
       <PlaceCard place={place} hasGuide={hasGuide} onOpenGuide={onOpenGuide} onSetPlace={onSetPlace} onLocate={onLocate} />
+      {story}
       {facts ? <section className="w-card w-facts" style={{ padding: 16 }}>{facts}</section> : null}
 
       {empty ? (

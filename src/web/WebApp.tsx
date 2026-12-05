@@ -20,6 +20,7 @@ import { mergeTalk } from '../hooks/tabMerge';
 import type { ChatMessage } from '../types';
 import { addEntries, emptyPlaythrough, fetchSaveState, loadPlay, savePlay, setState as setPlayState, type Playthrough } from './webPlay';
 import { playthroughForRequest } from '../utils/playthrough';
+import { StoryCard } from './StoryCard';
 import { PlayView } from './PlayView';
 import { goalOf } from './webGoal';
 import { ContinueCard, CoverArt, GameGrid, useWithArt, type ShownGame } from './GameCovers';
@@ -802,7 +803,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
           ))}
           {tab === 'play' && (
             <PlayView game={game.name} place={state.place} play={play} onChange={changePlay} hasGuide={!!guide} onOpenGuide={() => setTab('guide')}
-              goal={goal} onMoveOn={moveOn} onSetPlace={setPlace} onLocate={locate} facts={worthFacts}
+              goal={goal} onMoveOn={moveOn} onSetPlace={setPlace} onLocate={locate} facts={worthFacts} story={<StoryCard who={who} game={game} />}
               onAsk={(q, next) => void send(next ? { question: t(quickLabelKey('next')), quick: 'next' } : { question: q })} />
           )}
           {tab === 'me' && me}
