@@ -63,7 +63,10 @@ async function igdbAuth(): Promise<{ token: string; clientId: string } | null> {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: clientId, client_secret: secret, grant_type: 'client_credentials' }),
   });
-  if (!r.ok) return null;
+  if (!r.ok) {
+    console.warn(`[gameSearch] IGDB sign-in failed: ${r.status}`);
+    return null;
+  }
   const j: any = await r.json();
   tokenCache = { token: String(j.access_token || ''), clientId, until: Date.now() + Math.max(60, Number(j.expires_in) - 300) * 1000 };
   return tokenCache.token ? tokenCache : null;
@@ -77,20 +80,24 @@ const remember = (q: string, games: Hit[]) => {
 };
 
 async function igdbGames(q: string): Promise<Hit[] | null> {
-  const auth = await igdbAuth().catch(() => null);
+  const auth = await igdbAuth().catch((e) => { console.warn(`[gameSearch] IGDB sign-in error: ${e?.message || e}`); return null; });
   if (!auth) return null;
   const safe = q.replace(/["\\]/g, ' ').slice(0, 80);
-  const FIELDS = 'fields name,first_release_date,game_type,total_rating_count,cover.image_id,platforms.abbreviation,platforms.name,external_games.external_game_source,external_games.category,external_games.uid,version_parent;';
+  const FIELDS = 'fields name,first_release_date,game_type,total_rating_count,cover.image_id,platforms.abbreviation,platforms.name,external_games.external_game_source,external_games.uid,version_parent;';
   const query = async (body: string): Promise<any[] | null> => {
     const r = await fetch('https://api.igdb.com/v4/games', {
       method: 'POST',
       headers: { 'Client-ID': auth.clientId, Authorization: `Bearer ${auth.token}`, 'Content-Type': 'text/plain' },
       body,
       signal: AbortSignal.timeout(4000),
-    }).catch(() => null);
+    }).catch((e) => { console.warn(`[gameSearch] IGDB unreachable: ${e?.message || e}`); return null; });
     if (!r) return null;
     if (r.status === 401) tokenCache = null;
-    if (!r.ok) return null;
+    if (!r.ok) {
+      // Said in the log (owner, Dec 4 2026: console games had stopped coming up, with nothing logged).
+      console.warn(`[gameSearch] IGDB search failed: ${r.status} ${(await r.text().catch(() => '')).slice(0, 200)}`);
+      return null;
+    }
     return r.json().catch(() => []);
   };
   // IGDB's text search doesn't weigh popularity ("zelda" missed Breath of the Wild, "pokemon" was fan games): the

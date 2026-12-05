@@ -110,3 +110,30 @@
 .qcw .w-lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; object-fit: contain; }
 /* Worth getting here (the desktop's list): its remove buttons show without hover, for phones. */
 .qcw .w-facts [data-qc-log-remove] { opacity: 0.55; }
+
+/* The start page (Dec 4 2026 redesign): Continue, your games as covers, guides in a row. */
+.qcw .w-art { display: block; object-fit: cover; background: linear-gradient(160deg, #2c2442, #151622); border-radius: 10px; }
+.qcw .w-art-none { display: grid; place-items: center; color: rgba(255, 255, 255, 0.85); font-weight: 800; letter-spacing: 0.04em; }
+.qcw .w-art-sm { width: 42px; height: 56px; flex: none; border-radius: 7px; font-size: 13px; }
+.qcw .w-continue { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px; border-radius: 18px; border: 1px solid var(--w-acc-line); background: var(--w-panel); color: var(--w-ink); text-align: left; cursor: pointer; }
+.qcw .w-continue > :not(.w-continue-bg) { position: relative; z-index: 1; }
+.qcw .w-continue-bg { position: absolute; inset: -30px; z-index: 0; background-size: cover; background-position: center; filter: blur(26px) saturate(1.2); opacity: 0.35; }
+.qcw .w-continue-cover { width: 84px; height: 112px; flex: none; border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); font-size: 22px; }
+.qcw .w-continue-text { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.qcw .w-continue-name { font-size: 19px; font-weight: 800; line-height: 1.2; text-wrap: balance; }
+.qcw .w-continue-meta { display: flex; align-items: center; gap: 5px; font-size: 13.5px; color: var(--w-dim); min-width: 0; }
+.qcw .w-continue-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qcw .w-continue-q { font-size: 13px; color: var(--w-dim); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.qcw .w-continue-go { color: var(--w-acc); flex: none; }
+.qcw .w-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+@media (min-width: 560px) { .qcw .w-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.qcw .w-tile { display: grid; gap: 6px; align-content: start; padding: 0; border: 0; background: none; color: var(--w-ink); text-align: left; cursor: pointer; min-width: 0; }
+.qcw .w-tile-cover { width: 100%; aspect-ratio: 2 / 3; height: auto; font-size: 22px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); transition: transform .15s; }
+.qcw .w-tile:hover .w-tile-cover { transform: translateY(-2px); }
+.qcw .w-tile-name { font-size: 13px; font-weight: 650; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.qcw .w-tile-place { font-size: 12px; color: var(--w-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -3px; }
+.qcw .w-link { border: 0; background: none; color: var(--w-acc); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0; }
+.qcw .w-guides-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 62%); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; padding-bottom: 6px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; }
+.qcw .w-guides-row::-webkit-scrollbar { display: none; }
+.qcw .w-guides-row > * { scroll-snap-align: start; }
+@media (min-width: 560px) { .qcw .w-guides-row { grid-auto-columns: minmax(200px, 31%); } }

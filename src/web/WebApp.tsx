@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowLeft, ArrowUp, BookOpen, Camera, Gamepad2, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines, Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, Trash2, Image as ImageIcon, Plus, Sparkles, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowUp, BookOpen, Camera, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines, Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, Trash2, Image as ImageIcon, Plus, Sparkles, Zap } from 'lucide-react';
 import { readAloud, type Reading } from '../utils/readAloud';
 import { unlockAudio } from '../utils/ttsPlayer';
 import { getApiBaseUrl } from '../utils/api';
@@ -22,6 +22,7 @@ import { addEntries, emptyPlaythrough, fetchSaveState, loadPlay, savePlay, setSt
 import { playthroughForRequest } from '../utils/playthrough';
 import { PlayView } from './PlayView';
 import { goalOf } from './webGoal';
+import { ContinueCard, CoverArt, GameGrid, useWithArt, type ShownGame } from './GameCovers';
 import { useWorthHere } from '../hooks/useWorthHere';
 import { LogFacts } from '../components/LogFacts';
 import { setEntryDone } from '../utils/guideProgress';
@@ -47,12 +48,14 @@ const ROMAN: Record<string, string> = { ii: '2', iii: '3', iv: '4', v: '5', vi: 
 /** A name for matching a game to its guide: no marks or editions, roman numerals as digits. */
 const gkey = (s: string) => norm(s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')).replace(/\b(complete|definitive|enhanced|remastered|game of the year|goty|deluxe|ultimate|legendary) edition\b/g, '').split(' ').map((w) => ROMAN[w] || w).join(' ').trim();
 const LS = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* fine */ } } };
-const fromTab = (t: GameTab): Game & { placeName?: string } => ({
+const fromTab = (t: GameTab): Game & { placeName?: string; lastQ?: string } => ({
   name: t.name,
   appId: Number(t.activeSteamGame?.appId) || 0,
   ...(t.activeSteamGame?.headerImage ? { art: t.activeSteamGame.headerImage } : {}),
   ...(t.guideKey ? { guideKey: t.guideKey } : {}),
   ...(t.place?.name ? { placeName: t.place.name } : {}),
+  // The last question asked (Continue shows it).
+  ...(() => { const q = [...(t.messages || [])].reverse().find((m) => m.role === 'user' && !m.aside && String(m.text || '').trim() && !String(m.text).startsWith('🎤')); return q ? { lastQ: String(q.text).trim().slice(0, 140) } : {}; })(),
 });
 
 /** A photo or screenshot, made small enough to send (longest side 1600 px), and a preview copy. */
@@ -102,14 +105,9 @@ function AccountCta({ who, status, onSignIn, onSubscribe }: { who: Who; status: 
 
 // ---------------------------------------------------------------- start
 
-function Cover({ src, w, h }: { src?: string; w: number; h: number }) {
-  const [bad, setBad] = useState(false);
-  return src && !bad ? <img className="w-cover" src={src} alt="" width={w} height={h} style={{ width: w, height: h }} onError={() => setBad(true)} loading="lazy" /> : <div className="w-cover" style={{ width: w, height: h, display: 'grid', placeItems: 'center', color: 'var(--w-faint)' }}><Gamepad2 size={Math.min(w, h) / 2.4} /></div>;
-}
-
 function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) => void; onAccount: () => void; cta: React.ReactNode }) {
   // Signed in: the account's games too (the desktop app's spaces), newest first, then this device's.
-  const [cloud, setCloud] = useState<(Game & { placeName?: string })[]>([]);
+  const [cloud, setCloud] = useState<ShownGame[]>([]);
   useEffect(() => {
     if (!who.user) { setCloud([]); return; }
     let alive = true;
@@ -121,10 +119,18 @@ function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) =>
   const [busy, setBusy] = useState(false);
   const latest = useRef('');
   const { games: guides } = useGuideIndex() as { games: GuideIndexGame[] | null };
-  const recent = useMemo(() => {
+  const recentAll = useMemo<ShownGame[]>(() => {
     const seen = new Set<string>();
-    return [...cloud, ...recentGames()].filter((g) => { const k = gkey(g.name); if (seen.has(k)) return false; seen.add(k); return true; });
+    return [...cloud, ...recentGames()].filter((g) => { const k = gkey(g.name); if (seen.has(k)) return false; seen.add(k); return true; }).map((g: ShownGame) => {
+      // This device's place and last question for games the account doesn't have (or newer here).
+      const here = loadGame(g);
+      const lastLocal = [...here.turns].reverse().find((x) => x.q && x.q !== 'About your screenshot');
+      return { ...g, placeName: g.placeName || (here.place?.name ? String(here.place.name) : undefined), lastQ: g.lastQ || (lastLocal ? (lastLocal.heard || lastLocal.q) : undefined) };
+    });
   }, [cloud]);
+  // Every game with its box art (looked up by name when it has none).
+  const recent = useWithArt(who, recentAll.slice(0, 10));
+  const [allGames, setAllGames] = useState(false);
   const popular = useMemo(() => (guides || []).slice().sort((a, b) => (b.players || 0) - (a.players || 0) || (b.checked || 0) - (a.checked || 0)).slice(0, 8), [guides]);
 
   useEffect(() => {
@@ -145,8 +151,11 @@ function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) =>
 
   return (
     <div className="w-col" style={{ paddingTop: 18, paddingBottom: 48, display: 'grid', gap: 26 }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div className="w-head" style={{ fontSize: 15, color: 'var(--w-dim)' }}>Quest Compendium</div>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <img src="/icon.svg" alt="" width={26} height={26} style={{ width: 26, height: 26, flex: 'none' }} />
+          <div className="w-head" style={{ fontSize: 15, whiteSpace: 'nowrap' }}>Quest Compendium</div>
+        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {cta}
           <AccountButton who={who} onOpen={onAccount} />
@@ -163,7 +172,7 @@ function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) =>
             {busy && !hits && <div style={{ padding: 12, color: 'var(--w-dim)', fontSize: 14 }}>Searching…</div>}
             {(hits || []).slice(0, 8).map((g) => (
               <button key={`${g.appId}-${g.name}`} className="w-row" onClick={() => onPick(g)}>
-                <Cover src={g.art} w={42} h={56} />
+                <CoverArt game={g} className="w-art-sm" />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}</div>
                   <div style={{ fontSize: 12.5, color: 'var(--w-dim)' }}>{g.platforms}</div>
@@ -180,26 +189,21 @@ function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) =>
           </div>
         )}
       </section>
-      {q.trim().length < 2 && recent.length > 0 && (
-        <section style={{ display: 'grid', gap: 10 }}>
-          <div className="w-label">Your games</div>
-          <div style={{ display: 'grid', gap: 2 }}>
-            {recent.slice(0, 6).map((g) => (
-              <button key={gameId(g)} className="w-row" style={{ padding: 8 }} onClick={() => onPick(g)}>
-                <Cover src={g.art} w={36} h={48} />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}</div>
-                  {((g as any).placeName || loadGame(g).place?.name) && <div style={{ fontSize: 12.5, color: 'var(--w-dim)' }}>{String((g as any).placeName || loadGame(g).place?.name)}</div>}
-                </div>
-              </button>
-            ))}
+      {/* The game played last, big; the others as covers (owner, Dec 4 2026: "rethink this page"). */}
+      {q.trim().length < 2 && recent.length > 0 && <ContinueCard game={recent[0]} onPick={() => onPick(recent[0])} />}
+      {q.trim().length < 2 && recent.length > 1 && (
+        <section style={{ display: 'grid', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <div className="w-label">Your games</div>
+            {recent.length > 7 && <button className="w-link" onClick={() => setAllGames((v) => !v)}>{allGames ? 'Fewer' : `All ${recent.length - 1}`}</button>}
           </div>
+          <GameGrid games={recent.slice(1, allGames ? undefined : 7)} onPick={onPick} />
         </section>
       )}
       {q.trim().length < 2 && popular.length > 0 && (
         <section style={{ display: 'grid', gap: 10 }}>
-          <div className="w-label">Games with a full guide</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 }}>
+          <div className="w-label">{recent.length ? 'Games with a full guide' : 'Popular, with a full guide'}</div>
+          <div className="w-guides-row">
             {popular.map((g) => (
               <button key={g.key} onClick={() => onPick(fromGuide(g))} style={{ display: 'grid', gap: 6, textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>
                 {g.art ? <img src={g.art} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 10, background: 'var(--w-panel)' }} /> : <div style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 10, background: 'var(--w-panel)' }} />}
@@ -207,7 +211,7 @@ function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) =>
               </button>
             ))}
           </div>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--w-faint)' }}>Any game works. These also have a checked guide on questcompendium.com.</p>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--w-faint)' }}>Any game works. These also have a checked guide.</p>
         </section>
       )}
     </div>
@@ -723,7 +727,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       <header style={{ position: 'sticky', top: 0, zIndex: 15, background: 'rgba(12,13,20,0.94)', backdropFilter: 'blur(10px)', borderBottom: '1px solid var(--w-line)' }}>
         <div className="w-col" style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10, paddingBottom: 10 }}>
           <button className="w-icon-btn" onClick={onBack} aria-label="Your games" style={{ background: 'none' }}><ArrowLeft size={20} /></button>
-          <Cover src={game.art} w={30} h={40} />
+          <CoverArt game={game} style={{ width: 30, height: 40, flex: 'none', borderRadius: 6, fontSize: 11 }} />
           <div style={{ minWidth: 0, flex: 1, display: 'grid', gap: 3 }}>
             <div style={{ fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{game.name}</div>
             {state.place?.name ? <div style={{ minWidth: 0, overflow: 'hidden' }}><button className="w-place" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => setTab('play')}><MapPin size={12} /><span>{String(state.place.name)}</span></button></div> : null}
