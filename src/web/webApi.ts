@@ -69,11 +69,15 @@ export type Turn = {
   q: string;
   /** A small copy of the photo or screenshot asked with (shown above the answer; never sent again). */
   thumb?: string;
+  /** The photo itself, while the page is open (tap the preview to see it large); never kept on the device. */
+  full?: string;
   voice?: boolean;
   at: number;
   answer?: string;
   sources?: SourceLink[];
   visual?: VisualData;
+  /** The server's id for that video or picture (counts plays, and "Not right" so it isn't shown again). */
+  visualRef?: string;
   guideRefs?: { key: string; slug: string; area: string; name: string }[];
   /** The limit or an error: shown instead of an answer, with what to do. resetAt: when more questions arrive (the
    *  limit); retry: a failure worth asking again. */
@@ -100,6 +104,8 @@ export type AskResult = Pick<Turn, 'answer' | 'sources' | 'guideRefs' | 'problem
   place?: Place | null;
   /** Choices made and key items the answer noted (Your playthrough). */
   remember?: { kind: 'choice' | 'found'; text: string }[];
+  /** The player's area has no "Worth getting here" list yet: the ticket that fills it (hooks/useWorthHere.ts). */
+  worth?: { key: string; slug: string; name: string; status: string; ticket?: string };
   /** Quests the answer says are finished (sent back as what's done). */
   done?: string[];
 };
@@ -244,6 +250,7 @@ export async function ask(w: Who, o: {
       sources: Array.isArray(data.sourceLinks) ? data.sourceLinks.filter((l: any) => l && /^https:\/\//.test(String(l.url || ''))) : undefined,
       guideRefs: Array.isArray(data.guideRefs) ? data.guideRefs.slice(0, 6) : undefined,
       place: data.place && typeof data.place === 'object' && data.place.name ? data.place : undefined,
+      ...(data.worth && typeof data.worth === 'object' && typeof data.worth.name === 'string' ? { worth: data.worth } : {}),
       remember: (Array.isArray(data.remember) ? data.remember : []).filter((x: any) => x && (x.kind === 'choice' || x.kind === 'found') && typeof x.text === 'string').slice(0, 3),
       done: (Array.isArray(data.done) ? data.done : []).filter((x: unknown) => typeof x === 'string').slice(0, 3),
     };
@@ -274,7 +281,7 @@ export async function sendVote(w: Who, o: { turn: Turn; game: Game; vote: 'up' |
 }
 
 /** The picture, video or page that shows the answer (the server decides; most answers get one, some none). */
-export async function fetchVisual(w: Who, o: { game: Game; question: string; answer: string; shotOnly?: boolean }): Promise<VisualData | null> {
+export async function fetchVisual(w: Who, o: { game: Game; question: string; answer: string; shotOnly?: boolean }): Promise<{ visual: VisualData; ref?: string } | null> {
   try {
     const tok = await token(w);
     const res = await fetch(`${getApiBaseUrl()}/api/visual`, {
@@ -285,9 +292,19 @@ export async function fetchVisual(w: Who, o: { game: Game; question: string; ans
     if (!res.ok) return null;
     const data: any = await res.json();
     const v = data?.visual;
-    return v && (v.kind === 'video' || v.kind === 'picture' || v.kind === 'link') ? v : null;
+    return v && (v.kind === 'video' || v.kind === 'picture' || v.kind === 'link') ? { visual: v, ...(typeof data.ref === 'string' ? { ref: data.ref } : {}) } : null;
   } catch {
     return null;
+  }
+}
+
+/** A video played, a page or picture opened, or "Not right" (the desktop's /api/visual/event): counting only. */
+export async function sendVisualEvent(w: Who, type: 'played' | 'opened' | 'wrong', ref?: string): Promise<void> {
+  try {
+    const tok = await token(w);
+    await fetch(`${getApiBaseUrl()}/api/visual/event`, { method: 'POST', headers: headers(tok), body: JSON.stringify({ type, ...(ref ? { ref } : {}) }) });
+  } catch {
+    /* counting only */
   }
 }
 

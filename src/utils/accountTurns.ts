@@ -18,6 +18,7 @@ export type AccountTurn = {
   answer?: string;
   sources?: { url: string; title: string; site?: string }[];
   visual?: unknown;
+  visualRef?: string;
 };
 /** What else an answer carries for the desktop app's quest log (the Deck sends these), and who wrote the ids. */
 export type AccountExtra = { prefix?: string; model?: string; title?: string; steps?: QuestStep[]; combat?: boolean };
@@ -62,6 +63,7 @@ export function withTurn(cloud: TabState, game: AccountGame, turn: AccountTurn, 
     id: `${p}${turn.id}-a`, role: 'assistant', text: turn.answer, timestamp: (turn.at || now) + 1, modelUsed: extra.model || 'web',
     ...(turn.sources?.length ? { sourceLinks: turn.sources } : {}),
     ...(turn.visual ? { visual: turn.visual } : {}),
+    ...(turn.visual && turn.visualRef ? { visualRef: turn.visualRef } : {}),
     ...(extra.title ? { title: extra.title } : {}),
     ...(extra.steps?.length ? { steps: extra.steps } : {}),
     ...(extra.combat ? { combat: true } : {}),

@@ -7,12 +7,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowLeft, ArrowUp, BookOpen, Camera, Gamepad2, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines, Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, Trash2, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, ArrowUp, BookOpen, Camera, Gamepad2, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines, Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, Trash2, Image as ImageIcon, Plus, Sparkles, Zap } from 'lucide-react';
 import { readAloud, type Reading } from '../utils/readAloud';
 import { unlockAudio } from '../utils/ttsPlayer';
 import { getApiBaseUrl } from '../utils/api';
 import './web.css';
-import { ask, fetchVisual, searchGames, sendVote, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
+import { ask, fetchVisual, searchGames, sendVisualEvent, sendVote, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
 import { gameId, loadGame, loadTalk, rememberGame, recentGames, saveGame, saveTalk } from './webStore';
 import { addTurn, cloudTabs, placeOf, removeTurnCloud, saveTalkCloud, tabFor, talkOf, turnsOf } from './webCloud';
 import { TalkView } from '../components/TalkView';
@@ -21,6 +21,10 @@ import type { ChatMessage } from '../types';
 import { addEntries, emptyPlaythrough, fetchSaveState, loadPlay, savePlay, setState as setPlayState, type Playthrough } from './webPlay';
 import { playthroughForRequest } from '../utils/playthrough';
 import { PlayView } from './PlayView';
+import { goalOf } from './webGoal';
+import { useWorthHere } from '../hooks/useWorthHere';
+import { LogFacts } from '../components/LogFacts';
+import { setEntryDone } from '../utils/guideProgress';
 import { GuideView } from './GuideView';
 import { MeView, type AnswerStyle } from './MeView';
 import type { GameTab } from '../types';
@@ -247,12 +251,17 @@ type TurnActions = {
   onRetry: () => void;
   onSubscribe: () => void;
   onStop: () => void;
+  /** The video was played, the page or picture opened, or "Not right" (counted; Not right hides it). */
+  onVisual: (type: 'played' | 'opened' | 'wrong') => void;
+  /** A guide link under the answer: the page in the Guide tab (not the website). */
+  onOpenGuide?: (r: { key: string; slug: string }) => void;
 };
 
 function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act }: { turn: Turn; busy: boolean; soFar?: string; step?: string; heard?: string; onSignIn: () => void; act?: TurnActions }) {
   const [copied, setCopied] = useState(false);
   const [askWhy, setAskWhy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [bigShot, setBigShot] = useState(false);
   const shownQ = turn.voice ? (turn.heard || heard ? `“${turn.heard || heard}”` : 'Your voice question') : turn.q;
   // A long answer gets its heading, as on the desktop (not when the answer starts with its own).
   const title = turn.answer && turn.title && turn.answer.length > 400 && !/^\s*#/.test(turn.answer) ? turn.title : '';
@@ -262,7 +271,11 @@ function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act
   return (
     <article id={turn.id} aria-label={shownQ} style={{ display: 'grid', gap: 10, scrollMarginTop: 80 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-        {turn.thumb && <img src={turn.thumb} alt="Your screenshot" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 8, flex: 'none' }} />}
+        {turn.thumb && (
+          <button onClick={() => setBigShot(true)} aria-label="See your screenshot larger" style={{ border: 0, padding: 0, background: 'none', cursor: 'zoom-in', flex: 'none' }}>
+            <img src={turn.thumb} alt="Your screenshot" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 8, display: 'block' }} />
+          </button>
+        )}
         <h2 className="w-head" style={{ fontSize: 18, margin: 0, paddingTop: 2 }}>{shownQ}</h2>
       </div>
       {busy && !turn.answer && !turn.problem && !soFar && <Waiting step={step} onStop={act?.onStop} />}
@@ -329,11 +342,18 @@ function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act
           <button className="w-chip w-chip-sm" onClick={() => setConfirmDelete(false)}>Keep</button>
         </div>
       )}
-      {turn.visual && <VisualCard visual={turn.visual} />}
+      {bigShot && turn.thumb && (
+        <div className="w-lightbox" role="dialog" aria-label="Your screenshot" onClick={() => setBigShot(false)} onKeyDown={(e) => { if (e.key === 'Escape') setBigShot(false); }}>
+          <img src={turn.full || turn.thumb} alt="Your screenshot" />
+          <button className="w-icon-btn" autoFocus aria-label="Close" style={{ position: 'fixed', top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 12 }} onClick={() => setBigShot(false)}><X size={20} /></button>
+        </div>
+      )}
+      {turn.visual && <VisualCard visual={turn.visual} onEvent={act?.onVisual} />}
       {(turn.guideRefs?.length || 0) > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {turn.guideRefs!.map((r) => (
-            <a key={`${r.key}/${r.slug}/${r.name}`} className="w-chip" style={{ fontSize: 12.5, padding: '5px 11px', textDecoration: 'none' }} href={`${SITE}/guides/${r.key}/${r.slug}/`} target="_blank" rel="noopener noreferrer">
+            <a key={`${r.key}/${r.slug}/${r.name}`} className="w-chip" style={{ fontSize: 12.5, padding: '5px 11px', textDecoration: 'none' }} href={`${SITE}/guides/${r.key}/${r.slug}/`} target="_blank" rel="noopener noreferrer"
+              onClick={(e) => { if (act?.onOpenGuide && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); act.onOpenGuide(r); } }}>
               <BookOpen size={13} /> {r.name}
             </a>
           ))}
@@ -350,7 +370,7 @@ function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act
 // Talk first (owner, Nov 30 2026: "talk mode should also be the main feature tab of the web app").
 type Tab = 'talk' | 'ask' | 'guide' | 'play' | 'me';
 
-function GameView({ who, game, locale, language, style, onAnswered, onBack, me, initialAsk, onInitialAsked, status, onSubscribe }: {
+function GameView({ who, game, locale, language, style, onStyle, onAnswered, onBack, me, initialAsk, onInitialAsked, status, onSubscribe }: {
   /** The plan, for the top bar's Sign up / Sign in or Subscribe. */
   status: Status | null;
   onSubscribe: () => void;
@@ -362,6 +382,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   locale: Locale;
   language: string;
   style: AnswerStyle;
+  onStyle: (s: AnswerStyle) => void;
   onAnswered: () => void;
   onBack: () => void;
   me: React.ReactNode;
@@ -369,6 +390,12 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   const t = useT();
   // A question from a link (?ask=) opens Ask; otherwise Talk.
   const [tab, setTab] = useState<Tab>(() => (initialAsk ? 'ask' : 'talk'));
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  // A guide link under an answer, opened in the Guide tab.
+  const [guideTarget, setGuideTarget] = useState<{ key: string; slug: string; n: number } | null>(null);
+  const [moreChips, setMoreChips] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
   const [state, setState] = useState(() => loadGame(game));
   // Talk: this device's conversation, merged with the account's when signed in.
   const [talk, setTalk] = useState<ChatMessage[]>(() => loadTalk(game));
@@ -410,6 +437,18 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const [photoMenu, setPhotoMenu] = useState(false);
+  // Locate me (Playthrough): the screenshot picked next is sent at once to find where the player is. Only for a few
+  // minutes, so a picker closed without a photo doesn't turn a later screenshot into a Locate me.
+  const locateAt = useRef(0);
+  const picked = async (f: File | undefined) => {
+    if (!f) return;
+    const s = await shrink(f);
+    if (!s) return;
+    if (Date.now() - locateAt.current < 3 * 60_000) {
+      locateAt.current = 0;
+      void send({ question: 'Where am I right now?', shot: s });
+    } else setShot(s);
+  };
   const playRef = useRef(play);
   playRef.current = play;
   const { games: guides } = useGuideIndex() as { games: GuideIndexGame[] | null };
@@ -441,7 +480,8 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
         setState((s) => {
           const shown = new Set(fromCloud.map((x) => x.id));
           const onlyHere = s.turns.filter((x) => !shown.has(`c-w${x.id}-q`));
-          const turns = [...fromCloud, ...onlyHere].sort((a, b) => a.at - b.at).slice(-40);
+          // New conversation: what came before it stays on the account, not here.
+          const turns = [...fromCloud, ...onlyHere].filter((x) => x.at > (s.clearedAt || 0)).sort((a, b) => a.at - b.at).slice(-40);
           return { ...s, turns, place: placeOf(tab) || s.place };
         });
       }
@@ -477,6 +517,8 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   // A screenshot pasted anywhere on the page (PC): attached to the next question.
   useEffect(() => {
     const onPaste = async (e: ClipboardEvent) => {
+      // Talk has its own box; a picture pasted there isn't a question for Ask.
+      if (tabRef.current === 'talk') return;
       const item = Array.from(e.clipboardData?.items || []).find((i) => i.type.startsWith('image/'));
       const f = item?.getAsFile();
       if (!f) return;
@@ -490,18 +532,19 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
 
   const update = (id: string, patch: Partial<Turn>) => setState((s) => ({ ...s, turns: s.turns.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
 
-  const send = async (o: { question: string; quick?: QuickId; audio?: string }) => {
+  const send = async (o: { question: string; quick?: QuickId; audio?: string; shot?: { full: string; thumb: string } | null }) => {
     if (busy) return;
     stopReading();
     setTab('ask');
-    const image = shot?.full;
+    const pic = o.shot !== undefined ? o.shot : shot;
+    const image = pic?.full;
     const typed = !o.audio && !!o.question.trim();
     const question = o.question.trim() || (image ? t('chat.defaultShotQ') : '');
     if (!question && !o.audio) return;
     markAsked();
     funnelStep('question');
     // A screenshot asked about without words: the heading says so; the server still gets the full instruction.
-    const turn: Turn = { id: `t${Date.now()}`, q: typed ? question : image ? 'About your screenshot' : question, at: Date.now(), ...(shot ? { thumb: shot.thumb } : {}), ...(o.audio ? { voice: true } : {}) };
+    const turn: Turn = { id: `t${Date.now()}`, q: typed ? question : image ? 'About your screenshot' : question, at: Date.now(), ...(pic ? { thumb: pic.thumb, full: pic.full } : {}), ...(o.audio ? { voice: true } : {}) };
     const history = state.turns;
     const askedAt = Date.now();
     setState((s) => ({ ...s, turns: [...s.turns, turn] }));
@@ -535,18 +578,21 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
     const done = { ...turn, ...kept };
     update(turn.id, { ...kept, ...(getAppDue() ? { getApp: true } : {}) });
     const place = (r.place as Place | undefined) || state.place;
+    if (r.worth) setTimeout(() => redeemWorth(r.worth), 0);
     setState((s) => ({ ...s, ...(r.place ? { place: r.place as Place } : {}), ...(r.done?.length ? { done: [...r.done, ...(s.done || [])].slice(0, 30) } : {}) }));
     // Your playthrough: what the answer noted, then the save record from this answer (its own small call).
     if (r.remember?.length) changePlay((p) => addEntries(p, r.remember!.map((x) => ({ kind: x.kind, text: x.text, source: 'answer' as const, msgId: turn.id }))));
-    // Signed in: into this game's space on the account, so the desktop app has it too.
-    if (who.user) void addTurn(who.user.uid, game, done, place || null);
-    const [visual, saved] = await Promise.all([
+    const [found, saved] = await Promise.all([
       fetchVisual(who, { game, question, answer: r.answer || '', shotOnly: !typed }),
       (r.answer || '').trim().length >= 40
         ? fetchSaveState(who, { game: game.name, question, answer: r.answer || '', image, place: String(place?.name || ''), story: String(place?.story || ''), done: state.done || [], play: playRef.current, guideKey: guide?.key })
         : Promise.resolve(null),
     ]);
-    if (visual) update(turn.id, { visual });
+    const visual = found ? { visual: found.visual, ...(found.ref ? { visualRef: found.ref } : {}) } : {};
+    if (found) update(turn.id, visual);
+    // Signed in: into this game's space on the account, so the desktop app has it too (with its picture or video,
+    // which comes a moment after the answer; a page closed before then is caught up on the next visit).
+    if (who.user) void addTurn(who.user.uid, game, { ...done, ...visual }, place || null);
     if (saved) changePlay((p) => setPlayState(p, saved, askedAt));
   };
 
@@ -577,6 +623,26 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   const cancelVoice = () => { if (rec.current) { rec.current.cancel = true; rec.current.r.stop(); } };
 
   // Under each answer: stop, ask again, votes, delete.
+  // Worth getting here (the desktop quest log's list, from the fact database): the player's area, any game. An answer
+  // that settles where they are hands a ticket that fills an area with no list yet (signed in).
+  const { here: worth, redeem: redeemWorth } = useWorthHere(game.name, state.place?.name ? String(state.place.name) : undefined,
+    { appId: game.appId || undefined, guideKey: guide?.key || null, english: locale === 'en', token: voiceToken(who) });
+  const worthFacts = worth.status === 'filling'
+    ? <LogFacts facts={{ slug: worth.slug || '' }} game="" gameKey="" done={worth.done} onRemove={() => {}} finding />
+    : worth.status === 'ready' && worth.key && worth.slug
+      ? <LogFacts facts={{ slug: worth.slug, worth: worth.worth, achievements: worth.achievements }} game={game.name} gameKey={worth.key} done={worth.done}
+          onRemove={(id) => { const k = worth.key!, sl = worth.slug!; setEntryDone(k, sl, id.split(':').slice(2).join(':') || id, true); }} />
+      : null;
+
+  // The goal (Playthrough's Now): the latest answer with steps; Done moves on, Back undoes it.
+  const goal = goalOf(state.turns, state.now);
+  const moveOn = (by: 1 | -1) => {
+    if (!goal) return;
+    setState((s) => ({ ...s, now: { id: goal.id, at: Math.max(0, Math.min(goal.at + by, goal.total)) } }));
+  };
+  const setPlace = (name: string) => setState((s) => ({ ...s, place: { ...(s.place?.name === name ? s.place : {}), name, checkedAt: Date.now() } as Place }));
+  const locate = () => { locateAt.current = Date.now(); fileRef.current?.click(); };
+
   const actionsFor = (turn: Turn) => ({
     reading: readingId === turn.id,
     onRead: () => toggleRead(turn),
@@ -590,6 +656,12 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
       if (readingId === turn.id) stopReading();
       setState((s) => ({ ...s, turns: s.turns.filter((x) => x.id !== turn.id) }));
       if (who.user) void removeTurnCloud(who.user.uid, game, turn.id);
+    },
+    onOpenGuide: guide ? (r: { key: string; slug: string }) => { setGuideTarget({ key: r.key, slug: r.slug, n: Date.now() }); setTab('guide'); } : undefined,
+    onVisual: (type: 'played' | 'opened' | 'wrong') => {
+      void sendVisualEvent(who, type, turn.visualRef);
+      // Not right: gone after a moment (as on the desktop), so the thanks shows first.
+      if (type === 'wrong') setTimeout(() => update(turn.id, { visual: undefined, visualRef: undefined }), 5000);
     },
     onRetry: () => {
       // The question again, as asked (a voice question: the words heard, if any).
@@ -630,7 +702,16 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   };
 
   const asked = state.turns.length > 0;
-  const chips = quickChips({ asked }).shown;
+  const { shown: chips, extra: moreChipIds } = quickChips({ asked });
+  // New conversation: the questions here start again (signed in, they stay on the account and the desktop app).
+  const newConversation = () => {
+    stopReading();
+    setConfirmNew(false);
+    setMoreChips(false);
+    setState((s) => ({ ...s, turns: [], now: undefined, clearedAt: Date.now() }));
+  };
+  const pro = Number(status?.proQueriesAvailable ?? NaN), fast = Number(status?.flashQueriesAvailable ?? NaN);
+  const left = Number.isFinite(pro) && Number.isFinite(fast) ? pro + fast : null;
   const canSend = !busy && (!!text.trim() || !!shot);
   const tabBtn = (id: Tab, icon: React.ReactNode, label: string, disabled = false) => (
     <button className={`w-tab${tab === id ? ' on' : ''}`} aria-current={tab === id ? 'page' : undefined} disabled={disabled} title={disabled ? 'No guide for this game yet' : undefined}
@@ -670,7 +751,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
           />
         </main>
       ) : tab === 'ask' ? (
-        <main className="w-col" style={{ flex: 1, display: 'grid', alignContent: 'start', gap: 28, paddingTop: 20, paddingBottom: 190 }}>
+        <main className="w-col" style={{ flex: 1, display: 'grid', alignContent: 'start', gap: 28, paddingTop: 20, paddingBottom: 220 }}>
           {!asked && (
             <section style={{ display: 'grid', gap: 16, paddingTop: 12 }}>
               <h1 className="w-head" style={{ fontSize: 'clamp(24px, 6.5vw, 30px)', margin: 0 }}>Ask anything about {game.name}</h1>
@@ -688,19 +769,45 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
           ))}
           {!busy && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {chips.map((id) => (
-                <button key={id} className="w-chip" onClick={() => void send({ question: t(quickLabelKey(id)), quick: id })}>{t(quickLabelKey(id))}</button>
+              {[...chips, ...(moreChips ? moreChipIds : [])].map((id) => (
+                <button key={id} className="w-chip" onClick={() => { setMoreChips(false); void send({ question: t(quickLabelKey(id)), quick: id }); }}>{t(quickLabelKey(id))}</button>
               ))}
+              {!moreChips && moreChipIds.length > 0 && <button className="w-chip" style={{ color: 'var(--w-dim)' }} aria-expanded={false} onClick={() => setMoreChips(true)}>More…</button>}
             </div>
+          )}
+          {asked && !busy && (
+            confirmNew ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: -12 }}>
+                <span style={{ fontSize: 13, color: 'var(--w-dim)' }}>{who.user ? 'Start a new conversation? The questions so far stay on your account.' : 'Start a new conversation? The questions so far are cleared from this device.'}</span>
+                <button className="w-chip w-chip-sm" onClick={newConversation}>Start new</button>
+                <button className="w-chip w-chip-sm" onClick={() => setConfirmNew(false)}>Keep</button>
+              </div>
+            ) : (
+              <button className="w-chip w-chip-sm" style={{ justifySelf: 'start', marginTop: -12, color: 'var(--w-dim)' }} onClick={() => setConfirmNew(true)}><Plus size={13} /> New conversation</button>
+            )
           )}
         </main>
       ) : (
         <main className="w-col" style={{ flex: 1, paddingTop: 16, paddingBottom: 96 }}>
-          {tab === 'guide' && guide && <GuideView guideKey={guide.key} lang={locale} place={state.place} onAsk={(q) => void send({ question: q })} />}
-          {tab === 'play' && <PlayView game={game.name} place={state.place} play={play} onChange={changePlay} hasGuide={!!guide} onOpenGuide={() => setTab('guide')} />}
+          {tab === 'guide' && (guide ? <GuideView guideKey={guide.key} lang={locale} place={state.place} target={guideTarget} onAsk={(q) => void send({ question: q })} /> : (
+            <div className="w-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
+              <h1 className="w-head" style={{ fontSize: 20, margin: 0 }}>No guide for {game.name} yet</h1>
+              <p style={{ margin: 0, color: 'var(--w-dim)', fontSize: 14.5 }}>Answers don't need one: ask anything in Ask or Talk, and they use what's known about the game from checked sources.</p>
+              <button className="w-chip" style={{ justifySelf: 'start' }} onClick={() => setTab('ask')}><MessageCircle size={14} /> Ask a question</button>
+            </div>
+          ))}
+          {tab === 'play' && (
+            <PlayView game={game.name} place={state.place} play={play} onChange={changePlay} hasGuide={!!guide} onOpenGuide={() => setTab('guide')}
+              goal={goal} onMoveOn={moveOn} onSetPlace={setPlace} onLocate={locate} facts={worthFacts}
+              onAsk={(q, next) => void send(next ? { question: t(quickLabelKey('next')), quick: 'next' } : { question: q })} />
+          )}
           {tab === 'me' && me}
         </main>
       )}
+
+      {/* The photo pickers (outside the ask box, so Locate me works from Playthrough). */}
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void picked(f); }} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void picked(f); }} />
 
       {/* The ask box, at the thumb, above the tab bar (Ask only). */}
       {tab === 'ask' && (
@@ -710,6 +817,16 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
               <div className="w-card" role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, padding: '8px 10px', fontSize: 13.5 }}>
                 <span style={{ flex: 1 }}>{note}</span>
                 <button className="w-icon-btn" style={{ width: 30, height: 30, background: 'none' }} onClick={() => setNote('')} aria-label="Close"><X size={16} /></button>
+              </div>
+            )}
+            {/* Questions left today and how answers come (Thorough or Quick, tap to switch), as the desktop shows them. */}
+            {!recording && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, fontSize: 12.5, color: 'var(--w-dim)' }}>
+                <button className="w-chip w-chip-sm" style={{ padding: '3px 10px' }} onClick={() => onStyle(style === 'pro' ? 'flash' : 'pro')}
+                  aria-label={`Answers: ${style === 'pro' ? 'Thorough' : 'Quick'}. Switch to ${style === 'pro' ? 'Quick' : 'Thorough'}`}>
+                  {style === 'pro' ? <Sparkles size={12} /> : <Zap size={12} />} {style === 'pro' ? 'Thorough' : 'Quick'}
+                </button>
+                {left !== null && <span style={{ marginLeft: 'auto' }}>{left} question{left === 1 ? '' : 's'} left today</span>}
               </div>
             )}
             {/* A phone: take a photo of the screen, or choose a screenshot already on it (Switch, PlayStation captures). */}
@@ -734,9 +851,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
               </div>
             ) : (
               <div className="w-card" style={{ display: 'flex', alignItems: 'flex-end', gap: 6, padding: 6 }}>
-                <button className="w-icon-btn" onClick={() => (isPhone() ? setPhotoMenu((v) => !v) : fileRef.current?.click())} aria-label={isPhone() ? 'Add a photo or screenshot' : 'Add a screenshot'} aria-expanded={isPhone() ? photoMenu : undefined} style={{ background: 'none' }}><Camera size={20} /></button>
-                <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setShot(await shrink(f)); }} />
-                <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setShot(await shrink(f)); }} />
+                <button className="w-icon-btn" onClick={() => { locateAt.current = 0; if (isPhone()) setPhotoMenu((v) => !v); else fileRef.current?.click(); }} aria-label={isPhone() ? 'Add a photo or screenshot' : 'Add a screenshot'} aria-expanded={isPhone() ? photoMenu : undefined} style={{ background: 'none' }}><Camera size={20} /></button>
                 <textarea
                   id="qcw-question"
                   aria-label="Your question"
@@ -762,7 +877,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
         <div className="w-col" style={{ display: 'flex', paddingLeft: 0, paddingRight: 0 }}>
           {tabBtn('talk', <AudioLines size={20} />, t('main.talk'))}
           {tabBtn('ask', <MessageCircle size={20} />, 'Ask')}
-          {tabBtn('guide', <BookOpen size={20} />, 'Guide', !guide)}
+          {tabBtn('guide', <BookOpen size={20} />, 'Guide')}
           {tabBtn('play', <ScrollText size={20} />, 'Playthrough')}
           {tabBtn('me', <UserRound size={20} />, 'Me')}
         </div>
@@ -895,7 +1010,7 @@ export default function WebApp() {
       {!who ? (
         <div style={{ minHeight: '100dvh' }} />
       ) : game ? (
-        <GameView key={gameId(game)} who={who} game={game} locale={locale} language={language} style={style} onAnswered={() => refreshStatus()} onBack={back} me={me} initialAsk={pendingAsk} onInitialAsked={() => setPendingAsk(null)} status={status} onSubscribe={() => setPaywall(true)} />
+        <GameView key={gameId(game)} who={who} game={game} locale={locale} language={language} style={style} onStyle={(s) => { setStyle(s); LS.set('qcw_style', s); }} onAnswered={() => refreshStatus()} onBack={back} me={me} initialAsk={pendingAsk} onInitialAsked={() => setPendingAsk(null)} status={status} onSubscribe={() => setPaywall(true)} />
       ) : meOpen ? (
         <div className="w-col" style={{ paddingTop: 14, paddingBottom: 48, display: 'grid', gap: 8 }}>
           <button className="w-chip" style={{ justifySelf: 'start' }} onClick={() => setMeOpen(false)}><ArrowLeft size={14} /> Your games</button>

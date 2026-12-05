@@ -10,7 +10,11 @@ import { guideApi, type GuideAreaInfo } from '../utils/guideApi';
 import { matchGuideArea } from '../utils/guideMatch';
 import type { Place } from './webApi';
 
-export function GuideView({ guideKey, lang, place, onAsk }: { guideKey: string; lang: string; place: Place | null; onAsk: (q: string) => void }) {
+export function GuideView({ guideKey, lang, place, onAsk, target }: {
+  guideKey: string; lang: string; place: Place | null; onAsk: (q: string) => void;
+  /** A guide link tapped under an answer: that page (n: a new tap of the same link opens it again). */
+  target?: { key: string; slug: string; n: number } | null;
+}) {
   const [areas, setAreas] = useState<GuideAreaInfo[] | null>(null);
   const [page, setPage] = useState<{ key: string; slug?: string; anchor?: string } | null>(null);
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
@@ -28,6 +32,11 @@ export function GuideView({ guideKey, lang, place, onAsk }: { guideKey: string; 
     const m = matchGuideArea(areas, String(place.name), place.story ? String(place.story) : undefined);
     return m ? areas[m.index] : null;
   }, [areas, place]);
+
+  // A guide link under an answer: its page.
+  useEffect(() => {
+    if (target) { setPage({ key: target.key, slug: target.slug }); setFocus(null); window.scrollTo({ top: 0 }); }
+  }, [target?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // First open: the page for where the player is, else the guide's front page.
   useEffect(() => {

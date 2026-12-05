@@ -1,7 +1,7 @@
 /**
  * What the new web app keeps on this device: the games the player picked (most recent first) and, per game, where they
  * are and the last questions and answers. Photos aren't kept (a small preview at most), so it stays well inside the
- * browser's storage. Not synced with the desktop app yet (part 2).
+ * browser's storage. Signed in, the questions and answers are on the account too (webCloud.ts).
  */
 import type { Game, Place, Turn } from './webApi';
 import type { ChatMessage } from '../types';
@@ -56,14 +56,18 @@ export function saveTalk(g: Game, msgs: ChatMessage[]): void {
   write(TALK(gameId(g)), msgs.slice(-40).map(({ audioBase64: _a, ...m }) => m));
 }
 
-export type GameState = { place: Place | null; turns: Turn[]; done?: string[] };
+/**
+ * done: quests the answers said are finished. now: the goal's step the player is on (Playthrough's Now): the answer
+ * it comes from and how many of its steps they've moved past.
+ */
+export type GameState = { place: Place | null; turns: Turn[]; done?: string[]; now?: { id: string; at: number }; clearedAt?: number };
 
 export function loadGame(g: Game): GameState {
   const s = read<GameState>(GAME(gameId(g)), { place: null, turns: [] });
-  return { place: s.place || null, turns: Array.isArray(s.turns) ? s.turns : [], done: Array.isArray(s.done) ? s.done : [] };
+  return { place: s.place || null, turns: Array.isArray(s.turns) ? s.turns : [], done: Array.isArray(s.done) ? s.done : [], ...(s.now?.id ? { now: s.now } : {}), ...(s.clearedAt ? { clearedAt: s.clearedAt } : {}) };
 }
 
 export function saveGame(g: Game, s: GameState): void {
   // Photos stay out (a small preview only while the page is open), so a long conversation fits the browser's storage.
-  write(GAME(gameId(g)), { place: s.place, done: (s.done || []).slice(0, 30), turns: s.turns.filter((t) => t.answer || t.problem).slice(-MAX_TURNS).map(({ thumb: _t, ...rest }) => rest) });
+  write(GAME(gameId(g)), { place: s.place, done: (s.done || []).slice(0, 30), ...(s.now ? { now: s.now } : {}), ...(s.clearedAt ? { clearedAt: s.clearedAt } : {}), turns: s.turns.filter((t) => t.answer || t.problem).slice(-MAX_TURNS).map(({ thumb: _t, full: _f, ...rest }) => rest) });
 }

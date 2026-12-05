@@ -35,6 +35,19 @@ test("a Deck answer lands in the desktop's space for that game, found by name or
   assert.equal(withTurn(cloud, { name: "FF6 Pixel", appId: 1173820 }, deckTurn, null, 300, { prefix: "d" }).id, "tab-1");
 });
 
+test("a web answer keeps its picture's id, heading and steps for the desktop", () => {
+  const webTurn = { id: "t9", q: "Where next?", at: 210, answer: "Go to Narshe.", visual: { kind: "picture" }, visualRef: "abc123" };
+  const r = withTurn(cloud, { name: "FINAL FANTASY VI" }, webTurn, null, 310, { title: "To Narshe", steps: [{ kind: "step", text: "Go north" }] as any });
+  const a: any = r.tabs.find((t) => t.id === "tab-1")!.messages.at(-1);
+  assert.equal(a.id, "wt9-a");
+  assert.equal(a.visualRef, "abc123");
+  assert.equal(a.title, "To Narshe");
+  assert.equal(a.steps[0].text, "Go north");
+  // No picture: no id.
+  const none: any = withTurn(cloud, { name: "FINAL FANTASY VI" }, { ...webTurn, id: "t10", visual: undefined }, null, 320).tabs.find((t) => t.id === "tab-1")!.messages.at(-1);
+  assert.equal(none.visualRef, undefined);
+});
+
 test("saving the same answer twice adds it once", () => {
   const once = withTurn(cloud, { name: "FINAL FANTASY VI" }, deckTurn, null, 300, { prefix: "d" });
   const twice = withTurn({ tabs: once.tabs, deleted: once.deleted }, { name: "FINAL FANTASY VI" }, deckTurn, null, 400, { prefix: "d" });

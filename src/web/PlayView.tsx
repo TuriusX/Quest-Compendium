@@ -4,9 +4,96 @@
  * made and key items. Every line can be changed or removed; answers use it. The same record as the desktop app's.
  */
 import React, { useState } from 'react';
-import { MapPin, Pencil, Trash2, Check, X, BookOpen } from 'lucide-react';
+import { MapPin, Pencil, Trash2, Check, X, BookOpen, Crosshair, AlertTriangle, Undo2, HelpCircle } from 'lucide-react';
 import type { Place } from './webApi';
 import { clearPlaythrough, editState, removeEntry, type Playthrough } from './webPlay';
+import type { Goal } from './webGoal';
+
+/**
+ * Now, Next and Watch out (round 2 of the web app's improvements, owner Dec 4 2026: "closer to the desktop and decky
+ * apps"): the latest answer with steps is the goal by itself, like the desktop's quest log. Done moves Now on; Back
+ * undoes it; "How do I…" asks about the step.
+ */
+function GoalCard({ goal, onMoveOn, onAsk }: { goal: Goal; onMoveOn: (by: 1 | -1) => void; onAsk: (q: string, next?: boolean) => void }) {
+  return (
+    <section className="w-card w-goal" aria-label="Your goal">
+      <div className="w-label" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+        <span>Now</span>
+        <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{goal.title}{goal.now ? ` · ${goal.at + 1} of ${goal.total}` : ''}</span>
+      </div>
+      {goal.now ? (
+        <>
+          <div style={{ display: 'grid', gap: 4 }}>
+            <div className="w-goal-now">{goal.now.text}</div>
+            {goal.now.sub && <div style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--w-dim)', fontSize: 13.5 }}><MapPin size={13} style={{ flex: 'none' }} />{goal.now.sub}</div>}
+            {goal.now.detail && <div style={{ color: 'var(--w-dim)', fontSize: 14 }}>{goal.now.detail}</div>}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button className="w-btn primary" style={{ padding: '9px 14px' }} onClick={() => onMoveOn(1)}><Check size={16} /> Done</button>
+            <button className="w-chip" onClick={() => onAsk(`How do I ${goal.now!.text.replace(/[.!?]+$/, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}?`)}><HelpCircle size={14} /> How do I do this?</button>
+            {goal.at > 0 && <button className="w-chip" onClick={() => onMoveOn(-1)}><Undo2 size={14} /> Back a step</button>}
+          </div>
+        </>
+      ) : (
+        <div style={{ display: 'grid', gap: 10 }}>
+          <div style={{ fontSize: 15 }}>Every step done.</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button className="w-btn primary" style={{ padding: '9px 14px' }} onClick={() => onAsk('What should I do next?', true)}>What's next?</button>
+            <button className="w-chip" onClick={() => onMoveOn(-1)}><Undo2 size={14} /> Back a step</button>
+          </div>
+        </div>
+      )}
+      {goal.next.length > 0 && (
+        <div style={{ display: 'grid', gap: 6 }}>
+          <div className="w-label">Next</div>
+          <ol className="w-goal-next">
+            {goal.next.map((s, i) => <li key={`${i}-${s.text}`}>{s.text}{s.sub ? <span style={{ color: 'var(--w-faint)' }}> · {s.sub}</span> : null}</li>)}
+          </ol>
+        </div>
+      )}
+      {goal.watch && goal.now && (
+        <div className="w-goal-watch" role="note">
+          <AlertTriangle size={15} style={{ flex: 'none', marginTop: 2 }} />
+          <div><b>Watch out:</b> {goal.watch.text}{goal.watch.why ? <div style={{ color: 'var(--w-dim)', fontSize: 13.5, marginTop: 2 }}>{goal.watch.why}</div> : null}</div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Where the player is: change it by typing, or find it from a screenshot (Locate me). */
+function PlaceCard({ place, hasGuide, onOpenGuide, onSetPlace, onLocate }: { place: Place | null; hasGuide: boolean; onOpenGuide: () => void; onSetPlace: (name: string) => void; onLocate: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [v, setV] = useState('');
+  const name = place?.name ? String(place.name) : '';
+  const save = () => { const n = v.trim(); if (n) onSetPlace(n); setEditing(false); };
+  return (
+    <section className="w-card" style={{ padding: 16, display: 'grid', gap: 8 }}>
+      <div className="w-label">You are here</div>
+      {editing ? (
+        <form style={{ display: 'flex', gap: 6 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <input value={v} onChange={(e) => setV(e.target.value)} autoFocus aria-label="Where you are" placeholder="The area, town or dungeon"
+            style={{ flex: 1, minWidth: 0, background: 'var(--w-panel-2)', border: '1px solid var(--w-acc-line)', borderRadius: 10, color: 'var(--w-ink)', font: 'inherit', fontSize: 16, padding: '8px 10px' }} />
+          <button type="submit" className="w-icon-btn w-send" aria-label="Save"><Check size={18} /></button>
+          <button type="button" className="w-icon-btn" aria-label="Cancel" onClick={() => setEditing(false)}><X size={18} /></button>
+        </form>
+      ) : (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <MapPin size={16} style={{ color: 'var(--w-acc)', flex: 'none' }} />
+          <span style={{ fontWeight: 700, fontSize: 16, flex: 1, minWidth: 0 }}>{name || 'Not known yet'}</span>
+          <button className="w-chip w-chip-sm" onClick={() => { setV(name); setEditing(true); }}><Pencil size={12} /> {name ? 'Change' : 'Set'}</button>
+        </div>
+      )}
+      {!editing && place?.story ? <div style={{ color: 'var(--w-dim)', fontSize: 14 }}>{String(place.story)}</div> : null}
+      {!editing && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+          <button className="w-chip" onClick={onLocate}><Crosshair size={14} /> Locate me from a screenshot</button>
+          {hasGuide && name ? <button className="w-chip" onClick={onOpenGuide}><BookOpen size={14} /> This place in the guide</button> : null}
+        </div>
+      )}
+    </section>
+  );
+}
 
 function Line({ label, value, onSave, placeholder }: { label: string; value: string; onSave: (v: string) => void; placeholder: string }) {
   const [editing, setEditing] = useState(false);
@@ -31,19 +118,27 @@ function Line({ label, value, onSave, placeholder }: { label: string; value: str
   );
 }
 
-export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide }: {
+export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide, goal, onMoveOn, onAsk, onSetPlace, onLocate, facts }: {
   game: string;
   place: Place | null;
   play: Playthrough;
   onChange: (p: Playthrough) => void;
   onOpenGuide: () => void;
   hasGuide: boolean;
+  goal: Goal | null;
+  onMoveOn: (by: 1 | -1) => void;
+  /** A question about the goal (next: the quick "What's next?"). */
+  onAsk: (q: string, next?: boolean) => void;
+  onSetPlace: (name: string) => void;
+  onLocate: () => void;
+  /** Worth getting here and achievements for the area (the desktop's LogFacts), when there are any. */
+  facts?: React.ReactNode;
 }) {
   const st = play.state;
   const choices = play.entries.filter((e) => e.kind === 'choice');
   const found = play.entries.filter((e) => e.kind === 'found');
   const [confirmClear, setConfirmClear] = useState(false);
-  const empty = !place?.name && !st && !play.entries.length;
+  const empty = !st && !play.entries.length;
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
@@ -52,19 +147,14 @@ export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide }:
         <p style={{ margin: 0, color: 'var(--w-dim)', fontSize: 14 }}>What Quest Compendium knows about your {game} save, so answers fit it. Change or remove anything that's wrong.</p>
       </div>
 
+      {goal && <GoalCard goal={goal} onMoveOn={onMoveOn} onAsk={onAsk} />}
+      <PlaceCard place={place} hasGuide={hasGuide} onOpenGuide={onOpenGuide} onSetPlace={onSetPlace} onLocate={onLocate} />
+      {facts ? <section className="w-card w-facts" style={{ padding: 16 }}>{facts}</section> : null}
+
       {empty ? (
-        <div className="w-card" style={{ padding: 16, color: 'var(--w-dim)', fontSize: 14.5 }}>Nothing yet. Ask a question about where you are, and this fills in by itself.</div>
+        !goal && <div className="w-card" style={{ padding: 16, color: 'var(--w-dim)', fontSize: 14.5 }}>Nothing else yet. Ask what to do next, and your goal, party and story fill in by themselves.</div>
       ) : (
         <>
-          <section className="w-card" style={{ padding: 16, display: 'grid', gap: 8 }}>
-            <div className="w-label">You are here</div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <MapPin size={16} style={{ color: 'var(--w-acc)', flex: 'none' }} />
-              <span style={{ fontWeight: 700, fontSize: 16 }}>{place?.name ? String(place.name) : 'Not known yet'}</span>
-            </div>
-            {place?.story ? <div style={{ color: 'var(--w-dim)', fontSize: 14 }}>{String(place.story)}</div> : null}
-            {hasGuide && place?.name ? <button className="w-chip" style={{ justifySelf: 'start', marginTop: 4 }} onClick={onOpenGuide}><BookOpen size={14} /> This place in the guide</button> : null}
-          </section>
 
           <section className="w-card" style={{ padding: 16, display: 'grid', gap: 14 }}>
             <Line label="You" value={st?.who || ''} placeholder="Your character, class, difficulty…" onSave={(v) => onChange(editState(play, { who: v }))} />
