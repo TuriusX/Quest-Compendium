@@ -19,6 +19,7 @@ import { getApiBaseUrl } from '../utils/api';
 import { playBlipSound } from '../utils/audio';
 import { readChatStream } from '../utils/chatStream';
 import { TalkSpeaker } from '../utils/talkVoice';
+import { unlockAudio } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
 import { live as liveMode } from '../utils/liveSession';
 import { useLive, useLiveAvailable, LiveControls } from './LivePanel';
@@ -326,6 +327,8 @@ export function TalkView({
   }
 
   const micTap = () => {
+    // Inside the tap: the reply that comes later may make sound (phones; Dec 4 2026).
+    unlockAudio();
     if (phase === 'listening') { stopListening(true); return; }
     if (phase === 'thinking') return;
     setHF(handsFreeOn && !mutedRef.current);
@@ -334,6 +337,7 @@ export function TalkView({
   const sendTyped = () => {
     const q = text.trim();
     if (!q || phase === 'thinking') return;
+    unlockAudio();
     stopListening(false);
     stopSpeaking();
     setHF(false);
@@ -348,6 +352,7 @@ export function TalkView({
   };
   const sayAgain = (m: ChatMessage) => {
     if (mutedRef.current || phase === 'thinking' || phase === 'listening') return;
+    unlockAudio();
     stopSpeaking();
     const sp = new TalkSpeaker({
       voice: ttsVoice || 'device',

@@ -40,7 +40,7 @@ export function nextSentences(text: string, from: number, final: boolean): { sen
 
 /** Speech as plain words: what a voice shouldn't read out (markdown marks, links) taken out. */
 export function speakable(text: string): string {
-  return String(text || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim();
+  return String(text || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s*[-•+]\s+/gm, '').replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim();
 }
 
 export type TalkSpeakerOpts = {
@@ -53,6 +53,28 @@ export type TalkSpeakerOpts = {
   onEnd: () => void;
 };
 
+/** One sentence in the device's own voice; resolves when it's been said (or can't be). */
+export function speakOnDevice(text: string, stopped: () => boolean = () => false): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text.trim() || stopped()) return resolve();
+    const u = new SpeechSynthesisUtterance(text);
+    const keep: SpeechSynthesisUtterance[] = ((window as any)._qcTalkUtterances ||= []);
+    keep.push(u);
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearInterval(watch);
+      keep.splice(keep.indexOf(u), 1);
+      resolve();
+    };
+    u.onend = u.onerror = finish;
+    // Stopped while speaking: cut it off (stop() cancels the device voice too).
+    const watch = setInterval(() => { if (stopped()) { window.speechSynthesis.cancel(); finish(); } }, 200);
+    window.speechSynthesis.speak(u);
+  });
+}
+
 export class TalkSpeaker {
   private upTo = 0;
   private final = false;
@@ -63,6 +85,8 @@ export class TalkSpeaker {
   private device: boolean;
   private deviceLeft = 0;
   private ended = false;
+  /** The narrator voice failed for a sentence (a limit, the network): the rest of this reply is in the device's voice. */
+  private fellBack = false;
 
   constructor(private o: TalkSpeakerOpts) {
     this.device = !o.immersiveGame && (!o.voice || o.voice.toLowerCase() === 'device');
@@ -87,7 +111,7 @@ export class TalkSpeaker {
     this.stopped = true;
     for (const a of this.aborts) a.abort();
     this.player?.stop();
-    if (this.device && typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    if ((this.device || this.fellBack) && typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 
   private end(): void {
@@ -100,11 +124,17 @@ export class TalkSpeaker {
     if (!sentence) return;
     if (this.device) return this.sayOnDevice(sentence);
     // Fetched now (side by side with the others), played after the sentences before it.
-    const pieces = this.fetchVoice(sentence);
+    // Once the voice has failed, the rest is said on the device (one voice change per reply, not back and forth).
+    const pieces = this.fellBack ? Promise.resolve([] as string[]) : this.fetchVoice(sentence);
     this.chain = this.chain.then(async () => {
-      const got = await pieces;
+      const got = this.fellBack ? [] : await pieces;
       if (this.stopped) return;
-      if (got.length) for (const p of got) this.player?.enqueue(p);
+      if (got.length) { for (const p of got) this.player?.enqueue(p); return; }
+      // No narrator voice for this sentence (owner, Dec 4 2026: sentences went missing): it's said in the device's
+      // voice in its place, after what's already playing, so nothing is skipped.
+      this.fellBack = true;
+      await this.player?.drained();
+      if (!this.stopped) await speakOnDevice(sentence, () => this.stopped);
     });
   }
 
@@ -123,6 +153,7 @@ export class TalkSpeaker {
   }
 
   private async fetchVoice(text: string): Promise<string[]> {
+    if (this.fellBack) return [];
     const ac = new AbortController();
     this.aborts.push(ac);
     try {

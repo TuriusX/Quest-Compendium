@@ -7,7 +7,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowLeft, ArrowUp, BookOpen, Camera, Gamepad2, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines } from 'lucide-react';
+import { ArrowLeft, ArrowUp, BookOpen, Camera, Gamepad2, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines, Volume2, Square } from 'lucide-react';
+import { readAloud, type Reading } from '../utils/readAloud';
+import { unlockAudio } from '../utils/ttsPlayer';
+import { getApiBaseUrl } from '../utils/api';
 import './web.css';
 import { ask, fetchVisual, searchGames, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
 import { gameId, loadGame, loadTalk, rememberGame, recentGames, saveGame, saveTalk } from './webStore';
@@ -221,7 +224,7 @@ function Waiting({ step = '' }: { step?: string }) {
   );
 }
 
-function TurnView({ turn, busy, soFar = '', step = '', onSignIn }: { turn: Turn; busy: boolean; soFar?: string; step?: string; onSignIn: () => void }) {
+function TurnView({ turn, busy, soFar = '', step = '', onSignIn, reading = false, onRead }: { turn: Turn; busy: boolean; soFar?: string; step?: string; onSignIn: () => void; reading?: boolean; onRead?: () => void }) {
   return (
     <article id={turn.id} style={{ display: 'grid', gap: 10, scrollMarginTop: 80 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
@@ -244,6 +247,14 @@ function TurnView({ turn, busy, soFar = '', step = '', onSignIn }: { turn: Turn;
       {turn.answer && (
         <div className="w-card w-answer" style={{ padding: '14px 16px' }}>
           <ReactMarkdown remarkPlugins={MD_PLUGINS} components={{ a: Link }}>{turn.answer}</ReactMarkdown>
+        </div>
+      )}
+      {/* Read aloud (owner, Dec 4 2026: it wasn't in Ask): the Talk tab's voice, the game's narrator when Immersive is on. */}
+      {turn.answer && onRead && (
+        <div>
+          <button className="w-chip" style={{ fontSize: 12.5, padding: '5px 11px' }} aria-pressed={reading} onClick={onRead}>
+            {reading ? <><Square size={12} /> Stop reading</> : <><Volume2 size={13} /> Read aloud</>}
+          </button>
         </div>
       )}
       {turn.visual && <VisualCard visual={turn.visual} />}
@@ -292,6 +303,27 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   // Immersive on unless switched off (owner, Dec 1 2026).
   const [talkImmersive, setTalkImmersive] = useState(() => LS.get('qcw_talk_immersive') !== '0');
   const [talkVoice, setTalkVoice] = useState(() => LS.get('qcw_talk_voice') || 'device');
+  // Read aloud in Ask: the answer being read, and how to stop it.
+  const [readingId, setReadingId] = useState<string | null>(null);
+  const readingRef = useRef<Reading | null>(null);
+  const stopReading = () => { readingRef.current?.stop(); readingRef.current = null; setReadingId(null); };
+  const toggleRead = (turn: Turn) => {
+    if (readingId === turn.id) { stopReading(); return; }
+    stopReading();
+    if (!turn.answer) return;
+    unlockAudio();
+    const r = readAloud(turn.answer, {
+      voice: talkVoice,
+      immersiveGame: talkImmersive ? game.name : undefined,
+      apiBase: getApiBaseUrl(),
+      token: voiceToken(who),
+      onEnd: () => { if (readingRef.current === r) { readingRef.current = null; setReadingId(null); } },
+    });
+    readingRef.current = r;
+    setReadingId(turn.id);
+  };
+  // Leaving the game (or the page) stops the reading.
+  useEffect(() => () => readingRef.current?.stop(), []);
   const [play, setPlay] = useState<Playthrough>(emptyPlaythrough());
   const [text, setText] = useState('');
   const [shot, setShot] = useState<{ full: string; thumb: string } | null>(null);
@@ -383,6 +415,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
 
   const send = async (o: { question: string; quick?: QuickId; audio?: string }) => {
     if (busy) return;
+    stopReading();
     setTab('ask');
     const image = shot?.full;
     const typed = !o.audio && !!o.question.trim();
@@ -538,7 +571,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
             </section>
           )}
           {state.turns.map((turn, i) => (
-            <TurnView key={turn.id} turn={turn} busy={busy && i === state.turns.length - 1} soFar={busy && i === state.turns.length - 1 ? soFar : ''} step={busy && i === state.turns.length - 1 ? step : ''} onSignIn={() => setTab('me')} />
+            <TurnView key={turn.id} turn={turn} busy={busy && i === state.turns.length - 1} soFar={busy && i === state.turns.length - 1 ? soFar : ''} step={busy && i === state.turns.length - 1 ? step : ''} onSignIn={() => setTab('me')} reading={readingId === turn.id} onRead={() => toggleRead(turn)} />
           ))}
           {!busy && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

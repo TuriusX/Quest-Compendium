@@ -15,6 +15,38 @@ function sharedCtx(): AudioContext {
   return shared;
 }
 
+/**
+ * Called from a tap or click (owner, Dec 4 2026: the web app's voice "seems inconsistent"): phone browsers only let a
+ * page make sound once a tap has started it, and a reply arrives seconds after the tap. This starts the shared audio
+ * (and the device voice) inside the tap, so a reply that comes later is heard; on iPhones it also asks for media
+ * playback, so the voice isn't muted by the ring/silent switch.
+ */
+export function unlockAudio(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const nav = navigator as any;
+    if (nav.audioSession && nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback';
+  } catch { /* older browsers */ }
+  try {
+    const ctx = sharedCtx();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    // A moment of silence, played inside the tap.
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, 22050);
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch { /* no Web Audio */ }
+  try {
+    const ss = window.speechSynthesis;
+    if (ss && !(window as any)._qcSpeechUnlocked) {
+      (window as any)._qcSpeechUnlocked = true;
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      ss.speak(u);
+    }
+  } catch { /* no device voice */ }
+}
+
 export class TtsPlayer {
   private ctx: AudioContext;
   private out: GainNode;
@@ -66,6 +98,13 @@ export class TtsPlayer {
       if (buf && !this.stopped) this.schedule(buf);
       this.maybeEnd();
     });
+  }
+
+  /** Resolves once everything given so far has played (or the player was stopped). */
+  async drained(): Promise<void> {
+    await this.chain;
+    const left = this.nextAt - this.ctx.currentTime;
+    if (left > 0 && !this.stopped) await new Promise((r) => setTimeout(r, left * 1000));
   }
 
   /** No more pieces are coming: the player ends when the last one has played. */
