@@ -340,31 +340,44 @@ export async function userStatus(w: Who, fresh = false): Promise<Status | null> 
   }
 }
 
-/** A chapter of the playthrough's story (server chronicle.ts). */
-export type Chapter = { id: string; n: number; title: string; text: string; previously: string; at: number };
-export type ChronicleState = { on: boolean; chapters: Chapter[]; canWrite?: boolean; newCount?: number };
+/** An entry of the playthrough's story, one per day played (server chronicle.ts); a folded entry covers fromDay..day. */
+export type Chapter = { id: string; n: number; title: string; text: string; previously: string; at: number; day?: string; fromDay?: string; fromN?: number };
+export type ChronicleState = { on: boolean; chapters: Chapter[]; pending: number; recap: string };
+
+const playerTz = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    return '';
+  }
+};
 
 /** This game's story so far (signed in; on: false while the Chronicle isn't open to this account). */
 export async function fetchChronicle(w: Who, game: Pick<Game, 'name' | 'appId'>): Promise<ChronicleState | null> {
   if (!w.user) return null;
   try {
     const tok = await token(w);
-    const res = await fetch(`${getApiBaseUrl()}/api/chronicle?game=${encodeURIComponent(game.name)}&appId=${game.appId || 0}`, { headers: headers(tok) });
+    const res = await fetch(`${getApiBaseUrl()}/api/chronicle?game=${encodeURIComponent(game.name)}&appId=${game.appId || 0}&tz=${encodeURIComponent(playerTz())}`, { headers: headers(tok) });
     if (!res.ok) return null;
     const d: any = await res.json();
-    return { on: !!d.on, chapters: Array.isArray(d.chapters) ? d.chapters : [], canWrite: !!d.canWrite, newCount: Number(d.newCount) || 0 };
+    return { on: !!d.on, chapters: Array.isArray(d.chapters) ? d.chapters : [], pending: Number(d.pending) || 0, recap: String(d.recap || '') };
   } catch {
     return null;
   }
 }
 
-/** Writes the next chapter from what happened since the last one. */
-export async function writeChapter(w: Who, game: Pick<Game, 'name' | 'appId'>): Promise<{ chapter?: Chapter; reason?: string }> {
+/** "Previously on…": writes the days not written yet and gives the recap (free when nothing is waiting). */
+export async function previouslyOn(w: Who, game: Pick<Game, 'name' | 'appId'>): Promise<{ chapters?: Chapter[]; recap?: string; wrote?: number; reason?: string }> {
   try {
     const tok = await token(w);
-    const res = await fetch(`${getApiBaseUrl()}/api/chronicle/write`, { method: 'POST', headers: headers(tok), body: JSON.stringify({ game: { name: game.name, appId: game.appId || 0 } }) });
+    const res = await fetch(`${getApiBaseUrl()}/api/chronicle/previously`, { method: 'POST', headers: headers(tok), body: JSON.stringify({ game: { name: game.name, appId: game.appId || 0 }, tz: playerTz() }) });
     const d: any = await res.json().catch(() => ({}));
-    return d?.chapter ? { chapter: d.chapter } : { reason: String(d?.reason || d?.error || 'failed') };
+    return {
+      chapters: Array.isArray(d?.chapters) ? d.chapters : undefined,
+      recap: typeof d?.recap === 'string' ? d.recap : undefined,
+      wrote: Number(d?.wrote) || 0,
+      reason: d?.reason ? String(d.reason) : d?.ok || res.ok ? undefined : String(d?.error || 'failed'),
+    };
   } catch {
     return { reason: 'failed' };
   }

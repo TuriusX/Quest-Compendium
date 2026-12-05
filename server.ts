@@ -35,7 +35,7 @@ import { answerFactsOn, factsForPlace, factsForQuestion, tallyFacts } from './an
 import { learnFromAnswer, shouldLearn } from './answerLearn';
 import { checkAnswerAgainstGuide } from './answerGuideCheck';
 import { countForPulse } from './gamePulse';
-import { chronicleMaterial, chroniclePrompt, parseChapter, readChronicle, saveChapter, reserveChapter, addChapterCost, normalizeChronicleConfig, CHRONICLE_MODEL, MIN_NEW, type Chapter, type ChronicleConfig } from './chronicle';
+import { chronicleLines, chronicleNow, playDays, planChronicle, chroniclePrompt, parseEntries, toChapter, sortChapters, readChronicle, saveChapters, claimWrite, releaseWrite, reserveChapter, addChapterCost, normalizeChronicleConfig, validTz, CHRONICLE_MODEL, type ChronicleConfig } from './chronicle';
 import { registerSpot } from './spot';
 import { deckUpdateNote } from './deckNotice';
 import { DONE_RULES, PLAYTHROUGH_RULES, extractDone } from './src/utils/progressMemory';
@@ -3007,8 +3007,8 @@ percentages:
   });
 
   /**
-   * Chronicle (chronicle.ts, owner Dec 5 2026): the running story of a playthrough. GET reads a game's chapters and how
-   * much has happened since the last one; POST /write writes the next chapter (Flash, about $0.015) when enough has.
+   * Chronicle (chronicle.ts, owner Dec 5 2026): the running story of a playthrough, one entry per day played. GET reads a
+   * game's entries and how many days are waiting; POST /previously writes those (one Flash call) and gives the recap.
    * Signed in only (the material is the account's). config/chronicle mode: 'owner' (default, the owner's account only),
    * 'all' or 'off'; a day's cost stop and a per-account daily count.
    */
@@ -3030,6 +3030,10 @@ percentages:
     if (cfg.mode === 'owner' && isOwnerEmail(String((req as any).user?.email || '').toLowerCase())) return cfg;
     return null;
   };
+  const chroniclePlan = (src: NonNullable<Awaited<ReturnType<typeof chronicleSource>>>, tz: string) => {
+    const chapters = sortChapters(src.doc?.chapters || [], tz);
+    return { chapters, entries: planChronicle(playDays(chronicleLines(src.tab, src.play), tz), chapters, tz) };
+  };
   app.get('/api/chronicle', requireAuth, async (req, res) => {
     const uid = accountUid(req, res);
     if (!uid) return;
@@ -3038,49 +3042,71 @@ percentages:
       const game = accountGame({ name: req.query.game, appId: req.query.appId });
       if (!game) return res.status(400).json({ error: 'Missing the game.' });
       const src = await chronicleSource(uid, game);
-      if (!src) return res.json({ ok: true, on: true, chapters: [], newCount: 0 });
-      const m = chronicleMaterial(src.tab, src.play, src.doc?.lastTo || 0);
-      return res.json({ ok: true, on: true, chapters: src.doc?.chapters || [], newCount: m.count, canWrite: m.count >= MIN_NEW });
+      if (!src) return res.json({ ok: true, on: true, chapters: [], pending: 0, recap: '' });
+      const { chapters, entries } = chroniclePlan(src, validTz(req.query.tz));
+      return res.json({ ok: true, on: true, chapters, pending: entries.length, recap: src.doc?.recap || '' });
     } catch (err: any) {
       console.log('[chronicle] not read:', err?.message);
       return res.status(500).json({ error: "Couldn't read your story." });
     }
   });
-  app.post('/api/chronicle/write', requireAuth, async (req, res) => {
+  /**
+   * "Previously on…": writes every played day that isn't written yet (one call for all of them, so they read as one
+   * story) and gives back the recap. Nothing to write: the recap kept from the last write, free.
+   */
+  app.post('/api/chronicle/previously', requireAuth, async (req, res) => {
     const uid = accountUid(req, res);
     if (!uid) return;
+    let claimed: { uid: string; key: string } | null = null;
     try {
       const cfg = await chronicleAllowed(req);
       if (!cfg) return res.status(403).json({ error: 'Not available yet.' });
       const game = accountGame(req.body?.game);
       if (!game) return res.status(400).json({ error: 'Missing the game.' });
+      const tz = validTz(req.body?.tz);
       const src = await chronicleSource(uid, game);
-      if (!src) return res.status(404).json({ error: 'Ask something about this game first.' });
-      const last = src.doc?.chapters?.length ? src.doc.chapters[src.doc.chapters.length - 1] : null;
-      const m = chronicleMaterial(src.tab, src.play, src.doc?.lastTo || 0);
-      if (m.count < MIN_NEW) return res.json({ ok: false, reason: 'little', newCount: m.count });
+      if (!src) return res.json({ ok: false, reason: 'little', chapters: [], recap: '' });
+      const { chapters, entries } = chroniclePlan(src, tz);
+      const recap = src.doc?.recap || '';
+      if (!entries.length) return res.json({ ok: true, wrote: 0, chapters, recap, reason: chapters.length ? undefined : 'little' });
+      if (!(await claimWrite(uid, src.key))) return res.json({ ok: false, reason: 'busy', chapters, recap });
+      claimed = { uid, key: src.key };
       const room = await reserveChapter(uid, cfg);
-      if (room !== 'ok') return res.json({ ok: false, reason: room });
+      if (room !== 'ok') {
+        await releaseWrite(uid, src.key).catch(() => {});
+        return res.json({ ok: false, reason: room, chapters, recap });
+      }
+      const first = entries[0].days[0].day;
+      const gone = new Set(entries.map((e) => e.replaces).filter(Boolean));
+      const last = [...chapters].reverse().find((c) => !gone.has(c.id) && (c.day || '') < first) || null;
       const narrator = await gameNarrator(src.tab.name);
       const r: any = await inSpendArea('chronicle', () => withTimeout(
         getHelperClient().models.generateContent({
           model: CHRONICLE_MODEL,
-          contents: [{ role: 'user', parts: [{ text: chroniclePrompt({ material: m.text, narrator, last, n: (last?.n || 0) + 1 }) }] }],
-          config: { temperature: 0.9, maxOutputTokens: 12000, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM } },
+          contents: [{ role: 'user', parts: [{ text: chroniclePrompt({ entries, now: chronicleNow(src.tab, src.play), narrator, last }) }] }],
+          config: { temperature: 0.9, maxOutputTokens: 16000, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM } },
         }),
-        90000,
+        120000,
         'chronicle',
       ));
       logUsage('chronicle', CHRONICLE_MODEL, r);
-      await addChapterCost(estimateCost(CHRONICLE_MODEL, r) || 0.02).catch(() => {});
-      const ch = parseChapter(r?.text || '');
-      if (!ch) return res.json({ ok: false, reason: 'failed' });
-      const chapter: Chapter = { id: `c${Date.now().toString(36)}`, n: (last?.n || 0) + 1, ...ch, at: Date.now(), from: m.from, to: m.to };
-      await saveChapter(uid, src.key, src.tab.name, chapter);
-      return res.json({ ok: true, chapter });
+      await addChapterCost(estimateCost(CHRONICLE_MODEL, r) || 0.03).catch(() => {});
+      const got = parseEntries(r?.text || '', entries.length);
+      const add = entries.flatMap((e, i) => {
+        const w = got.entries.get(i + 1);
+        return w ? [{ chapter: toChapter(e, w), replaces: e.replaces }] : [];
+      });
+      if (!add.length) {
+        await releaseWrite(uid, src.key).catch(() => {});
+        return res.json({ ok: false, reason: 'failed', chapters, recap });
+      }
+      const saved = await saveChapters(uid, src.key, src.tab.name, add, got.previously, tz);
+      claimed = null;
+      return res.json({ ok: true, wrote: add.length, chapters: saved, recap: got.previously || recap });
     } catch (err: any) {
       console.log('[chronicle] not written:', err?.message);
-      return res.status(500).json({ error: "Couldn't write the chapter." });
+      if (claimed) await releaseWrite(claimed.uid, claimed.key).catch(() => {});
+      return res.status(500).json({ error: "Couldn't write your story." });
     }
   });
 
