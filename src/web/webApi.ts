@@ -75,12 +75,28 @@ export type Turn = {
   sources?: SourceLink[];
   visual?: VisualData;
   guideRefs?: { key: string; slug: string; area: string; name: string }[];
-  /** The limit or an error: shown instead of an answer, with what to do. */
-  problem?: { text: string; signIn?: boolean; premium?: boolean };
+  /** The limit or an error: shown instead of an answer, with what to do. resetAt: when more questions arrive (the
+   *  limit); retry: a failure worth asking again. */
+  problem?: { text: string; signIn?: boolean; premium?: boolean; resetAt?: number; retry?: boolean };
   getApp?: boolean;
+  /** A long answer's heading (the desktop's answer title). */
+  title?: string;
+  /** The 1-4 things to do (and any warning): the Playthrough tab's Now, like the desktop's quest log. */
+  steps?: AnswerStep[];
+  /** Which kind of answer it was, and whether it switched (Thorough used up for today). */
+  answeredWith?: 'pro' | 'fast';
+  switched?: boolean;
+  qtype?: string;
+  /** 👍 / 👎 and, for 👎, what was wrong. */
+  vote?: 'up' | 'down';
+  voteReason?: string;
+  /** A voice question: the words heard. */
+  heard?: string;
 };
 
-export type AskResult = Pick<Turn, 'answer' | 'sources' | 'guideRefs' | 'problem'> & {
+export type AnswerStep = { kind: 'step' | 'choice' | 'warning'; text: string; label?: string; where?: string };
+
+export type AskResult = Pick<Turn, 'answer' | 'sources' | 'guideRefs' | 'problem' | 'title' | 'steps' | 'answeredWith' | 'switched' | 'qtype'> & {
   place?: Place | null;
   /** Choices made and key items the answer noted (Your playthrough). */
   remember?: { kind: 'choice' | 'found'; text: string }[];
@@ -156,6 +172,10 @@ export async function ask(w: Who, o: {
   onText?: (soFar: string) => void;
   /** What it's doing before it writes (a thought headline, Dec 1 2026). */
   onStep?: (step: string) => void;
+  /** A voice question's words, as soon as they're heard. */
+  onHeard?: (words: string) => void;
+  /** Stop pressed while waiting. */
+  signal?: AbortSignal;
 }): Promise<AskResult> {
   const tok = await token(w);
   const history = o.history
@@ -164,6 +184,8 @@ export async function ask(w: Who, o: {
     .flatMap((t) => [{ role: 'user', text: t.q }, { role: 'assistant', text: t.answer || '' }]);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 100_000);
+  const stopped = () => controller.abort();
+  o.signal?.addEventListener('abort', stopped);
   try {
     const res = await readChatStream(await fetch(`${getApiBaseUrl()}/api/chat`, {
       method: 'POST',
@@ -191,19 +213,34 @@ export async function ask(w: Who, o: {
         place: o.place || null,
         done: (o.done || []).slice(0, 30),
       }),
-    }), (so) => o.onText?.(so), undefined, undefined, (s) => o.onStep?.(s));
+    }), (so) => o.onText?.(so), undefined, (h) => o.onHeard?.(h), (s) => o.onStep?.(s));
     const data: any = await res.json().catch(() => ({}));
     if (!res.ok) {
       if (data?.modelUsed === 'Limit Reached' || res.status === 403 || res.status === 429) {
-        return { problem: { text: String(data?.text || data?.error || 'No questions left for today.'), signIn: !w.user, premium: !!w.user } };
+        const resetAt = Number(data?.limit?.resetAt) || undefined;
+        // Signed-in free players are offered Premium (not Premium players, not guests: they're asked to sign in).
+        return { problem: { text: String(data?.text || data?.error || 'No questions left for today.'), signIn: !w.user, premium: !!w.user && data?.limit?.isPremium !== true, resetAt } };
       }
       if (res.status === 401) return { problem: { text: 'Your sign-in ran out. Sign in again to keep going.', signIn: true } };
-      return { problem: { text: 'That didn’t go through. Try asking again in a moment.' } };
+      return { problem: { text: 'That didn’t go through. Try asking again in a moment.', retry: true } };
     }
     const text = typeof data.text === 'string' && data.text.trim() ? data.text : '';
-    if (!text) return { problem: { text: 'No answer came back. Try asking it another way.' } };
+    if (!text) return { problem: { text: 'No answer came back. Try asking it another way.', retry: true } };
+    const steps: AnswerStep[] = (Array.isArray(data.steps) ? data.steps : [])
+      .filter((x: any) => x && typeof x.text === 'string' && x.text.trim())
+      .slice(0, 4)
+      .map((x: any) => ({
+        kind: ['step', 'choice', 'warning'].includes(x.kind) ? x.kind : 'step', text: String(x.text).slice(0, 200),
+        ...(typeof x.label === 'string' && x.label.trim() ? { label: String(x.label).slice(0, 60) } : {}),
+        ...(typeof x.where === 'string' && x.where.trim() ? { where: String(x.where).slice(0, 120) } : {}),
+      }));
     return {
       answer: text,
+      ...(typeof data.title === 'string' && data.title.trim() ? { title: data.title.trim().slice(0, 60) } : {}),
+      ...(steps.length ? { steps } : {}),
+      ...(data.answeredWith === 'pro' || data.answeredWith === 'fast' ? { answeredWith: data.answeredWith } : {}),
+      ...(data.switched === true ? { switched: true } : {}),
+      ...(typeof data.qtype === 'string' ? { qtype: data.qtype } : {}),
       sources: Array.isArray(data.sourceLinks) ? data.sourceLinks.filter((l: any) => l && /^https:\/\//.test(String(l.url || ''))) : undefined,
       guideRefs: Array.isArray(data.guideRefs) ? data.guideRefs.slice(0, 6) : undefined,
       place: data.place && typeof data.place === 'object' && data.place.name ? data.place : undefined,
@@ -211,9 +248,28 @@ export async function ask(w: Who, o: {
       done: (Array.isArray(data.done) ? data.done : []).filter((x: unknown) => typeof x === 'string').slice(0, 3),
     };
   } catch {
-    return { problem: { text: 'The answer took too long or the connection dropped. Try again.' } };
+    if (o.signal?.aborted) return { problem: { text: 'Stopped.', retry: true } };
+    return { problem: { text: 'The answer took too long or the connection dropped. Try again.', retry: true } };
   } finally {
     clearTimeout(timer);
+    o.signal?.removeEventListener('abort', stopped);
+  }
+}
+
+/** 👍 / 👎 on an answer (the desktop's /api/answer-feedback): counted for answer quality; nothing shown if it fails. */
+export async function sendVote(w: Who, o: { turn: Turn; game: Game; vote: 'up' | 'down' | 'none'; reason?: string }): Promise<void> {
+  try {
+    const tok = await token(w);
+    await fetch(`${getApiBaseUrl()}/api/answer-feedback`, {
+      method: 'POST',
+      headers: headers(tok),
+      body: JSON.stringify({
+        messageId: o.turn.id, vote: o.vote, ...(o.reason ? { reason: o.reason } : {}), qtype: o.turn.qtype, model: o.turn.answeredWith,
+        game: o.game.name, markers: false, question: o.turn.heard || o.turn.q, answer: o.turn.answer || '', client: 'web',
+      }),
+    });
+  } catch {
+    /* not counted */
   }
 }
 

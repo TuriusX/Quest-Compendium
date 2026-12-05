@@ -10,7 +10,8 @@
   --w-line: #2a2b3d;
   --w-ink: #ecebf5;
   --w-dim: #a3a0ba;
-  --w-faint: #6f6c86;
+  /* Faint text stays readable (about 5:1 on the background; was #6f6c86, under 4:1). */
+  --w-faint: #8b88a4;
   --w-acc: #a87ffb;
   --w-acc-ink: #150d26;
   --w-acc-dim: rgba(168, 127, 251, 0.14);
@@ -87,3 +88,13 @@
 .qcw .w-step-in { animation: qcw-step-in .3s ease-out; }
 @keyframes qcw-step-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .qcw .w-step-in { animation: none; } }
+/* Under an answer (Dec 4 2026, the web app made more like the desktop's): read aloud, votes, copy, delete. */
+.qcw .w-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: -2px; }
+.qcw .w-act { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: var(--w-dim); font: inherit; font-size: 13px; cursor: pointer; }
+.qcw .w-act.icon { width: 36px; padding: 0; justify-content: center; }
+.qcw .w-act:hover { background: var(--w-panel-2); color: var(--w-ink); }
+.qcw .w-act[aria-pressed="true"], .qcw .w-act.on { color: var(--w-acc); }
+.qcw .w-act.on.warn { color: var(--w-bad); }
+.qcw .w-chip-sm { font-size: 12.5px; padding: 5px 11px; }
+.qcw .w-chip.on { border-color: var(--w-acc-line); background: var(--w-acc-dim); color: var(--w-acc); }
+.qcw .w-chip.warn { border-color: rgba(251, 146, 60, 0.5); color: var(--w-bad); }

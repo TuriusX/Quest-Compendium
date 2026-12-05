@@ -109,3 +109,44 @@ export async function addTurn(uid: string, game: Game, turn: Turn, place: Place 
     return null;
   }
 }
+
+/**
+ * The account's spaces with one question and its answer taken out of this game's space (Delete under an answer). The
+ * space's lastActive moves on, so the copy without it wins when devices merge (as the desktop's delete does). Pure.
+ */
+export function withoutTurn(tabs: GameTab[], game: Game, turnId: string, now = Date.now()): { tabs: GameTab[]; changed: boolean } {
+  const tab = tabFor(tabs, game);
+  if (!tab) return { tabs, changed: false };
+  const msgs = tab.messages || [];
+  const drop = new Set<string>();
+  if (turnId.startsWith('c-')) {
+    const qid = turnId.slice(2);
+    const i = msgs.findIndex((m) => m.id === qid);
+    if (i >= 0) {
+      drop.add(qid);
+      if (msgs[i + 1]?.role === 'assistant') drop.add(msgs[i + 1].id);
+    }
+  } else {
+    drop.add(`w${turnId}-q`);
+    drop.add(`w${turnId}-a`);
+  }
+  const kept = msgs.filter((m) => !drop.has(m.id));
+  if (kept.length === msgs.length) return { tabs, changed: false };
+  return { tabs: tabs.map((t) => (t === tab ? { ...t, messages: kept, lastActive: now } : t)), changed: true };
+}
+
+/** Deletes one question and its answer from this game's space on the account. Never throws. */
+export async function removeTurnCloud(uid: string, game: Game, turnId: string): Promise<void> {
+  const ref = doc(db, 'users', uid);
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const data: any = snap.exists() ? snap.data() : {};
+      const now = Date.now();
+      const r = withoutTurn(Array.isArray(data.tabs) ? data.tabs : [], game, turnId, now);
+      if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), updatedAt: now }), { mergeFields: ['tabs', 'updatedAt'] });
+    });
+  } catch (e: any) {
+    console.warn('[web] not deleted from the account:', e?.message);
+  }
+}

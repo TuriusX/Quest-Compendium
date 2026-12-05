@@ -7,14 +7,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowLeft, ArrowUp, BookOpen, Camera, Gamepad2, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines, Volume2, Square } from 'lucide-react';
+import { ArrowLeft, ArrowUp, BookOpen, Camera, Gamepad2, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines, Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, Trash2, Image as ImageIcon } from 'lucide-react';
 import { readAloud, type Reading } from '../utils/readAloud';
 import { unlockAudio } from '../utils/ttsPlayer';
 import { getApiBaseUrl } from '../utils/api';
 import './web.css';
-import { ask, fetchVisual, searchGames, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
+import { ask, fetchVisual, searchGames, sendVote, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
 import { gameId, loadGame, loadTalk, rememberGame, recentGames, saveGame, saveTalk } from './webStore';
-import { addTurn, cloudTabs, placeOf, saveTalkCloud, tabFor, talkOf, turnsOf } from './webCloud';
+import { addTurn, cloudTabs, placeOf, removeTurnCloud, saveTalkCloud, tabFor, talkOf, turnsOf } from './webCloud';
 import { TalkView } from '../components/TalkView';
 import { mergeTalk } from '../hooks/tabMerge';
 import type { ChatMessage } from '../types';
@@ -212,7 +212,7 @@ function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) =>
 
 // ---------------------------------------------------------------- one question and its answer
 
-function Waiting({ step = '' }: { step?: string }) {
+function Waiting({ step = '', onStop }: { step?: string; onStop?: () => void }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => { const id = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(id); }, []);
   return (
@@ -220,41 +220,113 @@ function Waiting({ step = '' }: { step?: string }) {
       <div className="w-dots" aria-label="Looking it up"><span /><span /><span /></div>
       {/* What it's doing before it writes (Dec 1 2026): "Tracking Barcus's travels…". */}
       <div key={step} className={step ? 'w-step-in' : undefined} style={{ fontSize: 13.5, color: 'var(--w-dim)' }}>{step ? `${step}…` : slow ? 'Checking it against sources. Good answers take up to half a minute.' : 'Looking it up…'}</div>
+      {onStop && <div><button className="w-chip w-chip-sm" onClick={onStop}><Square size={11} /> Stop</button></div>}
     </div>
   );
 }
 
-function TurnView({ turn, busy, soFar = '', step = '', onSignIn, reading = false, onRead }: { turn: Turn; busy: boolean; soFar?: string; step?: string; onSignIn: () => void; reading?: boolean; onRead?: () => void }) {
+/** When more questions arrive, said simply ("at 12:00 AM", or "tomorrow at 12:00 AM"). */
+function resetLine(at?: number): string {
+  if (!at || !Number.isFinite(at)) return '';
+  const d = new Date(at);
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? `More questions at ${time}.` : `More questions tomorrow at ${time}.`;
+}
+
+const VOTE_REASONS: { id: string; label: string }[] = [
+  { id: 'place', label: 'Wrong place' },
+  { id: 'info', label: 'Wrong info' },
+  { id: 'unhelpful', label: 'Not helpful' },
+];
+
+type TurnActions = {
+  reading: boolean;
+  onRead: () => void;
+  onVote: (v: 'up' | 'down' | undefined, reason?: string) => void;
+  onDelete: () => void;
+  onRetry: () => void;
+  onSubscribe: () => void;
+  onStop: () => void;
+};
+
+function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act }: { turn: Turn; busy: boolean; soFar?: string; step?: string; heard?: string; onSignIn: () => void; act?: TurnActions }) {
+  const [copied, setCopied] = useState(false);
+  const [askWhy, setAskWhy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const shownQ = turn.voice ? (turn.heard || heard ? `“${turn.heard || heard}”` : 'Your voice question') : turn.q;
+  // A long answer gets its heading, as on the desktop (not when the answer starts with its own).
+  const title = turn.answer && turn.title && turn.answer.length > 400 && !/^\s*#/.test(turn.answer) ? turn.title : '';
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(turn.answer || ''); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* not allowed */ }
+  };
   return (
-    <article id={turn.id} style={{ display: 'grid', gap: 10, scrollMarginTop: 80 }}>
+    <article id={turn.id} aria-label={shownQ} style={{ display: 'grid', gap: 10, scrollMarginTop: 80 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
         {turn.thumb && <img src={turn.thumb} alt="Your screenshot" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 8, flex: 'none' }} />}
-        <h2 className="w-head" style={{ fontSize: 18, margin: 0, paddingTop: 2 }}>{turn.voice ? 'Your voice question' : turn.q}</h2>
+        <h2 className="w-head" style={{ fontSize: 18, margin: 0, paddingTop: 2 }}>{shownQ}</h2>
       </div>
-      {busy && !turn.answer && !turn.problem && !soFar && <Waiting step={step} />}
+      {busy && !turn.answer && !turn.problem && !soFar && <Waiting step={step} onStop={act?.onStop} />}
       {/* The answer as it's written (Dec 1 2026); the finished answer replaces it. */}
       {busy && !turn.answer && !turn.problem && soFar && (
         <div className="w-card w-answer" style={{ padding: '14px 16px' }} aria-busy="true">
           <ReactMarkdown remarkPlugins={MD_PLUGINS} components={{ a: Link }}>{soFar}</ReactMarkdown>
+          {act && <div style={{ marginTop: 8 }}><button className="w-chip w-chip-sm" onClick={act.onStop}><Square size={11} /> Stop</button></div>}
         </div>
       )}
       {turn.problem && (
-        <div className="w-card" style={{ padding: 16, display: 'grid', gap: 12, borderColor: 'var(--w-acc-line)' }}>
+        <div className="w-card" role="status" style={{ padding: 16, display: 'grid', gap: 12, borderColor: 'var(--w-acc-line)' }}>
           <div style={{ fontSize: 14.5 }}>{turn.problem.text}</div>
-          {turn.problem.signIn && <div><button className="w-btn primary" onClick={onSignIn}>Sign in for more questions</button></div>}
+          {turn.problem.resetAt ? <div style={{ fontSize: 13, color: 'var(--w-dim)' }}>{resetLine(turn.problem.resetAt)}</div> : null}
+          {(turn.problem.signIn || turn.problem.premium || turn.problem.retry) && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {turn.problem.signIn && <button className="w-btn primary" onClick={onSignIn}>Sign in for more questions</button>}
+              {turn.problem.premium && act && <button className="w-btn primary" onClick={act.onSubscribe}>Get Premium</button>}
+              {turn.problem.retry && act && <button className="w-btn ghost" onClick={act.onRetry}>Ask again</button>}
+            </div>
+          )}
         </div>
       )}
       {turn.answer && (
-        <div className="w-card w-answer" style={{ padding: '14px 16px' }}>
+        <div className="w-card w-answer" style={{ padding: '14px 16px' }} aria-live="polite">
+          {title && <h3 className="w-head" style={{ fontSize: 19, margin: '0 0 8px' }}>{title}</h3>}
           <ReactMarkdown remarkPlugins={MD_PLUGINS} components={{ a: Link }}>{turn.answer}</ReactMarkdown>
         </div>
       )}
-      {/* Read aloud (owner, Dec 4 2026: it wasn't in Ask): the Talk tab's voice, the game's narrator when Immersive is on. */}
-      {turn.answer && onRead && (
-        <div>
-          <button className="w-chip" style={{ fontSize: 12.5, padding: '5px 11px' }} aria-pressed={reading} onClick={onRead}>
-            {reading ? <><Square size={12} /> Stop reading</> : <><Volume2 size={13} /> Read aloud</>}
+      {/* A quick answer because today's thorough ones are used (the server switched): said, as on the desktop. */}
+      {turn.answer && turn.switched && turn.answeredWith === 'fast' && (
+        <div style={{ fontSize: 12.5, color: 'var(--w-dim)' }}>A quick answer: today’s thorough answers are used up.</div>
+      )}
+      {turn.answer && act && (
+        <div className="w-actions" role="group" aria-label="This answer">
+          {/* Read aloud (owner, Dec 4 2026: it wasn't in Ask): the Talk tab's voice, the game's narrator when Immersive is on. */}
+          <button className="w-act" aria-pressed={act.reading} onClick={act.onRead}>
+            {act.reading ? <><Square size={13} /> Stop</> : <><Volume2 size={15} /> Read aloud</>}
           </button>
+          <button className={`w-act icon${turn.vote === 'up' ? ' on' : ''}`} aria-label="Good answer" aria-pressed={turn.vote === 'up'}
+            onClick={() => { setAskWhy(false); act.onVote(turn.vote === 'up' ? undefined : 'up'); }}>
+            <ThumbsUp size={15} fill={turn.vote === 'up' ? 'currentColor' : 'none'} />
+          </button>
+          <button className={`w-act icon${turn.vote === 'down' ? ' on warn' : ''}`} aria-label="Bad answer" aria-pressed={turn.vote === 'down'}
+            onClick={() => { const next = turn.vote === 'down' ? undefined : 'down'; setAskWhy(next === 'down'); act.onVote(next); }}>
+            <ThumbsDown size={15} fill={turn.vote === 'down' ? 'currentColor' : 'none'} />
+          </button>
+          <button className="w-act icon" aria-label={copied ? 'Copied' : 'Copy'} onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />}</button>
+          <button className="w-act icon" aria-label="Delete" onClick={() => setConfirmDelete((v) => !v)}><Trash2 size={15} /></button>
+        </div>
+      )}
+      {act && askWhy && turn.vote === 'down' && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <span style={{ fontSize: 13, color: 'var(--w-dim)' }}>What was wrong?</span>
+          {VOTE_REASONS.map((r) => (
+            <button key={r.id} className={`w-chip w-chip-sm${turn.voteReason === r.id ? ' on' : ''}`} onClick={() => { act.onVote('down', r.id); setAskWhy(false); }}>{r.label}</button>
+          ))}
+        </div>
+      )}
+      {act && confirmDelete && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <span style={{ fontSize: 13, color: 'var(--w-dim)' }}>Delete this question and answer?</span>
+          <button className="w-chip w-chip-sm warn" onClick={act.onDelete}>Delete</button>
+          <button className="w-chip w-chip-sm" onClick={() => setConfirmDelete(false)}>Keep</button>
         </div>
       )}
       {turn.visual && <VisualCard visual={turn.visual} />}
@@ -330,9 +402,14 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
   const [busy, setBusy] = useState(false);
   const [soFar, setSoFar] = useState(''); // the answer as it's written
   const [step, setStep] = useState(''); // what it's doing before it writes
+  const [heard, setHeard] = useState(''); // a voice question's words, once heard
+  const [note, setNote] = useState(''); // a problem with the mic or camera, said in the page (not an alert)
+  const stopRef = useRef<AbortController | null>(null);
   const [recording, setRecording] = useState(false);
   const rec = useRef<{ r: MediaRecorder; chunks: Blob[]; stream: MediaStream; cancel?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const [photoMenu, setPhotoMenu] = useState(false);
   const playRef = useRef(play);
   playRef.current = play;
   const { games: guides } = useGuideIndex() as { games: GuideIndexGame[] | null };
@@ -433,18 +510,30 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
     setBusy(true);
     setSoFar('');
     setStep('');
+    setHeard('');
+    setNote('');
+    const stop = new AbortController();
+    stopRef.current = stop;
+    let words = '';
     const r = await ask(who, {
       game, question: o.audio ? t('chat.voiceMessage') : question, image, audio: o.audio, quick: o.quick, history, place: state.place, language,
       model: style, guideKey: guide?.key, playthrough: playthroughForRequest(playRef.current) || undefined, done: state.done,
-      onText: setSoFar, onStep: setStep,
+      onText: setSoFar, onStep: setStep, onHeard: (h) => { words = h; setHeard(h); }, signal: stop.signal,
     });
+    stopRef.current = null;
     setBusy(false);
     setSoFar('');
     setStep('');
+    setHeard('');
     onAnswered();
-    if (r.problem) { update(turn.id, { problem: r.problem }); return; }
-    const done = { ...turn, answer: r.answer, sources: r.sources, guideRefs: r.guideRefs };
-    update(turn.id, { answer: r.answer, sources: r.sources, guideRefs: r.guideRefs, ...(getAppDue() ? { getApp: true } : {}) });
+    if (r.problem) { update(turn.id, { problem: r.problem, ...(words ? { heard: words } : {}) }); return; }
+    const kept = {
+      answer: r.answer, sources: r.sources, guideRefs: r.guideRefs,
+      ...(r.title ? { title: r.title } : {}), ...(r.steps ? { steps: r.steps } : {}), ...(r.answeredWith ? { answeredWith: r.answeredWith } : {}),
+      ...(r.switched ? { switched: true } : {}), ...(r.qtype ? { qtype: r.qtype } : {}), ...(words ? { heard: words } : {}),
+    };
+    const done = { ...turn, ...kept };
+    update(turn.id, { ...kept, ...(getAppDue() ? { getApp: true } : {}) });
     const place = (r.place as Place | undefined) || state.place;
     setState((s) => ({ ...s, ...(r.place ? { place: r.place as Place } : {}), ...(r.done?.length ? { done: [...r.done, ...(s.done || [])].slice(0, 30) } : {}) }));
     // Your playthrough: what the answer noted, then the save record from this answer (its own small call).
@@ -482,10 +571,34 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
       r.start();
       setRecording(true);
     } catch {
-      alertOnce('The microphone isn’t available. Check that this site may use it.');
+      setNote('The microphone isn’t available. Check that this site may use the microphone, then try again.');
     }
   };
   const cancelVoice = () => { if (rec.current) { rec.current.cancel = true; rec.current.r.stop(); } };
+
+  // Under each answer: stop, ask again, votes, delete.
+  const actionsFor = (turn: Turn) => ({
+    reading: readingId === turn.id,
+    onRead: () => toggleRead(turn),
+    onStop: () => stopRef.current?.abort(),
+    onSubscribe,
+    onVote: (v: 'up' | 'down' | undefined, reason?: string) => {
+      update(turn.id, { vote: v, voteReason: reason });
+      void sendVote(who, { turn, game, vote: v ?? 'none', reason });
+    },
+    onDelete: () => {
+      if (readingId === turn.id) stopReading();
+      setState((s) => ({ ...s, turns: s.turns.filter((x) => x.id !== turn.id) }));
+      if (who.user) void removeTurnCloud(who.user.uid, game, turn.id);
+    },
+    onRetry: () => {
+      // The question again, as asked (a voice question: the words heard, if any).
+      const q = turn.voice ? turn.heard || '' : turn.q === 'About your screenshot' ? '' : turn.q;
+      if (!q) { setNote('Ask it again with the mic or the box below.'); return; }
+      setState((s) => ({ ...s, turns: s.turns.filter((x) => x.id !== turn.id) }));
+      setTimeout(() => void send({ question: q }), 0);
+    },
+  });
 
   // A question from a link (once, even when the page renders twice).
   const askedFromLink = useRef(false);
@@ -571,7 +684,7 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
             </section>
           )}
           {state.turns.map((turn, i) => (
-            <TurnView key={turn.id} turn={turn} busy={busy && i === state.turns.length - 1} soFar={busy && i === state.turns.length - 1 ? soFar : ''} step={busy && i === state.turns.length - 1 ? step : ''} onSignIn={() => setTab('me')} reading={readingId === turn.id} onRead={() => toggleRead(turn)} />
+            <TurnView key={turn.id} turn={turn} busy={busy && i === state.turns.length - 1} soFar={busy && i === state.turns.length - 1 ? soFar : ''} step={busy && i === state.turns.length - 1 ? step : ''} heard={busy && i === state.turns.length - 1 ? heard : ''} onSignIn={() => setTab('me')} act={actionsFor(turn)} />
           ))}
           {!busy && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -593,6 +706,19 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
       {tab === 'ask' && (
         <div style={{ position: 'fixed', left: 0, right: 0, bottom: 'calc(58px + env(safe-area-inset-bottom, 0px))', zIndex: 18, background: 'linear-gradient(to top, var(--w-bg) 70%, transparent)', paddingTop: 14, pointerEvents: 'none' }}>
           <div className="w-col" style={{ pointerEvents: 'auto' }}>
+            {note && (
+              <div className="w-card" role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, padding: '8px 10px', fontSize: 13.5 }}>
+                <span style={{ flex: 1 }}>{note}</span>
+                <button className="w-icon-btn" style={{ width: 30, height: 30, background: 'none' }} onClick={() => setNote('')} aria-label="Close"><X size={16} /></button>
+              </div>
+            )}
+            {/* A phone: take a photo of the screen, or choose a screenshot already on it (Switch, PlayStation captures). */}
+            {photoMenu && (
+              <div className="w-card" style={{ display: 'grid', gap: 2, marginBottom: 8, padding: 6, width: 'fit-content' }}>
+                <button className="w-row" style={{ padding: '10px 12px' }} onClick={() => { setPhotoMenu(false); cameraRef.current?.click(); }}><Camera size={18} /> Take a photo of your screen</button>
+                <button className="w-row" style={{ padding: '10px 12px' }} onClick={() => { setPhotoMenu(false); fileRef.current?.click(); }}><ImageIcon size={18} /> Choose a screenshot</button>
+              </div>
+            )}
             {shot && (
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 8, background: 'var(--w-panel)', border: '1px solid var(--w-line)', borderRadius: 12, padding: 6 }}>
                 <img src={shot.thumb} alt="Attached screenshot" style={{ width: 56, height: 40, objectFit: 'cover', borderRadius: 7 }} />
@@ -608,10 +734,12 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
               </div>
             ) : (
               <div className="w-card" style={{ display: 'flex', alignItems: 'flex-end', gap: 6, padding: 6 }}>
-                <button className="w-icon-btn" onClick={() => fileRef.current?.click()} aria-label={isPhone() ? 'Take a photo of your screen' : 'Add a screenshot'} style={{ background: 'none' }}><Camera size={20} /></button>
-                <input ref={fileRef} type="file" accept="image/*" {...(isPhone() ? { capture: 'environment' as any } : {})} hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setShot(await shrink(f)); }} />
+                <button className="w-icon-btn" onClick={() => (isPhone() ? setPhotoMenu((v) => !v) : fileRef.current?.click())} aria-label={isPhone() ? 'Add a photo or screenshot' : 'Add a screenshot'} aria-expanded={isPhone() ? photoMenu : undefined} style={{ background: 'none' }}><Camera size={20} /></button>
+                <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setShot(await shrink(f)); }} />
+                <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setShot(await shrink(f)); }} />
                 <textarea
                   id="qcw-question"
+                  aria-label="Your question"
                   rows={1}
                   value={text}
                   onChange={(e) => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px`; }}
@@ -641,13 +769,6 @@ function GameView({ who, game, locale, language, style, onAnswered, onBack, me, 
       </nav>
     </div>
   );
-}
-
-let alerted = false;
-function alertOnce(msg: string) {
-  if (alerted) return;
-  alerted = true;
-  window.alert(msg);
 }
 
 const PaywallModal = React.lazy(() => import('../components/PaywallModal').then((m) => ({ default: m.PaywallModal })));
