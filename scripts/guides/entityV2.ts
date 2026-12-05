@@ -276,7 +276,7 @@ export async function buildEntityV2(key: string, name: string, opts: { draft?: b
       summary: {
         ...(kind === 'place' ? { region: clean(j.region, 80), where: clean(j.where, 240), gettingThere: clean(j.gettingThere, 400) } : kind === 'person' ? {} : { where: clean(j.where, 240) }),
         ...(kind === 'person' ? { whereToFind: (Array.isArray(j.whereToFind) ? j.whereToFind : []).map((w: any) => ({ when: clean(w?.when, 60), where: clean(w?.where, 240) })).filter((w: any) => w.where).slice(0, 8) } : {}),
-        shops: named(j.shops, 'what') as any, services: kind === 'person' ? [] : (Array.isArray(j.services) ? j.services : []).map((x: any) => cut(x, 120)).filter(Boolean),
+        shops: named(j.shops, 'what') as any, services: kind === 'person' ? [] : (Array.isArray(j.services) ? j.services : []).map((x: any) => cut(x, 1000)).filter(Boolean), // whole entries (Dec 4 2026)
         // A character's page has no location fields (what's there, collectibles): those belong to places.
         collectibles: kind === 'person' ? [] : named(j.collectibles, 'where') as any, places: kind === 'person' ? [] : named(j.places, 'what') as any,
         quests: (Array.isArray(j.quests) ? j.quests : []).map((q: any) => ({ name: cut(q?.name, 80), kind: cut(q?.kind, 20), chapter: cut(q?.chapter, 40) })).filter((q: any) => q.name),

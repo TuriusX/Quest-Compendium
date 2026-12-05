@@ -760,7 +760,8 @@ async function buildPageEvidence(key: string, game: string, slug: string, order:
   ].join('\n'), 'services');
   const evIds = new Set(ev.evidence.map((e) => e.id));
   let services = sv.split('\n').map((l) => fields(l, 'SERVICE')).filter((f): f is string[] => !!f && f.length >= 4 && String(f[3]).split(/[,\s]+/).some((x) => evIds.has(x)))
-    .map((f) => cut(`${f[0]}: ${f[1]} (${f[2]})`, 160));
+    // Whole entries (owner, Dec 4 2026: "remove the 160 cut"; it ended entries mid-word, "armor hallway left-ha"). 1000 only stops a runaway line.
+    .map((f) => cut(`${f[0]}: ${f[1]} (${f[2]})`, 1000));
 
   // 3. Every claim checked against the evidence; unsupported or contradicted ones are removed.
   const verdicts = await claimCheck(game, p.name, claimSlots(claimPage(draft, services, fights0)), ev);

@@ -337,7 +337,7 @@ async function entity(name: string, opts: { type?: string; rebuild?: boolean; ke
         // A person: where to find them, by chapter when it changes (no "Getting there").
         ...(entityKind(typeLabel) === 'person' ? { whereToFind: (Array.isArray(j.whereToFind) ? j.whereToFind : []).map((w: any) => ({ when: clean(w?.when, 60), where: clean(w?.where, 240) })).filter((w: any) => w.where).slice(0, 8) } : {}),
         shops: (j.shops || []).map((s: any) => ({ name: cut(s?.name, 80), what: clean(s?.what, 160) })).filter((s: any) => s.name),
-        services: (j.services || []).map((s: any) => cut(s, 120)).filter((s: string) => s.length > 2),
+        services: (j.services || []).map((s: any) => cut(s, 1000)).filter((s: string) => s.length > 2), // whole entries, not cut mid-word (Dec 4 2026)
         collectibles: (j.collectibles || []).map((c: any) => ({ name: cut(c?.name, 80), where: clean(c?.where, 200) })).filter((c: any) => c.name),
         places: (j.places || []).map((c: any) => ({ name: cut(c?.name, 80), what: clean(c?.what, 200) })).filter((c: any) => c.name),
         notes: (j.notes || []).map((x: any) => clean(x, 240)).filter(Boolean).slice(0, 3),
