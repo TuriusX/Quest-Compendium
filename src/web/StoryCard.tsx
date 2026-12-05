@@ -5,24 +5,16 @@
  * oldest first with the newest open. Signed in only, and only while the Chronicle is open to the account (the server
  * says so).
  */
-import React, { useEffect, useState } from 'react';
-import { BookOpen, ChevronDown, ChevronRight, Clapperboard } from 'lucide-react';
-import { fetchChronicle, previouslyOn, type Chapter, type ChronicleState, type Game, type Who } from './webApi';
+import React, { useEffect, useRef, useState } from 'react';
+import { BookOpen, ChevronDown, ChevronRight, Clapperboard, Square, Volume2 } from 'lucide-react';
+import { fetchChronicle, previouslyOn, storyConn, type Chapter, type ChronicleState, type Game, type Who } from './webApi';
+import { entryLabel, PREVIOUSLY_REASONS as REASONS, readRecap, voiceMuted } from '../utils/previously';
+import { unlockAudio } from '../utils/ttsPlayer';
+import type { Reading } from '../utils/readAloud';
 
-const REASONS: Record<string, string> = {
-  little: 'Nothing to tell yet: ask a question or mark a step done, and your story starts.',
-  day: "That's all the writing for today. More tomorrow.",
-  account: "That's all the writing for today. More tomorrow.",
-  busy: 'Already writing your story. Give it a moment and try again.',
-};
+export { entryLabel };
 const SHOWN = 6;
-
-const dateLabel = (d?: string) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
-export function entryLabel(c: Chapter): string {
-  if (!c.day) return 'The story so far';
-  if (c.fromDay && c.fromDay !== c.day) return `${c.fromN ? `Days ${c.fromN}–${c.n}` : 'The story so far'} · ${dateLabel(c.fromDay)} – ${dateLabel(c.day)}`;
-  return `Day ${c.n} · ${dateLabel(c.day)}`;
-}
+const talkVoice = () => { try { return localStorage.getItem('qcw_talk_voice') || 'device'; } catch { return 'device'; } };
 
 function Paragraphs({ text }: { text: string }) {
   return <>{text.split(/\n{2,}|\n/).filter((p) => p.trim()).map((p, i) => <p key={i} style={{ margin: '0 0 10px', fontSize: 15.5, lineHeight: 1.6 }}>{p}</p>)}</>;
@@ -35,6 +27,18 @@ export function StoryCard({ who, game }: { who: Who; game: Pick<Game, 'name' | '
   const [note, setNote] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  // The recap read aloud (owner, Dec 5 2026: "I want previously on to read it out loud too unless player has that
+  // muted"): Talk's mute keeps it quiet; the speaker button stops it or reads it again.
+  const [speaking, setSpeaking] = useState(false);
+  const readingRef = useRef<Reading | null>(null);
+  const stopVoice = () => { readingRef.current?.stop(); readingRef.current = null; setSpeaking(false); };
+  const speak = (text: string, force = false) => {
+    stopVoice();
+    const r = readRecap(game.name, text, { ...storyConn(who), voice: talkVoice(), force, onEnd: () => { if (readingRef.current === r) { readingRef.current = null; setSpeaking(false); } } });
+    readingRef.current = r;
+    setSpeaking(!!r);
+  };
+  useEffect(() => () => readingRef.current?.stop(), []);
 
   useEffect(() => {
     let alive = true;
@@ -42,6 +46,7 @@ export function StoryCard({ who, game }: { who: Who; game: Pick<Game, 'name' | '
     setRecap('');
     setNote('');
     setAll(false);
+    stopVoice();
     fetchChronicle(who, game).then((s) => {
       if (!alive) return;
       setSt(s);
@@ -57,6 +62,8 @@ export function StoryCard({ who, game }: { who: Who; game: Pick<Game, 'name' | '
   const hidden = chapters.length - shown.length;
 
   const press = async () => {
+    unlockAudio(); // inside the tap, so the voice that comes later is heard on phones
+    stopVoice();
     setWriting(true);
     setNote('');
     const r = await previouslyOn(who, game);
@@ -66,7 +73,10 @@ export function StoryCard({ who, game }: { who: Who; game: Pick<Game, 'name' | '
       setSt((s) => (s ? { ...s, chapters: list, pending: r.reason ? s.pending : 0, recap: r.recap ?? s.recap } : s));
       if (r.wrote && list.length) setOpen(list[list.length - 1].id);
     }
-    if (r.recap) setRecap(r.recap);
+    if (r.recap) {
+      setRecap(r.recap);
+      if (!voiceMuted()) speak(r.recap);
+    }
     if (r.reason) setNote(REASONS[r.reason] || "Couldn't write it this time. Try again in a bit.");
     else if (!r.recap && !r.wrote) setNote('Nothing new since last time: your story is up to date.');
   };
@@ -92,7 +102,13 @@ export function StoryCard({ who, game }: { who: Who; game: Pick<Game, 'name' | '
       </div>
       {recap && (
         <blockquote role="status" style={{ margin: 0, padding: '10px 14px', borderLeft: '3px solid var(--w-acc)', background: 'var(--w-panel-2)', borderRadius: 6 }}>
-          <div style={{ fontSize: 12.5, color: 'var(--w-faint)', marginBottom: 4 }}>Previously on {game.name}…</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            <span style={{ flex: 1, fontSize: 12.5, color: 'var(--w-faint)' }}>Previously on {game.name}…</span>
+            <button type="button" onClick={() => (speaking ? stopVoice() : speak(recap, true))} aria-label={speaking ? 'Stop reading' : 'Read it aloud'} title={speaking ? 'Stop reading' : 'Read it aloud'}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'none', border: '1px solid var(--w-line)', borderRadius: 999, padding: '3px 9px', color: 'var(--w-dim)', font: 'inherit', fontSize: 12.5, cursor: 'pointer' }}>
+              {speaking ? <><Square size={12} /> Stop</> : <><Volume2 size={13} /> Read it</>}
+            </button>
+          </div>
           <div style={{ fontSize: 15.5, lineHeight: 1.6, fontStyle: 'italic' }}>{recap}</div>
         </blockquote>
       )}

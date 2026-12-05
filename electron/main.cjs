@@ -2043,6 +2043,8 @@ ipcMain.on('show-recap', (event, a) => {
     id: str(a.id, 80) || `recap-${Date.now()}`,
     question: str(a.question, 200), title: str(a.title, 160), text: str(a.text, 2000), place: str(a.place, 120), model: '', combat: false, picture: null,
     steps: (Array.isArray(a.steps) ? a.steps : []).slice(0, 3).map((s) => ({ kind: 'step', label: str(s && s.label, 200), where: '' })),
+    // "Previously on…" (Dec 5 2026): the Chronicle's recap, in the storybook look.
+    immersive: a.immersive === true,
   });
 });
 // A short note over the game (Dec 2 2026: a followed achievement can be done here, or was just unlocked): the card, not

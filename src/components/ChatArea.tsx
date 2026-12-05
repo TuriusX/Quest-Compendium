@@ -1534,7 +1534,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       cardAudioId.current = `card:${s.id}`;
       stopAudioRef.current();
       const talkReply = /^k\d+-a$/.test(s.id);
-      void playTtsRef.current(cardAudioId.current, s.text, talkReply ? talkPrefsRef.current : undefined);
+      // "Previously on…" (App.tsx, Dec 5 2026): the story is written in the game's narrator voice, so it's read in it.
+      const storyRecap = /^prev-/.test(s.id);
+      void playTtsRef.current(cardAudioId.current, s.text, talkReply ? talkPrefsRef.current : storyRecap ? { immersive: true } : undefined);
     });
   }, []);
   const cardSpeakingRef = useRef(false);

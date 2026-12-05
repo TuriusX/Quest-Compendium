@@ -17,6 +17,8 @@ import { VisualCard, type VisualData, type VisualEvent } from './VisualCard';
  */
 export type QuestLogProps = {
   view: LogView;
+  /** "Previously on…" (components/PreviouslyOn.tsx; owner, Dec 5 2026), under the header. */
+  previously?: React.ReactNode;
   /** The step the tick key acts on (the tracker's next / prev keys move it): highlighted. */
   sel: string | null;
   /** The last tick, shown for a few seconds with Undo (from 'now': a question set its answer as Now by itself). */
@@ -223,6 +225,7 @@ export function QuestLog(p: QuestLogProps) {
         </button>}
       </div>
 
+      {p.previously}
       {/* Where the player is, at the top: "You're in Rivington · Change" and Locate me (owner, Oct 31 2026). */}
       {place?.name && (
         <div className="px-3.5 pt-2.5">

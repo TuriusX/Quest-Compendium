@@ -67,6 +67,8 @@ import { AnswerSearch } from './components/AnswerSearch';
 import { buildRecap, recapCard, RECAP_GAP_MS } from './utils/recap';
 import { readCloud, writeCloud } from './utils/playthroughCloud';
 import { PlaythroughPanel } from './components/PlaythroughPanel';
+import { PreviouslyOn } from './components/PreviouslyOn';
+import { previouslyOn as storyPreviously, type PreviouslyResult } from './utils/previously';
 import { appSource, isPhone } from './utils/source';
 import { getAppDue } from './components/GetAppCard';
 import { useGameArt } from './utils/gameArt';
@@ -777,11 +779,32 @@ export default function App() {
     if (away < RECAP_GAP_MS || !runningTab.messages?.length) return;
     // The tab as it was (its lastActive is what "last played" counts from), with the playthrough loaded by then.
     const snapshot = runningTab;
-    const timer = setTimeout(() => {
-      const now = recapNowRef.current.tab;
-      showRecap(now && now.id === tabId ? { ...now, lastActive: snapshot.lastActive } : snapshot, 'start');
-    }, 6000);
-    return () => clearTimeout(timer);
+    // "Previously on…" first (owner, Dec 5 2026: "I want previously on to read it out loud too unless player has that
+    // muted. I want it in all apps"): the Chronicle writes the days not written yet and its recap goes on the card,
+    // read aloud in the game's narrator voice unless the card's speaker is off. Started now (writing takes a while),
+    // shown no sooner than the old recap was. No recap (signed out, not open to the account, nothing to tell): the
+    // app's own "Where was I?".
+    const started = Date.now();
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const signedIn = !!user && !(user as any).isGuest;
+    const story: Promise<PreviouslyResult> = signedIn
+      ? storyPreviously({ apiBase: getApiBaseUrl(), token: achToken, app: 'desktop' }, { name: snapshot.name, appId: (snapshot as any).activeSteamGame?.appId || 0 })
+      : Promise.resolve({ reason: 'signin' });
+    void story.then((r) => {
+      if (cancelled) return;
+      timer = setTimeout(() => {
+        if (cancelled) return;
+        const api = (window as any).electronAPI;
+        if (r.recap && api?.showRecap) {
+          api.showRecap({ id: `prev-${Date.now()}`, question: tr('prev.button'), title: displayGameName(snapshot.name), text: r.recap, steps: [], immersive: true });
+          return;
+        }
+        const now = recapNowRef.current.tab;
+        showRecap(now && now.id === tabId ? { ...now, lastActive: snapshot.lastActive } : snapshot, 'start');
+      }, Math.max(0, 6000 - (Date.now() - started)));
+    });
+    return () => { cancelled = true; if (timer) clearTimeout(timer); };
   }, [runId, runningTab?.id, isInitializing, tabs.length > 0]);
   useEffect(() => {
     const on = () => showRecap(recapNowRef.current.tab, 'asked');
@@ -4301,6 +4324,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       onBringBack={bringBack}
       looksDone={looksDone}
       onLooksDone={answerLooksDone}
+      previously={user && !(user as any).isGuest && activeTab ? (
+        <PreviouslyOn game={{ name: activeTab.name, appId: (activeTab as any).activeSteamGame?.appId || 0 }} display={displayGameName(activeTab.name)} apiBase={getApiBaseUrl()} token={achToken} voice={settings.ttsVoice || 'device'} />
+      ) : undefined}
       onNeedNote={(s) => void needNote(s)}
       onLoadSteps={() => trackerEventRef.current({ type: 'load-steps' })}
       onDismissOffer={() => trackerEventRef.current({ type: 'dismiss-offer' })}

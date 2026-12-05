@@ -12,6 +12,7 @@ import { appSource } from '../utils/source';
 import { markAsked } from '../utils/newVersionReload';
 import { funnelStep } from '../utils/funnel';
 import { readChatStream } from '../utils/chatStream';
+import { getStory, previouslyOn as storyPreviously, type PreviouslyResult, type StoryState } from '../utils/previously';
 import type { SourceLink } from '../components/SourceLinks';
 import type { VisualData } from '../components/VisualCard';
 import type { QuickId } from '../utils/quickQuestions';
@@ -340,45 +341,18 @@ export async function userStatus(w: Who, fresh = false): Promise<Status | null> 
   }
 }
 
-/** An entry of the playthrough's story, one per day played (server chronicle.ts); a folded entry covers fromDay..day. */
-export type Chapter = { id: string; n: number; title: string; text: string; previously: string; at: number; day?: string; fromDay?: string; fromN?: number };
-export type ChronicleState = { on: boolean; chapters: Chapter[]; pending: number; recap: string };
+/** The playthrough's story, one entry per day played (server chronicle.ts; shared with the desktop: utils/previously.ts). */
+export type { StoryEntry as Chapter, StoryState as ChronicleState } from '../utils/previously';
 
-const playerTz = () => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-  } catch {
-    return '';
-  }
-};
+/** How the story calls reach the server for this player. */
+export const storyConn = (w: Who) => ({ apiBase: getApiBaseUrl(), token: () => (w.user ? token(w) : Promise.resolve(null)), app: 'web' });
 
 /** This game's story so far (signed in; on: false while the Chronicle isn't open to this account). */
-export async function fetchChronicle(w: Who, game: Pick<Game, 'name' | 'appId'>): Promise<ChronicleState | null> {
-  if (!w.user) return null;
-  try {
-    const tok = await token(w);
-    const res = await fetch(`${getApiBaseUrl()}/api/chronicle?game=${encodeURIComponent(game.name)}&appId=${game.appId || 0}&tz=${encodeURIComponent(playerTz())}`, { headers: headers(tok) });
-    if (!res.ok) return null;
-    const d: any = await res.json();
-    return { on: !!d.on, chapters: Array.isArray(d.chapters) ? d.chapters : [], pending: Number(d.pending) || 0, recap: String(d.recap || '') };
-  } catch {
-    return null;
-  }
+export async function fetchChronicle(w: Who, game: Pick<Game, 'name' | 'appId'>): Promise<StoryState | null> {
+  return w.user ? getStory(storyConn(w), game) : null;
 }
 
 /** "Previously on…": writes the days not written yet and gives the recap (free when nothing is waiting). */
-export async function previouslyOn(w: Who, game: Pick<Game, 'name' | 'appId'>): Promise<{ chapters?: Chapter[]; recap?: string; wrote?: number; reason?: string }> {
-  try {
-    const tok = await token(w);
-    const res = await fetch(`${getApiBaseUrl()}/api/chronicle/previously`, { method: 'POST', headers: headers(tok), body: JSON.stringify({ game: { name: game.name, appId: game.appId || 0 }, tz: playerTz() }) });
-    const d: any = await res.json().catch(() => ({}));
-    return {
-      chapters: Array.isArray(d?.chapters) ? d.chapters : undefined,
-      recap: typeof d?.recap === 'string' ? d.recap : undefined,
-      wrote: Number(d?.wrote) || 0,
-      reason: d?.reason ? String(d.reason) : d?.ok || res.ok ? undefined : String(d?.error || 'failed'),
-    };
-  } catch {
-    return { reason: 'failed' };
-  }
+export function previouslyOn(w: Who, game: Pick<Game, 'name' | 'appId'>): Promise<PreviouslyResult> {
+  return storyPreviously(storyConn(w), game);
 }
