@@ -655,6 +655,8 @@ export function ControllerLayer({
   useEffect(() => {
     electronAPI()?.onQuickAction?.((key: string) => {
       // Speak from the ring: listening while it's up; A asks, B cancels.
+      // (Go deeper carries the caption's question: 'talk-deeper|<question>', main.cjs goDeeper.)
+      if (key.startsWith('talk-deeper')) return emit('qc-talk', { state: 'deeper', question: key.slice('talk-deeper|'.length) });
       if (key.startsWith('talk-')) return emit('qc-talk', { state: key.slice(5) });
       // Live from the orb's menu: on or off.
       if (key === 'live-toggle') return live.request('toggle');

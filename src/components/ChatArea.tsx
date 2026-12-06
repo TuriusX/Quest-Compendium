@@ -659,6 +659,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // (The fan's Go deeper reads the game's Talk as it is now.)
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
+  // Go deeper while an answer is still being written: its question, asked once that's done.
+  const pendingDeeperRef = useRef('');
   const micMeterEndRef = useRef<(() => void) | null>(null);
   // Nothing heard (owner, Dec 6 2026: never count a question that heard no words): nothing is sent, and the player is
   // told: on the card over the game (main.cjs voice-nothing), or beside the mic with the panel up.
@@ -847,11 +849,22 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     // or back on (the Talk tab's speaker button, the same switch).
     if (state === 'deeper') {
       // (The question itself when Talk wrote it out: "go deeper" said out loud, Dec 2 2026.)
+      // (The caption's question since Dec 6 2026; "Spoken question" isn't one.)
       const given = (e as CustomEvent).detail?.question;
       const talk = activeTabRef.current?.talk || [];
       let q = typeof given === 'string' ? given.trim() : '';
+      if (q === t('talk.spoken')) q = '';
       if (!q) for (let i = talk.length - 1; i >= 0; i--) if (talk[i].role === 'user' && typeof talk[i].text === 'string') { q = talk[i].text.trim(); break; }
-      if (q && !isLoading) void handleSubmit(undefined, q);
+      if (!q) return;
+      // Never lost without a word (owner, Dec 6 2026: Go deeper on the card "does nothing"). Talk listening again
+      // (back and forth): that listen is dropped, so its "Didn't catch that" can't take this answer's card. An answer
+      // still being written: this one is asked the moment it's done.
+      if (isRecording && mediaRecorderRef.current) {
+        cancelRecordingRef.current = true;
+        stopVoiceRecording();
+      }
+      if (isLoading) pendingDeeperRef.current = q;
+      else void handleSubmit(undefined, q);
       return;
     }
     if (state === 'mute') {
@@ -1152,6 +1165,13 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     await onSendMessage(finalQuestion, finalImage || undefined, undefined, preferredModel, quick);
     playChimeSound(soundEnabled);
   };
+  useEffect(() => {
+    if (isLoading || !pendingDeeperRef.current) return;
+    const q = pendingDeeperRef.current;
+    pendingDeeperRef.current = '';
+    void handleSubmit(undefined, q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading]);
 
   /** A 👍 / 👎 (or 'none': taken back) on an answer, with what it was about, for the Quality numbers. */
   /** Visual answers: played, opened (counted for /stats) or "Not right" (that visual isn't picked for this question again). */

@@ -930,16 +930,22 @@ app.whenReady().then(() => {
    * 'tauto' listens until the player stops talking; 'tstart' until the button is let go ('end').
    */
   let talkListeningNow = false;
+  /** The listen now going keeps the Talk caption up (back and forth: talkFromOrb('tauto', true)). */
+  let talkKeepCard = false;
   /** Live mode's state as the app last sent it ({on, listening, speaking, left}). */
   let liveOrbNow = { on: false };
   /** Go deeper (the quick menu's, or the Talk caption's button): the last Talk question as a full answer, on the card. */
   function goDeeper() {
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    askedQuietly(answerCard.lastTalkQuestion() || (quickWheel.strings() || {}).goDeeper || '');
-    mainWindow.webContents.send('quick-action', 'talk-deeper');
+    // The question on the caption goes with it (owner, Dec 6 2026: "clicking go deeper in the answer card should
+    // activate go deeper"): the full answer is to what the card shows, not whatever Talk message the app has last.
+    const q = answerCard.lastTalkQuestion();
+    askedQuietly(q || (quickWheel.strings() || {}).goDeeper || '');
+    mainWindow.webContents.send('quick-action', q ? `talk-deeper|${q}` : 'talk-deeper');
   }
   function talkFromOrb(state, keepCard = false) {
     if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (state !== 'end') talkKeepCard = keepCard;
     if (state !== 'end') answerCard.listening(true, keepCard);
     mainWindow.webContents.send('quick-action', `talk-${state}`);
   }
@@ -951,7 +957,10 @@ app.whenReady().then(() => {
   ipcMain.on('talk-listening', (event, on) => {
     if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
     talkListeningNow = !!on;
-    if (answerCard) answerCard.listening(!!on);
+    // (Back and forth keeps the reply's caption up while it listens, as talkFromOrb asked: it used to go the moment
+    // the app said it was listening, taking Go deeper away from under the mouse. Owner, Dec 6 2026.)
+    if (answerCard) answerCard.listening(!!on, !!on && talkKeepCard);
+    if (!on) talkKeepCard = false;
   });
   // Live on the orb (owner, Dec 3 2026: "we also need the orb to do something to show that it's in live mode"): its
   // ring, and Live in the orb's menu when this account has it.
