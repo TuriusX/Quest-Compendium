@@ -113,6 +113,8 @@
   .fcap .flabel:empty { display: none; }
   .fcap .fhint { font-size: calc(11.5px * var(--s)); line-height: 1.3; color: #a49db8; margin-top: calc(4px * var(--s)); }
   .fcap .fhint:empty { display: none; }
+  /* The talk key named in the hint (Dec 6 2026): a key cap, as in the keys line. */
+  .fcap .fhint .g.kb { margin: 0 1px; vertical-align: 1px; height: 15px; min-width: 15px; }
   .fcap .keys { margin-top: calc(8px * var(--s)); font-size: calc(11.5px * var(--s)); flex-wrap: wrap; }
   .fcap .keys:empty { display: none; }
   body.fan .list { left: auto; top: auto; transform: none; border-radius: 16px; background: rgba(13, 12, 20, .96); font-family: inherit; }
@@ -182,6 +184,7 @@
   let mode = 'pad';
   let releaseKeys = [];
   let holding = false;
+  let talkKey = ''; // the key that talks when held (the Quest Compendium button's), for the hint
   let openedAt = 0;
   let aimed = false;
   const AIM_DEAD = 36; // px the mouse moves before it points
@@ -263,10 +266,22 @@
       // hold the click"): with the mouse, "Hold the orb to talk" under the hint (and under Talk when it's pointed at);
       // with Talk pointed at from the keyboard (the voice shortcut tapped), that holding the shortcut talks.
       const talkPointed = !listening && !moreHover && items[sel] && items[sel].key === 'talk';
-      const holdHint = mode === 'mouse' ? strings.holdTalk || '' : mode === 'keys' && talkPointed ? strings.holdKey || '' : '';
+      const withKey = (s) => String(s || '').replace('{key}', talkKey);
+      const holdHint = mode === 'mouse' ? (talkKey ? withKey(strings.holdTalk) : strings.holdTalkOrb || '')
+        : mode === 'keys' && talkPointed && talkKey ? withKey(strings.holdKey) : '';
       const fhint = listening || moreHover ? '' : talkPointed ? holdHint
         : sel >= 0 ? '' : mode === 'keys' ? strings.aim || '' : mode === 'mouse' ? [mouseHint, holdHint].filter(Boolean).join(' · ') : '';
-      document.getElementById('fhint').textContent = fhint;
+      // The key itself as a key cap (a bare \ in a sentence is easy to miss).
+      const fh = document.getElementById('fhint');
+      fh.textContent = '';
+      const at = talkKey ? fhint.indexOf(talkKey) : -1;
+      if (at < 0) fh.textContent = fhint;
+      else {
+        const cap = document.createElement('span');
+        cap.className = 'g kb';
+        cap.textContent = talkKey;
+        fh.append(fhint.slice(0, at), cap, fhint.slice(at + talkKey.length));
+      }
       document.getElementById('fkeys').innerHTML = keys;
       requestAnimationFrame(fanHits);
       return;
@@ -440,6 +455,7 @@
     questions = Array.isArray(data.questions) ? data.questions : [];
     mode = data.mode === 'keys' || data.mode === 'mouse' ? data.mode : 'pad';
     releaseKeys = Array.isArray(data.keys) ? data.keys.map((k) => String(k).toLowerCase()) : [];
+    talkKey = String(data.talkKey || '');
     holding = mode === 'keys' && releaseKeys.length > 0;
     openedAt = Date.now();
     aimed = false;

@@ -1229,12 +1229,15 @@ app.whenReady().then(() => {
       const pad = how.mode === 'pad' && !isAppVisible;
       const padsBefore = controllerService && controllerService.padCount ? controllerService.padCount() : 0;
       const shown = pad && padsBefore === 0 ? { ...how, noFocus: true, noPad: true }
-        : pad && padOnlyWithGame ? { ...how, noFocus: true } : how;
+        : pad && padOnlyWithGame ? { ...how, noFocus: true } : { ...how };
       if (pad && padsBefore === 0) console.log('[wheel] no controller the app can read: the game keeps focus, pick with the mouse');
       // One level (owner, Dec 2 2026: "we probably don't need 2 levels of flare out anymore"): Go deeper in the middle
       // and one ring around it after a Talk reply, else one ring; all of it out at once.
       // Pointed at as it opens (how.point: the voice shortcut's tap points at Talk, Dec 6 2026), unless Go deeper is.
       const pointAt = how.point ? items.findIndex((i) => i.key === how.point) : -1;
+      // The key that talks when held, for the menu's hint (owner, Dec 6 2026: "include the keyboard shortcut ... in the
+      // prompt").
+      shown.talkKey = qcTalkKeyName();
       quickWheel.show(items, fanAt
         ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '', oneLevel: true, ...(goDeeperFirst ? { inner: 1, point: 0 } : { inner: items.length, ...(pointAt >= 0 ? { point: pointAt } : {}) }) } }
         : { ...shown, ...(pointAt >= 0 ? { select: pointAt } : {}) });
@@ -1321,9 +1324,15 @@ app.whenReady().then(() => {
    */
   const QC_HOLD_MS = 450;
   let qcKeyWatch = null;
+  // The Quest Compendium button's key as the quick menu names it ("Hold the orb or \\ to talk", owner, Dec 6 2026);
+  // '' when it's off or can't be watched.
+  const QC_KEY_NAMES = { Backslash: '\\', Scrolllock: 'Scroll Lock', Insert: 'Insert' };
+  qcTalkKeyName = () => (qcKeyWatch && qcKeyWatch.ok && QC_KEY_NAMES[qcKeyNow]) || '';
+  let qcKeyNow = '';
   let pushTalking = false;
   const registerQcButtonKey = (keys) => {
     if (qcKeyWatch) { qcKeyWatch.stop(); qcKeyWatch = null; }
+    qcKeyNow = keys || '';
     if (!keys || keys === 'off' || keys === quickMenuKeysNow) return false;
     // Watched, not claimed (keyHeld.cjs): typing the key still works everywhere. Opening takes a HOLD (owner, Nov 22
     // 2026: no accidental opens); a press while the menu is open closes it.
@@ -1476,6 +1485,7 @@ app.on('before-quit', () => {
 // repeats still works as before: tap to start, tap again to send.
 const voiceKey = { active: false, held: false, last: 0, releaseTimer: null };
 let voiceKeyTap = () => {};
+let qcTalkKeyName = () => '';
 /**
  * The voice shortcut over the game (owner, Dec 6 2026, with the orb's hold-to-talk: stray presses shouldn't use
  * questions): HELD, it listens until it's let go, then asks (as before: a spoken question, answered on the card); a TAP
