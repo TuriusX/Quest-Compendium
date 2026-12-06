@@ -11,6 +11,7 @@ import { ArrowLeft, ArrowUp, BookOpen, Camera, MapPin, Mic, Search, X, MessageCi
 import { readAloud, type Reading } from '../utils/readAloud';
 import { audioAfterMic, audioForMic, unlockAudio } from '../utils/ttsPlayer';
 import { wordsMeter } from '../utils/voiceEnd';
+import { linesOfMessages, linesOfTurns, sharedHistory } from '../utils/sharedHistory';
 import { getApiBaseUrl } from '../utils/api';
 import './web.css';
 import { ask, fetchVisual, searchGames, sendVisualEvent, sendVote, storyConn, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
@@ -584,7 +585,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     stopRef.current = stop;
     let words = '';
     const r = await ask(who, {
-      game, question: o.audio ? t('chat.voiceMessage') : question, image, audio: o.audio, quick: o.quick, history, place: state.place, language,
+      game, question: o.audio ? t('chat.voiceMessage') : question, image, audio: o.audio, quick: o.quick, history, talk: linesOfMessages(talk), place: state.place, language,
       model: style, guideKey: guide?.key, playthrough: playthroughForRequest(playRef.current) || undefined, done: state.done,
       onText: setSoFar, onStep: setStep, onHeard: (h) => { words = h; setHeard(h); }, signal: stop.signal,
     });
@@ -795,7 +796,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
             micDeviceId=""
             soundEnabled={false}
             voiceToken={voiceToken(who)}
-            onAsk={(q, signal) => talkAsk(who, { game, text: q.text, audio: q.audio, history: q.history, place: state.place, language, guideKey: guide?.key, playthrough: playthroughForRequest(playRef.current) || undefined, done: state.done, immersive: talkImmersive }, signal)}
+            onAsk={(q, signal) => talkAsk(who, { game, text: q.text, audio: q.audio, history: sharedHistory(linesOfTurns(state.turns), linesOfMessages(talk)), place: state.place, language, guideKey: guide?.key, playthrough: playthroughForRequest(playRef.current) || undefined, done: state.done, immersive: talkImmersive }, signal)}
             onAdd={(_id, msgs) => addTalk(msgs)}
             onClear={clearTalk}
             onGoDeeper={(q) => { if (q) void send({ question: q }); }}

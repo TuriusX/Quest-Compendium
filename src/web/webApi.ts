@@ -4,6 +4,7 @@
  * code (src/App.tsx), sending only what a player on a phone or a browser tab has: the question, a photo or screenshot,
  * a voice message, the last few turns, the game and where they are.
  */
+import { linesOfTurns, sharedHistory, type HistoryLine } from '../utils/sharedHistory';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { getApiBaseUrl } from '../utils/api';
@@ -122,6 +123,7 @@ export async function talkAsk(w: Who, o: {
   game: Game;
   text?: string;
   audio?: string;
+  /** Talk and Ask as one conversation (utils/sharedHistory.ts). */
   history: { role: string; text: string }[];
   place?: Place | null;
   language: string;
@@ -168,6 +170,8 @@ export async function ask(w: Who, o: {
   audio?: string;
   quick?: QuickId;
   history: Turn[];
+  /** This game's Talk messages: sent with Ask's, in the order they happened (owner, Dec 6 2026; utils/sharedHistory.ts). */
+  talk?: HistoryLine[];
   place?: Place | null;
   language: string;
   /** 'pro' (Thorough, the default) or 'flash' (Quick); the server switches when one is used up. */
@@ -185,10 +189,7 @@ export async function ask(w: Who, o: {
   signal?: AbortSignal;
 }): Promise<AskResult> {
   const tok = await token(w);
-  const history = o.history
-    .filter((t) => t.answer)
-    .slice(-3)
-    .flatMap((t) => [{ role: 'user', text: t.q }, { role: 'assistant', text: t.answer || '' }]);
+  const history = sharedHistory(linesOfTurns(o.history), o.talk || []);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 100_000);
   const stopped = () => controller.abort();

@@ -103,6 +103,7 @@ import { isCompanion } from './utils/companion';
 import { padComboLabel, padPreset } from './utils/padGlyphs';
 import { missablesThin } from './utils/missablesCheck';
 import { padClicking } from './utils/padClick';
+import { linesOfMessages, sharedHistory } from './utils/sharedHistory';
 
 /**
  * The running game's picture, sharp at any screen scale (utils/artCache.ts): IGDB's key art at 720p when its guide has
@@ -3446,9 +3447,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         // Talk over the game sees the screen (owner, Dec 1 2026): the orb's screenshot of the game, kept by the server
         // (talkScreen) and read when the words are about it.
         ...(q.image ? { imageBase64: q.image, talkScreen: true } : {}),
-        // Only the Talk conversation (owner, Nov 30 2026: with the last Ask answer in front of it, a follow-up's "it"
-        // was taken for the Ask topic).
-        history: q.history.slice(-6),
+        // Talk and Ask as one conversation, in the order things were said (owner, Dec 6 2026: Talk didn't know what Ask
+        // had just answered; utils/sharedHistory.ts, which keeps the newest last so "it" means the latest topic).
+        history: sharedHistory(linesOfMessages(tab.messages), linesOfMessages(tab.talk)),
         // The Talk tab's Immersive switch, not Settings' (owner, Nov 30 2026): the game's narrator, in character.
         // (On unless switched off: owner, Dec 1 2026, "the immersive mode in talk is so much better ... I want it to be
         // the default voice mode in talk".)
@@ -3720,7 +3721,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           // Only what the server reads (server.ts: the last 6 messages' role and text; whether there are any): never
           // the earlier screenshots, drawn pictures or markers, which made every question upload the whole
           // conversation (session companion step 0, Nov 18 2026).
-          history: (aside ? asideTab?.messages || [] : activeTab.messages.filter((m) => !m.aside && !m.asideMoved)).filter((m) => !m.aside && !m.asideMoved).slice(-6).map((m) => ({ role: m.role, text: typeof m.text === 'string' ? m.text : '' })),
+          // Ask and Talk as one conversation (owner, Dec 6 2026; utils/sharedHistory.ts). A side question: that game's
+          // own questions only.
+          history: aside ? sharedHistory(linesOfMessages(asideTab?.messages), []) : sharedHistory(linesOfMessages(activeTab.messages), linesOfMessages(activeTab.talk)),
           // A side question: this game's screenshot isn't about the other game.
           imageBase64: aside ? undefined : imageBase64,
           audioBase64,
