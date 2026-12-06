@@ -133,3 +133,54 @@ export function sharedTalk(tab: GameTab | undefined, max = 20): { id: string; ro
     .sort((a, b) => a.at - b.at)
     .slice(-max);
 }
+
+// ---- Delete this playthrough (owner, Dec 6 2026: "a way to easily delete playthroughs that erase it everywhere but
+// with an are you sure you want to delete this playthrough warning") ----
+
+/** Games erased from the account (users/{uid}.erasedGames): a key per name (gameKey) and per Steam app (`app:<id>`) → when. */
+export type Erased = Record<string, number>;
+const ERASED_MAX = 200;
+
+/** The keys an erase is recorded under: each name, and the Steam app. */
+export function eraseKeys(names: (string | undefined | null)[], appId?: number): string[] {
+  const keys = new Set(names.map((n) => gameKey(String(n || ''))).filter(Boolean));
+  const app = Number(appId) || 0;
+  if (app > 0 && app < 900_000_000) keys.add(`app:${app}`);
+  return [...keys];
+}
+
+/** When this game was last erased from the account (0: never). What a device still has from before that is dropped, never sent back. */
+export function erasedAt(erased: unknown, game: AccountGame): number {
+  if (!erased || typeof erased !== 'object') return 0;
+  const e = erased as Record<string, unknown>;
+  return Math.max(0, ...eraseKeys([game.name], game.appId).map((k) => Number(e[k]) || 0));
+}
+
+const tabKeys = (t: GameTab) => eraseKeys([t.name, t.activeSteamGame?.name, (t as any).memoryKey], Number(t.activeSteamGame?.appId) || 0);
+
+/**
+ * The account's spaces with this playthrough's space taken out (tombstoned, so no device's copy brings it back) and
+ * the game recorded as erased. `names`: every name the game's records are kept under (the record and the story by
+ * utils/playthrough playKey, the desktop's progress by the lowercase name). `shared`: another space of the same game
+ * is still there; it shares the game's record and story, so those stay (and nothing is recorded as erased). Pure.
+ */
+export function eraseGame(cloud: TabState, game: AccountGame, o: { tabId?: string; names?: string[]; erased?: unknown; now?: number } = {}): {
+  tabs: GameTab[]; deleted: TabState['deleted']; erased: Erased; names: string[]; shared: boolean; removed: string[];
+} {
+  const now = o.now ?? Date.now();
+  const live = liveTabs(cloud);
+  const target = (o.tabId ? live.find((t) => t.id === o.tabId) : undefined) || tabFor(live, game);
+  const names = [...new Set([game.name, ...(o.names || []), target?.name, target?.activeSteamGame?.name, (target as any)?.memoryKey]
+    .map((s) => String(s || '').trim().slice(0, 200)).filter(Boolean))].slice(0, 8);
+  const keys = eraseKeys(names, Number(game.appId) || Number(target?.activeSteamGame?.appId) || 0);
+  const removed = [...new Set([target?.id, o.tabId].filter((x): x is string => !!x))];
+  const deleted = { ...cloud.deleted };
+  for (const id of removed) deleted[id] = now;
+  const tabs = cloud.tabs.filter((t) => !removed.includes(t?.id));
+  const shared = liveTabs({ tabs, deleted }).some((t) => tabKeys(t).some((k) => keys.includes(k)));
+  const before: Erased = {};
+  if (o.erased && typeof o.erased === 'object') for (const [k, v] of Object.entries(o.erased as object)) if (Number(v) > 0) before[k] = Number(v);
+  const all = shared ? before : { ...before, ...Object.fromEntries(keys.map((k) => [k, now])) };
+  const erased = Object.fromEntries(Object.entries(all).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, ERASED_MAX));
+  return { tabs, deleted, erased, names, shared, removed };
+}

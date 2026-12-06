@@ -8,6 +8,7 @@ import type { ChatMessage } from '../types';
 
 const GAMES = 'qcw_games';
 const GAME = (k: string) => `qcw_game_${k}`;
+const TALK = (k: string) => `qcw_talk_${k}`;
 const MAX_TURNS = 40;
 
 export const gameId = (g: Pick<Game, 'name' | 'appId'>) => (g.appId ? `a${g.appId}` : `n${g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60)}`);
@@ -32,22 +33,24 @@ export function recentGames(): Game[] {
   return read<Game[]>(GAMES, []);
 }
 
+/** seenAt: when it was picked here (a game deleted on another device after that leaves the list: WebApp's Start). */
 export function rememberGame(g: Game): void {
   const list = recentGames().filter((x) => gameId(x) !== gameId(g));
-  write(GAMES, [g, ...list].slice(0, 12));
+  write(GAMES, [{ ...g, seenAt: Date.now() }, ...list].slice(0, 12));
 }
 
-export function forgetGame(g: Game): void {
+/** The game off this device: off Your games, its questions and answers, where the player is, and its Talk. */
+export function forgetGame(g: Pick<Game, 'name' | 'appId'>): void {
   write(GAMES, recentGames().filter((x) => gameId(x) !== gameId(g)));
   try {
     localStorage.removeItem(GAME(gameId(g)));
+    localStorage.removeItem(TALK(gameId(g)));
   } catch {
     /* fine */
   }
 }
 
 /** This game's Talk conversation on this device (the newest 40; the account has the same when signed in). */
-const TALK = (k: string) => `qcw_talk_${k}`;
 export function loadTalk(g: Game): ChatMessage[] {
   const v = read<ChatMessage[]>(TALK(gameId(g)), []);
   return Array.isArray(v) ? v : [];

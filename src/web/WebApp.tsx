@@ -12,13 +12,14 @@ import { readAloud, type Reading } from '../utils/readAloud';
 import { unlockAudio } from '../utils/ttsPlayer';
 import { getApiBaseUrl } from '../utils/api';
 import './web.css';
-import { ask, fetchVisual, searchGames, sendVisualEvent, sendVote, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
-import { gameId, loadGame, loadTalk, rememberGame, recentGames, saveGame, saveTalk } from './webStore';
-import { addTurn, cloudTabs, placeOf, removeTurnCloud, saveTalkCloud, tabFor, talkOf, turnsOf } from './webCloud';
+import { ask, fetchVisual, searchGames, sendVisualEvent, sendVote, storyConn, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
+import { forgetGame, gameId, loadGame, loadTalk, rememberGame, recentGames, saveGame, saveTalk } from './webStore';
+import { eraseOnAccount, flushErases } from '../utils/erasePlaythrough';
+import { addTurn, cloudAccount, erasedAt, placeOf, removeTurnCloud, saveTalkCloud, tabFor, talkOf, turnsOf } from './webCloud';
 import { TalkView } from '../components/TalkView';
 import { mergeTalk } from '../hooks/tabMerge';
 import type { ChatMessage } from '../types';
-import { addEntries, emptyPlaythrough, fetchSaveState, loadPlay, savePlay, setState as setPlayState, type Playthrough } from './webPlay';
+import { addEntries, emptyPlaythrough, erasePlayHere, fetchSaveState, loadPlay, savePlay, setState as setPlayState, type Playthrough } from './webPlay';
 import { playthroughForRequest } from '../utils/playthrough';
 import { StoryCard } from './StoryCard';
 import { PlayView } from './PlayView';
@@ -109,10 +110,18 @@ function AccountCta({ who, status, onSignIn, onSubscribe }: { who: Who; status: 
 function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) => void; onAccount: () => void; cta: React.ReactNode }) {
   // Signed in: the account's games too (the desktop app's spaces), newest first, then this device's.
   const [cloud, setCloud] = useState<ShownGame[]>([]);
+  // Games deleted on another device since they were picked here leave this device's list too (Delete this playthrough).
+  const [erased, setErased] = useState<Record<string, number>>({});
   useEffect(() => {
     if (!who.user) { setCloud([]); return; }
     let alive = true;
-    cloudTabs(who.user.uid).then((tabs) => { if (alive) setCloud(tabs.filter((t) => (t.messages || []).length).map(fromTab)); });
+    const uid = who.user.uid;
+    // A playthrough deleted here while offline: taken off the account first.
+    flushErases(storyConn(who), uid).finally(() => cloudAccount(uid).then(({ tabs, erased: gone }) => {
+      if (!alive) return;
+      setCloud(tabs.filter((t) => (t.messages || []).length).map(fromTab));
+      setErased(gone);
+    }));
     return () => { alive = false; };
   }, [who.user?.uid]);
   const [q, setQ] = useState('');
@@ -122,13 +131,18 @@ function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) =>
   const { games: guides } = useGuideIndex() as { games: GuideIndexGame[] | null };
   const recentAll = useMemo<ShownGame[]>(() => {
     const seen = new Set<string>();
-    return [...cloud, ...recentGames()].filter((g) => { const k = gkey(g.name); if (seen.has(k)) return false; seen.add(k); return true; }).map((g: ShownGame) => {
-      // This device's place and last question for games the account doesn't have (or newer here).
-      const here = loadGame(g);
-      const lastLocal = [...here.turns].reverse().find((x) => x.q && x.q !== 'About your screenshot');
-      return { ...g, placeName: g.placeName || (here.place?.name ? String(here.place.name) : undefined), lastQ: g.lastQ || (lastLocal ? (lastLocal.heard || lastLocal.q) : undefined) };
+    const here = recentGames().filter((g) => {
+      if (erasedAt(erased, g) <= (Number((g as any).seenAt) || 0)) return true;
+      forgetGame(g);
+      return false;
     });
-  }, [cloud]);
+    return [...cloud, ...here].filter((g) => { const k = gkey(g.name); if (seen.has(k)) return false; seen.add(k); return true; }).map((g: ShownGame) => {
+      // This device's place and last question for games the account doesn't have (or newer here).
+      const mine = loadGame(g);
+      const lastLocal = [...mine.turns].reverse().find((x) => x.q && x.q !== 'About your screenshot');
+      return { ...g, placeName: g.placeName || (mine.place?.name ? String(mine.place.name) : undefined), lastQ: g.lastQ || (lastLocal ? (lastLocal.heard || lastLocal.q) : undefined) };
+    });
+  }, [cloud, erased]);
   // Every game with its box art (looked up by name when it has none).
   const recent = useWithArt(who, recentAll.slice(0, 10));
   const [allGames, setAllGames] = useState(false);
@@ -462,20 +476,25 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     return (guides || []).find((g) => gkey(g.game) === gkey(game.name));
   }, [guides, game.guideKey, game.name]);
 
-  useEffect(() => saveGame(game, state), [game, state]);
+  // Deleted (Delete this playthrough): nothing more is kept or sent for it from this page.
+  const deletedRef = useRef(false);
+  useEffect(() => { if (!deletedRef.current) saveGame(game, state); }, [game, state]);
 
   // Signed in: this game's space on the account (the desktop app's questions and answers, and where the player is).
   useEffect(() => {
     if (!who.user) return;
     let alive = true;
     const uid = who.user.uid;
-    cloudTabs(uid).then(async (tabs) => {
-      if (!alive) return;
+    cloudAccount(uid).then(async ({ tabs, erased }) => {
+      if (!alive || deletedRef.current) return;
       const tab = tabFor(tabs, game);
       const inCloud = new Set((tab?.messages || []).map((m) => m.id));
+      // Deleted on another device (Delete this playthrough): what this device still has from before then goes.
+      const gone = erasedAt(erased, game);
+      if (gone) setState((s) => (s.turns.some((x) => x.at <= gone) ? { ...s, turns: s.turns.filter((x) => x.at > gone), ...(tab ? {} : { place: null, done: [], now: undefined }) } : s));
       // Talk: the account's and this device's, together; what only this device had goes up to the account.
       const cloudTalk = talkOf(tab);
-      const localTalk = loadTalk(game);
+      const localTalk = loadTalk(game).filter((m) => (Number(m.timestamp) || 0) > gone);
       setTalk(mergeTalk(cloudTalk, localTalk) || []);
       const ids = new Set(cloudTalk.map((m) => m.id));
       const missing = localTalk.filter((m) => !ids.has(m.id));
@@ -492,9 +511,9 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       }
       // Questions asked on this device before they were saved to the account (or while it couldn't be reached): added
       // now, oldest first, so the desktop app gets them too. Each is added once (the merge skips a message it has).
-      const behind = loadGame(game).turns.filter((x) => x.answer && !x.id.startsWith('c-') && !inCloud.has(`w${x.id}-q`)).sort((a, b) => a.at - b.at);
+      const behind = loadGame(game).turns.filter((x) => x.answer && x.at > gone && !x.id.startsWith('c-') && !inCloud.has(`w${x.id}-q`)).sort((a, b) => a.at - b.at);
       for (const x of behind) {
-        if (!alive) return;
+        if (!alive || deletedRef.current) return;
         await addTurn(uid, game, x, null);
       }
     });
@@ -686,13 +705,31 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     void send({ question: initialAsk });
   }, [initialAsk]);
 
+  /**
+   * Delete this playthrough (owner, Dec 6 2026: "a way to easily delete playthroughs that erase it everywhere but with an
+   * are you sure you want to delete this playthrough warning"; the Playthrough tab asks first): off this device (Your
+   * games, its questions, Talk, place and record) and, signed in, off the account, so every device (utils/erasePlaythrough;
+   * offline, it's sent the next time). Then back to the game list. False: the account couldn't be reached yet.
+   */
+  const deletePlay = async (): Promise<boolean> => {
+    deletedRef.current = true;
+    stopReading();
+    stopRef.current?.abort();
+    erasePlayHere(who, game.name);
+    forgetGame(game);
+    const ok = who.user ? await eraseOnAccount(storyConn(who), who.user.uid, game) : true;
+    if (ok) onBack();
+    else setTimeout(onBack, 3500);
+    return ok;
+  };
+
   const addTalk = (msgs: ChatMessage[]) => {
     setTalk((cur) => {
       const next = [...cur, ...msgs].slice(-40);
-      saveTalk(game, next);
+      if (!deletedRef.current) saveTalk(game, next);
       return next;
     });
-    if (who.user) void saveTalkCloud(who.user.uid, game, msgs);
+    if (who.user && !deletedRef.current) void saveTalkCloud(who.user.uid, game, msgs);
     onAnswered();
   };
   const clearTalk = () => {
@@ -803,7 +840,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
           ))}
           {tab === 'play' && (
             <PlayView game={game.name} place={state.place} play={play} onChange={changePlay} hasGuide={!!guide} onOpenGuide={() => setTab('guide')}
-              goal={goal} onMoveOn={moveOn} onSetPlace={setPlace} onLocate={locate} facts={worthFacts} story={<StoryCard who={who} game={game} />}
+              goal={goal} onMoveOn={moveOn} onSetPlace={setPlace} onLocate={locate} facts={worthFacts} story={<StoryCard who={who} game={game} />} onDelete={deletePlay}
               onAsk={(q, next) => void send(next ? { question: t(quickLabelKey('next')), quick: 'next' } : { question: q })} />
           )}
           {tab === 'me' && me}

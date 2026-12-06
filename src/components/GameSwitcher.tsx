@@ -307,6 +307,19 @@ export function GameSwitcher({
                     <span className="ml-auto flex-shrink-0 text-[11.5px] text-zinc-500">{t('switch.changeGame')}</span>
                   </button>
                 )}
+                {/* Delete this playthrough (owner, Dec 6 2026): asks first, then it's erased on every device. */}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    close(false);
+                    setToDelete({ id: active.id, name: active.name });
+                  }}
+                  className={item}
+                >
+                  <Trash2 className="w-4 h-4 text-red-400" />
+                  <span className="truncate">{t('switch.deletePlay')}</span>
+                </button>
               </>
             )}
           </div>

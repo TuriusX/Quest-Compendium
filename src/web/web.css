@@ -79,6 +79,8 @@
 .qcw .w-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; padding: 11px 16px; font-weight: 600; border: 0; cursor: pointer; }
 .qcw .w-btn.primary { background: #fff; color: #111; }
 .qcw .w-btn.ghost { background: transparent; border: 1px solid var(--w-line); color: var(--w-ink); }
+.qcw .w-btn.danger { background: #dc2626; color: #fff; }
+.qcw .w-btn:disabled { opacity: 0.6; cursor: default; }
 .qcw .w-dots span { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--w-acc); animation: qcw-dot 1.2s infinite ease-in-out; }
 .qcw .w-dots span:nth-child(2) { animation-delay: .15s; }
 .qcw .w-dots span:nth-child(3) { animation-delay: .3s; }
@@ -98,6 +100,7 @@
 .qcw .w-chip-sm { font-size: 12.5px; padding: 5px 11px; }
 .qcw .w-chip.on { border-color: var(--w-acc-line); background: var(--w-acc-dim); color: var(--w-acc); }
 .qcw .w-chip.warn { border-color: rgba(251, 146, 60, 0.5); color: var(--w-bad); }
+.qcw .w-chip.danger { border-color: rgba(248, 113, 113, 0.45); color: #f87171; }
 
 /* Playthrough's goal: Now, Next, Watch out (like the desktop's quest log). */
 .qcw .w-goal { padding: 16px; display: grid; gap: 14px; border-color: var(--w-acc-line); }

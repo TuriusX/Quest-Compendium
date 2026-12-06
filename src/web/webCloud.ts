@@ -10,21 +10,28 @@ import { db } from '../lib/firebase';
 import { cleanTombstones, removeUndefinedFields, sanitizeTabsForCloud, type TabState } from '../hooks/tabMerge';
 import type { ChatMessage, GameTab } from '../types';
 import type { Game, Place, Turn } from './webApi';
-import { tabFor, withTalk as withTalkShared, withTurn as withTurnShared } from '../utils/accountTurns';
+import { erasedAt, tabFor, withTalk as withTalkShared, withTurn as withTurnShared } from '../utils/accountTurns';
 
-export { tabFor };
+export { erasedAt, tabFor };
 
-/** The account's game spaces, newest first (the desktop's and this app's). */
-export async function cloudTabs(uid: string): Promise<GameTab[]> {
+/**
+ * The account's game spaces, newest first (the desktop's and this app's), and the games deleted from it (Delete this
+ * playthrough on any device: what this device still has from before then is dropped, never sent back).
+ */
+export async function cloudAccount(uid: string): Promise<{ tabs: GameTab[]; erased: Record<string, number> }> {
   try {
     const snap = await getDoc(doc(db, 'users', uid));
     const data: any = snap.exists() ? snap.data() : {};
     const deleted = cleanTombstones(data.deletedTabs);
     const tabs: GameTab[] = (Array.isArray(data.tabs) ? data.tabs : []).filter((t: any) => t && t.id && t.name && (deleted[t.id] === undefined || (t.lastActive || 0) > deleted[t.id]));
-    return tabs.sort((a, b) => (b.lastActive || b.createdAt || 0) - (a.lastActive || a.createdAt || 0));
+    return { tabs: tabs.sort((a, b) => (b.lastActive || b.createdAt || 0) - (a.lastActive || a.createdAt || 0)), erased: data.erasedGames && typeof data.erasedGames === 'object' ? data.erasedGames : {} };
   } catch {
-    return [];
+    return { tabs: [], erased: {} };
   }
+}
+
+export async function cloudTabs(uid: string): Promise<GameTab[]> {
+  return (await cloudAccount(uid)).tabs;
 }
 
 /** A space's conversation as questions and answers (the last few). */
@@ -81,7 +88,10 @@ export async function saveTalkCloud(uid: string, game: Game, add: ChatMessage[],
       const snap = await tx.get(ref);
       const data: any = snap.exists() ? snap.data() : {};
       const now = Date.now();
-      const r = withTalk({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game, add, clear, now);
+      const gone = erasedAt(data.erasedGames, game);
+      const fresh = add.filter((m) => (Number(m.timestamp) || now) > gone);
+      if (!fresh.length && !clear.length) return;
+      const r = withTalk({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game, fresh, clear, now);
       if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), deletedTabs: r.deleted, updatedAt: now }), { mergeFields: ['tabs', 'deletedTabs', 'updatedAt'] });
     });
   } catch (e: any) {
@@ -101,6 +111,8 @@ export async function addTurn(uid: string, game: Game, turn: Turn, place: Place 
       const snap = await tx.get(ref);
       const data: any = snap.exists() ? snap.data() : {};
       const now = Date.now();
+      // Asked before the player deleted this playthrough: not brought back.
+      if ((turn.at || now) <= erasedAt(data.erasedGames, game)) return null;
       const r = withTurn({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game, turn, place, now);
       if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), deletedTabs: r.deleted, updatedAt: now }), { mergeFields: ['tabs', 'deletedTabs', 'updatedAt'] });
       return r.id;

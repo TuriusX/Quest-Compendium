@@ -199,8 +199,14 @@ export function TalkView({
       stream = await (micDeviceId
         ? navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: micDeviceId } } }).catch(() => navigator.mediaDevices.getUserMedia({ audio: true }))
         : navigator.mediaDevices.getUserMedia({ audio: true }));
-    } catch {
-      setNote(t('talk.micError'));
+    } catch (e: any) {
+      // Why, so the player knows what to do (owner, Dec 6 2026, iPhone Safari: "Why is this happening with the
+      // microphone?"): blocked for the site (Safari: aA > Website Settings), no mic, or another app has it.
+      const name = String(e?.name || '');
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      setNote(t(name === 'NotAllowedError' || name === 'SecurityError' ? (ios ? 'talk.micBlockedIos' : 'talk.micBlocked')
+        : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'talk.micNone'
+        : name === 'NotReadableError' || name === 'AbortError' ? 'talk.micBusy' : 'talk.micError'));
       setHF(false);
       setP('idle');
       return;
@@ -235,7 +241,8 @@ export function TalkView({
       if (!entry.send || !chunks.length) { setP('idle'); return; }
       const reader = new FileReader();
       reader.onloadend = () => void send({ audio: String(reader.result || '') });
-      reader.readAsDataURL(new Blob(chunks, { type: 'audio/webm' }));
+      // The recording's own type: iPhones record MP4, not WebM (labelled WebM, the server couldn't read it).
+      reader.readAsDataURL(new Blob(chunks, { type: (rec.mimeType || 'audio/webm').split(';')[0] }));
     };
     rec.start();
     playBlipSound(soundEnabled);

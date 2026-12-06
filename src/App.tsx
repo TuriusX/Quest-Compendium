@@ -57,8 +57,10 @@ import { setEntryDone, readDone, exportAllDone, importAllDone, GUIDE_DONE_EVENT 
 import { SPOT_EVENT, type SpotRequest } from './utils/spotIt';
 import {
   addEntries, editEntry, removeEntry, forgetAnswers, setState, editState, clearPlaythrough, mergePlaythrough, playthroughForRequest, readLocal, writeLocal,
-  emptyPlaythrough, OPEN_PLAYTHROUGH_EVENT, type Playthrough, type PlayKind, type PlayEntry,
+  emptyPlaythrough, OPEN_PLAYTHROUGH_EVENT, playKey, type Playthrough, type PlayKind, type PlayEntry,
 } from './utils/playthrough';
+import { eraseKeys } from './utils/accountTurns';
+import { eraseOnAccount, flushErases } from './utils/erasePlaythrough';
 import { qaPair, logWithout } from './utils/answerFind';
 import { recordDeletedMessages, TALK_KEEP } from './hooks/tabMerge';
 import type { TalkAsk } from './components/TalkView';
@@ -2269,6 +2271,11 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     if (playSaveTimer.current) clearTimeout(playSaveTimer.current);
     playSaveTimer.current = setTimeout(() => void writeCloud(uid, game, next), 800);
   };
+  // A playthrough deleted while offline: taken off the account once signed in again (utils/erasePlaythrough).
+  useEffect(() => {
+    if (!playUid || !user || typeof (user as any).getIdToken !== 'function') return;
+    void flushErases({ apiBase: getApiBaseUrl(), token: () => (user as any).getIdToken().catch(() => null), app: 'desktop' }, playUid);
+  }, [playUid]);
   /** Choices and key items an answer noted, or a guide entry ticked: added when the memory is on. */
   const rememberPlay = (items: { kind: PlayKind; text: string; source: 'answer' | 'guide'; msgId?: string }[]) => {
     if (!memoryOn || !items.length) return;
@@ -4217,6 +4224,39 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     }
   };
 
+  /**
+   * Delete this playthrough (owner, Dec 6 2026: "a way to easily delete playthroughs that erase it everywhere but with
+   * an are you sure you want to delete this playthrough warning"): the "Delete this playthrough?" dialog's Delete. The
+   * space goes as before (handleDeleteTab, synced to every device), and so do its playthrough record and progress here
+   * and, signed in, everything on the account (server /api/account/erase-game: also the story), unless another space of
+   * the same game is still here (they share those). An empty tab closed by itself (game detection's undo) only closes.
+   */
+  const handleErasePlaythrough = (tabId: string) => {
+    const gone = tabs.find((t) => t.id === tabId);
+    handleDeleteTab(tabId);
+    if (!gone) return;
+    const names = [...new Set([gone.name, gone.memoryKey, gone.activeSteamGame?.name].map((n) => String(n || '').trim()).filter(Boolean))];
+    const appId = Number(gone.activeSteamGame?.appId) || 0;
+    const keys = eraseKeys(names, appId);
+    const shared = tabs.some((t) => t.id !== tabId && eraseKeys([t.name, t.memoryKey, t.activeSteamGame?.name], Number(t.activeSteamGame?.appId) || 0).some((k) => keys.includes(k)));
+    if (!shared) {
+      // Its record on this computer: cleared (a copy that merges as nothing), and nothing still waiting to be saved.
+      if (playSaveTimer.current && names.some((n) => playKey(n) === playKey(playGame))) { clearTimeout(playSaveTimer.current); playSaveTimer.current = null; }
+      for (const n of names) writeLocal(playOwner, n, clearPlaythrough(readLocal(playOwner, n)));
+      const lower = new Set(names.map((n) => n.toLowerCase()));
+      const without = <T,>(m: Record<string, T> | undefined) => (m && Object.keys(m).some((k) => lower.has(k)) ? Object.fromEntries(Object.entries(m).filter(([k]) => !lower.has(k))) : m);
+      setSettings((s) => {
+        const gameProgress = without(s.gameProgress);
+        const gameDone = without(s.gameDone);
+        return gameProgress === s.gameProgress && gameDone === s.gameDone ? s : { ...s, gameProgress, gameDone };
+      });
+    }
+    if (playUid && user && typeof (user as any).getIdToken === 'function') {
+      void eraseOnAccount({ apiBase: getApiBaseUrl(), token: () => (user as any).getIdToken().catch(() => null), app: 'desktop' }, playUid,
+        { name: gone.activeSteamGame?.name || gone.name, appId }, { tabId, names });
+    }
+  };
+
   // Playthrough Notes Handlers
   const handleUpdateNotes = (notes: string) => {
     if (!activeTab) return;
@@ -4466,7 +4506,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           onSelectTab={handleSelectTab}
           onStartCreateTab={spacesOn && spaces ? () => setIsGameSearchOpen(true) : handleStartCreateTab}
           onStartRenameTab={spacesOn && spaces ? undefined : handleStartRenameTab}
-          onDeleteTab={handleDeleteTab}
+          onDeleteTab={handleErasePlaythrough}
           onOpenGuides={() => window.dispatchEvent(new CustomEvent('qc-open-guides-tab'))}
           onOpenNotes={() => setIsNotesOpen(true)}
           onOpenQuests={() => setIsQuestsOpen(true)}

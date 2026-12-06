@@ -6,13 +6,13 @@ import express from 'express';
 const logDebug = (...args: any[]) => {};
 import { GoogleGenAI, Modality, HarmCategory, HarmBlockThreshold, ThinkingLevel } from '@google/genai';
 import { logBanner, logUsage, withOutputCap, maybeBilledFailure, worstCaseDollars, requestCost, billedUsage, estimateCost } from './usage';
-import { playKey } from './src/utils/playthrough';
+import { emptyPlaythrough, mergePlaythrough, playKey } from './src/utils/playthrough';
 import { recordSpend, spendArea, spendAreaMiddleware, setSpendArea, inSpendArea } from './spendLedger';
 import dotenv from 'dotenv';
 import xml2js from 'xml2js';
 import { initializeApp, getApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue, getFirestore } from 'firebase-admin/firestore';
 import nodeFs from 'fs';
 import nodeOs from 'os';
 import nodePath from 'path';
@@ -35,7 +35,7 @@ import { answerFactsOn, factsForPlace, factsForQuestion, tallyFacts } from './an
 import { learnFromAnswer, shouldLearn } from './answerLearn';
 import { checkAnswerAgainstGuide } from './answerGuideCheck';
 import { countForPulse } from './gamePulse';
-import { chronicleLines, chronicleNow, playDays, planChronicle, chroniclePrompt, parseEntries, toChapter, sortChapters, readChronicle, saveChapters, claimWrite, releaseWrite, reserveChapter, addChapterCost, normalizeChronicleConfig, validTz, CHRONICLE_MODEL, type ChronicleConfig } from './chronicle';
+import { chronicleRef, chronicleLines, chronicleNow, playDays, planChronicle, chroniclePrompt, parseEntries, toChapter, sortChapters, readChronicle, saveChapters, claimWrite, releaseWrite, reserveChapter, addChapterCost, normalizeChronicleConfig, validTz, CHRONICLE_MODEL, type ChronicleConfig } from './chronicle';
 import { registerSpot } from './spot';
 import { deckUpdateNote } from './deckNotice';
 import { DONE_RULES, PLAYTHROUGH_RULES, extractDone } from './src/utils/progressMemory';
@@ -82,7 +82,7 @@ import { QUICK_PROMPTS, isQuickId } from './src/utils/quickQuestions';
 import { CARD_SUMMARY_PROMPT, CARD_SUMMARY_IMMERSIVE, CARD_SUMMARY_MODEL, CARD_SUMMARY_MAX_TOKENS, summaryInput, cleanSummary } from './src/utils/cardSummary';
 import { SAVE_STATE_PROMPT, saveStateInput, parseSaveState } from './src/utils/saveState';
 import { cleanTombstones, removeUndefinedFields, sanitizeTabsForCloud } from './src/hooks/tabMerge';
-import { liveTabs, sharedTalk, sharedTurns, tabFor, withTalk, withTurn } from './src/utils/accountTurns';
+import { eraseGame, erasedAt, liveTabs, sharedTalk, sharedTurns, tabFor, withTalk, withTurn } from './src/utils/accountTurns';
 import { SESSION_NOTE_PROMPT, sessionNoteInput, cleanSessionNote, cleanNoteRequest } from './src/utils/earlierSessions';
 import { decidePremium, stripeViewFor, cachedStripeView, forgetStripeView } from './premium';
 import { recordDailyCost, recordLimitHit, recordAnswerGame } from './searchGuard';
@@ -2951,6 +2951,8 @@ percentages:
         const snap = await tx.get(ref);
         const data: any = snap.exists ? snap.data() : {};
         const now = Date.now();
+        // Asked before the player deleted this playthrough (a Deck that was offline): not brought back.
+        if (at <= erasedAt(data.erasedGames, game)) return '';
         const r = withTurn({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game,
           { id, q, voice: !!t.voice, at, answer, sources }, place, now,
           { prefix: 'd', model: String(t.model || '').slice(0, 60) || 'Steam Deck', title: String(t.title || '').slice(0, 60) || undefined, steps, combat: !!t.combat });
@@ -2979,7 +2981,10 @@ percentages:
         const snap = await tx.get(ref);
         const data: any = snap.exists ? snap.data() : {};
         const now = Date.now();
-        const r = withTalk({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game, add as any, [], now);
+        const gone = erasedAt(data.erasedGames, game);
+        const fresh = add.filter((m: any) => m.timestamp > gone);
+        if (!fresh.length) return;
+        const r = withTalk({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game, fresh as any, [], now);
         if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), deletedTabs: r.deleted, updatedAt: now }), { mergeFields: ['tabs', 'deletedTabs', 'updatedAt'] });
       });
       return res.json({ ok: true });
@@ -2999,10 +3004,70 @@ percentages:
       const data: any = snap.exists ? snap.data() : {};
       const tab = tabFor(liveTabs({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }), game);
       const max = Math.max(1, Math.min(40, Number(req.body?.max) || 20));
-      return res.json({ ok: true, turns: sharedTurns(tab, max), talk: sharedTalk(tab, max), place: tab?.place?.name ? { name: String(tab.place.name).slice(0, 80) } : null });
+      // erasedAt: when the player deleted this playthrough (on any device); a Deck drops what it still has from before.
+      return res.json({ ok: true, turns: sharedTurns(tab, max), talk: sharedTalk(tab, max), place: tab?.place?.name ? { name: String(tab.place.name).slice(0, 80) } : null, erasedAt: erasedAt(data.erasedGames, game) || undefined });
     } catch (err: any) {
       console.log('[account] turns not read:', err?.message);
       return res.status(500).json({ error: "Couldn't read your account." });
+    }
+  });
+
+  /**
+   * Delete this playthrough (owner, Dec 6 2026: "a way to easily delete playthroughs that erase it everywhere but with
+   * an are you sure you want to delete this playthrough warning"; every app asks first). On the account: the game's
+   * space (questions, Talk, quest log, place, notes; tombstoned so no device's copy brings it back), its playthrough
+   * record (left as a cleared copy, so another device's older copy merges to nothing: utils/playthrough clearedAt), its
+   * story (the Chronicle) and the desktop's progress for it (settings.gameProgress / gameDone); and the game is
+   * recorded as erased (users/{uid}.erasedGames), so the web app and the Deck drop what they still have from before.
+   * Another space of the same game keeps the game's shared record and story. Signed in only; nothing paid.
+   */
+  app.post('/api/account/erase-game', requireAuth, async (req, res) => {
+    const uid = accountUid(req, res);
+    if (!uid) return;
+    try {
+      const b = req.body || {};
+      const game = accountGame(b.game);
+      if (!game) return res.status(400).json({ error: 'Missing the game.' });
+      const tabId = String(b.tabId || '').replace(/[^\w-]/g, '').slice(0, 80) || undefined;
+      const names = (Array.isArray(b.names) ? b.names : []).slice(0, 4).map((n: any) => String(n || '').trim().slice(0, 200)).filter(Boolean);
+      const db = getFirestore();
+      const ref = db.collection('users').doc(uid);
+      // When the player deleted it (sent later when the device was offline): what was played since on another device stays.
+      const now = Math.min(Date.now(), Math.max(Date.now() - 30 * 86_400_000, Number(b.at) || Date.now()));
+      const r = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const data: any = snap.exists ? snap.data() : {};
+        const e = eraseGame({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game, { tabId, names, erased: data.erasedGames, now });
+        if (!snap.exists) return e;
+        const updates: any[] = ['tabs', sanitizeTabsForCloud(e.tabs), 'deletedTabs', e.deleted, 'erasedGames', e.erased, 'updatedAt', Date.now()];
+        if (!e.shared) {
+          const settings: any = data.settings || {};
+          for (const k of new Set(e.names.map((n) => n.toLowerCase()))) {
+            for (const field of ['gameProgress', 'gameDone']) if (settings[field] && k in settings[field]) updates.push(new FieldPath('settings', field, k), FieldValue.delete());
+          }
+        }
+        tx.update(ref, ...(updates as [any, any, ...any[]]));
+        return e;
+      });
+      if (!r.shared) {
+        const keys = [...new Set(r.names.map((n) => playKey(n)))].filter((k) => k !== 'unknown');
+        const playRef = (k: string) => ref.collection('playthrough').doc(k);
+        await Promise.all(keys.flatMap((k) => [
+          // A cleared copy, not a deleted document: another device's older copy merges into it as nothing.
+          playRef(k).get().then((d) => {
+            if (!d.exists) return null;
+            const x: any = d.data() || {};
+            const kept = mergePlaythrough({ ...emptyPlaythrough(), ...x, entries: Array.isArray(x.entries) ? x.entries : [] }, { ...emptyPlaythrough(), clearedAt: now, updatedAt: now });
+            return playRef(k).set(removeUndefinedFields({ ...kept, erasedAt: now, game: String(x.game || k).slice(0, 160) }));
+          }),
+          chronicleRef(uid, k, db).delete(),
+        ]));
+      }
+      console.log(`[account] playthrough deleted (${r.removed.length} space${r.removed.length === 1 ? '' : 's'}${r.shared ? ', another of the game kept' : ''})`);
+      return res.json({ ok: true, shared: r.shared, at: now });
+    } catch (err: any) {
+      console.log('[account] playthrough not deleted:', err?.message);
+      return res.status(500).json({ error: "Couldn't delete it from your account. Try again." });
     }
   });
 

@@ -31,6 +31,17 @@ export function savePlay(w: Who, game: string, p: Playthrough): void {
   timers.set(k, setTimeout(() => void writeCloud(uid, game, p), 800));
 }
 
+/** Delete this playthrough: the record on this device cleared (a copy that merges as nothing) and nothing left waiting to be saved. */
+export function erasePlayHere(w: Who, game: string): void {
+  if (w.user) {
+    const k = `${w.user.uid}:${game}`;
+    const old = timers.get(k);
+    if (old) clearTimeout(old);
+    timers.delete(k);
+  }
+  writeLocal(ownerOf(w), game, clearPlaythrough(readLocal(ownerOf(w), game)));
+}
+
 export { addEntries, clearPlaythrough, editState, emptyPlaythrough, removeEntry, setState, type PlayKind, type Playthrough };
 
 /** The save record updated from one answer; null when the call fails (the old record stays). */

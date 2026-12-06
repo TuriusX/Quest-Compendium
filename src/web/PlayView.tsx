@@ -118,7 +118,29 @@ function Line({ label, value, onSave, placeholder }: { label: string; value: str
   );
 }
 
-export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide, goal, onMoveOn, onAsk, onSetPlace, onLocate, facts, story }: {
+/**
+ * Delete this playthrough (owner, Dec 6 2026: "a way to easily delete playthroughs that erase it everywhere but with an
+ * are you sure you want to delete this playthrough warning"): asks first, in the page.
+ */
+function DeletePlay({ game, onDelete }: { game: string; onDelete: () => Promise<boolean> }) {
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!ask) return <div><button className="w-chip danger" onClick={() => setAsk(true)}><Trash2 size={14} /> Delete this playthrough</button></div>;
+  return (
+    <div className="w-card" role="alertdialog" aria-labelledby="w-del-title" style={{ padding: 16, display: 'grid', gap: 10, borderColor: 'rgba(248, 113, 113, 0.45)' }}>
+      <div id="w-del-title" style={{ fontWeight: 700, fontSize: 16 }}>Delete this playthrough?</div>
+      <div style={{ fontSize: 14.5, color: 'var(--w-dim)' }}>Are you sure you want to delete this playthrough? {game} is erased on all your devices: its questions, Talk, playthrough record and story. This can't be undone.</div>
+      {failed && <div style={{ fontSize: 14, color: 'var(--w-bad)' }}>It's gone from this device. Your account couldn't be reached; it's deleted there the next time you open the app.</div>}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button className="w-btn danger" disabled={busy} onClick={async () => { setBusy(true); setFailed(!(await onDelete())); setBusy(false); }}><Trash2 size={15} /> {busy ? 'Deleting…' : 'Delete'}</button>
+        <button className="w-btn ghost" disabled={busy} autoFocus onClick={() => setAsk(false)}>Keep it</button>
+      </div>
+    </div>
+  );
+}
+
+export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide, goal, onMoveOn, onAsk, onSetPlace, onLocate, facts, story, onDelete }: {
   game: string;
   place: Place | null;
   play: Playthrough;
@@ -135,6 +157,8 @@ export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide, g
   facts?: React.ReactNode;
   /** Your story (the Chronicle's chapters), when there is one. */
   story?: React.ReactNode;
+  /** Delete this playthrough everywhere (after the page asks); false when the account couldn't be reached. */
+  onDelete?: () => Promise<boolean>;
 }) {
   const st = play.state;
   const choices = play.entries.filter((e) => e.kind === 'choice');
@@ -204,6 +228,7 @@ export function PlayView({ game, place, play, onChange, onOpenGuide, hasGuide, g
           </div>
         </>
       )}
+      {onDelete && <DeletePlay game={game} onDelete={onDelete} />}
     </div>
   );
 }
