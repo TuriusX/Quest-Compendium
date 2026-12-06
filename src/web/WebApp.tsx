@@ -9,7 +9,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ArrowLeft, ArrowUp, BookOpen, Camera, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines, Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, Trash2, Image as ImageIcon, Plus, Sparkles, Zap } from 'lucide-react';
 import { readAloud, type Reading } from '../utils/readAloud';
-import { unlockAudio } from '../utils/ttsPlayer';
+import { audioAfterMic, audioForMic, unlockAudio } from '../utils/ttsPlayer';
 import { getApiBaseUrl } from '../utils/api';
 import './web.css';
 import { ask, fetchVisual, searchGames, sendVisualEvent, sendVote, storyConn, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
@@ -622,6 +622,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
 
   const startVoice = async () => {
     if (recording) { rec.current?.r.stop(); return; }
+    audioForMic();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const r = new MediaRecorder(stream);
@@ -630,6 +631,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
       r.onstop = () => {
         stream.getTracks().forEach((x) => x.stop());
+        audioAfterMic();
         setRecording(false);
         const cancelled = rec.current?.cancel;
         rec.current = null;
@@ -641,6 +643,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       r.start();
       setRecording(true);
     } catch {
+      audioAfterMic();
       setNote('The microphone isn’t available. Check that this site may use the microphone, then try again.');
     }
   };

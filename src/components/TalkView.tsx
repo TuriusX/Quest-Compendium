@@ -19,7 +19,7 @@ import { getApiBaseUrl } from '../utils/api';
 import { playBlipSound } from '../utils/audio';
 import { readChatStream } from '../utils/chatStream';
 import { TalkSpeaker } from '../utils/talkVoice';
-import { unlockAudio } from '../utils/ttsPlayer';
+import { audioAfterMic, audioForMic, unlockAudio } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
 import { live as liveMode } from '../utils/liveSession';
 import { useLive, useLiveAvailable, LiveControls } from './LivePanel';
@@ -195,18 +195,20 @@ export function TalkView({
     stopSpeaking();
     setNote('');
     let stream: MediaStream;
+    audioForMic();
     try {
       stream = await (micDeviceId
         ? navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: micDeviceId } } }).catch(() => navigator.mediaDevices.getUserMedia({ audio: true }))
         : navigator.mediaDevices.getUserMedia({ audio: true }));
     } catch (e: any) {
+      audioAfterMic();
       // Why, so the player knows what to do (owner, Dec 6 2026, iPhone Safari: "Why is this happening with the
       // microphone?"): blocked for the site (Safari: aA > Website Settings), no mic, or another app has it.
       const name = String(e?.name || '');
       const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       setNote(t(name === 'NotAllowedError' || name === 'SecurityError' ? (ios ? 'talk.micBlockedIos' : 'talk.micBlocked')
         : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'talk.micNone'
-        : name === 'NotReadableError' || name === 'AbortError' ? 'talk.micBusy' : 'talk.micError'));
+        : name === 'NotReadableError' || name === 'AbortError' ? 'talk.micBusy' : 'talk.micError') + (/^(NotAllowed|Security|NotFound|Overconstrained|NotReadable|Abort)Error$/.test(name) || !name ? '' : ` (${name})`));
       setHF(false);
       setP('idle');
       return;
@@ -236,6 +238,7 @@ export function TalkView({
     rec.onstop = () => {
       entry.stopLevel();
       stream.getTracks().forEach((x) => x.stop());
+      audioAfterMic();
       recRef.current = null;
       playBlipSound(soundEnabled);
       if (!entry.send || !chunks.length) { setP('idle'); return; }

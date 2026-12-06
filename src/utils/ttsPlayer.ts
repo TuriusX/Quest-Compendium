@@ -21,6 +21,25 @@ function sharedCtx(): AudioContext {
  * (and the device voice) inside the tap, so a reply that comes later is heard; on iPhones it also asks for media
  * playback, so the voice isn't muted by the ring/silent switch.
  */
+/**
+ * Before the microphone (owner, Dec 6 2026: Talk's mic "isn't available" on an iPhone with the mic allowed): an iPhone
+ * won't record while the page asks for playback only (unlockAudio), so the page lets Safari choose while it records.
+ */
+export function audioForMic(): void {
+  try {
+    const nav = navigator as any;
+    if (nav.audioSession && nav.audioSession.type === 'playback') nav.audioSession.type = 'auto';
+  } catch { /* older browsers */ }
+}
+
+/** After the microphone: playback again, so the voice isn't muted by the ring/silent switch. */
+export function audioAfterMic(): void {
+  try {
+    const nav = navigator as any;
+    if (nav.audioSession && nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback';
+  } catch { /* older browsers */ }
+}
+
 export function unlockAudio(): void {
   if (typeof window === 'undefined') return;
   try {

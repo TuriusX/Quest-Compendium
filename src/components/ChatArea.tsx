@@ -67,7 +67,7 @@ import { showFirstRunHints } from '../utils/sessions';
 import { ENTRY_ICON_PATHS, ENTRY_COLORS, type EntryKind } from '../utils/entryKind';
 import { isGoalAnswer } from '../utils/questLogView';
 import { isCompanion } from '../utils/companion';
-import { TtsPlayer, loudness } from '../utils/ttsPlayer';
+import { TtsPlayer, audioAfterMic, audioForMic, loudness } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
 import type { Detection } from './DetectionLine';
 import { padClicking } from '../utils/padClick';
@@ -675,7 +675,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
     playBlipSound(soundEnabled);
     try {
-      // The microphone picked in Settings, else Windows' default (also when the picked one is unplugged).
+      // The microphone picked in Settings, else Windows' default (also when the picked one is unplugged). An iPhone
+      // asked for playback only can't record: Safari chooses while recording (utils/ttsPlayer audioForMic).
+      audioForMic();
       const stream = await (micDeviceId
         ? navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: micDeviceId } } }).catch(() => navigator.mediaDevices.getUserMedia({ audio: true }))
         : navigator.mediaDevices.getUserMedia({ audio: true }));
@@ -709,7 +711,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         if (cancelRecordingRef.current) {
           cancelRecordingRef.current = false;
           immersiveRef.current = false;
-          stream.getTracks().forEach((track) => track.stop());
+          stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
           return;
         }
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
@@ -720,12 +722,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           immersiveRef.current = false;
           // Let go almost at once (push-to-talk, Dec 1 2026): nothing to send.
           if (audioBlob.size < 3000) {
-            stream.getTracks().forEach((track) => track.stop());
+            stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
             return;
           }
           reader.onloadend = () => { onTalkSpokenRef.current?.(String(reader.result || '')); };
           reader.readAsDataURL(audioBlob);
-          stream.getTracks().forEach((track) => track.stop());
+          stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
           return;
         }
         
@@ -755,7 +757,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           setInputQuestion('');
         };
         // Stop all tracks to release microphone
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach(track => track.stop()); audioAfterMic();
       };
 
       mediaRecorder.start();
@@ -788,7 +790,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         autoEndRef.current = () => { clearInterval(iv); void ctx.close().catch(() => {}); };
       }
     } catch (err: any) {
-      console.warn('Microphone access warning:', err?.message || err);
+      console.warn('Microphone access warning:', err?.message || err); audioAfterMic();
       setIsRecording(false);
       if (auto) voiceDone('cancel');
     }
@@ -993,7 +995,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         playChimeSound(soundEnabled);
       }
 
-      stream.getTracks().forEach(track => track.stop());
+      stream.getTracks().forEach(track => track.stop()); audioAfterMic();
       if (video.parentNode) video.parentNode.removeChild(video);
       setIsCapturingScreen(false);
       return dataUrl;
