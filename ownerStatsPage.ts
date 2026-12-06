@@ -43,7 +43,7 @@ async function ownersOf(w: Who): Promise<Set<string>> {
 /** Day by day (Central days, the last 30): questions, players, platforms, sign-ups, locate checks, site questions. */
 async function series(now: number, owners: Set<string>, signups: number[]) {
   const days = Array.from({ length: SERIES_DAYS }, (_, i) => dayOf(now - (SERIES_DAYS - 1 - i) * DAY));
-  const by = new Map(days.map((d) => [d, { day: d, q: 0, players: new Set<string>(), guests: new Set<string>(), desktop: 0, deck: 0, web: 0, signups: 0, loc: 0, locFound: 0, site: 0, limitRefused: 0, talk: 0, talkSpoken: 0, talkPlayers: new Set<string>() }]));
+  const by = new Map(days.map((d) => [d, { day: d, q: 0, players: new Set<string>(), guests: new Set<string>(), desktop: 0, deck: 0, web: 0, signups: 0, loc: 0, locFound: 0, site: 0, limitRefused: 0, talk: 0, talkSpoken: 0, talkDollars: 0, talkSearched: 0, talkDesktop: 0, talkDeck: 0, talkWeb: 0, talkPlayers: new Set<string>(), talkGuests: new Set<string>() }]));
   const from = now - SERIES_DAYS * DAY - DAY;
   const hours = (await getFirestore().collection('statsHours').where('at', '>=', from).get()).docs.map((d) => d.data() as any);
   for (const h of hours) {
@@ -54,7 +54,12 @@ async function series(now: number, owners: Set<string>, signups: number[]) {
       row.q += Number(p.q) || 0;
       (p.g ? row.guests : row.players).add(who);
       // Talk replies (counted from Dec 1 2026; before that they were in q).
-      if (Number(p.t) > 0) { row.talk += Number(p.t) || 0; row.talkSpoken += Number(p.tv) || 0; row.talkPlayers.add(who); }
+      if (Number(p.t) > 0) {
+        row.talk += Number(p.t) || 0; row.talkSpoken += Number(p.tv) || 0;
+        row.talkDollars += Number(p.tc) || 0; row.talkSearched += Number(p.ts) || 0;
+        for (const [a, n] of Object.entries((p.ta || {}) as Record<string, number>)) if (a === 'desktop' || a === 'deck' || a === 'web') row[a === 'desktop' ? 'talkDesktop' : a === 'deck' ? 'talkDeck' : 'talkWeb'] += Number(n) || 0;
+        (p.g ? row.talkGuests : row.talkPlayers).add(who);
+      }
       for (const [a, n] of Object.entries((p.a || {}) as Record<string, number>)) if (a === 'desktop' || a === 'deck' || a === 'web') row[a] += Number(n) || 0;
     }
     for (const [who, l] of Object.entries((h.loc || {}) as Record<string, any>)) {
@@ -71,7 +76,7 @@ async function series(now: number, owners: Set<string>, signups: number[]) {
   const costBy = new Map(costs.map((c) => [c.day, c]));
   return [...by.values()].map((r) => {
     const c = costBy.get(r.day);
-    return { day: r.day, q: r.q, players: r.players.size, guests: r.guests.size, desktop: r.desktop, deck: r.deck, web: r.web, signups: r.signups, loc: r.loc, locFound: r.locFound, site: r.site, limitRefused: r.limitRefused, talk: r.talk, talkSpoken: r.talkSpoken, talkPlayers: r.talkPlayers.size, costQ: c?.q || 0, dollars: c?.dollars || 0, searched: c?.searched ?? null };
+    return { day: r.day, q: r.q, players: r.players.size, guests: r.guests.size, desktop: r.desktop, deck: r.deck, web: r.web, signups: r.signups, loc: r.loc, locFound: r.locFound, site: r.site, limitRefused: r.limitRefused, talk: r.talk, talkSpoken: r.talkSpoken, talkDollars: r.talkDollars, talkSearched: r.talkSearched, talkDesktop: r.talkDesktop, talkDeck: r.talkDeck, talkWeb: r.talkWeb, talkPlayers: r.talkPlayers.size, talkGuests: r.talkGuests.size, costQ: c?.q || 0, dollars: c?.dollars || 0, searched: c?.searched ?? null };
   });
 }
 
@@ -188,7 +193,7 @@ export function page(firebaseConfig: Record<string, string>): string {
   button:hover { border-color: var(--accent); } .tab.on { border-color: var(--accent); background: #2a2140; color: #fff; }
   button.primary { background: var(--accent); color: #16101f; border-color: var(--accent); font-weight: 600; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
-  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; } @media (min-width: 560px) { .kpis { grid-template-columns: repeat(3, 1fr); } } @media (min-width: 1000px) { .kpis { grid-template-columns: repeat(6, 1fr); } }
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; } @media (min-width: 560px) { .kpis { grid-template-columns: repeat(3, 1fr); } } @media (min-width: 1000px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
   .kpi .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .kpi .l { font-size: 12px; color: var(--dim); } .kpi .s { font-size: 12px; color: var(--dim); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .up { color: var(--ok); } .down { color: var(--bad); }
@@ -239,11 +244,14 @@ export function page(firebaseConfig: Record<string, string>): string {
       let base = 0;
       keys.forEach((k, j) => {
         const v = Number(d[k]) || 0; if (!v) return;
-        s += '<rect x="' + (L + i * bw + 1.5) + '" y="' + y(base + v) + '" width="' + Math.max(1, bw - 3) + '" height="' + (y(base) - y(base + v)) + '" rx="2" fill="' + colors[j] + '"/>';
+        // A few days only (Talk, from Dec 1): bars kept slim and centred in their day.
+        const rw = Math.max(1, Math.min(bw - 3, opts.small ? 26 : 34));
+        s += '<rect x="' + (L + i * bw + (bw - rw) / 2) + '" y="' + y(base + v) + '" width="' + rw + '" height="' + (y(base) - y(base + v)) + '" rx="2" fill="' + colors[j] + '"/>';
         base += v;
       });
       s += '<rect x="' + (L + i * bw) + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '" fill="transparent" data-tip="' + esc(opts.tip(d)) + '"/>';
-      if (i % (opts.small ? 7 : 5) === (days.length - 1) % (opts.small ? 7 : 5)) s += '<text x="' + (L + i * bw + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + d.day.slice(5).replace('-', '/') + '</text>';
+      const every = days.length <= 10 ? 1 : opts.small ? 7 : 5;
+      if (i % every === (days.length - 1) % every) s += '<text x="' + (L + i * bw + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + d.day.slice(5).replace('-', '/') + '</text>';
     });
     return s + '</svg>';
   }
@@ -254,25 +262,37 @@ export function page(firebaseConfig: Record<string, string>): string {
     tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
   });
 
-  // Talk (owner, Dec 1 2026: "include talk statistics"): counted from Dec 1 2026, apart from questions.
+  // Talk (owner, Dec 1 2026: "include talk statistics"; Dec 5 2026: "cost per question but not cost per talk reply.
+  // Also there isn't any graphs for talk data"): counted from Dec 1 2026, apart from questions, so the charts start there.
+  const TALK_FROM = '2026-12-01';
   function talkCard(d) {
     const t = d.talk, users = t.players + t.guests, all = d.now.players + d.now.guests;
     const pct = (a, b) => (b ? Math.round(100 * a / b) + '%' : '–');
     const apps = [['Desktop', t.apps.desktop || 0], ['Deck', t.apps.deck || 0], ['Web', t.apps.web || 0]];
-    const amax = Math.max(1, ...apps.map((x) => x[1]));
-    // The last 14 days (counted from Dec 1 2026; days before that show as none).
-    const days = d.series.slice(-14);
-    return '<div class="grid2">' +
+    const days = d.series.filter((x) => x.day >= TALK_FROM).map((x) => ({ ...x, talkTyped: x.talk - x.talkSpoken, talkPer: x.talk ? x.talkDollars / x.talk : 0 }));
+    const small = { w: 380, h: 170, small: true };
+    const chart = (title, keys, colors, opts, legend) => '<div class="card"><h2>' + title + '</h2>' + bars(days, keys, colors, { ...small, label: title, ...opts }) +
+      (legend ? '<div class="legend">' + legend.map(([c, l]) => '<span><i class="sw" style="background:' + c + '"></i>' + l + '</span>').join('') + '</div>' : '') + '</div>';
+    const per = (x) => (x.talk ? x.talkDollars / x.talk : 0);
+    const since = days.length >= 30 ? 'last 30 days' : 'since Dec 1';
+    return (days.length ? '<div class="card"><h2>Talk replies a day · ' + since + '</h2>' + bars(days, ['talkDesktop', 'talkDeck', 'talkWeb'], ['var(--accent)', 'var(--bar2)', 'var(--warn)'], { label: 'Talk replies a day', ...(innerWidth < 600 ? { w: 380, small: true } : {}), tip: (x) => '<b>' + x.day + '</b><br>' + x.talk + ' replies (' + x.talkSpoken + ' spoken) · ' + (x.talkPlayers + x.talkGuests) + ' player(s)<br>desktop ' + x.talkDesktop + ' · Deck ' + x.talkDeck + ' · web ' + x.talkWeb }) +
+        '<div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Desktop</span><span><i class="sw" style="background:var(--bar2)"></i>Deck</span><span><i class="sw" style="background:var(--warn)"></i>Web</span></div></div>' : '') +
+      '<div class="grid2">' +
       '<div class="card"><h2>Talk · ' + LABEL[d.window] + '</h2>' + rows([
         ['Replies', t.replies + ' · ' + pct(t.spoken, t.replies) + ' spoken, ' + pct(t.replies - t.spoken, t.replies) + ' typed'],
         ['Players using Talk', users + ' (' + t.players + ' signed in, ' + t.guests + ' guest' + (t.guests === 1 ? '' : 's') + ') · ' + pct(users, all) + ' of active players'],
         ['Replies a player', users ? (t.replies / users).toFixed(1) : '–'],
         ['Also asked in Ask', t.askedToo + ' of ' + users + ' (' + pct(t.askedToo, users) + ')'],
         ['Cost', money(t.dollars) + (t.replies ? ' · ' + money(t.dollars / t.replies, 4) + ' a reply' : '') + ' · ' + pct(t.searched, t.replies) + ' searched'],
+        ['By platform', apps.map(([a, v]) => a + ' ' + v).join(' · ')],
         ['Ran out of Talk replies', t.limited.players + ' player' + (t.limited.players === 1 ? '' : 's') + ' · ' + t.limited.refused + ' refused'],
-      ]) + '<h2 style="margin-top:16px">Talk by platform</h2>' + rows(apps.map(([a, v]) => [a + '<div class="bar" style="width:' + (100 * v / amax) + '%"></div>', v])) +
-      '<p class="note">Counted from Dec 1 2026. Before that, Talk replies were counted as questions.</p></div>' +
-      '<div class="card"><h2>Talk replies a day</h2>' + (days.length ? bars(days.map((x) => ({ ...x, talkTyped: x.talk - x.talkSpoken })), ['talkSpoken', 'talkTyped'], ['var(--accent)', 'var(--bar2)'], { w: 380, h: 170, small: true, label: 'Talk replies a day', tip: (x) => '<b>' + x.day + '</b><br>' + x.talk + ' replies (' + x.talkSpoken + ' spoken) · ' + x.talkPlayers + ' player(s)' }) + '<div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Spoken</span><span><i class="sw" style="background:var(--bar2)"></i>Typed</span></div>' : '<p class="dim">No days yet.</p>') + '</div>' +
+      ]) +
+      '<p class="note">Counted from Dec 1 2026. Before that, Talk replies were counted as questions. A reply’s cost is its answer; the voice reading it is under All spending (Read aloud and voices).</p></div>' +
+      (days.length
+        ? chart('Talk cost per reply', ['talkPer'], ['var(--warn)'], { money: true, tip: (x) => '<b>' + x.day + '</b><br>' + (x.talk ? money(per(x), 4) + ' a reply<br>' + x.talk + ' replies, ' + money(x.talkDollars) + ', ' + Math.round(100 * x.talkSearched / x.talk) + '% searched' : 'no replies') }) +
+          chart('Talk players a day', ['talkPlayers', 'talkGuests'], ['var(--accent)', 'var(--bar2)'], { tip: (x) => '<b>' + x.day + '</b><br>' + x.talkPlayers + ' signed in · ' + x.talkGuests + ' guests' }, [['var(--accent)', 'Signed in'], ['var(--bar2)', 'Guests']]) +
+          chart('Spoken or typed', ['talkSpoken', 'talkTyped'], ['var(--accent)', 'var(--bar2)'], { tip: (x) => '<b>' + x.day + '</b><br>' + x.talkSpoken + ' spoken · ' + x.talkTyped + ' typed' }, [['var(--accent)', 'Spoken'], ['var(--bar2)', 'Typed']])
+        : '<div class="card"><p class="dim">No days yet.</p></div>') +
     '</div>';
   }
 
@@ -316,11 +336,12 @@ export function page(firebaseConfig: Record<string, string>): string {
     const limTotal = d.limits.free.players + d.limits.guest.players + d.limits.premium.players;
     const k = [
       kpi('Questions', n.questions, delta(n.questions, p.questions) + (all ? ' · ' + (n.questions / all).toFixed(1) + ' a player' : '')),
+      ...(d.talk ? [kpi('Talk replies', d.talk.replies, delta(d.talk.replies, d.talkPrev ? d.talkPrev.replies : 0) + ' · ' + (d.talk.players + d.talk.guests) + ' player' + (d.talk.players + d.talk.guests === 1 ? '' : 's'))] : []),
       kpi('Players', all, n.players + ' signed in, ' + n.guests + ' guest' + (n.guests === 1 ? '' : 's') + ' · ' + delta(all, pAll)),
       kpi('New vs returning', (all - n.returning) + ' / ' + n.returning, 'new / returning players'),
       kpi('Sign-ups', n.signups, delta(n.signups, p.signups) + (n.fromSite ? ' · ' + n.fromSite + ' from the site' : '')),
       kpi('Cost per question', perQ, (d.window === '24h' ? 'today: ' : '') + d.cost.q + ' questions, ' + money(d.cost.dollars) + (d.cost.q ? ' · ' + Math.round(100 * d.cost.searched / d.cost.q) + '% searched' : '')),
-      ...(d.talk ? [kpi('Talk replies', d.talk.replies, delta(d.talk.replies, d.talkPrev ? d.talkPrev.replies : 0) + ' · ' + (d.talk.players + d.talk.guests) + ' player' + (d.talk.players + d.talk.guests === 1 ? '' : 's'))] : []),
+      ...(d.talk ? [kpi('Cost per Talk reply', d.talk.replies ? money(d.talk.dollars / d.talk.replies, 3) : '–', d.talk.replies + ' replies, ' + money(d.talk.dollars) + (d.talk.replies ? ' · ' + Math.round(100 * d.talk.searched / d.talk.replies) + '% searched' : ''))] : []),
       kpi('Hit the daily limit', limTotal, 'free ' + d.limits.free.players + ' · guests ' + d.limits.guest.players + ' · Premium ' + d.limits.premium.players),
     ].join('');
     const s = d.series;
