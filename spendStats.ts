@@ -42,6 +42,7 @@ export function classify(source: string, area: string): { group: GroupId; line: 
   if (/^(save-state|session-note)$/.test(a)) return { group: 'apps', line: 'Save record and session notes' };
   if (/^stream-game$/.test(a)) return { group: 'apps', line: 'Game detection' };
   if (/^discord$/.test(a)) return { group: 'apps', line: 'Discord asks' };
+  if (/^chronicle$/.test(a)) return { group: 'apps', line: 'Stories (Previously on…)' };
   if (a === 'failed-calls') return { group: 'other', line: 'Failed calls (counted at their worst case)' };
   if (a === 'background') return { group: 'other', line: 'Server background work' };
   return { group: 'other', line: a };
