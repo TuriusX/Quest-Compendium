@@ -224,10 +224,12 @@ export function TalkView({
     const buf = new Float32Array(analyser.fftSize);
     const decide = voiceEnd();
     const t0 = performance.now();
+    let peak = 0;
     const iv = setInterval(() => {
       if (rec.state !== 'recording') return;
       analyser.getFloatTimeDomainData(buf);
       const rms = rmsOf(buf);
+      if (rms > peak) peak = rms;
       micLevel.current = Math.min(1, Math.sqrt(rms) * 2.2);
       const s = decide(rms, performance.now() - t0);
       if (s === 'end') stopListening(true);
@@ -242,6 +244,9 @@ export function TalkView({
       recRef.current = null;
       playBlipSound(soundEnabled);
       if (!entry.send || !chunks.length) { setP('idle'); return; }
+      // Sent before any words (owner, Dec 6 2026: never count a question that heard no words): thrown away, no Talk
+      // used. (A meter that never heard a sound at all doesn't block it.)
+      if (peak > 0 && !decide.spoke()) { setNote(t('talk.notHeard')); setP('idle'); return; }
       const reader = new FileReader();
       reader.onloadend = () => void send({ audio: String(reader.result || '') });
       // The recording's own type: iPhones record MP4, not WebM (labelled WebM, the server couldn't read it).

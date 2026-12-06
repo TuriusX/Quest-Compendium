@@ -10,6 +10,7 @@ import remarkGfm from 'remark-gfm';
 import { ArrowLeft, ArrowUp, BookOpen, Camera, MapPin, Mic, Search, X, MessageCircle, ScrollText, UserRound, AudioLines, Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, Trash2, Image as ImageIcon, Plus, Sparkles, Zap } from 'lucide-react';
 import { readAloud, type Reading } from '../utils/readAloud';
 import { audioAfterMic, audioForMic, unlockAudio } from '../utils/ttsPlayer';
+import { wordsMeter } from '../utils/voiceEnd';
 import { getApiBaseUrl } from '../utils/api';
 import './web.css';
 import { ask, fetchVisual, searchGames, sendVisualEvent, sendVote, storyConn, talkAsk, userStatus, voiceToken, watchWho, type Game, type Place, type Status, type Turn, type Who } from './webApi';
@@ -627,6 +628,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const r = new MediaRecorder(stream);
       const chunks: Blob[] = [];
+      const words = wordsMeter(stream);
       rec.current = { r, chunks, stream };
       r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
       r.onstop = () => {
@@ -635,7 +637,11 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
         setRecording(false);
         const cancelled = rec.current?.cancel;
         rec.current = null;
+        const heard = words.heard();
+        words.stop();
         if (cancelled || !chunks.length) return;
+        // No words in it (owner, Dec 6 2026): thrown away, no question used.
+        if (!heard) { setNote(t('talk.notHeard')); return; }
         const reader = new FileReader();
         reader.onloadend = () => void send({ question: '', audio: String(reader.result || '') });
         reader.readAsDataURL(new Blob(chunks, { type: r.mimeType || 'audio/webm' }));

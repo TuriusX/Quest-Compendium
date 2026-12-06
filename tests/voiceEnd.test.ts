@@ -63,3 +63,17 @@ assert.equal(r.t, 45000);
 assert.equal(rmsOf(new Float32Array([0.5, -0.5, 0.5, -0.5])), 0.5);
 assert.equal(rmsOf(new Float32Array([])), 0);
 console.log('voiceEnd: all passed');
+
+// Words heard? (Dec 6 2026: a question with no words isn't sent.) spoke() is what 'end' needs: loud for long enough.
+{
+  const quiet = voiceEnd();
+  for (let t = 0; t <= 3000; t += 50) quiet(0.004, t);
+  assert.equal(quiet.spoke(), false, 'silence: nothing heard');
+  const cough = voiceEnd();
+  for (let t = 0; t <= 3000; t += 50) cough(t >= 1000 && t < 1150 ? 0.2 : 0.004, t);
+  assert.equal(cough.spoke(), false, 'a cough (150 ms) is not words');
+  const words = voiceEnd();
+  for (let t = 0; t <= 3000; t += 50) words(t >= 600 && t < 1600 ? 0.08 : 0.004, t);
+  assert.equal(words.spoke(), true, 'a second of talking is words');
+  console.log('spoke(): ok');
+}

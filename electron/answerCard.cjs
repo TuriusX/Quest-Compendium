@@ -334,6 +334,27 @@ function createAnswerCard(opts) {
     if (on) win.setIgnoreMouseEvents(false);
     else win.setIgnoreMouseEvents(true);
   }
+  /**
+   * The orb held (Dec 6 2026): Talk until the button comes up. The page says when it's let go, and the button is watched
+   * here too (keyHeld.cjs), because the page never hears the let-go if the mouse wandered off the orb's window. At most
+   * two minutes.
+   */
+  let holdWatch = null;
+  function startHold() {
+    if (holdWatch) return;
+    dwellDone = true;
+    if (opts.onOrb) opts.onOrb('hold');
+    const t0 = Date.now();
+    holdWatch = setInterval(() => {
+      if (require('./keyHeld.cjs').mouseDown() === false || Date.now() - t0 > 120000) endHold();
+    }, 40);
+  }
+  function endHold() {
+    if (!holdWatch) return;
+    clearInterval(holdWatch);
+    holdWatch = null;
+    if (opts.onOrb) opts.onOrb('hold-end');
+  }
   function startWatch() {
     if (watch || fullScreen) return;
     watch = setInterval(() => {
@@ -342,7 +363,7 @@ function createAnswerCard(opts) {
       const b = win.getBounds();
       const x = p.x - b.x, y = p.y - b.y;
       const hit = hits.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-      over(hit ? hit.id : '');
+      over(hit ? hit.id : holdWatch ? 'orb' : ''); // (held: the orb keeps the mouse until it's let go)
       // The mouse resting on the orb opens the quick menu's fan (owner, Nov 19 2026), once per stay: a short dwell, so
       // a cursor passing over it doesn't. Only opens the menu; nothing in it is picked (main.cjs, wheel.cjs).
       if (overId === 'orb' && orbState.look(orb).orb && !orb.menu) {
@@ -594,11 +615,16 @@ function createAnswerCard(opts) {
   ipcMain.on('orb-action', (event, what) => {
     if (!fromCard(event) || !orb.on) return;
     const l = orbState.look(orb);
-    // A click on the orb talks (owner, Dec 1 2026, "Desktop Orb Talk"; the last card moved to the fan): it listens until
-    // the player stops talking, and a click while it listens sends now (main.cjs).
-    if (what === 'click' && (l.orb || (shownAt && current && current.caption))) {
+    // The orb pressed (owner, Dec 6 2026: a click asked by accident too often): resting on it doesn't open the fan now.
+    // HELD, it talks until it's let go; a click opens the fan (where Talk is one pick away), or, while Talk listens,
+    // sends now (main.cjs).
+    const orbUp = l.orb || (shownAt && current && current.caption);
+    if (what === 'press') { dwellDone = true; return; }
+    if (what === 'hold') { if (orbUp) startHold(); return; }
+    if (what === 'hold-end') return void endHold();
+    if (what === 'click' && orbUp) {
       dwellDone = true;
-      if (opts.onOrb) opts.onOrb('talk');
+      if (opts.onOrb) opts.onOrb('click');
       return;
     }
     // A click or the menu on the orb: a fan the mouse opened makes way (main.cjs).

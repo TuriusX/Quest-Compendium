@@ -68,7 +68,7 @@ import { ENTRY_ICON_PATHS, ENTRY_COLORS, type EntryKind } from '../utils/entryKi
 import { isGoalAnswer } from '../utils/questLogView';
 import { isCompanion } from '../utils/companion';
 import { TtsPlayer, audioAfterMic, audioForMic, loudness } from '../utils/ttsPlayer';
-import { voiceEnd, rmsOf } from '../utils/voiceEnd';
+import { voiceEnd, rmsOf, wordsMeter } from '../utils/voiceEnd';
 import type { Detection } from './DetectionLine';
 import { padClicking } from '../utils/padClick';
 import { TalkView, type TalkAsk } from './TalkView';
@@ -660,6 +660,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
   const micMeterEndRef = useRef<(() => void) | null>(null);
+  // Nothing heard (owner, Dec 6 2026: never count a question that heard no words): nothing is sent, and the player is
+  // told: on the card over the game (main.cjs voice-nothing), or beside the mic with the panel up.
+  const [notHeard, setNotHeard] = useState(false);
+  const notHeardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heardNothing = () => {
+    (window as any).electronAPI?.voiceNothing?.();
+    setNotHeard(true);
+    if (notHeardTimer.current) clearTimeout(notHeardTimer.current);
+    notHeardTimer.current = setTimeout(() => setNotHeard(false), 4000);
+  };
   // Talk over the game (Dec 1 2026): the orb is green while the microphone is open for Talk.
   useEffect(() => { (window as any).electronAPI?.talkListening?.(isRecording && talkVoiceRef.current); }, [isRecording]);
 
@@ -683,6 +693,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         : navigator.mediaDevices.getUserMedia({ audio: true }));
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
+      const words = wordsMeter(stream);
       // Talk (Dec 1 2026): the orb ripples with the player's voice while it listens.
       if (talkVoiceRef.current) {
         try {
@@ -708,10 +719,20 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         autoEndRef.current = null;
         micMeterEndRef.current?.();
         micMeterEndRef.current = null;
+        const heardWords = words.heard();
+        words.stop();
         if (cancelRecordingRef.current) {
           cancelRecordingRef.current = false;
           immersiveRef.current = false;
           stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
+          return;
+        }
+        // No words in it (silence, a cough, the game): thrown away, no question used.
+        if (!heardWords) {
+          talkVoiceRef.current = false;
+          immersiveRef.current = false;
+          stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
+          heardNothing();
           return;
         }
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
@@ -1742,13 +1763,18 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               onClick={toggleVoiceRecording}
               title={isRecording ? t('chat.stopVoice') : t('chat.voice')}
               aria-label={isRecording ? t('chat.stopVoice') : t('chat.voice')}
-              className={`p-2 rounded-xl transition-all cursor-pointer ${
+              className={`relative p-2 rounded-xl transition-all cursor-pointer ${
                 isRecording
                   ? 'bg-red-500/25 text-red-300 border border-red-500/40 animate-pulse shadow-[0_0_14px_rgba(239,68,68,0.5)]'
                   : 'text-zinc-400 hover:text-[var(--accent-color)] hover:bg-white/10'
               }`}
             >
               {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              {notHeard && !isRecording && (
+                <span role="status" className="absolute bottom-full right-0 mb-2 w-max max-w-[16rem] rounded-lg bg-zinc-900/95 border border-white/10 px-2.5 py-1.5 text-[11px] leading-snug text-left text-zinc-200 shadow-lg pointer-events-none">
+                  {t('talk.notHeard')}
+                </span>
+              )}
             </button>
 
             {/* Pro / Fast: in the top bar, or here when there's none */}

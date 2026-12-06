@@ -1066,8 +1066,30 @@
   // With the orb, the answer's text opens the panel at it (owner, Nov 19 2026: the panel comes only when asked for).
   for (const id of ['sum', 'title', 'intro', 'steps']) $(id).addEventListener('click', () => { if (O.on && cur && cur.state === 'answer') window.qcCard.action('open'); });
   $('body').addEventListener('click', () => { if (O.on && cur && cur.state === 'answer' && !expanded) window.qcCard.action('open'); });
-  // The orb: a left click brings the last card back, a right click opens its menu.
-  $('orb').addEventListener('click', () => window.qcCard.orb('click'));
+  // The orb (owner, Dec 6 2026: "single mouse clicking the orb doing a quick question ... makes too many accidental
+  // clicks that waste questions"): pressed and HELD it talks until it's let go (main.cjs); a click opens the quick
+  // menu's fan, which asks nothing by itself; a right click opens its menu.
+  const ORB_HOLD_MS = 300;
+  let orbDown = false, orbHeld = false, orbHoldTimer = 0;
+  $('orb').addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    orbDown = true;
+    orbHeld = false;
+    try { $('orb').setPointerCapture(e.pointerId); } catch { /* (the up may still come) */ }
+    window.qcCard.orb('press');
+    clearTimeout(orbHoldTimer);
+    orbHoldTimer = setTimeout(() => { if (orbDown) { orbHeld = true; window.qcCard.orb('hold'); } }, ORB_HOLD_MS);
+  });
+  const orbUp = (lost) => {
+    if (!orbDown) return;
+    orbDown = false;
+    clearTimeout(orbHoldTimer);
+    if (orbHeld) { orbHeld = false; window.qcCard.orb('hold-end'); }
+    else if (!lost) window.qcCard.orb('click');
+  };
+  $('orb').addEventListener('pointerup', (e) => { if (e.button === 0) orbUp(false); });
+  $('orb').addEventListener('pointercancel', () => orbUp(true));
+  $('orb').addEventListener('lostpointercapture', () => orbUp(true));
   $('orb').addEventListener('contextmenu', (e) => { e.preventDefault(); window.qcCard.orb('menu'); });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   $('menu').addEventListener('click', (e) => {

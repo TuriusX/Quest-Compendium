@@ -30,7 +30,7 @@ export function voiceEnd(opts: Partial<typeof VOICE_END> = {}) {
   let samples = 0;
   let speech = 0;
   let lastLoud = -1;
-  return (level: number, t: number): VoiceEndState => {
+  const decide = (level: number, t: number): VoiceEndState => {
     if (start < 0) start = t;
     const dt = lastT < 0 ? 0 : Math.max(0, t - lastT);
     lastT = t;
@@ -55,6 +55,40 @@ export function voiceEnd(opts: Partial<typeof VOICE_END> = {}) {
     if (!spoke && age >= o.noSpeechMs) return 'nothing';
     return 'listen';
   };
+  /** Whether the player has said anything yet (as loud, for as long, as 'end' needs). */
+  return Object.assign(decide, { spoke: () => speech >= o.minSpeechMs });
+}
+
+/**
+ * Words heard? (owner, Dec 6 2026: never count a question that heard no words; silence, a cough or the game's sound is
+ * thrown away free.) The microphone's loudness every 50 ms, judged as voiceEnd judges it. heard() is true when the
+ * meter can't listen (no AudioContext, or it never got a sound at all), so a broken meter never blocks a question.
+ */
+export function wordsMeter(stream: MediaStream): { heard: () => boolean; stop: () => void } {
+  try {
+    const ctx = new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    const an = ctx.createAnalyser();
+    an.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Float32Array(an.fftSize);
+    const judge = voiceEnd({ noSpeechMs: Infinity, maxMs: Infinity, silenceMs: Infinity });
+    const t0 = performance.now();
+    let peak = 0;
+    const iv = setInterval(() => {
+      an.getFloatTimeDomainData(buf);
+      const v = rmsOf(buf);
+      if (v > peak) peak = v;
+      judge(v, performance.now() - t0);
+    }, 50);
+    let stopped = false;
+    return {
+      heard: () => peak === 0 || judge.spoke(),
+      stop: () => { if (stopped) return; stopped = true; clearInterval(iv); void ctx.close().catch(() => {}); },
+    };
+  } catch {
+    return { heard: () => true, stop: () => {} };
+  }
 }
 
 /** The loudness (RMS, 0..1) of an analyser's latest samples. */

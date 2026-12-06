@@ -511,8 +511,8 @@ export function ControllerLayer({
    * The quick menu (step 3): what used to sit on hidden buttons, in one ring. Trimmed Dec 2 2026 (owner: "there are too
    * many and it makes it flare out farther for no reason"): Help me here, Screenshot and ask (every question over the
    * game takes one), Find on screen (markers off), Switch game (the running game's compendium opens by itself),
-   * Settings and Hide (in the panel and on the orb's menu) left; Talk is the orb's click and the button held on the
-   * desktop, so only the full answer by voice ("Ask in full") is here.
+   * Settings and Hide (in the panel and on the orb's menu) left. Talk is back on the desktop's too (owner, Dec 6 2026:
+   * the orb's click asked by accident, so it's held to talk now and a click opens this, with Talk in it).
    */
   const desktop = !!electronAPI();
   // Live mode (Dec 3 2026, owner: "a live button pretty prominently in through the orb"): first on the quick menu where
@@ -524,9 +524,9 @@ export function ControllerLayer({
     // The full, thorough answer, asked out loud (owner, Dec 2 2026: "one of the flare out buttons should be the option to
     // choose the deeper ask function out right instead of talking and going deeper").
     ...(liveOffered ? [{ key: 'live', label: liveOn ? 'End Live' : 'Live', Icon: Eye, run: () => live.request(liveOn ? 'stop' : 'start') }] : []),
+    // Talk: say something, the short reply spoken (it listens until the player stops talking).
+    { key: 'talk', label: t('main.talk'), Icon: AudioLines, run: () => emit('qc-talk', { state: 'tauto' }) },
     { key: 'speak', label: t('pad.askFull'), Icon: BookOpenText, run: () => emit('trigger-voice-record') },
-    // Talk where the orb doesn't do it (the panel's own menu off the desktop): say something, the short reply spoken.
-    ...(!desktop ? [{ key: 'talk', label: t('main.talk'), Icon: AudioLines, run: () => emit('qc-talk', { state: 'tauto' }) }] : []),
     { key: 'questions', label: t('pad.questions'), Icon: CircleHelp, run: () => { setQIndex(0); setPanel('questions'); } },
     { key: 'log', label: t('pad.questLog'), Icon: ScrollText, run: () => emit('qc-toggle-log') },
     { key: 'type', label: t('pad.keyboard'), Icon: Keyboard, run: () => openKeyboardRef.current() },
@@ -624,7 +624,7 @@ export function ControllerLayer({
         title: t('pad.quickMenu'), listening: t('pad.listening'), listeningTap: t('pad.listeningTap'), select: t('pad.select'), close: t('common.close'),
         ask: t('pad.ask'), cancel: t('common.cancel'), back: t('pad.back'), accent, glyphs: { a: glyph('a', style), b: glyph('b', style), rb: glyph('rb', style), lb: glyph('lb', style) },
         // The fan from the orb (Nov 19 2026): how to pick with the mouse, and opening / closing its outer ring.
-        fanClick: t('orb.fanClick'), fanMore: t('orb.fanMore'), fanLess: t('orb.fanLess'), fanRest: t('orb.fanRest'),
+        fanClick: t('orb.fanClick'), holdTalk: t('orb.holdTalk'), holdKey: t('orb.holdKey'), fanMore: t('orb.fanMore'), fanLess: t('orb.fanLess'), fanRest: t('orb.fanRest'),
         // Opened from the keyboard (the quick menu shortcut): how to point, and listening with Enter.
         aim: t('pad.wheelAim'), listeningKeys: t('pad.listeningKeys'), listeningAuto: t('pad.listeningAuto'),
         // The quick questions list (its own view in the ring), the answer card's words, and the items the desktop app
@@ -647,6 +647,7 @@ export function ControllerLayer({
           orbOpen: t('orb.open'), orbLog: t('orb.log'), orbAsk: t('orb.ask'), orbMute: t('orb.mute'), orbHide: t('orb.hide'), orbTip: t('orb.tip'),
           orbHint: t('orb.hint'), orbHintPad: t('orb.hintPad'),
           askShot: t('pad.shotAsk'), askHelp: t('set.locateKey'), askSpoken: t('pad.cardSpoken'),
+          notHeard: t('card.notHeard'), notHeardBody: t('card.notHeardBody'),
         },
       },
     );

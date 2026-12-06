@@ -91,6 +91,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Voice from the quick menu (owner, Nov 20 2026): the recording ended by itself ('end': the player stopped talking,
   // it's sent) or never got going ('cancel': no microphone, nothing said, busy): the menu closes.
   voiceDone: (state) => ipcRenderer.send('voice-done', state === 'end' ? 'end' : 'cancel'),
+  // A spoken question with no words in it (Dec 6 2026): not sent; over the game, the card says so.
+  voiceNothing: () => ipcRenderer.send('voice-nothing'),
   // Every new answer, for the pop-up over the game (answerCard.cjs): its words, steps, model, place and one picture.
   // A question and answer the player deleted: the pop-up card forgets it.
   forgetAnswer: (id) => ipcRenderer.send('answer-forget', String(id || '')),

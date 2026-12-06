@@ -259,7 +259,14 @@
       document.getElementById('flabel').textContent = moreHover && !listening ? moreLabel : label;
       // The mouse: how to pick, and (while the outer ring is hidden) that resting on the orb shows more.
       const mouseHint = [strings.fanClick, L && L.outer && !outerOpen ? strings.fanRest : ''].filter(Boolean).join(' · ');
-      document.getElementById('fhint').textContent = listening || sel >= 0 || moreHover ? '' : mode === 'keys' ? strings.aim || '' : mode === 'mouse' ? mouseHint : '';
+      // Talk is held (owner, Dec 6 2026: "There probably needs to be a prompt or something so people know they have to
+      // hold the click"): with the mouse, "Hold the orb to talk" under the hint (and under Talk when it's pointed at);
+      // with Talk pointed at from the keyboard (the voice shortcut tapped), that holding the shortcut talks.
+      const talkPointed = !listening && !moreHover && items[sel] && items[sel].key === 'talk';
+      const holdHint = mode === 'mouse' ? strings.holdTalk || '' : mode === 'keys' && talkPointed ? strings.holdKey || '' : '';
+      const fhint = listening || moreHover ? '' : talkPointed ? holdHint
+        : sel >= 0 ? '' : mode === 'keys' ? strings.aim || '' : mode === 'mouse' ? [mouseHint, holdHint].filter(Boolean).join(' · ') : '';
+      document.getElementById('fhint').textContent = fhint;
       document.getElementById('fkeys').innerHTML = keys;
       requestAnimationFrame(fanHits);
       return;
@@ -448,7 +455,7 @@
     // pointed do nothing). The full ring starts on its first item, as before.
     // After a Talk reply, Go deeper (alone on the inner ring) is pointed at as it opens, so A or a click takes it; still
     // nothing is picked until then (owner, Dec 2 2026).
-    sel = fan ? (Number.isInteger(fan.point) ? fan.point : -1) : 0;
+    sel = fan ? (Number.isInteger(fan.point) ? fan.point : -1) : Number.isInteger(data.select) ? data.select : 0;
     fring = 0;
     hoverI = -1;
     outerOpen = false; // the inner ring only, until the outer one is asked for

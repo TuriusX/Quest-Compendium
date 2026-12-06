@@ -58,4 +58,33 @@ function watchKey(keys, holdMs, { onPress, onHold, onShort, onRelease, alsoDown 
   return { stop() { clearInterval(iv); }, ok: true };
 }
 
-module.exports = { watchKey, vkOf };
+/**
+ * The main key of a shortcut ('CommandOrControl+Shift+V' -> V) as a virtual-key code, or 0 when it isn't one we know:
+ * letters, digits, F1-F24, Space and the keys watchKey knows. (Owner, Dec 6 2026: the voice shortcut tells a tap from a
+ * hold by watching its key come up.)
+ */
+function vkOfAccelerator(acc) {
+  const k = String(acc || '').split('+').pop().trim();
+  if (/^[a-z]$/i.test(k)) return k.toUpperCase().charCodeAt(0);
+  if (/^[0-9]$/.test(k)) return k.charCodeAt(0);
+  const f = /^F([1-9]|1[0-9]|2[0-4])$/i.exec(k);
+  if (f) return 0x6f + Number(f[1]);
+  if (/^space$/i.test(k)) return 0x20;
+  return VK[k] || 0;
+}
+
+/** Whether a key is down now: true / false, or null when it can't be read (no Windows call, or no code). */
+function isDown(vk) {
+  const f = api();
+  if (!vk || !f) return null;
+  try { return (f(vk) & 0x8000) !== 0; } catch { return null; }
+}
+
+/** Whether a mouse button (either: a swapped mouse's primary is the physical right) is down, or null if unknown. */
+function mouseDown() {
+  const l = isDown(0x01);
+  const r = isDown(0x02);
+  return l === null || r === null ? null : l || r;
+}
+
+module.exports = { watchKey, vkOf, vkOfAccelerator, isDown, mouseDown };

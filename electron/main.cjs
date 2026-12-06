@@ -111,7 +111,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { createControllerService } = require('./controller.cjs');
 const { createWheel } = require('./wheel.cjs');
-const { watchKey } = require('./keyHeld.cjs');
+const { watchKey, vkOfAccelerator, isDown } = require('./keyHeld.cjs');
 // The game quieter while Talk listens and speaks (Dec 1 2026): every other app's volume, not ours (the narrator).
 const gameVolume = require('./gameVolume.cjs').createGameVolume({ exclude: [path.parse(process.execPath).name] });
 const { createAnswerCard } = require('./answerCard.cjs');
@@ -910,11 +910,17 @@ app.whenReady().then(() => {
       // A click on the orb with no card to bring back: the fan (already open from resting on it: it stays).
       if (what === 'fan-click') { if (!quickWheel.isOpen()) openQuickMenu({ mode: 'mouse', from: 'hover' }); return; }
       if (what === 'busy' && quickWheel && quickWheel.fanMode() === 'mouse') quickWheel.close();
-      // A click on the orb (Dec 1 2026, owner: Talk from the orb): listens until the player stops talking; a click
-      // while it listens sends now.
-      if (what === 'talk') {
+      // The orb HELD (owner, Dec 6 2026: "single mouse clicking the orb doing a quick question ... makes too many
+      // accidental clicks that waste questions"): Talk while it's held, sent when it's let go, as the Quest Compendium
+      // button held. A click: the fan (Talk is one pick away; opening it asks nothing), or, while Talk listens, send now.
+      if (what === 'hold') {
         if (quickWheel && quickWheel.isOpen()) quickWheel.close();
-        talkFromOrb(talkListeningNow ? 'end' : 'tauto');
+        return void talkFromOrb('tstart');
+      }
+      if (what === 'hold-end') return void talkFromOrb('end');
+      if (what === 'click') {
+        if (talkListeningNow) return void talkFromOrb('end');
+        if (!quickWheel.isOpen()) openQuickMenu({ mode: 'mouse', from: 'hover' });
       }
     },
   });
@@ -1056,6 +1062,17 @@ app.whenReady().then(() => {
   quickWheel.setRecordable(markersInRecordings); // in the player's own screenshots with the setting on (Nov 24 2026)
   // Voice from the quick menu ended by itself (the player stopped talking: it's sent; or it never got going): the menu
   // closes, and a sent question shows on the card as asking.
+  // A spoken question with no words in it (owner, Dec 6 2026: never count a question that heard no words): the app
+  // didn't send it; over the game, the card says so (and a "thinking" card for it goes).
+  ipcMain.on('voice-nothing', (event) => {
+    if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents || !answerCard || isAppVisible) return;
+    quietAskAt = 0;
+    if (answerCard.isThinking()) answerCard.hide();
+    answerCard.note({
+      title: cardWord('notHeard') || 'Didn\u2019t catch that',
+      text: cardWord('notHeardBody') || 'No words were heard, so nothing was sent and no question was used.',
+    });
+  });
   ipcMain.on('voice-done', (event, state) => {
     if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
     if (quickWheel.voiceDone() && state === 'end') askedQuietly((quickWheel.strings() || {}).spoken || '');
@@ -1175,7 +1192,8 @@ app.whenReady().then(() => {
           { key: 'again', label: s.sayAgain },
           { key: 'tmute', label: answerCard.talkVoiceOn() ? s.talkMute : s.talkUnmute },
         ].filter((i) => i.label);
-        items = [...talkFirst, ...items.filter((i) => i.key !== 'talk')];
+        // (Talk stays: since Dec 6 2026 a click on the orb opens this rather than talking.)
+        items = [...talkFirst, ...items];
         goDeeperFirst = items[0] && items[0].key === 'deeper';
       } else if (answerCard.recent() || (answerCard.orbOn() && answerCard.hasLast())) {
         // An answer on the card: More of it first (while there's more), then Open in the panel.
@@ -1215,7 +1233,11 @@ app.whenReady().then(() => {
       if (pad && padsBefore === 0) console.log('[wheel] no controller the app can read: the game keeps focus, pick with the mouse');
       // One level (owner, Dec 2 2026: "we probably don't need 2 levels of flare out anymore"): Go deeper in the middle
       // and one ring around it after a Talk reply, else one ring; all of it out at once.
-      quickWheel.show(items, fanAt ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '', oneLevel: true, ...(goDeeperFirst ? { inner: 1, point: 0 } : { inner: items.length }) } } : shown);
+      // Pointed at as it opens (how.point: the voice shortcut's tap points at Talk, Dec 6 2026), unless Go deeper is.
+      const pointAt = how.point ? items.findIndex((i) => i.key === how.point) : -1;
+      quickWheel.show(items, fanAt
+        ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '', oneLevel: true, ...(goDeeperFirst ? { inner: 1, point: 0 } : { inner: items.length, ...(pointAt >= 0 ? { point: pointAt } : {}) }) } }
+        : { ...shown, ...(pointAt >= 0 ? { select: pointAt } : {}) });
       if (pad && !padOnlyWithGame && padsBefore > 0) watchPadOnFocus();
   }
   /**
@@ -1285,6 +1307,12 @@ app.whenReady().then(() => {
     return ok;
   };
   registerQuickMenuShortcut('Alt+Q');
+  // The voice shortcut tapped over the game (Dec 6 2026): the quick menu, Talk pointed at (A, Enter or a click takes
+  // it); pressed again while it's up, it closes.
+  voiceKeyTap = () => {
+    if (quickWheel.isOpen()) return void quickWheel.close();
+    openQuickMenu({ mode: 'keys', keys: [], point: 'talk' });
+  };
   /**
    * The Quest Compendium button's key (owner, Nov 22 2026): one plain key games don't use, sent by a back paddle or macro
    * button (Steam Input presses modifier combos like Alt+Q unreliably). In a game (Dec 1 2026): a tap opens the quick menu
@@ -1383,7 +1411,7 @@ app.whenReady().then(() => {
 
     const voiceCmd = shortcuts.voiceInputShortcut || 'CommandOrControl+Shift+V';
     try {
-      globalShortcut.register(voiceCmd, () => onVoiceKey());
+      globalShortcut.register(voiceCmd, () => onVoiceKey(voiceCmd));
     } catch (err) {
       console.error("Failed to register voiceInputShortcut", err);
     }
@@ -1447,7 +1475,44 @@ app.on('before-quit', () => {
 // and letting go sends it (with a fresh screenshot; the answer is read aloud: immersive mode). A single tap without
 // repeats still works as before: tap to start, tap again to send.
 const voiceKey = { active: false, held: false, last: 0, releaseTimer: null };
-function onVoiceKey() {
+let voiceKeyTap = () => {};
+/**
+ * The voice shortcut over the game (owner, Dec 6 2026, with the orb's hold-to-talk: stray presses shouldn't use
+ * questions): HELD, it listens until it's let go, then asks (as before: a spoken question, answered on the card); a TAP
+ * opens the quick menu with Talk pointed at, so a stray press asks nothing. The key coming up is watched (keyHeld.cjs),
+ * not guessed from the keyboard's repeats. With the panel up, or no way to watch the key, it's as before (voiceKeyToggle).
+ */
+const VOICE_HOLD_MS = 300;
+let voiceWatch = null;
+function onVoiceKey(acc) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (voiceWatch) return; // (its repeats while it's held)
+  const vk = vkOfAccelerator(acc);
+  if (isAppVisible || voiceKey.active || !vk || isDown(vk) === null) return void voiceKeyToggle();
+  const t0 = Date.now();
+  let holding = false;
+  voiceWatch = setInterval(() => {
+    const live = mainWindow && !mainWindow.isDestroyed();
+    if (live && isDown(vk) === true && Date.now() - t0 < 120000) {
+      if (!holding && Date.now() - t0 >= VOICE_HOLD_MS) {
+        holding = true;
+        Object.assign(voiceKey, { active: true, held: true, last: Date.now(), quiet: !isAppVisible });
+        mainWindow.webContents.send('trigger-voice-input-start');
+      }
+      return;
+    }
+    clearInterval(voiceWatch);
+    voiceWatch = null;
+    if (!live) return;
+    if (!holding) return void voiceKeyTap();
+    voiceKey.active = false;
+    voiceKey.held = false;
+    if (voiceKey.quiet) cardAsk(cardWord('askSpoken'), 'keys');
+    voiceKey.quiet = false;
+    mainWindow.webContents.send('trigger-voice-input-stop');
+  }, 30);
+}
+function voiceKeyToggle() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const t = Date.now();
   const send = (state) => mainWindow.webContents.send(state === 'start' ? 'trigger-voice-input-start' : 'trigger-voice-input-stop');
