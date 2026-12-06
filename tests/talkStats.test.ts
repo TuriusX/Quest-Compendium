@@ -36,7 +36,7 @@ test("who also asked, and who ran out of Talk replies", () => {
 });
 
 test("the Discord line", () => {
-  assert.equal(talkLine(tallyTalk(hours, new Set(["own"]))), "Talk: 5 replies (60% spoken) from 2 players, $0.02 · 1 ran out");
+  assert.equal(talkLine(tallyTalk(hours, new Set(["own"]))), "Talk: 5 replies (60% spoken) from 2 players, $0.02 ($0.004 a reply) · 1 ran out");
   assert.equal(talkLine(tallyTalk([], new Set())), "Talk: no replies");
 });
 

@@ -178,7 +178,11 @@ function render(r: Awaited<ReturnType<typeof gather>>) {
   const p = r.players, a = p.now.apps || {}, ap = p.prev.apps || {};
   const people = p.now.players + p.now.guests, peoplePrev = p.prev.players + p.prev.guests;
   const m = r.money;
-  const weekAI = m.answersWeek + m.siteWeek + m.worthWeek + m.achHelpWeek;
+  // Talk replies (counted apart from Dec 1 2026) are players' AI too.
+  const talk = r.talk || { replies: 0, dollars: 0 };
+  const talkWeek = Number(talk.dollars) || 0;
+  const weekAI = m.answersWeek + talkWeek + m.siteWeek + m.worthWeek + m.achHelpWeek;
+  const perQ = m.answersQ ? m.answersWeek / m.answersQ : 0, perT = talk.replies ? talkWeek / talk.replies : 0;
   const sc = r.search, scPrev = r.prev?.search;
   // statsData's window is the 7 × 24 hours up to now.
   const range = `${new Date(now - 7 * DAY).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })} – ${new Date(now).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })}`;
@@ -257,7 +261,8 @@ ${r.noGuide.length ? `<p class="muted">Asked about with no guide: ${r.noGuide.ma
 </section>
 
 <section><h2>Money</h2>
-${row('AI for players this week', usd(weekAI), `answers ${usd(m.answersWeek)} · website asks ${usd(m.siteWeek)} · worth lists ${usd(m.worthWeek)} · achievement help ${usd(m.achHelpWeek)}`)}
+${row('AI for players this week', usd(weekAI), `answers ${usd(m.answersWeek)} · Talk ${usd(talkWeek)} · website asks ${usd(m.siteWeek)} · worth lists ${usd(m.worthWeek)} · achievement help ${usd(m.achHelpWeek)}`)}
+${row('Cost per question · per Talk reply', `${perQ ? '$' + perQ.toFixed(3) : '–'} · ${perT ? '$' + perT.toFixed(3) : '–'}`, perQ && perT ? `A Talk reply costs about ${perQ >= perT ? Math.round(perQ / perT) + '× less' : 'the same or more'} than a question.` : '')}
 ${m.liveWeek > 0 ? row('Live mode this week (your alpha)', usd(m.liveWeek)) : ''}
 ${row(`Guide pipeline, ${esc(m.month)} so far`, usd(m.pipelineMonth))}
 ${row(`Core programme, ${esc(m.month)} so far`, usd(m.coreMonth))}

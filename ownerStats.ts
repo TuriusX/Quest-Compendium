@@ -148,7 +148,7 @@ export async function talkIn(from: number, to: number, owners: Set<string>): Pro
 export function talkLine(t: TalkTally): string {
   if (!t.replies && !t.limited.refused) return 'Talk: no replies';
   const users = t.players + t.guests;
-  return `Talk: ${t.replies} replies (${t.replies ? Math.round(100 * t.spoken / t.replies) : 0}% spoken) from ${users} player${users === 1 ? '' : 's'}, $${t.dollars.toFixed(2)}` +
+  return `Talk: ${t.replies} replies (${t.replies ? Math.round(100 * t.spoken / t.replies) : 0}% spoken) from ${users} player${users === 1 ? '' : 's'}, $${t.dollars.toFixed(2)}${t.replies ? ` ($${(t.dollars / t.replies).toFixed(3)} a reply)` : ''}` +
     (t.limited.players ? ` · ${t.limited.players} ran out` : '');
 }
 
