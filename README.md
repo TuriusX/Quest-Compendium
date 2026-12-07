@@ -1,70 +1,81 @@
 # Quest Compendium
 
-An AI game companion that sits beside your game on Windows. Ask about what's on your screen and get an answer that
-knows the game, where you are and what you're doing, for any game you play.
+Stop alt-tabbing to a wiki. Quest Compendium sits over your game on Windows: hold a button, ask out loud, and the answer
+pops up beside the game, read aloud, while you keep playing. It knows the game you started, where you are in it and what
+you've done, for any game.
 
-**[Download for Windows](https://github.com/TuriusX/Quest-Compendium/releases/latest/download/Quest-Compendium-Setup.exe)** ·
 **[Microsoft Store](https://apps.microsoft.com/detail/9NN4DDKMD1X3)** ·
+**[Direct download](https://github.com/TuriusX/Quest-Compendium/releases/latest/download/Quest-Compendium-Setup.exe)** ·
 **[Steam Deck plugin](https://github.com/TuriusX/Quest-Compendium-Decky)** ·
-**[questcompendium.com](https://questcompendium.com)**
+**[Web app](https://questcompendium.com)**
 
 ![Quest Compendium beside Elden Ring: the quest log with what to do now, a warning before a point of no return, and what's worth getting in the area](docs/readme/quest-log.jpg)
 
 ## What it does
 
-- **Answers about what's on your screen.** Ask by typing or holding to talk. A screenshot of your game goes with the
-  question, so the answer fits where you actually are. Pick **Fast** for quick answers or **Pro** for harder ones.
-- **Points at things on your screen.** When an answer is about something you can see, markers show where it is.
-- **Pictures and videos.** When it helps, an answer comes with a wiki picture of the thing, or a video that starts at
-  the right moment. Pin it beside the game in its own small window.
-- **Sources.** Under an answer, the wiki and guide pages it came from (Fextralife, Fandom, IGN and others), one click away.
-- **A quest log beside the game.** What you're doing now, the next steps and warnings before you can miss something.
-  Tick steps off as you go, with the mouse, the keyboard or a controller.
-- **Help me here** (Ctrl+Shift+K). One press looks at your screen (the map, your journal, place names), works out where
-  you are and what you're doing, and sets the quest log to match.
-- **Worth getting here.** For the area you're in, the gear, spells, quests and people worth your time, best first, with
-  rarity in loot colours and a warning on anything you can miss. Hover an item for its card: a picture, what it does,
-  where and how to get it, and a link to its wiki page. Works for any game; only things trusted sources back are listed.
-- **Achievements here.** The Steam achievements still open in the area, with the ones you're about to lose first.
-- **Finds your game.** Start a game and Quest Compendium switches to it. Link Steam for your achievements.
-- **Stays out of the way.** The panel docks to the edge of the screen: one arrow (or Esc) tucks it away, and a tab
-  between the quest log and the chat folds just the chat. Detach the quest log into its own window over the game.
-- **Controller friendly**, and in nine languages: English, Spanish, Portuguese, German, French, Japanese, Korean,
-  Russian and Chinese.
+- **Answers over your game.** A small orb waits in a corner. Answers pop up beside it, are read aloud, and fold away
+  when you're done, so you never leave the game.
+- **Talk.** Hold the orb, a key or your controller's button and just say it: a quick spoken back-and-forth, written out as
+  it speaks. **Go deeper** turns any reply into a full answer with a screenshot of your game.
+- **Knows where you are.** It spots the game you start, works out where you are in it, and answers fit the spot you're
+  standing in. Come back to a game and **Previously on…** catches you up.
+- **Answers about your screen.** A screenshot goes with your question, so it can read the map, the menu or the puzzle in
+  front of you. Answers bring a picture or a video when that helps, and the sources they came from.
+- **A quest log beside the game.** What to do now and next, what's worth getting in this area (with an item card for
+  each: what it does, where and how to get it, its wiki page), and the achievements you can still earn here.
+- **Achievement help.** Open any Steam achievement for how to get it and where, then ask about it or watch how it's done.
+- **Your playthrough.** Answers remember your choices and finds, so they fit your run. Edit it or turn it off any time.
+- **Play with a controller.** Pick one button as your Quest Compendium button: tap it for the quick menu over your game,
+  hold it to talk. Xbox, PlayStation and D-input pads all work.
+- **Immersive narrators.** Hear answers from a character of the game's world, in a voice picked for each game. Or keep
+  it Standard.
+- **Streaming too.** On GeForce NOW, Xbox Cloud Gaming and other streaming apps it works out which game you're playing.
+- **Nine languages:** English, Spanish, Portuguese, German, French, Russian, Japanese, Korean and Chinese.
 
 ![An item card in the detached quest log: picture, rarity, what it does, where and how to get it, and its wiki page](docs/readme/item-card.jpg)
 
 ## Free and Premium
 
-Everything works on the free plan. Premium gives you more questions every day.
-
-| | Questions a day |
+| | A day |
 |---|---|
-| Guest (no sign-in) | 1 Pro + 3 Fast |
-| Free (signed in) | 2 Pro + 5 Fast |
-| Premium, $4.99 a month or $39.99 a year | 8 Pro + 25 Fast, unused ones carry over (up to 100) |
+| Guest (no sign-in) | 3 questions and 6 Talk replies |
+| Free account | 5 questions and 12 Talk replies |
+| Premium, $4.99 a month or $39.99 a year | 25 questions and 50 Talk replies, unused ones carry over |
 
-Help me here has its own daily allowance, so it doesn't use up your questions. Cancel Premium any time.
+The monthly plan has a 7-day free trial. Signing in also keeps your playthrough (conversations, quest log, recaps) on
+all your devices. One account works on Windows, the web app and Steam Deck.
 
 ## Install
 
-- **Installer:** download [Quest-Compendium-Setup.exe](https://github.com/TuriusX/Quest-Compendium/releases/latest/download/Quest-Compendium-Setup.exe)
-  and run it. The app updates itself. Every version is on the [Releases](../../releases) page.
 - **Microsoft Store:** [Quest Compendium](https://apps.microsoft.com/detail/9NN4DDKMD1X3). The Store keeps it up to date.
+- **Direct download:** [Quest-Compendium-Setup.exe](https://github.com/TuriusX/Quest-Compendium/releases/latest/download/Quest-Compendium-Setup.exe).
+  It isn't code-signed yet, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**. The app
+  updates itself. Every version is on the [Releases](../../releases) page.
 - **Steam Deck:** see the [Quest Compendium Decky plugin](https://github.com/TuriusX/Quest-Compendium-Decky).
+- **Phone, console or any browser:** the [web app](https://questcompendium.com), nothing to install.
 
-Windows 10 or 11. Sign in (Google or email) to keep your quest log and progress on all your devices.
+Windows 10 or 11. Settings has **Start with Windows** if you want it ready whenever you play.
 
 ## Privacy
 
-Screenshots of your game are taken when you ask a question, when you press Help me here, and for a quick location check
-when a game starts or you come back to it. They go to the Quest Compendium server and on to
-Google's Gemini to produce the answer. Your quest log and progress are kept in your account when you're signed in.
+- Screenshots of your game are taken only when you ask, and for a quick location check when a game starts or you come
+  back to it. They go to the Quest Compendium server and on to Google's Gemini to produce the answer.
+- It never reads your Steam login. Your achievements come from your public Steam profile or Steam's own files on your PC.
+- Your playthrough and quest log are kept in your account when you're signed in, and you can delete a playthrough
+  everywhere.
+
 See the [privacy policy](https://quest-compendium-890629309063.us-east1.run.app/privacy).
+
+## How it works
+
+Answers are written by Google's Gemini models, given your game, where you are, your recent conversation and (when you
+include one) a screenshot, and they search the web when a question needs it. Sources are listed under the answer, so
+you can check them.
 
 ## Feedback
 
-Use 👍 / 👎 or **Report** under any answer in the app, or open an [issue](../../issues) here.
+Use 👍 / 👎 or **Report** under any answer in the app, join the [Discord](https://discord.gg/WxdgNMXWyg), or open an
+[issue](../../issues) here.
 
 ## Built with
 
