@@ -19,7 +19,7 @@
   .keys { margin-top: 10px; font-size: 11.5px; color: #d4d4d8; display: flex; gap: 10px; }
   .g { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 4px;
        border-radius: 4px; font: 800 10px/1 ui-monospace, monospace; color: #16101f; }
-  .g.a { background: #4ade80; } .g.b { background: #f87171; } .g.rs, .g.rb, .g.lb { background: #e4e4e7; }
+  .g.a { background: #4ade80; } .g.b { background: #f87171; } .g.y { background: #facc15; } .g.rs, .g.rb, .g.lb { background: #e4e4e7; }
   /* Keyboard and mouse: key caps instead of the controller's buttons, and how to point. */
   .g.kb { background: #e4e4e7; color: #16101f; font: 700 9.5px/1 'Segoe UI', system-ui, sans-serif; padding: 0 5px; }
   .aim { margin-top: 8px; font-size: 10.5px; line-height: 1.3; color: #a1a1aa; max-width: 170px; display: none; }
@@ -118,12 +118,40 @@
   .fcap .keys { margin-top: calc(8px * var(--s)); font-size: calc(11.5px * var(--s)); flex-wrap: wrap; }
   .fcap .keys:empty { display: none; }
   body.fan .list { left: auto; top: auto; transform: none; border-radius: 16px; background: rgba(13, 12, 20, .96); font-family: inherit; }
+  /* Go deeper after a Quick reply (owner, Dec 7 2026: "a clear option ... but not front and center anymore"): a smaller,
+     dashed fourth item on the wheel, never pointed at by itself. */
+  body.open .fi.minor { transform: scale(.8); border-style: dashed; border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+  body.open .fi.minor.on { transform: scale(.95); border-style: solid; }
+  .item.minor { transform: scale(.8); border-style: dashed; }
+  /* The menu (owner, Dec 7 2026: "Everything else can be placed in a right click on the orb elegantly designed to work
+     with controller and keyboard"): a list beside the orb, in groups, the pointed row in the accent. Y / Tab / a
+     right-click on the orb open it; up / down, A / Enter, B / Esc; the mouse points and clicks. */
+  .mbox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; flex-direction: column;
+          width: calc(260px * var(--s, 1)); box-sizing: border-box; padding: calc(8px * var(--s, 1)); border-radius: calc(16px * var(--s, 1));
+          background: rgba(13, 12, 20, .96); border: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); box-shadow: 0 10px 36px rgba(0, 0, 0, .6);
+          font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; color: #ece9f4; }
+  body.open.menu .mbox { display: flex; }
+  body.menu .ring, body.menu #fan, body.menu .list { display: none !important; }
+  body.fan .mbox { left: auto; top: auto; transform: none; }
+  .mhead { font: 700 calc(9.5px * var(--s, 1))/1 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: #a49db8;
+           padding: calc(8px * var(--s, 1)) calc(10px * var(--s, 1)) calc(4px * var(--s, 1)); }
+  .msep { height: 1px; background: rgba(255, 255, 255, .08); margin: calc(4px * var(--s, 1)) calc(8px * var(--s, 1)); }
+  .mrow { display: flex; align-items: center; gap: calc(10px * var(--s, 1)); padding: calc(7px * var(--s, 1)) calc(10px * var(--s, 1));
+          border-radius: calc(9px * var(--s, 1)); font-size: calc(14px * var(--s, 1)); font-weight: 600; cursor: pointer; }
+  .mrow svg { width: calc(17px * var(--s, 1)); height: calc(17px * var(--s, 1)); flex: none; color: var(--accent); }
+  .mrow span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mrow i { font-style: normal; font-weight: 800; color: var(--accent); }
+  .mrow.on { background: var(--accent); color: #16101f; }
+  .mrow.on svg, .mrow.on i { color: #16101f; }
+  .mkeys { display: flex; flex-wrap: wrap; gap: 10px; font-size: calc(11px * var(--s, 1)); color: #d4d4d8; padding: calc(8px * var(--s, 1)) calc(10px * var(--s, 1)) calc(4px * var(--s, 1));
+           border-top: 1px solid rgba(255, 255, 255, .08); margin-top: calc(4px * var(--s, 1)); }
   @media (prefers-reduced-motion: reduce) { #fanBack, .fi, .fcap { transition: none; } }
 </style>
 <!-- The app's own face (as the card has it), for the fan; without the network, the system face stands in. -->
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
+<div class="mbox" id="mbox" role="menu"><div id="ms"></div><div class="mkeys" id="mkeys"></div></div>
 <div class="list" id="list"><div class="head"><div class="title" id="qtitle"></div><div class="keys" id="qkeys"></div></div><div id="qs"></div></div>
 <div id="fan"><svg id="fanBack"></svg><div id="fanItems"></div><div class="fhub" id="fhub"></div>
   <div class="fcap" id="fcap"><div class="title" id="ftitle"></div><div class="flabel" id="flabel"></div><div class="fhint" id="fhint"></div><div class="keys" id="fkeys"></div></div></div>
@@ -166,6 +194,9 @@
     model: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
     games: '<line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>',
     type: '<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
+    // The orb's own two in the menu (Dec 7 2026): reading aloud off (speaker crossed), away until the next answer (eye off).
+    mute: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6"/><path d="m22 9-6 6"/>',
+    hide: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
     settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ICONS.panel}</svg>`;
@@ -205,6 +236,13 @@
   // the bumpers, Tab and the More rest don't apply.
   let oneLevel = false;
   let moreHover = false; // the mouse on the More button
+  // The menu (owner, Dec 7 2026): everything but Quick, Full and Type, as a list in groups ({ key, label, group, on }).
+  // menuFrom: opened from the wheel (B goes back to it) or by itself (the orb's right-click: B closes).
+  let menu = [];
+  let inMenu = false;
+  let menuFrom = 'wheel';
+  let msel = 0;
+  let listFrom = 'wheel'; // the questions list opened from the wheel or the menu (B goes back there)
 
   // The player's controller's names and colours for A and B (controller mode step 4), when the app sent them.
   function keysHtml(g, t) {
@@ -231,7 +269,7 @@
     items.forEach((it, i) => {
       const a = (i / items.length) * Math.PI * 2;
       const el = document.createElement('div');
-      el.className = 'item' + (i === sel ? ' on' : '');
+      el.className = 'item' + (i === sel ? ' on' : '') + (it.minor ? ' minor' : '');
       el.style.left = `${260 + Math.round(Math.sin(a) * R)}px`;
       el.style.top = `${260 - Math.round(Math.cos(a) * R)}px`;
       el.innerHTML = svg(it.key);
@@ -247,6 +285,8 @@
     const label = listening ? (held ? strings.listening : strings.listeningAuto || strings.listeningTap) || '' : (items[sel] && items[sel].label) || '';
     const k = keysHtml;
     let keys = listening ? (held ? '' : mode === 'mouse' ? k('b', strings.cancel) : k('a', strings.ask) + k('b', strings.cancel)) : k('a', strings.select) + k('b', strings.close);
+    // The menu: Y on a controller, Tab on the keyboard (the mouse: a right-click on the orb, in the hint).
+    if (!listening && menu.length && strings.menuMore) keys += mode === 'pad' ? k('y', strings.menuMore) : mode === 'keys' ? k('tab', strings.menuMore) : '';
     document.body.classList.toggle('listening', listening);
     if (fan) {
       // The fan's caption: the pointed item's name (or More's); nothing pointed yet, how to point.
@@ -264,7 +304,7 @@
       document.getElementById('ftitle').textContent = strings.title || '';
       document.getElementById('flabel').textContent = moreHover && !listening ? moreLabel : label;
       // The mouse: how to pick, and (while the outer ring is hidden) that resting on the orb shows more.
-      const mouseHint = [strings.fanClick, L && L.outer && !outerOpen ? strings.fanRest : ''].filter(Boolean).join(' · ');
+      const mouseHint = [strings.fanClick, L && L.outer && !outerOpen ? strings.fanRest : '', menu.length ? strings.menuRight : ''].filter(Boolean).join(' · ');
       // Talk is held (owner, Dec 6 2026: "There probably needs to be a prompt or something so people know they have to
       // hold the click"): with the mouse, "Hold the orb to talk" under the hint (and under Talk when it's pointed at);
       // with Talk pointed at from the keyboard (the voice shortcut tapped), that holding the shortcut talks.
@@ -311,7 +351,7 @@
     box.innerHTML = '';
     for (const it of L.items) {
       const el = document.createElement('div');
-      el.className = 'fi' + (it.ring ? ' r1' : '') + (it.hero ? ' hero' : '');
+      el.className = 'fi' + (it.ring ? ' r1' : '') + (it.hero ? ' hero' : '') + (items[it.i].minor ? ' minor' : '');
       if (it.hero) el.style.setProperty('--w', `${it.w}px`);
       el.dataset.i = String(it.i);
       el.style.left = `${hx + it.x}px`;
@@ -377,7 +417,8 @@
     if (!fan || !L) return;
     const list = [];
     const r = (id, b, i) => list.push({ id, i, x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) });
-    if (inList) r('list', document.getElementById('list').getBoundingClientRect(), -1);
+    if (inMenu) r('list', document.getElementById('mbox').getBoundingClientRect(), -1);
+    else if (inList) r('list', document.getElementById('list').getBoundingClientRect(), -1);
     else {
       for (const it of Fan.visible(L, outerOpen)) list.push({ id: 'item', i: it.i, x: fan.hub.x + it.x - (it.w || it.size) / 2, y: fan.hub.y + it.y - it.size / 2, w: it.w || it.size, h: it.size });
       r('caption', document.getElementById('fcap').getBoundingClientRect(), -1);
@@ -393,6 +434,78 @@
     setRing(Fan.step(L, { sel, open: outerOpen }, d));
   }
 
+  // ---- The menu (owner, Dec 7 2026) -----------------------------------------------------------------------------------
+  function openMenu(from) {
+    if (!menu.length || listening) return;
+    inMenu = true;
+    menuFrom = from;
+    msel = mode === 'mouse' ? -1 : 0; // (the mouse points for itself)
+    renderMenu();
+    const box = document.getElementById('mbox');
+    box.style.left = box.style.right = box.style.top = box.style.bottom = '';
+    if (fan) {
+      // Beside the orb, in its corner (not in the middle of the game), as the questions list is.
+      // Lined up with the orb's outer edge, and never against the window's edge.
+      const s = fan.scale, edge = Math.round(24 * s);
+      if (fan.corner === 'tr' || fan.corner === 'br') box.style.right = `${Math.max(8, innerWidth - fan.hub.x - edge)}px`; else box.style.left = `${Math.max(8, fan.hub.x - edge)}px`;
+      if (fan.corner === 'br' || fan.corner === 'bl') box.style.bottom = `${innerHeight - fan.hub.y + Math.round(40 * s)}px`; else box.style.top = `${fan.hub.y + Math.round(40 * s)}px`;
+    }
+    document.body.classList.add('menu');
+    if (fan) requestAnimationFrame(fanHits);
+  }
+  /** B / Esc in the menu: back to the wheel it came from, or closed (opened by itself). */
+  function closeMenu() {
+    inMenu = false;
+    document.body.classList.remove('menu');
+    if (menuFrom !== 'wheel') return void window.qcWheel.dismiss();
+    paint();
+  }
+  function renderMenu() {
+    const box = document.getElementById('ms');
+    box.innerHTML = '';
+    let group = null;
+    menu.forEach((it, i) => {
+      if (it.group !== group) {
+        if (group !== null) { const sep = document.createElement('div'); sep.className = 'msep'; box.append(sep); }
+        if (it.group === 'answer' && strings.menuAnswer) { const h = document.createElement('div'); h.className = 'mhead'; h.textContent = strings.menuAnswer; box.append(h); }
+        group = it.group;
+      }
+      const el = document.createElement('div');
+      el.className = 'mrow';
+      el.setAttribute('role', 'menuitem');
+      el.dataset.i = String(i);
+      el.innerHTML = svg(it.key);
+      const label = document.createElement('span');
+      label.textContent = it.label;
+      el.append(label);
+      if (it.on) { const tick = document.createElement('i'); tick.textContent = '✓'; el.append(tick); }
+      el.addEventListener('mouseenter', () => { msel = i; paintMenu(); });
+      el.addEventListener('click', () => { msel = i; pickMenu(); });
+      box.append(el);
+    });
+    paintMenu();
+  }
+  function paintMenu() {
+    document.querySelectorAll('#ms .mrow').forEach((el) => el.classList.toggle('on', Number(el.dataset.i) === msel));
+    const k = keysHtml;
+    document.getElementById('mkeys').innerHTML = mode === 'mouse' ? k('b', strings.close) : k('a', strings.select) + k('b', menuFrom === 'wheel' ? strings.back || strings.close : strings.close);
+  }
+  function stepMenu(d) {
+    const n = menu.length || 1;
+    msel = msel < 0 ? (d > 0 ? 0 : n - 1) : (msel + d + n) % n;
+    paintMenu();
+  }
+  function pickMenu() {
+    const it = msel >= 0 ? menu[msel] : null;
+    if (!it) return;
+    if (it.key === 'questions') {
+      inMenu = false;
+      document.body.classList.remove('menu');
+      return openList('menu');
+    }
+    window.qcWheel.choose(it.key);
+  }
+
   function pick() {
     // Only an item that's pointed at (owner, Nov 19 2026): with nothing pointed (sel -1), nothing happens.
     const it = sel >= 0 ? items[sel] : null;
@@ -403,8 +516,9 @@
   }
 
   // Quick questions: their own list in place of the ring.
-  function openList() {
+  function openList(from = 'wheel') {
     if (!questions.length) return;
+    listFrom = from;
     inList = true;
     qsel = 0;
     renderList();
@@ -422,6 +536,8 @@
   function closeList() {
     inList = false;
     document.body.classList.remove('questions');
+    // (Opened from the menu: back to the menu.)
+    if (listFrom === 'menu') return void openMenu(menuFrom);
     paint();
   }
   function renderList() {
@@ -456,7 +572,10 @@
     items = Array.isArray(data.items) ? data.items : [];
     strings = data.strings || {};
     questions = Array.isArray(data.questions) ? data.questions : [];
-    mode = data.mode === 'keys' || data.mode === 'mouse' ? data.mode : 'pad';
+    menu = Array.isArray(data.menu) ? data.menu : [];
+    inMenu = false;
+    listFrom = 'wheel';
+    mode =data.mode === 'keys' || data.mode === 'mouse' ? data.mode : 'pad';
     releaseKeys = Array.isArray(data.keys) ? data.keys.map((k) => String(k).toLowerCase()) : [];
     talkKey = String(data.talkKey || '');
     holding = mode === 'keys' && releaseKeys.length > 0;
@@ -464,7 +583,7 @@
     aimed = false;
     document.body.classList.toggle('keys', mode === 'keys');
     inList = false;
-    document.body.classList.remove('questions', 'open');
+    document.body.classList.remove('questions', 'open', 'menu');
     pointer.reset();
     fan = data.fan && data.fan.hub ? data.fan : null;
     document.body.classList.toggle('fan', !!fan);
@@ -488,11 +607,19 @@
     if (oneLevel && L && L.outer) { outerOpen = true; document.body.classList.add('outer'); placeFan(); paint(); }
     void document.body.offsetWidth; // (the fan's items start at the orb, so they flare out)
     document.body.classList.add('open');
+    // The orb's right-click: the menu by itself.
+    if (data.view === 'menu') openMenu('direct');
     if (fan) setTimeout(fanHits, 260);
   });
   window.qcWheel.onClose(() => { document.body.classList.remove('open'); listening = false; });
   window.qcWheel.onInput((e) => {
-    if (e.type === 'listening') { listening = !!e.on; held = !!e.on; paint(); return; }
+    if (e.type === 'listening') {
+      // (Holding the talk button in the menu: back to the wheel, listening.)
+      if (e.on && inMenu) { inMenu = false; document.body.classList.remove('menu'); }
+      listening = !!e.on; held = !!e.on; paint(); return;
+    }
+    // The orb right-clicked with the wheel up (wheel.cjs showMenu).
+    if (e.type === 'menu') { if (!inMenu && !inList && !listening) openMenu('wheel'); return; }
     // The mouse rested on the orb a bit longer (wheel.cjs): the outer ring opens (nothing is picked).
     if (e.type === 'outer') {
       if (fan && L && L.outer && !outerOpen && !inList && !listening) setRing(Fan.toggleOuter(L, { sel, open: false }));
@@ -503,7 +630,7 @@
       const wasOn = hoverI >= 0;
       hoverI = Number.isInteger(e.i) ? e.i : -1;
       moreHover = !!e.more;
-      if (!fan || inList || listening) return;
+      if (!fan || inList || inMenu || listening) return;
       if (hoverI >= 0) { sel = hoverI; aimed = true; fring = L && L.items[sel] ? L.items[sel].ring : fring; }
       // (Only leaving an item un-points: Go deeper pointed as it opens stays pointed until the mouse goes over another.)
       else { aimed = false; if (mode === 'mouse' && wasOn) sel = -1; }
@@ -512,7 +639,7 @@
     }
     if (e.type === 'aim') {
       // The mouse, as an offset from where it was when the menu opened: far enough out, it points like a stick.
-      if (inList || listening || !items.length) return;
+      if (inList || inMenu || listening || !items.length) return;
       const dx = Number(e.dx) || 0, dy = Number(e.dy) || 0;
       if (fan) {
         if (hoverI >= 0) return; // on an item itself: that one
@@ -533,6 +660,13 @@
       return;
     }
     if (e.type === 'stick') {
+      if (inMenu) {
+        // Either stick, up or down: a step, then steps at a steady pace while it's held (as the questions list).
+        const now = Date.now();
+        if (!e.x && !e.y) lastStep = 0;
+        else if (Math.abs(e.y) > 0.6 && Math.abs(e.y) > Math.abs(e.x) && now - lastStep > 220) { lastStep = now; stepMenu(e.y > 0 ? -1 : 1); }
+        return;
+      }
       if (inList) {
         // Either stick, up or down: a step, then steps at a steady pace while it's held.
         const now = Date.now();
@@ -560,6 +694,13 @@
       return;
     }
     const dir = b === 'up' || b === 'down' || b === 'left' || b === 'right';
+    if (inMenu) {
+      if (dir) { if (e.src !== 'stick' && (b === 'up' || b === 'down')) stepMenu(b === 'up' ? -1 : 1); }
+      else if (b === 'a') pickMenu();
+      else if (b === 'b' || b === 'y') closeMenu();
+      else if (b === 'start') window.qcWheel.dismiss();
+      return;
+    }
     if (inList) {
       // The left stick's directions come as 'stick' above; the d-pad steps (and repeats while held).
       if (dir) { if (e.src !== 'stick' && (b === 'up' || b === 'down')) stepList(b === 'up' ? -1 : 1); }
@@ -568,6 +709,8 @@
       else if (b === 'start') window.qcWheel.dismiss();
       return;
     }
+    // Y: the menu (owner, Dec 7 2026). (Held, Y talks: that comes as 'listening' above.)
+    if (b === 'y') return void openMenu('wheel');
     if (fan && (b === 'lb' || b === 'rb')) {
       // RB opens the outer ring (the pointed item moving to the nearest one there), LB goes back to the inner ring.
       if (!L || !L.outer || oneLevel) return;
@@ -587,7 +730,8 @@
     const k = e.key;
     if (k === 'Escape') {
       if (listening) return window.qcWheel.talk('cancel');
-      if (inList) closeList();
+      if (inMenu) closeMenu();
+      else if (inList) closeList();
       else window.qcWheel.dismiss();
       return;
     }
@@ -597,6 +741,14 @@
     if (mode === 'pad') return;
     if (holding && releaseKeys.includes(k.toLowerCase())) return; // the shortcut's own keys, still held
     if (listening) { if (k === 'Enter' || k === ' ') { e.preventDefault(); window.qcWheel.talk('end'); } return; }
+    if (inMenu) {
+      if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); stepMenu(k === 'ArrowUp' ? -1 : 1); }
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); pickMenu(); }
+      else if (k === 'Tab' || k === 'Backspace' || k === 'ArrowLeft') { e.preventDefault(); closeMenu(); }
+      return;
+    }
+    // Tab: the menu (owner, Dec 7 2026).
+    if (k === 'Tab' && menu.length && !inList) { e.preventDefault(); return void openMenu('wheel'); }
     if (inList) {
       if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); stepList(k === 'ArrowUp' ? -1 : 1); }
       else if (k === 'Enter' || k === ' ') { e.preventDefault(); askListed(); }
@@ -621,7 +773,7 @@
   window.addEventListener('keyup', (e) => {
     if (!holding || !releaseKeys.includes(String(e.key).toLowerCase())) return;
     holding = false;
-    if (Fan.releasePicks({ aimed, sel, inList, listening, heldMs: Date.now() - openedAt, tapMs: TAP_MS })) pick();
+    if (Fan.releasePicks({ aimed, sel, inList: inList || inMenu, listening, heldMs: Date.now() - openedAt, tapMs: TAP_MS })) pick();
   });
   // The window lost the keys (the focus went elsewhere while they were held): no pick on a key-up that never comes.
   window.addEventListener('blur', () => { holding = false; });

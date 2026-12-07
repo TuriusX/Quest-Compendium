@@ -53,6 +53,7 @@ const CAPTION_AFTER_MS = 4000; // a Talk reply's caption after its last word (De
 const FOLD_MS = 520; // the card folding back into the orb (the page's animation, and a little more)
 const MENU_LEAVE_MS = 1400; // the orb's menu closes once the mouse has been away from it this long
 const DWELL_MS = 150; // the mouse resting on the orb this long opens the quick menu's fan (owner, Nov 20 2026: "near-instant"; was 480 ms; just enough that a cursor passing over doesn't)
+const ORB_DOUBLE_MS = 400; // two clicks on the orb this close together: a double click (the main window)
 
 /** How long an answer stays: reading time for what's showing (20 s + 1 s per 15 words), at most 90 s; a warning, 30 s at least. */
 /**
@@ -171,6 +172,7 @@ function createAnswerCard(opts) {
   let menuSeenAt = 0;
   let dwellFrom = 0; // since when the mouse has rested on the orb (the fan opens after DWELL_MS)
   let dwellDone = false;
+  let lastOrbClick = null; // the orb's last click (a second one soon after: the main window)
   let fanOn = false; // the quick menu's fan is out of the orb: it glows
   // Seen in the player's own screenshots and recordings (owner, Nov 24 2026: Settings' "Show the overlay in screenshots
   // and recordings", so he can take real in-game shots); always kept out of the app's own screenshots for the AI
@@ -622,6 +624,13 @@ function createAnswerCard(opts) {
     if (what === 'press') { dwellDone = true; return; }
     if (what === 'hold') { if (orbUp) startHold(); return; }
     if (what === 'hold-end') return void endHold();
+    // A double click opens the main window (owner, Dec 7 2026: "We should probably make double left clicking the orb
+    // bring up the main window"): the first click has already opened the fan, which makes way (main.cjs).
+    if (what === 'click') {
+      const now = Date.now(), double = lastOrbClick !== null && now - lastOrbClick < ORB_DOUBLE_MS;
+      lastOrbClick = double ? null : now;
+      if (double && orbUp) return void (opts.onOrb && opts.onOrb('open'));
+    }
     if (what === 'click' && orbUp) {
       dwellDone = true;
       if (opts.onOrb) opts.onOrb('click');
@@ -637,7 +646,9 @@ function createAnswerCard(opts) {
       else hint();
       return;
     }
-    if (what === 'menu') return void dispatch({ type: 'menu', open: !orb.menu });
+    // The right-click opens the orb's menu in the quick menu's window (owner, Dec 7 2026: "Everything else can be placed
+    // in a right click on the orb elegantly designed to work with controller and keyboard"; main.cjs).
+    if (what === 'menu') return void (opts.onOrb && opts.onOrb('menu'));
     if (what === 'menu-close') return void dispatch({ type: 'menu', open: false });
     if (!l.menu) return;
     dispatch({ type: 'menu', open: false });
@@ -894,6 +905,10 @@ function createAnswerCard(opts) {
     hasLast: () => !!last && !(shownAt && current && current.id === last.id),
     /** The orb is on (Settings): it stands in for the book spine and the quest log's ribbon while the panel is away. */
     orbOn: () => orb.on,
+    /** The orb's menu (in the quick menu's window since Dec 7 2026): Mute read-aloud, and Hide until next answer. */
+    readAloudOn: () => !!prefs.speak,
+    toggleReadAloud: () => toggleSpeak(false),
+    hideOrb: () => dispatch({ type: 'hide' }),
     /** The panel went away (true) or came in (false): the orb shows only while it's away. */
     setAway(away) {
       if (!!away === orb.away) return;

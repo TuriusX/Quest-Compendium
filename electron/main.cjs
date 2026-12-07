@@ -931,9 +931,15 @@ app.whenReady().then(() => {
     },
     onOrb: (what) => {
       console.log(`[orb] ${what} (panel ${isAppVisible ? 'shown' : 'away'}, menu ${quickWheel && quickWheel.isOpen() ? 'open' : 'closed'}, items ${quickWheel && quickWheel.hasItems() ? 'yes' : 'none'})`);
-      if (what === 'open') { if (!isAppVisible) slideIn(); return; }
+      // (A double click on the orb too: its first click opened the fan, which goes.)
+      if (what === 'open') { if (quickWheel && quickWheel.isOpen()) quickWheel.close(); if (!isAppVisible) slideIn(); return; }
       if (what === 'log') return void tracker.toggle(null).then((r) => { if (r === 'empty' && !isAppVisible) slideIn(); }).catch(() => {});
       if (what === 'ask') return void openQuickMenu({ mode: 'mouse', from: 'menu' });
+      // The orb's right-click: its menu (Dec 7 2026), in the quick menu's window, the mouse's or the keys'.
+      if (what === 'menu') {
+        if (quickWheel.isOpen()) return void quickWheel.showMenu();
+        return void openQuickMenu({ mode: 'mouse', from: 'menu', view: 'menu' });
+      }
       // Live from the orb's menu (Dec 3 2026): started or ended in the app (it has the game and the conversation).
       if (what === 'live') { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('quick-action', 'live-toggle'); return; }
       if (what === 'fan') return void openQuickMenu({ mode: 'mouse', from: 'hover' });
@@ -1057,6 +1063,15 @@ app.whenReady().then(() => {
       // The last answer back on the card (Dec 1 2026: clicking the orb talks now, so this moved to the fan).
       if (key === 'last') {
         answerCard.recallLast();
+        return void quickWheel.close();
+      }
+      // The orb's own two (its menu, Dec 7 2026): reading aloud off or on, and the orb away until the next answer.
+      if (key === 'mute') {
+        answerCard.toggleReadAloud();
+        return void quickWheel.close();
+      }
+      if (key === 'hide') {
+        answerCard.hideOrb();
         return void quickWheel.close();
       }
       // The next part of the answer read aloud (owner, Nov 23 2026).
@@ -1201,6 +1216,41 @@ app.whenReady().then(() => {
    * it's the fan from the orb's corner (wheel.cjs); otherwise the full ring in the middle, as before. The mouse opens
    * only the fan.
    */
+  /**
+   * What the quick menu holds now (owner, Dec 7 2026): the wheel (Quick, Full, Type; after a Quick reply, Go deeper as a
+   * small fourth) and the menu, in groups: this answer's own actions, then Live, Suggested questions and the quest log,
+   * then the panel, Mute read-aloud, Settings and Hide. Labels come from the app (localized).
+   */
+  function quickMenuParts() {
+    const s = quickWheel.strings() || {};
+    const all = quickWheel.items();
+    const pick = (k) => all.find((i) => i.key === k);
+    const overGame = !isAppVisible;
+    const talkReply = overGame && answerCard.orbOn() && answerCard.talkRecent() && !!s.goDeeper;
+    const wheel = ['talk', 'speak', 'type'].map(pick).filter(Boolean);
+    if (talkReply) wheel.push({ key: 'deeper', label: s.goDeeper, minor: true });
+    const menu = [];
+    const add = (group, it) => { if (it && it.label) menu.push({ key: it.key, label: it.label, group, ...(it.on !== undefined ? { on: it.on } : {}) }); };
+    if (talkReply) {
+      add('answer', { key: 'deeper', label: s.goDeeper });
+      add('answer', { key: 'again', label: s.sayAgain });
+      add('answer', { key: 'tmute', label: answerCard.talkVoiceOn() ? s.talkMute : s.talkUnmute });
+    } else if (overGame && (answerCard.recent() || (answerCard.orbOn() && answerCard.hasLast()))) {
+      // Keep reading first (owner, Nov 23 2026): the answer is read a part at a time, and this reads the next.
+      if (answerCard.canKeepReading()) add('answer', { key: 'keep', label: s.keepReading });
+      if (answerCard.canMore()) add('answer', { key: 'more', label: s.moreAnswer });
+      if (answerCard.recent()) add('answer', { key: 'answer', label: s.openAnswer });
+      else if (answerCard.hasLast()) add('answer', { key: 'last', label: s.lastCard });
+    }
+    // Live first of the rest (owner, Dec 3 2026: "this may end up a huge part of the app").
+    for (const k of ['live', 'questions', 'log']) add('go', pick(k));
+    const panel = pick('panel');
+    if (panel) add('app', isAppVisible ? { key: 'back', label: s.backToGame || panel.label } : panel);
+    if (overGame && answerCard.orbOn()) add('app', { key: 'mute', label: s.mute, on: answerCard.readAloudOn() });
+    add('app', pick('settings'));
+    if (overGame && answerCard.orbOn()) add('app', { key: 'hide', label: s.hide });
+    return { wheel, menu };
+  }
   function openQuickMenu(how) {
       if (!mainWindow || mainWindow.isDestroyed() || quickWheel.isOpen() || !quickWheel.hasItems()) {
         console.log(`[wheel] not opened (${how.mode}): ${quickWheel.isOpen() ? 'already open' : !quickWheel.hasItems() ? 'no items from the app yet' : 'no window'}`);
@@ -1215,47 +1265,12 @@ app.whenReady().then(() => {
       // to be able to mute immediately"; holding B would press B in the game too). Keep reading then starts that part
       // again. (The mouse resting on the orb doesn't: it opens the fan without meaning to stop anything.)
       if (how.mode !== 'mouse') answerCard.stopReading();
-      // Always the quick menu, over the game or the panel (owner, Nov 17 2026: wheel first). With the panel up,
-      // "Open the panel" becomes "Back to the game"; with an answer on the card, "Open this answer" comes first.
-      const s = quickWheel.strings() || {};
-      let items = quickWheel.items();
-      let goDeeperFirst = false;
-      if (isAppVisible) items = items.map((i) => (i.key === 'panel' ? { key: 'back', label: s.backToGame || i.label } : i));
-      else if (answerCard.orbOn() && answerCard.talkRecent() && s.goDeeper) {
-        // After a Talk reply (however long ago): Go deeper alone in the middle, pointed at as it opens (owner, Dec 2
-        // 2026: "the first flare just being used for go deeper"): a tap and A (or a click) take it. Say it again and
-        // Mute (or Unmute), then the rest, on the one ring around it. (No Answer back since Dec 2 2026, owner: holding
-        // the button does the same.)
-        const talkFirst = [
-          { key: 'deeper', label: s.goDeeper },
-          { key: 'again', label: s.sayAgain },
-          { key: 'tmute', label: answerCard.talkVoiceOn() ? s.talkMute : s.talkUnmute },
-        ].filter((i) => i.label);
-        // (Talk stays: since Dec 6 2026 a click on the orb opens this rather than talking.)
-        items = [...talkFirst, ...items];
-        goDeeperFirst = items[0] && items[0].key === 'deeper';
-      } else if (answerCard.recent() || (answerCard.orbOn() && answerCard.hasLast())) {
-        // An answer on the card: More of it first (while there's more), then Open in the panel.
-        const extra = [];
-        // Keep reading first (owner, Nov 23 2026): the answer is read a part at a time, and this reads the next.
-        if (answerCard.canKeepReading() && s.keepReading) extra.push({ key: 'keep', label: s.keepReading });
-        if (answerCard.canMore() && s.moreAnswer) extra.push({ key: 'more', label: s.moreAnswer });
-        // (No "Last card" since Nov 20 2026, owner: clicking the orb does it. Voice and quick questions took its place,
-        // so they stay on the fan's first ring with a card's own items before them.)
-        const first = items.filter((i) => i.key === 'speak' || i.key === 'talk' || i.key === 'questions');
-        items = items.filter((i) => i.key !== 'speak' && i.key !== 'talk' && i.key !== 'questions');
-        if (s.openAnswer && answerCard.recent()) items.unshift({ key: 'answer', label: s.openAnswer });
-        // The last answer, once its card has gone (Dec 1 2026: the orb's click talks; this was the click).
-        const back = !answerCard.recent() && answerCard.hasLast() && s.lastCard ? [{ key: 'last', label: s.lastCard }] : [];
-        items = [...extra, ...first, ...back, ...items];
-      }
-      // Live first (owner, Dec 3 2026: "this may end up a huge part of the app"), after Go deeper when that's in the
-      // middle.
-      const liveItem = items.find((i) => i.key === 'live');
-      if (liveItem) {
-        items = items.filter((i) => i !== liveItem);
-        items.splice(goDeeperFirst ? 1 : 0, 0, liveItem);
-      }
+      // Always the quick menu, over the game or the panel (owner, Nov 17 2026: wheel first), split in two (owner, Dec 7
+      // 2026: "make the radial wheel just show quick and full questions and then some way to bring up the keyboard ...
+      // Everything else can be placed in a right click on the orb"): the wheel is Quick, Full and Type, always in the
+      // same places; the rest is the menu (Y, Tab, or a right-click on the orb). After a Quick reply, Go deeper is a small
+      // fourth item on the wheel and first in the menu, never pointed at by itself ("not front and center anymore").
+      const { wheel: items, menu } = quickMenuParts();
       // The card stays where it is (it's in a corner); its time stops while the menu is open. With a card out, the
       // fan flares from the card's inner corner instead of folding it (its first items act on it).
       answerCard.pause();
@@ -1270,15 +1285,18 @@ app.whenReady().then(() => {
       const shown = pad && padsBefore === 0 ? { ...how, noFocus: true, noPad: true }
         : pad && padOnlyWithGame ? { ...how, noFocus: true } : { ...how };
       if (pad && padsBefore === 0) console.log('[wheel] no controller the app can read: the game keeps focus, pick with the mouse');
-      // One level (owner, Dec 2 2026: "we probably don't need 2 levels of flare out anymore"): Go deeper in the middle
-      // and one ring around it after a Talk reply, else one ring; all of it out at once.
-      // Pointed at as it opens (how.point: the voice shortcut's tap points at Talk, Dec 6 2026), unless Go deeper is.
+      // One ring, all of it out at once (owner, Dec 2 2026). Pointed at as it opens (how.point: the voice shortcut's tap
+      // points at Quick, Dec 6 2026).
       const pointAt = how.point ? items.findIndex((i) => i.key === how.point) : -1;
       // The key that talks when held, for the menu's hint (owner, Dec 6 2026: "include the keyboard shortcut ... in the
       // prompt").
       shown.talkKey = qcTalkKeyName();
+      // The menu goes along; how.view 'menu' (the orb's right-click) opens on it.
+      shown.menu = menu;
+      if (how.view === 'menu') shown.view = 'menu';
+      const s = quickWheel.strings() || {};
       quickWheel.show(items, fanAt
-        ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '', oneLevel: true, ...(goDeeperFirst ? { inner: 1, point: 0 } : { inner: items.length, ...(pointAt >= 0 ? { point: pointAt } : {}) }) } }
+        ? { ...shown, fan: { ...fanAt, accent: (appLook && appLook.accent) || s.accent || '', oneLevel: true, inner: items.length, ...(pointAt >= 0 ? { point: pointAt } : {}) } }
         : { ...shown, ...(pointAt >= 0 ? { select: pointAt } : {}) });
       if (pad && !padOnlyWithGame && padsBefore > 0) watchPadOnFocus();
   }

@@ -147,10 +147,21 @@ const run = (s, ...evs) => evs.reduce(reduce, s);
     cursor = { x: 0, y: 0 }; tick(40);
   });
 
-  await test('a left click on the orb talks (owner, Dec 1 2026, "Desktop Orb Talk"), no hint card', () => {
+  await test('a left click on the orb opens the fan (main.cjs), no hint card; a double click opens the main window', () => {
     fromPage('orb-action', 'click');
-    assert.equal(orbAsked[orbAsked.length - 1], 'talk');
+    assert.equal(orbAsked[orbAsked.length - 1], 'click');
     assert.equal(card.isShowing(), false);
+    // (owner, Dec 7 2026: "make double left clicking the orb bring up the main window")
+    tick(200);
+    fromPage('orb-action', 'click');
+    assert.equal(orbAsked[orbAsked.length - 1], 'open');
+    // A third click soon after is a click again, and two far apart are two clicks.
+    tick(200);
+    fromPage('orb-action', 'click');
+    assert.equal(orbAsked[orbAsked.length - 1], 'click');
+    tick(1000);
+    fromPage('orb-action', 'click');
+    assert.equal(orbAsked[orbAsked.length - 1], 'click');
     tick(7001);
     assert.equal(lastOrb().orb, true);
     assert.equal(lastOrb().dot, false);
@@ -170,10 +181,10 @@ const run = (s, ...evs) => evs.reduce(reduce, s);
     assert.equal(win().visible, true);
   });
 
-  await test('the last card (now on the fan, not a click) comes back, not read aloud', () => {
+  await test('the last card (now on the menu, not a click) comes back, not read aloud', () => {
     spoken.length = 0;
     fromPage('orb-action', 'click');
-    assert.equal(orbAsked[orbAsked.length - 1], 'talk'); // a click talks; it doesn't bring the card
+    assert.equal(orbAsked[orbAsked.length - 1], 'click'); // a click opens the fan; it doesn't bring the card
     assert.equal(card.recall(), true);
     const shown = [...win().sent].reverse().find(([c]) => c === 'card-show')[1];
     assert.equal(shown.state, 'answer');
@@ -188,21 +199,17 @@ const run = (s, ...evs) => evs.reduce(reduce, s);
     card.hide();
   });
 
-  await test('the menu: its items go to the app; Mute read-aloud flips the speaker setting; Hide until next answer', () => {
+  await test('the right-click: the menu in the quick menu window; its read-aloud and Hide until next answer', () => {
+    tick(1000);
     fromPage('orb-action', 'menu');
-    assert.equal(lastOrb().menu, true);
-    fromPage('orb-action', 'ask');
-    // (clicks and the menu opening tell the app a fan the mouse opened makes way: step 2, Nov 19 2026)
-    assert.deepEqual(orbAsked.filter((w) => w !== 'busy' && w !== 'fan-click' && w !== 'talk'), ['ask']);
-    assert.deepEqual(orbAsked.slice(-2), ['busy', 'ask']);
+    // (Dec 7 2026: the menu is the quick menu's now, main.cjs; the card's own stays shut)
+    assert.equal(orbAsked[orbAsked.length - 1], 'menu');
     assert.equal(lastOrb().menu, false);
-    fromPage('orb-action', 'mute'); // the menu is closed: nothing
-    assert.equal(lastOrb().speak, true);
-    fromPage('orb-action', 'menu');
-    fromPage('orb-action', 'mute');
+    assert.equal(card.readAloudOn(), true);
+    card.toggleReadAloud();
+    assert.equal(card.readAloudOn(), false);
     assert.equal(lastOrb().speak, false);
-    fromPage('orb-action', 'menu');
-    fromPage('orb-action', 'hide');
+    card.hideOrb();
     tick(600);
     assert.equal(win().visible, false);
     // The next answer brings it back.
@@ -213,14 +220,7 @@ const run = (s, ...evs) => evs.reduce(reduce, s);
     tick(600);
     assert.equal(lastOrb().orb, true);
     assert.equal(win().visible, true);
-  });
-
-  await test('the menu closes by itself once the mouse has left it', () => {
-    fromPage('orb-action', 'menu');
-    assert.equal(lastOrb().menu, true);
-    cursor = { x: 0, y: 0 };
-    tick(1500);
-    assert.equal(lastOrb().menu, false);
+    card.toggleReadAloud();
   });
 
   await test('the panel comes in: the orb goes (its window closed); away again, it is back in a fresh one', () => {

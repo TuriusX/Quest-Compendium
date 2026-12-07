@@ -3478,12 +3478,13 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
    * Talk listened (ChatArea, no screenshot); the words go as a Talk message, the reply pops up from the orb on the card
    * and is read in Talk's voice (ChatArea's card reading), and both are kept in the game's Talk conversation.
    */
-  const talkFromOrb = async (audio: string) => {
+  const talkFromOrb = async (audio: string, typed = '') => {
     const tab = activeTab;
     const api = (window as any).electronAPI;
-    if (!tab || !audio) return;
-    // The caption under the orb (Dec 1 2026, "Desktop Orb Talk"): it shows the reply as it's written.
-    api?.askOverGame?.({ question: tr('talk.spoken'), mode: 'keys', talk: true });
+    if (!tab || (!audio && !typed)) return;
+    // The caption under the orb (Dec 1 2026, "Desktop Orb Talk"): it shows the reply as it's written. (Typed on the
+    // controller's keyboard, Dec 7 2026: the question itself, as it was typed.)
+    api?.askOverGame?.({ question: typed ? typed.slice(0, 200) : tr('talk.spoken'), mode: 'keys', talk: true });
     api?.cardStage?.({ sent: true, model: tr('main.talk'), place: tab.place?.name || '' });
     let sentAt = 0;
     let pending: ReturnType<typeof setTimeout> | null = null;
@@ -3503,7 +3504,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       // A screenshot of the game as it is now (the orb and cards are left out of it), while a game runs: Talk over the
       // game sees what the player sees (owner, Dec 1 2026). It never holds Talk up: 2.5 s at most, else without it.
       const image: string | null = runningOpen && api?.takeScreenshot ? await Promise.race([api.takeScreenshot().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]) : null;
-      const res = await readChatStream(await handleTalkAsk({ audio, history, ...(image ? { image } : {}) }, new AbortController().signal), soFar, undefined, (w) => { heard = w; });
+      const res = await readChatStream(await handleTalkAsk({ ...(typed ? { text: typed } : { audio }), history, ...(image ? { image } : {}) }, new AbortController().signal), soFar, undefined, (w) => { heard = w; });
       if (pending) clearTimeout(pending);
       const body: any = await res.json().catch(() => ({}));
       if (body?.userData) window.dispatchEvent(new CustomEvent('quest_quota_updated', { detail: body.userData }));
@@ -3512,7 +3513,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       if (res.ok && typeof body?.told === 'string' && body.told.trim()) window.dispatchEvent(new CustomEvent('qc-place-told', { detail: { tabId: tab.id, name: body.told.trim() } }));
       ok = res.ok && typeof body?.text === 'string' && !!body.text.trim();
       reply = ok ? String(body.text).trim() : String(body?.text || body?.error || tr('talk.error'));
-      heard = heard || String(body?.heard || '');
+      heard = heard || String(body?.heard || '') || typed;
     } catch {
       reply = tr('talk.error');
     }
@@ -3537,6 +3538,17 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       readAloud: (() => { try { return localStorage.getItem('qc_talk_muted') !== '1'; } catch { return true; } })(),
     });
   };
+  // A Quick question typed on the controller's keyboard (ControllerLayer, Dec 7 2026): as one spoken to the orb.
+  const talkFromOrbRef = useRef(talkFromOrb);
+  talkFromOrbRef.current = talkFromOrb;
+  useEffect(() => {
+    const typed = (e: Event) => {
+      const text = (e as CustomEvent).detail?.text;
+      if (typeof text === 'string' && text.trim()) void talkFromOrbRef.current('', text.trim());
+    };
+    window.addEventListener('qc-talk-typed', typed);
+    return () => window.removeEventListener('qc-talk-typed', typed);
+  }, []);
   /** Clear a game's Talk conversation (recorded as deleted, so another device's copy doesn't bring it back). */
   const clearTalk = (tabId: string) => {
     const now = Date.now();

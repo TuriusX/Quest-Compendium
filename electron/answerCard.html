@@ -227,6 +227,8 @@
   body.caption.orbmode.bottom .card { top: auto; bottom: calc(var(--box) - var(--pad) + 6px); }
   body.caption.orbmode.right .card { right: calc(var(--pad) - 2px); }
   body.caption.orbmode:not(.right) .card { left: calc(var(--pad) - 2px); }
+  /* The quick menu's fan over a Quick reply's caption: the caption steps back so the wheel reads (Dec 7 2026). */
+  body.orbmode.caption.on.fan .card { opacity: .22; }
   body.caption .card { width: min(calc(340px * var(--s)), calc(100% - var(--pad) * 2)); border-width: calc(1px * var(--s)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: rgba(13, 12, 20, .86); }
   body.caption.right .card { left: auto; right: 0; }
   body.caption .in { padding: calc(10px * var(--s)) calc(14px * var(--s)); gap: calc(5px * var(--s)); }
@@ -265,7 +267,7 @@
     <div class="media" id="media" hidden><div class="frame" id="mFrame"><img id="mImg" alt=""><span class="play" id="mPlay"></span><span class="badge at" id="mAt" hidden></span><span class="badge len" id="mLen" hidden></span></div>
       <div class="row"><span class="cap" id="mCap"></span><button class="btn" id="mPin" hidden></button></div></div>
     <div class="body" id="body" hidden></div>
-    <div class="caprow" id="capRow" hidden><button class="btn primary" id="bDeeper"></button><span class="caphint" id="capHint"></span></div>
+    <div class="caprow" id="capRow" hidden><button class="btn" id="bDeeper"></button><span class="caphint" id="capHint"></span></div>
     <div class="foot" id="foot"><span id="hint"></span><span id="more"></span></div>
   </div>
   <div class="timer" id="timerBar"><i id="timer"></i></div>

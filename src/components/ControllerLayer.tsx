@@ -289,7 +289,7 @@ const SYMBOLS = [
   ['(', ')', '"', '/', '@', '#', '&', '+', '=', '*'],
   ['%', '$', '€', '_', '<', '>', '[', ']', '~', '…'],
 ];
-const SPECIALS = ['shift', 'symbols', 'space', 'backspace', 'send'] as const;
+const SPECIALS = ['shift', 'symbols', 'space', 'backspace', 'quick', 'send'] as const;
 type Special = (typeof SPECIALS)[number];
 
 // ---- The layer ----------------------------------------------------------------------------------------------
@@ -526,8 +526,9 @@ export function ControllerLayer({
     ...(liveOffered ? [{ key: 'live', label: liveOn ? 'End Live' : 'Live', Icon: Eye, run: () => live.request(liveOn ? 'stop' : 'start') }] : []),
     // Talk: say something, the short reply spoken (it listens until the player stops talking).
     { key: 'talk', label: t('main.talk'), Icon: AudioLines, run: () => emit('qc-talk', { state: 'tauto' }) },
-    { key: 'speak', label: t('pad.askFull'), Icon: BookOpenText, run: () => emit('trigger-voice-record') },
-    { key: 'questions', label: t('pad.questions'), Icon: CircleHelp, run: () => { setQIndex(0); setPanel('questions'); } },
+    // (Quick and Full by the modes' own names on the wheel, Dec 7 2026: the wheel is just these two and Type.)
+    { key: 'speak', label: t('main.ask'), Icon: BookOpenText, run: () => emit('trigger-voice-record') },
+    { key: 'questions', label: t('pad.suggested'), Icon: CircleHelp, run: () => { setQIndex(0); setPanel('questions'); } },
     { key: 'log', label: t('pad.questLog'), Icon: ScrollText, run: () => emit('qc-toggle-log') },
     { key: 'type', label: t('pad.keyboard'), Icon: Keyboard, run: () => openKeyboardRef.current() },
     // Settings, straight from the game (owner, Dec 2 2026: "we need a settings button in the flare out menu for quicker access").
@@ -622,14 +623,17 @@ export function ControllerLayer({
       [{ key: 'panel', label: t('pad.openPanel') }, ...quickMenuRef.current.filter((i) => i.key !== 'hide').map(({ key, label }) => ({ key, label }))],
       {
         title: t('pad.quickMenu'), listening: t('pad.listening'), listeningTap: t('pad.listeningTap'), select: t('pad.select'), close: t('common.close'),
-        ask: t('pad.ask'), cancel: t('common.cancel'), back: t('pad.back'), accent, glyphs: { a: glyph('a', style), b: glyph('b', style), rb: glyph('rb', style), lb: glyph('lb', style) },
+        ask: t('pad.ask'), cancel: t('common.cancel'), back: t('pad.back'), accent, glyphs: { a: glyph('a', style), b: glyph('b', style), y: glyph('y', style), rb: glyph('rb', style), lb: glyph('lb', style) },
+        // The orb's menu (owner, Dec 7 2026: the wheel is Quick, Full and Type; "everything else can be placed in a right
+        // click on the orb elegantly designed to work with controller and keyboard"): Y / Tab / a right-click open it.
+        menuMore: t('orb.menuMore'), menuAnswer: t('orb.menuAnswer'), menuRight: t('orb.menuRight'), mute: t('orb.readAloud'), hide: t('orb.hide'),
         // The fan from the orb (Nov 19 2026): how to pick with the mouse, and opening / closing its outer ring.
         fanClick: t('orb.fanClick'), holdTalk: t('orb.holdTalk'), holdTalkOrb: t('orb.holdTalkOrb'), holdKey: t('orb.holdKey'), fanMore: t('orb.fanMore'), fanLess: t('orb.fanLess'), fanRest: t('orb.fanRest'),
         // Opened from the keyboard (the quick menu shortcut): how to point, and listening with Enter.
         aim: t('pad.wheelAim'), listeningKeys: t('pad.listeningKeys'), listeningAuto: t('pad.listeningAuto'),
         // The quick questions list (its own view in the ring), the answer card's words, and the items the desktop app
         // adds or swaps in (electron/main.cjs).
-        questionsTitle: t('pad.questions'), questions: quickIds.map((key, i) => ({ key, label: questionLabels[i] })),
+        questionsTitle: t('pad.suggested'), questions: quickIds.map((key, i) => ({ key, label: questionLabels[i] })),
         thinking: t('pad.cardThinking'), more: t('pad.cardMore'), spoken: t('pad.cardSpoken'), openAnswer: t('pad.openAnswer'), backToGame: t('pad.backToGame'),
         moreAnswer: t('card.moreAnswer'), keepReading: t('card.keepReading'), lastCard: t('orb.lastCard'),
         // Talk first on the fan after a Talk reply (Dec 1 2026, "Desktop Orb Talk" step 2).
@@ -700,11 +704,13 @@ export function ControllerLayer({
       const at = Math.min(caret, text.length);
       if (key === 'space') return typeText(text.slice(0, at) + ' ' + text.slice(at), at + 1);
       if (key === 'backspace') return at > 0 && typeText(text.slice(0, at - 1) + text.slice(at), at - 1);
-      if (key === 'send') {
+      if (key === 'send' || key === 'quick') {
         const tgt = kbTargetRef.current;
         kbTargetRef.current = { kind: 'ask' };
         if (tgt.kind === 'address') tgt.el.form?.requestSubmit();
         else if (tgt.kind === 'page') void electronAPI()?.guideBrowser?.pad(tgt.id, { fill: text, submit: true });
+        // Quick: a typed Quick question, its reply on the orb's caption over the game, as a spoken one's is (App.tsx).
+        else if (text.trim() && key === 'quick') { emit('qc-set-input', { text: '' }); emit('qc-talk-typed', { text: text.trim() }); }
         else if (text.trim()) emit('qc-ask', { text: text.trim() });
         setText('');
         setCaret(0);
@@ -1100,7 +1106,9 @@ export function ControllerLayer({
     symbols: kb.symbols ? 'abc' : 'á#',
     space: t('pad.space'),
     backspace: '⌫',
-    send: t('pad.send'),
+    // A question: sent as Quick or Full (owner, Dec 7 2026: the keyboard is how controller players without a mic ask).
+    quick: kbTargetRef.current.kind === 'ask' ? t('main.talk') : t('pad.send'),
+    send: kbTargetRef.current.kind === 'ask' ? t('main.ask') : t('pad.send'),
   };
 
   const hasTabs = kind === 'dialog' && !!topScope().querySelector('[data-pad-tab], [role="tab"]');
@@ -1153,7 +1161,7 @@ export function ControllerLayer({
         </div>
       )}
       {panel === 'questions' && (
-        <div className="pointer-events-auto w-full max-w-md rounded-2xl bg-[#0d0e15]/97 border border-[var(--accent-border)] shadow-2xl p-3 space-y-1.5" role="listbox" aria-label={t('pad.questions')}>
+        <div className="pointer-events-auto w-full max-w-md rounded-2xl bg-[#0d0e15]/97 border border-[var(--accent-border)] shadow-2xl p-3 space-y-1.5" role="listbox" aria-label={t('pad.suggested')}>
           <div className="px-1 pb-1 text-[10px] font-mono uppercase text-zinc-400">{t('pad.questions')}</div>
           {questionLabels.map((label, i) => (
             <div
@@ -1292,7 +1300,7 @@ export function ControllerLayer({
               ))}
             </div>
           ))}
-          <div className="grid gap-1.5" style={{ gridTemplateColumns: '1fr 1fr 3fr 1fr 1.6fr' }}>
+          <div className="grid gap-1.5" style={{ gridTemplateColumns: '1fr 1fr 2.6fr 1fr 1.4fr 1.4fr' }}>
             {SPECIALS.map((key, c) => {
               const selected = kb.row === rows.length && kb.col === c;
               const on = (key === 'shift' && kb.shift) || (key === 'symbols' && kb.symbols);
@@ -1304,7 +1312,7 @@ export function ControllerLayer({
                       ? 'bg-[var(--accent-color)] text-[#16101f] border-transparent scale-105'
                       : on
                         ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white'
-                        : key === 'send'
+                        : key === 'send' || key === 'quick'
                           ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white'
                           : 'bg-white/[0.05] border-white/10 text-zinc-200'
                   }`}
@@ -1331,7 +1339,7 @@ export function ControllerLayer({
               <Glyph b="rt" />
               {t('pad.cursor')}
             </span>
-            <Hint b="menu" label={t('pad.send')} />
+            <Hint b="menu" label={kbTargetRef.current.kind === 'ask' ? t('main.ask') : t('pad.send')} />
             <Hint b="b" label={t('common.close')} />
           </>
         ) : panel === 'questions' ? (

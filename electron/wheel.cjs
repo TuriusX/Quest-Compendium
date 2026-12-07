@@ -218,7 +218,10 @@ function createWheel(opts) {
     w.setOpacity(1); // (reopened before the last close let go of it)
     // No controller the app can read (noPad: opened by a controller's button that Steam Input turns into a key): the page
     // shows the mouse's way to pick and close (click, Esc), not A and B, which would do nothing.
-    send('wheel-open', { items: list, strings, questions, mode: how.noPad ? 'mouse' : mode, keys: keys && Array.isArray(how.keys) ? how.keys : [], fan: fanPage, talkKey: String(how.talkKey || '').slice(0, 20), ...(Number.isInteger(how.select) && how.select >= 0 && how.select < list.length ? { select: how.select } : {}) });
+    // The menu (owner, Dec 7 2026: everything but Quick, Full and Type): its items, and whether it opens on it (the orb's
+    // right-click).
+    const menu = Array.isArray(how.menu) ? how.menu.filter((i) => i && i.key && i.label).slice(0, 16) : [];
+    send('wheel-open', { items: list, menu, view: how.view === 'menu' && menu.length ? 'menu' : 'wheel', strings, questions, mode: how.noPad ? 'mouse' : mode, keys: keys && Array.isArray(how.keys) ? how.keys : [], fan: fanPage, talkKey: String(how.talkKey || '').slice(0, 20), ...(Number.isInteger(how.select) && how.select >= 0 && how.select < list.length ? { select: how.select } : {}) });
     if (keys) startAim();
     if (f) startFanWatch();
     if (mode === 'mouse' || how.noFocus) {
@@ -348,6 +351,10 @@ function createWheel(opts) {
       if (win && !win.isDestroyed()) win.setContentProtection(!recordable);
     },
     isOpen: () => open,
+    /** The menu in place of the wheel, while it's open (the orb right-clicked with the wheel up). */
+    showMenu() {
+      if (open) send('wheel-input', { type: 'menu' });
+    },
     /**
      * The menu stays up but the game gets focus back (Dec 2 2026): a controller that Steam Input turns into a controller
      * only for the game in front (an 8BitDo in DirectInput mode, say) turns into a mouse and keys the moment the menu
