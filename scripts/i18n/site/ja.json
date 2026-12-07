@@ -287,5 +287,7 @@
   "It's a Decky Loader plugin. Install it from DeckyHub, or from a link in Decky's Developer settings. Follow the steps in the": "Decky Loaderのプラグインです。DeckyHubから、またはDeckyの開発者設定にあるリンクからインストールできます。上記の",
   "Use Send beta feedback in the app's ⋯ menu,": "アプリの⋯メニューにある「ベータ版のフィードバックを送信」をご利用いただくか、",
   "Problems or ideas? Come tell us.": "問題やアイデアがあれば、教えてください。",
-  "Join the Discord to report anything that isn't working or to suggest what the app should do next. Every message is read, and ideas that fit get built.": "うまく動かないことの報告や、アプリに次に追加してほしい機能の提案は、Discordへどうぞ。すべてのメッセージに目を通し、合うアイデアは実装します。"
+  "Join the Discord to report anything that isn't working or to suggest what the app should do next. Every message is read, and ideas that fit get built.": "うまく動かないことの報告や、アプリに次に追加してほしい機能の提案は、Discordへどうぞ。すべてのメッセージに目を通し、合うアイデアは実装します。",
+  "Your Playthrough, Everywhere": "プレイ記録を、いつでもどこでも",
+  "Sign in once and your playthrough follows you across Windows, the web app and Steam Deck: your conversations, your quest log, and a &ldquo;Previously on&hellip;&rdquo; recap when you come back to a game.": "一度サインインすれば、Windows、ウェブアプリ、Steam Deckのどこからでも続きを楽しめます。会話履歴やクエストログはもちろん、ゲームに戻った時の「前回のあらすじ…」の振り返りもそのまま引き継がれます。"
 }
