@@ -1670,8 +1670,10 @@ You must respond entirely in ${language}. Do not use English unless the user's l
       const mentionsAchievements = promptLower.includes('achievement') || promptLower.includes('trophy') || promptLower.includes('completion');
       const mentionsNews = promptLower.includes('patch') || promptLower.includes('update') || promptLower.includes('news');
       
-      // Only inject heavy metadata on the first turn, or if the user explicitly asks about them
-      if (achievements && achievements.length > 0 && (history.length === 0 || mentionsAchievements)) {
+      // Achievements only when the player asks about them. Not as progress: unlocks from an earlier playthrough made
+      // answers after a restart assume progress the player hadn't made, and a this-playthrough-only version made more
+      // factual errors (owner, Dec 7 2026: "drop the achievements part since it's less accurate and it's more expensive").
+      if (achievements && achievements.length > 0 && mentionsAchievements) {
         const unlocked = achievements.filter((a: any) => a.unlocked).map((a: any) => a.name);
         const locked = achievements.filter((a: any) => !a.unlocked).map((a: any) => a.name);
         situationalContext += perQ(`\n[Player Achievements Status: Unlocked (${unlocked.length}): ${unlocked.slice(0, 15).join(', ')} | Locked (${locked.length}): ${locked.slice(0, 15).join(', ')}]\n`);
