@@ -925,6 +925,8 @@ app.whenReady().then(() => {
     // Talk listening, thinking or speaking over the game (Dec 1 2026): the game quieter meanwhile ('' = back to normal).
     onTalkMode: (m) => { if (m) gameVolume.duck(); else gameVolume.restore(); },
     // A Talk reply read to its end (step 2, Dec 1 2026): back and forth, listening 8 s for the player's answer.
+    // Live's face (Dec 7 2026): its state back to the app (a real face speaking Live's voice: the app's own goes quiet).
+    onFaceStatus: (st) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('live-face-status', st); },
     onTalkDone: () => {
       if (isAppVisible || pushTalking || talkListeningNow || (quickWheel && quickWheel.isOpen())) return;
       talkFromOrb('tauto', true);
@@ -1004,6 +1006,11 @@ app.whenReady().then(() => {
     if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
     liveOrbNow = o && typeof o === 'object' ? o : { on: false };
     if (answerCard) answerCard.live(liveOrbNow);
+  });
+  // Live's face in the orb (Dec 7 2026, owner-only test; the server only gives a real face's session to the owner).
+  ipcMain.on('live-face', (event, m) => {
+    if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+    if (answerCard) answerCard.face(m);
   });
   ipcMain.on('live-offered', (event, on) => {
     if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;

@@ -172,6 +172,56 @@ export function registerLiveMode(app: Express, deps: Deps) {
     res.json({ available: true, spentToday: await spentToday(), dailyUsd: cfg.dailyUsd, sessionMinutes: cfg.sessionMinutes, fps: cfg.fps, model: cfg.model });
   });
 
+  // A face for Live (owner, Dec 7 2026: "the orb can expand and the person's face comes up in it and you can talk to
+  // it"; then "Yes, let's test it ... live mode is a very experimental feature right now that only I should have
+  // access to"): Anam's real-time avatar, lip-synced to Live's own voice (audio passthrough: Anam's own model and voice
+  // are never used). Owner only, like the rest of Live. Anam's free plan: 30 min a month, 3 min a session, no overage.
+  const anamKey = () => String(process.env.ANAM_API_KEY || '').trim();
+  app.get('/api/live/avatars', deps.requireAuth, async (req: any, res) => {
+    if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
+    if (!anamKey()) return res.status(503).json({ error: 'No avatar key on the server.' });
+    try {
+      const r = await fetch('https://api.anam.ai/v1/avatars?perPage=100', { headers: { Authorization: `Bearer ${anamKey()}` } });
+      const j: any = await r.json().catch(() => ({}));
+      if (!r.ok) return res.status(502).json({ error: `Anam said ${r.status}` });
+      const list = (Array.isArray(j.data) ? j.data : Array.isArray(j) ? j : []).map((a: any) => ({
+        id: String(a.id || ''), name: String(a.displayName || ''), variant: String(a.variantName || ''),
+        image: String(a.imageUrl || a.thumbnailUrl || ''), stock: a.createdByOrganizationId == null,
+      })).filter((a: any) => a.id);
+      // The owner's own faces first (made in Anam's Lab, e.g. from a photo), then Anam's stock ones.
+      list.sort((a: any, b: any) => Number(a.stock) - Number(b.stock));
+      res.json({ avatars: list });
+    } catch (e: any) {
+      res.status(502).json({ error: String(e?.message || e).slice(0, 200) });
+    }
+  });
+  app.post('/api/live/avatar', deps.requireAuth, async (req: any, res) => {
+    if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
+    if (!anamKey()) return res.status(503).json({ error: 'No avatar key on the server.' });
+    const avatarId = String(req.body?.avatarId || process.env.ANAM_AVATAR_ID || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+    if (!avatarId) return res.status(400).json({ error: 'No avatar picked.' });
+    try {
+      const r = await fetch('https://api.anam.ai/v1/auth/session-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${anamKey()}` },
+        body: JSON.stringify({
+          personaConfig: { avatarId, enableAudioPassthrough: true, maxSessionLengthSeconds: 180 },
+          // One session per token (the SDK's retries would otherwise start more), gone in 5 minutes.
+          maxSessions: 1, expiresInSeconds: 300,
+        }),
+      });
+      const j: any = await r.json().catch(() => ({}));
+      if (!r.ok || !j.sessionToken) {
+        console.warn(`[live] avatar token refused: ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
+        return res.status(502).json({ error: `Anam said ${r.status}`, detail: String(j?.message || j?.error || '').slice(0, 200) });
+      }
+      console.log(`[live] avatar session token (avatar ${avatarId})`);
+      res.json({ sessionToken: j.sessionToken });
+    } catch (e: any) {
+      res.status(502).json({ error: String(e?.message || e).slice(0, 200) });
+    }
+  });
+
   app.post('/api/live/session', deps.requireAuth, async (req: any, res) => {
     if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account yet.' });
     const cfg = await liveConfig();

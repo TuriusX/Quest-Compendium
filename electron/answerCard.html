@@ -243,6 +243,27 @@
   .caprow .btn svg { width: calc(14px * var(--s)); height: calc(14px * var(--s)); flex: none; }
   .caphint { font-size: calc(11px * var(--s)); color: var(--muted); min-width: 0; }
   [hidden] { display: none !important; }
+  /* Live's face (Dec 7 2026, owner-only test; owner: "the orb can expand and the person's face comes up in it and you can
+     talk to it"): the orb grows into a round window in its corner, with a drawn companion (free, moves with Live's
+     voice) or a real-time realistic face (Anam, lip-synced to Live's own voice). The orb stays under it for clicks. */
+  #face { position: absolute; display: none; width: calc(196px * var(--s)); height: calc(196px * var(--s)); border-radius: 50%; overflow: hidden;
+          pointer-events: none; background: radial-gradient(circle at 50% 38%, #2a2350 0, #15122a 62%, #0c0b16 100%);
+          box-shadow: 0 0 0 calc(2px * var(--s)) color-mix(in srgb, #2dd4bf 75%, transparent), 0 0 calc(26px * var(--s)) color-mix(in srgb, #2dd4bf 45%, transparent), 0 8px 30px rgba(0, 0, 0, .55);
+          transform: scale(.22); opacity: 0; transition: transform .42s cubic-bezier(.2, .9, .3, 1.25), opacity .25s ease; }
+  body.right #face { right: calc(var(--pad) - 4px); transform-origin: 100% 0; } body:not(.right) #face { left: calc(var(--pad) - 4px); transform-origin: 0 0; }
+  body.bottom #face { bottom: calc(var(--pad) - 4px); } body:not(.bottom) #face { top: calc(var(--pad) - 4px); }
+  body.bottom.right #face { transform-origin: 100% 100%; } body.bottom:not(.right) #face { transform-origin: 0 100%; }
+  body.face.orbshow #face { display: block; }
+  body.face.faceup #face { transform: none; opacity: 1; }
+  body.face.faceup #orb { opacity: 0; }
+  #faceVid, #faceArt { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #faceVid { object-fit: cover; object-position: 50% 30%; transform: scale(1.3); transform-origin: 50% 36%; opacity: 0; transition: opacity .3s; }
+  body.facereal #faceVid.on { opacity: 1; }
+  body.facereal #faceArt { display: none; }
+  #faceArt .float { animation: faceFloat 4.2s ease-in-out infinite; transform-origin: 100px 110px; }
+  @keyframes faceFloat { 50% { transform: translateY(-4px) rotate(-1.2deg); } }
+  #faceArt .wisp { animation: wispSway 2.6s ease-in-out infinite; transform-origin: 100px 52px; }
+  @keyframes wispSway { 50% { transform: rotate(7deg); } }
 </style>
 </head>
 <body>
@@ -274,6 +295,29 @@
 </div>
 </div>
 <div id="orb" role="button"><canvas id="orbGl"></canvas><div id="orbCss"></div><img id="orbIcon" src="orb-icon.svg" alt="" draggable="false"><div id="orbDot"></div><svg id="liveRing" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="46"/><circle class="run" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100 100"/></svg><div id="liveSpark"></div><div id="liveEye" aria-hidden="true"><span id="liveLeft"></span></div></div>
+<div id="face" aria-hidden="true"><video id="faceVid" autoplay playsinline></video>
+<svg id="faceArt" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="fHead" cx="42%" cy="34%" r="70%"><stop offset="0" stop-color="#d9f7f1"/><stop offset=".45" stop-color="#8fd8e8"/><stop offset="1" stop-color="#7b6ee0"/></radialGradient>
+    <radialGradient id="fGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5eead4" stop-opacity=".45"/><stop offset="1" stop-color="#5eead4" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fWisp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8fd8e8"/><stop offset="1" stop-color="#e9fffb"/></linearGradient>
+  </defs>
+  <g fill="#fff" opacity=".55"><circle cx="30" cy="40" r="1.2"/><circle cx="168" cy="58" r="1"/><circle cx="150" cy="24" r="1.4"/><circle cx="44" cy="150" r="1"/><circle cx="176" cy="132" r="1.2"/><circle cx="22" cy="96" r=".9"/></g>
+  <circle cx="100" cy="112" r="78" fill="url(#fGlow)"/>
+  <g transform="translate(100 112) scale(1.16) translate(-100 -112)"><g class="float">
+    <path class="wisp" d="M100 58 C 92 44, 96 30, 110 22 C 104 34, 116 40, 112 52 Z" fill="url(#fWisp)" opacity=".95"/>
+    <path d="M100 52 C 142 52, 158 84, 158 116 C 158 150, 132 170, 100 170 C 68 170, 42 150, 42 116 C 42 84, 58 52, 100 52 Z" fill="url(#fHead)"/>
+    <ellipse cx="82" cy="82" rx="16" ry="9" fill="#fff" opacity=".35"/>
+    <g id="fEyes">
+      <g id="fEyeL" transform="translate(78 108)"><ellipse rx="10.5" ry="13" fill="#1c1838"/><circle id="fHiL" cx="3.5" cy="-5" r="3.6" fill="#fff"/><circle cx="-3" cy="4" r="1.6" fill="#fff" opacity=".7"/></g>
+      <g id="fEyeR" transform="translate(122 108)"><ellipse rx="10.5" ry="13" fill="#1c1838"/><circle id="fHiR" cx="3.5" cy="-5" r="3.6" fill="#fff"/><circle cx="-3" cy="4" r="1.6" fill="#fff" opacity=".7"/></g>
+    </g>
+    <path d="M65 91 q 12 -7 24 -2" stroke="#3b3470" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>
+    <path d="M111 89 q 12 -5 24 2" stroke="#3b3470" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>
+    <ellipse cx="62" cy="130" rx="10" ry="6" fill="#f472b6" opacity=".35"/><ellipse cx="138" cy="130" rx="10" ry="6" fill="#f472b6" opacity=".35"/>
+    <g transform="translate(100 140)"><ellipse id="fMouth" rx="8" ry="2.2" fill="#2a1f4a"/><ellipse id="fTongue" cx="0" cy="3" rx="4.5" ry="0" fill="#f2789f"/></g>
+  </g></g>
+</svg></div>
 <div id="menu" role="menu">
   <button data-k="live" role="menuitem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span></span><i></i></button>
   <button data-k="open" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg><span></span><i></i></button>
@@ -283,6 +327,7 @@
   <button data-k="mute" role="menuitemcheckbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6"/><path d="m22 9-6 6"/></svg><span></span><i>✓</i></button>
   <button data-k="hide" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg><span></span><i></i></button>
 </div>
+<script src="vendor/anam.js"></script>
 <script>
   'use strict';
   const $ = (id) => document.getElementById(id);
@@ -978,6 +1023,7 @@
 
   window.qcCard.onLevel((v) => {
     Glass.level(v);
+    Face.level(v);
     if (L.on) document.body.style.setProperty('--lv', String(Math.max(0, Math.min(1, v))));
   });
   // Live mode (Dec 3 2026): the ring, the spark and the eye; the last two minutes run the ring down.
@@ -996,6 +1042,96 @@
     paintOrb();
   });
   window.qcCard.onLiveOffered((on) => { liveOffered = on; paintOrb(); });
+  // Live's face (Dec 7 2026, owner-only test). Drawn: a companion of our own that moves its mouth with Live's voice
+  // (the level the orb already gets), blinks and looks about. Real: Anam's realistic face, sent Live's own voice
+  // (audio passthrough) and speaking it back in sync, so the app's own playback goes quiet once it's 'ready'.
+  const Face = (() => {
+    let mode = '', lv = 0, target = 0, raf = 0, nextBlink = 0, blinkAt = 0, lookX = 0, lookY = 0, lookTo = [0, 0], lookAt = 0;
+    let client = null, input = null, rate = 24000, real = false;
+    const cl = document.body.classList;
+    const status = (st) => { try { window.qcCard.faceStatus(st); } catch {} };
+    function tick(t) {
+      raf = requestAnimationFrame(tick);
+      lv += (target - lv) * (target > lv ? 0.55 : 0.22);
+      target *= 0.9; // (the level comes 20 a second; between them it falls back)
+      const m = Math.min(1, lv * 1.25);
+      $('fMouth').setAttribute('ry', (2.2 + m * 13).toFixed(2));
+      $('fMouth').setAttribute('rx', (8 + m * 3.5 - m * m * 2).toFixed(2));
+      $('fTongue').setAttribute('ry', (m > 0.25 ? (m - 0.25) * 6 : 0).toFixed(2));
+      $('fTongue').setAttribute('cy', (2 + m * 7).toFixed(2));
+      if (!nextBlink) nextBlink = t + 2500 + Math.random() * 3500;
+      if (t > nextBlink) { blinkAt = t; nextBlink = t + 2500 + Math.random() * 3500; }
+      const b = t - blinkAt < 140 ? 0.08 : 1;
+      if (t > lookAt) { lookTo = Math.random() < 0.55 ? [0, 0] : [(Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3]; lookAt = t + 1200 + Math.random() * 2600; }
+      lookX += (lookTo[0] - lookX) * 0.12; lookY += (lookTo[1] - lookY) * 0.12;
+      $('fEyeL').setAttribute('transform', `translate(${(78 + lookX).toFixed(2)} ${(108 + lookY).toFixed(2)}) scale(1 ${b})`);
+      $('fEyeR').setAttribute('transform', `translate(${(122 + lookX).toFixed(2)} ${(108 + lookY).toFixed(2)}) scale(1 ${b})`);
+    }
+    async function stopReal() {
+      real = false; input = null;
+      const c = client; client = null;
+      $('faceVid').classList.remove('on');
+      cl.remove('facereal');
+      if (c) { try { await c.stopStreaming(); } catch {} }
+      try { $('faceVid').srcObject = null; } catch {}
+    }
+    async function startReal(token, r) {
+      await stopReal();
+      rate = Number(r) || 24000;
+      if (!window.anam || !window.anam.createClient) return status('error: the face library did not load');
+      try {
+        const c = window.anam.createClient(token, { disableInputAudio: true });
+        client = c;
+        c.addListener('VIDEO_PLAY_STARTED', () => { if (client === c) { $('faceVid').classList.add('on'); cl.add('facereal'); } });
+        c.addListener('CONNECTION_CLOSED', (code) => {
+          if (client !== c) return;
+          client = null; input = null; real = false;
+          $('faceVid').classList.remove('on');
+          cl.remove('facereal');
+          status('closed');
+        });
+        await c.streamToVideoElement('faceVid');
+        if (client !== c) return;
+        input = c.createAgentAudioInputStream({ encoding: 'pcm_s16le', sampleRate: rate, channels: 1 });
+        real = true;
+        status('ready');
+      } catch (e) {
+        client = null; input = null; real = false;
+        status('error: ' + String((e && e.message) || e).slice(0, 200));
+      }
+    }
+    function off() {
+      mode = '';
+      cl.remove('faceup', 'facereal');
+      setTimeout(() => { if (!mode) cl.remove('face'); }, 450);
+      cancelAnimationFrame(raf); raf = 0;
+      stopReal();
+    }
+    return {
+      on: () => !!mode,
+      level(v) { if (mode) target = Math.max(target, v); },
+      msg(m) {
+        if (m.type === 'start') {
+          mode = m.mode === 'real' ? 'real' : 'drawn';
+          cl.add('face');
+          requestAnimationFrame(() => requestAnimationFrame(() => { if (mode) cl.add('faceup'); }));
+          if (!raf) raf = requestAnimationFrame(tick);
+          if (mode === 'real' && m.token) startReal(String(m.token), m.rate);
+          else stopReal();
+          // (The drawn one shows until a real face's video starts, and again if its session ends.)
+        } else if (m.type === 'pcm') {
+          if (input && real && m.data) { try { input.sendAudioChunk(String(m.data)); } catch {} }
+        } else if (m.type === 'end') {
+          if (input && real) { try { input.endSequence(); } catch {} }
+        } else if (m.type === 'stop') {
+          if (client && real) { try { client.interruptPersona(); } catch {} }
+          if (input && real) { try { input.endSequence(); } catch {} }
+          target = 0;
+        } else if (m.type === 'off') off();
+      },
+    };
+  })();
+  window.qcCard.onFace((m) => Face.msg(m));
   window.qcCard.onTalk((m) => {
     Glass.talk(m);
     document.body.classList.toggle('talklisten', m === 'listen');

@@ -34,7 +34,14 @@ export type LiveInfo = {
   saying: string;
   micMode: MicMode;
   game: string;
+  /** Live's face in the orb (Dec 7 2026, owner-only test): none, the drawn companion, or a realistic one. */
+  face: LiveFace;
+  /** What the realistic face last said went wrong, if anything. */
+  faceNote: string;
 };
+export type LiveFace = 'off' | 'drawn' | 'real';
+const FACE_KEY = 'qc-live-face';
+const AVATAR_KEY = 'qc-live-avatar';
 export type LiveStart = {
   game: string;
   place?: string;
@@ -80,6 +87,7 @@ class LiveController {
   info: LiveInfo = {
     state: 'off', listening: false, speaking: false, seconds: 0, usd: 0, spentToday: 0, dailyUsd: 5, sessionMinutes: 20,
     error: '', lines: [], hearing: '', saying: '', micMode: (() => { try { return localStorage.getItem(MIC_KEY) === 'open' ? 'open' : 'hold'; } catch { return 'hold'; } })(), game: '',
+    face: (() => { try { const v = localStorage.getItem(FACE_KEY); return v === 'drawn' || v === 'real' ? v : 'off'; } catch { return 'off'; } })() as LiveFace, faceNote: '',
   };
   private subs = new Set<(i: LiveInfo) => void>();
   private ai: GoogleGenAI | null = null;
@@ -230,6 +238,7 @@ class LiveController {
       this.tick = setInterval(() => this.everySecond(), 1000);
       this.set({ state: 'live' });
       this.listen(this.info.micMode === 'open');
+      void this.startFace();
       console.log(`[live] started: ${this.model}, session ${this.sessionId}`);
     } catch (err: any) {
       console.warn('[live] could not start:', err?.message || err);
@@ -341,6 +350,7 @@ class LiveController {
       this.searches += q.length;
       this.set({ usd: this.info.usd + q.length * LIVE_SEARCH_USD });
     }
+    if (this.faceReady && (sc.turnComplete || sc.interrupted)) api()?.liveFace?.({ type: sc.interrupted ? 'stop' : 'end' });
     if (sc.interrupted) {
       this.interrupts++;
       console.log(`[live] interrupted (listening: ${this.micOpen}, hold to talk: ${this.manual})`);
@@ -522,6 +532,12 @@ class LiveController {
   private play(b64: string, rate: number) {
     const o = this.out;
     if (!o) return;
+    // The realistic face speaks Live's voice itself (in sync with its lips); none up yet (its session ended): a fresh one
+    // for the next reply, this one heard as usual.
+    if (this.info.face === 'real') {
+      if (this.faceReady) api()?.liveFace?.({ type: 'pcm', data: b64, rate });
+      else void this.newRealFace();
+    }
     const bin = atob(b64);
     const n = bin.length >> 1;
     if (!n) return;
@@ -661,6 +677,77 @@ class LiveController {
   }
 
   /** End the session: everything stopped and let go, the cost reported. `error` is shown in the panel. */
+  // ---- Live's face (Dec 7 2026, owner-only test) ------------------------------------------------------------------
+  // Owner: "the orb can expand and the person's face comes up in it and you can talk to it". Drawn: our own companion,
+  // free, moving with Live's voice (the orb's level). Real: Anam's realistic face, sent Live's voice (audio passthrough;
+  // its own model and voice are never used); once it's ready the app's own playback goes quiet and the face speaks.
+
+  private faceReady = false;
+  private faceStarting = false;
+  private faceUnsub: (() => void) | null = null;
+
+  /** Off, drawn or real (remembered); while Live is on it changes at once. */
+  setFace(f: LiveFace) {
+    try { localStorage.setItem(FACE_KEY, f); } catch { /* fine */ }
+    this.set({ face: f, faceNote: '' });
+    if (this.info.state !== 'live') return;
+    this.stopFace();
+    void this.startFace();
+  }
+  /** The realistic face to use (an Anam avatar id; the server's default if none). */
+  setAvatar(id: string) {
+    try { localStorage.setItem(AVATAR_KEY, id); } catch { /* fine */ }
+    if (this.info.state === 'live' && this.info.face === 'real') { this.stopFace(); void this.startFace(); }
+  }
+  avatar(): string {
+    try { return localStorage.getItem(AVATAR_KEY) || ''; } catch { return ''; }
+  }
+
+  private async startFace() {
+    const f = this.info.face;
+    if (f === 'off') return;
+    if (!this.faceUnsub) this.faceUnsub = api()?.onLiveFaceStatus?.((st: string) => this.faceStatus(st)) || null;
+    // The drawn face at once; a real one fades in over it when its video starts.
+    api()?.liveFace?.({ type: 'start', mode: 'drawn' });
+    if (f === 'real') await this.newRealFace();
+  }
+
+  private async newRealFace() {
+    if (this.faceStarting || this.faceReady || this.info.face !== 'real' || this.info.state !== 'live') return;
+    this.faceStarting = true;
+    try {
+      const auth = await this.tokenFn?.();
+      const res = await fetch(`${getApiBaseUrl()}/api/live/avatar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
+        body: JSON.stringify({ avatarId: this.avatar() }),
+      });
+      const d: any = await res.json().catch(() => ({}));
+      if (!res.ok || !d?.sessionToken) throw new Error(String(d?.error || 'No face from the server.') + (d?.detail ? ` (${d.detail})` : ''));
+      if (this.info.face !== 'real' || this.info.state !== 'live') return;
+      api()?.liveFace?.({ type: 'start', mode: 'real', token: d.sessionToken, rate: 24000 });
+    } catch (e: any) {
+      console.warn('[live] face:', e?.message || e);
+      this.set({ faceNote: String(e?.message || e).slice(0, 200) });
+    } finally {
+      this.faceStarting = false;
+    }
+  }
+
+  private faceStatus(st: string) {
+    console.log(`[live] face: ${st}`);
+    this.faceReady = st === 'ready' && this.info.face === 'real' && this.info.state === 'live';
+    if (this.out) this.out.gain.gain.value = this.faceReady ? 0 : 1;
+    if (st.startsWith('error')) this.set({ faceNote: st.replace(/^error:\s*/, '').slice(0, 200) });
+    else if (this.faceReady) this.set({ faceNote: '' });
+  }
+
+  private stopFace() {
+    if (this.faceReady || this.info.face !== 'off') api()?.liveFace?.({ type: 'off' });
+    this.faceReady = false;
+    if (this.out) this.out.gain.gain.value = 1;
+  }
+
   async stop(reason = 'ended', error = '') {
     if (this.info.state === 'off' || this.info.state === 'ending') return;
     const wasLive = !!this.sessionId;
@@ -670,6 +757,7 @@ class LiveController {
     this.finishTurn();
     this.listen(false);
     this.silence();
+    this.stopFace();
     try { this.session?.close(); } catch { /* fine */ }
     this.session = null;
     if (this.screen) {

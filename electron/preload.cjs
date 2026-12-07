@@ -117,6 +117,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   liveOrb: (o) => ipcRenderer.send('live-orb', o && typeof o === 'object' ? { on: !!o.on, listening: !!o.listening, speaking: !!o.speaking, left: Number(o.left) || 0 } : { on: false }),
   // Live offered on this account (the orb's menu shows Live then).
   liveOffered: (on) => ipcRenderer.send('live-offered', !!on),
+  // Live's face in the orb (Dec 7 2026, owner-only test): what to show and Live's voice for it, and its state back
+  // ('ready', 'closed', 'error: ...').
+  liveFace: (m) => ipcRenderer.send('live-face', m && typeof m === 'object' ? m : {}),
+  onLiveFaceStatus: (cb) => { const f = (e, s) => cb(String(s || '')); ipcRenderer.on('live-face-status', f); return () => ipcRenderer.removeListener('live-face-status', f); },
   // Talk over the game (Dec 1 2026): the microphone is listening for Talk (the orb turns green) or not any more.
   talkListening: (on) => ipcRenderer.send('talk-listening', !!on),
   // How loud the voice is now (0-1): the player's while Talk listens, the narrator's while the card is read (the orb moves with it).

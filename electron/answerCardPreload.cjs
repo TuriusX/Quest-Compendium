@@ -28,4 +28,7 @@ contextBridge.exposeInMainWorld('qcCard', {
   // Live mode (Dec 3 2026): {on, listening, speaking, left}, and whether the account has it (the menu's item).
   onLive: (cb) => ipcRenderer.on('orb-live', (e, o) => cb(o && typeof o === 'object' ? o : { on: false })),
   onLiveOffered: (cb) => ipcRenderer.on('orb-live-offered', (e, on) => cb(!!on)),
+  // Live's face in the orb (Dec 7 2026, owner-only test): start / Live's voice / end / stop / off, and back its state.
+  onFace: (cb) => ipcRenderer.on('orb-face', (e, m) => cb(m && typeof m === 'object' ? m : {})),
+  faceStatus: (s) => ipcRenderer.send('face-status', String(s || '')),
 });

@@ -159,6 +159,10 @@ function createAnswerCard(opts) {
   // Live mode on the orb (Dec 3 2026): its state as the app sends it, and whether this account has Live (the menu's item).
   let liveNow = { on: false };
   let liveOfferedNow = false;
+  // Live's face in the orb (Dec 7 2026, owner-only test): '' (none), 'drawn' or 'real' while one is up. Its window
+  // going (the panel came in) ends a real one's session: the app is told, and starts a fresh one when it needs it.
+  let faceNow = '';
+  const faceLost = () => { if (faceNow && opts.onFaceStatus) opts.onFaceStatus('closed'); faceNow = ''; };
   let videoOn = false; // a video plays on the card (Nov 20 2026): its time waits until it stops
   // The orb's mouse: the parts of the page the mouse may reach ({ id, x, y, w, h }, window coordinates), what it's over
   // now, whether the window takes the mouse (null: unknown, right after a show), and when it last was over the menu.
@@ -269,6 +273,7 @@ function createAnswerCard(opts) {
       fullScreen = false;
       ready = false;
       stopWatch();
+      faceLost();
     });
     return win;
   }
@@ -288,6 +293,7 @@ function createAnswerCard(opts) {
     hits = [];
     stopWatch();
     mouseOver = false;
+    faceLost();
     w.destroy();
   }
 
@@ -594,6 +600,13 @@ function createAnswerCard(opts) {
   });
   // The mini player (Nov 20 2026): while a video plays the card stays (its time waits; reading aloud stops). Stopped,
   // the card has at least 15 s more.
+  // Live's face reports back: 'ready' (a real face is speaking Live's voice now), 'closed', or 'error: ...'.
+  ipcMain.on('face-status', (event, st) => {
+    if (!fromCard(event)) return;
+    const v = String(st || '').slice(0, 300);
+    if (v === 'closed' || v.startsWith('error')) faceNow = '';
+    if (opts.onFaceStatus) opts.onFaceStatus(v);
+  });
   ipcMain.on('card-video', (event, on) => {
     if (!fromCard(event) || !shownAt) return;
     if (on && !videoOn) {
@@ -882,6 +895,17 @@ function createAnswerCard(opts) {
     live(o) {
       liveNow = o && typeof o === 'object' ? { on: !!o.on, listening: !!o.listening, speaking: !!o.speaking, left: Number(o.left) || 0 } : { on: false };
       if (alive()) send('orb-live', liveNow);
+    },
+    /**
+     * Live's face (Dec 7 2026, owner-only test): {type:'start', mode:'drawn'|'real', token?, rate?} | {type:'pcm', data, rate}
+     * | {type:'end'} (a reply's end) | {type:'stop'} (cut off) | {type:'off'}. Only while the orb's window is up.
+     */
+    face(m) {
+      if (!m || typeof m !== 'object') return;
+      if (!alive()) { if (m.type === 'start' && opts.onFaceStatus) opts.onFaceStatus('closed'); return; }
+      if (m.type === 'start') faceNow = m.mode === 'real' ? 'real' : 'drawn';
+      if (m.type === 'off') faceNow = '';
+      send('orb-face', m);
     },
     /** Whether this account has Live (the orb's menu offers it). */
     liveOffered(on) {

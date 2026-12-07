@@ -8,7 +8,7 @@ import { Send, Headphones, Eye } from './icons';
 import { TalkMicButton } from './TalkMic';
 import { auth } from '../lib/firebase';
 import { getApiBaseUrl } from '../utils/api';
-import { live, type LiveInfo } from '../utils/liveSession';
+import { live, type LiveInfo, type LiveFace } from '../utils/liveSession';
 import { clock } from '../utils/liveCost';
 
 /** Live's state, kept up to date. */
@@ -86,6 +86,70 @@ export function LiveTopButtonView({ on, starting, left, compact, onClick }: { on
   );
 }
 
+/**
+ * Live's face in the orb (Dec 7 2026, owner-only test; owner: "the orb can expand and the person's face comes up in it
+ * and you can talk to it"): none, our own drawn companion (free), or a realistic face (Anam, lip-synced to Live's voice;
+ * the free plan's 30 minutes a month, 3 a session). Realistic: which face, from Anam's stock ones.
+ */
+function LiveFacePicker({ info }: { info: LiveInfo }) {
+  const [avatars, setAvatars] = useState<{ id: string; name: string; variant: string; stock?: boolean }[] | null>(null);
+  const [avatar, setAvatar] = useState(live.avatar());
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    if (info.face !== 'real' || avatars) return;
+    let on = true;
+    void (async () => {
+      try {
+        const token = await auth.currentUser?.getIdToken().catch(() => null);
+        const res = await fetch(`${getApiBaseUrl()}/api/live/avatars`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+        const d: any = await res.json().catch(() => ({}));
+        if (!on) return;
+        if (!res.ok) return setNote(String(d?.error || 'No faces from the server.'));
+        // (The owner's own faces first, then Anam's stock ones.)
+        const list = Array.isArray(d.avatars) ? d.avatars : [];
+        setAvatars(list);
+        if (!live.avatar() && list[0]) { live.setAvatar(list[0].id); setAvatar(list[0].id); }
+      } catch (e: any) {
+        if (on) setNote(String(e?.message || e));
+      }
+    })();
+    return () => { on = false; };
+  }, [info.face, avatars]);
+  const opt = (f: LiveFace, label: string) => (
+    <button
+      key={f}
+      type="button"
+      data-qc-live-face={f}
+      aria-pressed={info.face === f}
+      onClick={() => live.setFace(f)}
+      className={`h-[24px] px-2.5 rounded-full text-[11.5px] font-semibold cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors ${info.face === f ? 'bg-teal-500/25 text-teal-50 border border-teal-300/50' : 'border border-white/10 text-zinc-300 hover:text-white hover:bg-white/[0.07]'}`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="flex flex-col gap-1 mb-1.5">
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <span className="text-[11.5px] text-zinc-400 mr-0.5">Face</span>
+        {opt('off', 'Off')}
+        {opt('drawn', 'Drawn')}
+        {opt('real', 'Realistic')}
+        {info.face === 'real' && avatars && avatars.length > 0 && (
+          <select
+            data-qc-live-avatar=""
+            value={avatar}
+            onChange={(e) => { setAvatar(e.target.value); live.setAvatar(e.target.value); }}
+            className="h-[24px] max-w-[150px] rounded-full bg-[#13141d] border border-white/15 text-[11.5px] text-zinc-200 px-2 outline-none"
+          >
+            {avatars.map((a) => <option key={a.id} value={a.id}>{a.stock === false ? '★ ' : ''}{a.name}{a.variant ? ` (${a.variant})` : ''}</option>)}
+          </select>
+        )}
+      </div>
+      {(info.faceNote || note) && info.face === 'real' && <div className="text-[11px] text-rose-300">{info.faceNote || note}</div>}
+    </div>
+  );
+}
+
 export function LiveControls({ info, soundEnabled }: { info: LiveInfo; soundEnabled?: boolean }) {
   const [text, setText] = useState('');
   void soundEnabled;
@@ -134,6 +198,7 @@ export function LiveControls({ info, soundEnabled }: { info: LiveInfo; soundEnab
           End
         </button>
       </div>
+      <LiveFacePicker info={info} />
       <div className="flex flex-col items-center gap-2 pt-1.5 pb-2.5">
         <TalkMicButton
           data-qc-live-talk=""
