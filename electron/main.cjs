@@ -150,6 +150,18 @@ const isDev = !app.isPackaged;
 let mainWindow = null;
 let tray = null;
 
+// Start with Windows (electron/startWithWindows.cjs, Dec 6 2026): started by Windows at sign-in, the app starts away
+// (the orb) instead of opening the panel over the desktop.
+const startWithWindows = require('./startWithWindows.cjs');
+const startAwayAtLogin = startWithWindows.launchedAtLogin();
+// One app at a time (installed builds): opening it again while it runs (say it started with Windows) brings the panel
+// in instead of starting a second copy.
+if (!isDev && !app.requestSingleInstanceLock()) {
+  app.exit(0);
+} else if (!isDev) {
+  app.on('second-instance', () => { if (mainWindow && !mainWindow.isDestroyed()) slideIn(); });
+}
+
 let localAuthPort = null;
 
 let currentUiScale = 1.0;
@@ -540,6 +552,21 @@ function showAway() {
   } else spine.show();
 }
 
+/** Started with Windows: the panel never shows; it waits at its dock, away, with the orb (or the spine) out. */
+function startAway() {
+  if (!mainWindow || mainWindow.isDestroyed() || !isAppVisible) return;
+  isAppVisible = false;
+  if (currentDockPosition !== 'undocked') {
+    const c = getDockCoords(true);
+    const b = mainWindow.getBounds();
+    mainWindow.setBounds({ x: c.x, y: c.y, width: b.width, height: b.height });
+  }
+  mainWindow.hide();
+  showAway();
+  mainWindow.webContents.send('panel-hidden');
+  console.log('[startup] started with Windows: panel away');
+}
+
 function slideOut() {
   if (!mainWindow) return;
   isAppVisible = false;
@@ -600,6 +627,7 @@ function createWindow() {
     icon: path.join(__dirname, isDev ? '../public/app-icon.ico' : '../dist/app-icon.ico'),
     alwaysOnTop: true,
     skipTaskbar: true,
+    show: !startAwayAtLogin,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false,
@@ -652,6 +680,8 @@ function createWindow() {
       }
     };
   });
+
+  if (startAwayAtLogin) mainWindow.webContents.once('did-finish-load', startAway);
 
   if (isDev) {
     mainWindow.loadURL('http://localhost:3000');
@@ -1867,6 +1897,9 @@ ipcMain.on('get-app-version', (event) => {
 ipcMain.on('is-store-build', (event) => {
   event.returnValue = process.windowsStore === true;
 });
+
+// Settings' Start with Windows switch (electron/startWithWindows.cjs).
+ipcMain.handle('start-with-windows', (event, on) => (typeof on === 'boolean' ? startWithWindows.set(on) : startWithWindows.state()));
 
 ipcMain.handle('get-active-game', async () => {
   return activeSteamGame;

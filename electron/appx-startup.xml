@@ -1,0 +1,4 @@
+
+        <desktop:Extension Category="windows.startupTask" Executable="app\Quest Compendium.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="QuestCompendiumStartup" Enabled="false" DisplayName="Quest Compendium" />
+        </desktop:Extension>

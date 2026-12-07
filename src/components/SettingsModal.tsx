@@ -57,6 +57,8 @@ interface SettingsModalProps {
 }
 
 type TabId = 'appearance' | 'persona' | 'shortcuts' | 'controller' | 'connection' | 'account';
+/** Start with Windows, as the desktop app reports it (electron/startWithWindows.cjs). */
+type StartWin = { supported: boolean; store?: boolean; on?: boolean };
 
 const isMacPlatform = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || '');
 
@@ -236,6 +238,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [copiedDiag, setCopiedDiag] = useState(false);
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [syncNowSuccess, setSyncNowSuccess] = useState(false);
+  // Start with Windows (desktop): read from Windows each time Settings opens, since the player can change it there too.
+  const [startWin, setStartWin] = useState<StartWin | null>(null);
+  useEffect(() => {
+    const api = typeof window !== 'undefined' ? (window as any).electronAPI : null;
+    if (!isOpen || !api?.startWithWindows) return;
+    let live = true;
+    api.startWithWindows().then((s: StartWin) => { if (live && s) setStartWin(s); }).catch(() => {});
+    return () => { live = false; };
+  }, [isOpen]);
   const effectiveDiag = syncDiagnostics || (typeof window !== 'undefined' ? (window as any).__questSyncDiagnostics : null);
   const [customBackendInput, setCustomBackendInput] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -1014,6 +1025,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     >
                       <span className="w-5 h-5 rounded-full bg-[#16101f]" />
                     </button>
+                  </div>
+                )}
+
+                {/* Start with Windows (desktop, Dec 6 2026): off by default; starts away, as the orb. The Store app's switch is in
+                    Windows Settings, so it gets a button to that page instead. */}
+                {startWin?.supported && (
+                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
+                    <div>
+                      <div className="text-xs font-semibold text-white">{tr('set.startWin')}</div>
+                      <div className="text-[11px] text-zinc-400">{tr(startWin.store ? 'set.startWinStore' : 'set.startWinDesc')}</div>
+                    </div>
+                    {startWin.store ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playBlipSound(soundEnabled);
+                          void (window as any).electronAPI.startWithWindows(true);
+                        }}
+                        className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white cursor-pointer"
+                      >
+                        {tr('set.startWinOpen')}
+                      </button>
+                    ) : (
+                      <button
+                        role="switch"
+                        aria-checked={!!startWin.on}
+                        aria-label={tr('set.startWin')}
+                        onClick={() => {
+                          playBlipSound(soundEnabled);
+                          void (window as any).electronAPI.startWithWindows(!startWin.on).then((s: StartWin) => s && setStartWin(s));
+                        }}
+                        className={`w-11 h-6 flex-shrink-0 rounded-full p-0.5 flex transition-colors cursor-pointer ${
+                          startWin.on ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'
+                        }`}
+                      >
+                        <span className="w-5 h-5 rounded-full bg-[#16101f]" />
+                      </button>
+                    )}
                   </div>
                 )}
 

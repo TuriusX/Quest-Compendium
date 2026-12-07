@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onAppUpdate: (callback) => { const h = (event, s) => callback(s); ipcRenderer.on('app-update', h); return () => ipcRenderer.removeListener('app-update', h); },
   installUpdate: () => ipcRenderer.send('install-update'),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
+  // Start with Windows: { supported, store, on } (no argument reads it; true/false sets it; the Store app opens Windows'
+  // startup apps page instead).
+  startWithWindows: (on) => ipcRenderer.invoke('start-with-windows', on),
   getActiveGame: () => ipcRenderer.invoke('get-active-game'),
   fetchAchievementsLocally: (appId, steamId) => ipcRenderer.invoke('fetch-achievements-locally', appId, steamId),
   fetchSteamProfileLocally: (steamId) => ipcRenderer.invoke('fetch-steam-profile-locally', steamId),

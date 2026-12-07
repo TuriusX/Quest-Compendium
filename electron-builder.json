@@ -48,7 +48,8 @@
     "publisherDisplayName": "Turius",
     "applicationId": "QuestCompendium",
     "displayName": "Quest Compendium",
-    "backgroundColor": "#0d0e15"
+    "backgroundColor": "#0d0e15",
+    "customExtensionsPath": "electron/appx-startup.xml"
   },
   "files": [
     "dist/**/*",
