@@ -71,6 +71,8 @@ import { registerSiteAsk, SITE_ABANDONED_DOLLARS, type SiteAnswerOpts, type Site
 import { registerSiteAccount } from './siteAccount';
 import { registerSiteFix } from './siteFix';
 import { pingNewSignup } from './signupPing';
+import { setActivityHook, activityHappened } from './activityHook';
+import { nudgeRecords } from './records';
 import { STEPS_RULES, extractSteps, cleanObjective, objectiveRules, extractTicked, extractLooksDone } from './steps';
 import { WORTH_POINTING_OUT, PRECISE_ACTIONS, isTrivialMarker, sharpenAction, fixVagueLabel, combatRules, extractCombat, MARKER_LIMIT, COMBAT_MARKER_LIMIT, IDENTITY_RULES, ANSWER_IDENTITY, checkIdentity } from './answerBar';
 import { disagreeingEntries } from './src/utils/guideAgree';
@@ -266,6 +268,8 @@ function getStripe(): Stripe {
 initializeApp({
   projectId: "quest-compendium-1bccf",
 });
+// Record alerts by email (records.ts): a check after player activity, at most every 10 minutes.
+setActivityHook(nudgeRecords);
 
 
 
@@ -835,6 +839,7 @@ async function startServer() {
               recordSignupSource(userId, src);
               // The owner's instant ping (signupPing.ts), once per account.
               await pingNewSignup(userId, account, String(req.headers['x-qc-app'] || ''), src);
+              activityHappened(); // a sign-up record? (records.ts)
             }
           } catch { /* counted next time */ }
         })();

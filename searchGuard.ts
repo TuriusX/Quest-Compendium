@@ -538,6 +538,7 @@ export function extractFacts(text: string): { text: string; facts: FactReport[] 
 // Players are counted by a short one-way hash (no ids stored), capped at 200 per game.
 import crypto from 'crypto';
 import { isTestTraffic } from './testTraffic';
+import { activityHappened } from './activityHook';
 export function recordGameDemand(game: string | undefined, userId: string, language: string): void {
   if (!game || isTestTraffic(userId)) return;
   const key = gameKey(game);
@@ -657,6 +658,7 @@ export function recordTalkActivity(userId: string, isGuest: boolean, userAgent: 
   if (email && ownerEmails().includes(String(email).toLowerCase())) {
     d.collection('stats').doc(statsDay()).set({ owners: FieldValue.arrayUnion(who) }, { merge: true }).catch(() => {});
   }
+  activityHappened(); // a Talk record? (records.ts)
 }
 
 /** A player out of today's Talk replies (the 429 "You've used today's … Talk replies"): statsHours/{UTC hour}.tl.{player} { t: tier, n }. */
@@ -699,4 +701,5 @@ export function recordDailyActivity(userId: string, isGuest: boolean, userAgent:
       updatedAt: Date.now(),
     }, { merge: true });
   }).catch(() => {});
+  activityHappened(); // a questions or players record? (records.ts)
 }

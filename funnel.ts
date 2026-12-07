@@ -14,6 +14,7 @@ import { type Express, type Request, type Response } from 'express';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { whoToLeaveOut, isLeftOut } from './ownerStats';
+import { activityHappened } from './activityHook';
 
 export const FUNNEL_STEPS = ['open', 'signin', 'game', 'question', 'returned'] as const;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
@@ -93,6 +94,7 @@ export function registerFunnel(app: Express) {
         tx.update(ref, upd);
       });
       res.json({ ok: true });
+      activityHappened(); // an installs record? (records.ts)
     } catch (e: any) {
       console.error('[funnel]', e?.message || e);
       res.status(500).json({ ok: false });
