@@ -26,6 +26,10 @@ function createGameVolume({ exclude = [] } = {}) {
   let ducked = false;
   let restoreTimer = null;
   let maxTimer = null;
+  // After a restore, two later checks for a game that reopened its sound meanwhile (it comes back at the lowered volume
+  // Windows remembers for it; owner, Dec 7 2026: Baldur's Gate 3 stayed quiet). Only sessions still at the lowered level.
+  let recheckTimers = [];
+  const RECHECK_MS = [4000, 15000];
   // The script: inside the packaged app it's unpacked next to the archive (PowerShell can't read inside app.asar).
   const script = path.join(__dirname, 'gameVolume.ps1').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
   const names = [...new Set(exclude.filter(Boolean))].join('|');
@@ -52,6 +56,7 @@ function createGameVolume({ exclude = [] } = {}) {
           for (const q of queue) proc.stdin.write(q + '\n');
           queue = [];
         } else if (line.startsWith('error')) console.warn('[quiet]', line);
+        else if (/^rechecked [1-9]/.test(line)) console.log(`[quiet] ${line.slice(10)} reopened sound(s) were still quiet: back to normal`);
       }
     });
     proc.stderr.on('data', (d) => console.warn('[quiet] helper:', String(d).slice(0, 300)));
@@ -69,6 +74,8 @@ function createGameVolume({ exclude = [] } = {}) {
     duck() {
       clearTimeout(restoreTimer);
       restoreTimer = null;
+      recheckTimers.forEach(clearTimeout);
+      recheckTimers = [];
       if (!ducked) console.log('[quiet] game quieter');
       ducked = true;
       say(`duck ${LEVEL} ${names}`);
@@ -87,6 +94,7 @@ function createGameVolume({ exclude = [] } = {}) {
       ducked = false;
       console.log('[quiet] game back to normal');
       say('restore');
+      recheckTimers = RECHECK_MS.map((ms, i) => setTimeout(() => say(`recheck ${LEVEL}${i === RECHECK_MS.length - 1 ? ' last' : ''}`), ms));
     },
     stop() {
       this.restoreNow();

@@ -2,7 +2,9 @@
 # quieting feature"). Started by electron/gameVolume.cjs and told what to do one line at a time on stdin:
 #   duck <level 0-1> <name|name...>   every app's volume (Windows' Volume Mixer, every output device) times <level>,
 #                                      except the named processes (Quest Compendium itself) and system sounds
-#   restore                           each one back to the volume it had before
+#   restore                           each one back to the volume it had before (still remembered, for recheck)
+#   recheck <level> [last]            any session still at the lowered volume back too (one the game reopened late);
+#                                     "last" forgets the remembered volumes afterwards
 #   list                              the apps playing sound now, as JSON (for checks)
 # Each volume is remembered once and put back exactly; when the app quits or crashes, stdin closes and everything is
 # put back before this exits. Only volumes change: nothing is muted, nothing is read or recorded.
@@ -53,9 +55,20 @@ interface IQcSimpleAudioVolume {
 
 public class QcSession { public string Key; public int Pid; public string Name; public float Volume; public object Ctl; }
 
+// Volumes are remembered by the session's identifier (the app and device, the same each time the app opens its sound),
+// not its instance (owner, Dec 7 2026: Baldur's Gate 3 stayed quiet after an answer). A game that closes and reopens
+// its sound mid-answer gets a new instance, which Windows starts at the lowered volume it remembers for the app; keyed
+// by instance, restore never found it. The app's name is the last fallback.
 public static class QcGameVolume {
   static Dictionary<string, float> saved = new Dictionary<string, float>();
+  static Dictionary<string, float> savedByName = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
   static Guid ctx = Guid.Empty;
+
+  static bool Original(QcSession s, out float orig) {
+    if (saved.TryGetValue(s.Key, out orig)) return true;
+    if (s.Name != "" && savedByName.TryGetValue(s.Name, out orig)) return true;
+    return false;
+  }
 
   public static List<QcSession> Sessions() {
     var list = new List<QcSession>();
@@ -72,7 +85,8 @@ public static class QcGameVolume {
       for (int i = 0; i < c; i++) {
         IQcAudioSessionControl2 s; if (se.GetSession(i, out s) != 0) continue;
         if (s.IsSystemSoundsSession() == 0) continue; // S_OK means it IS the system sounds
-        string key; s.GetSessionInstanceIdentifier(out key);
+        string key = null; s.GetSessionIdentifier(out key);
+        if (string.IsNullOrEmpty(key)) s.GetSessionInstanceIdentifier(out key);
         int pid; s.GetProcessId(out pid);
         string name = "";
         try { name = System.Diagnostics.Process.GetProcessById(pid).ProcessName; } catch {}
@@ -86,24 +100,37 @@ public static class QcGameVolume {
   public static int Duck(float level, string[] except) {
     int changed = 0;
     var skip = new HashSet<string>(except, StringComparer.OrdinalIgnoreCase);
+    var before = new HashSet<string>(savedByName.Keys, StringComparer.OrdinalIgnoreCase);
     foreach (var s in Sessions()) {
       if (skip.Contains(s.Name)) continue;
       float orig;
-      if (!saved.TryGetValue(s.Key, out orig)) { orig = s.Volume; saved[s.Key] = orig; }
+      // A new session of an app lowered by an earlier duck starts at the lowered volume Windows remembers: its original
+      // is the app's. (Within one duck, each device's session keeps its own.)
+      if (!saved.TryGetValue(s.Key, out orig)) {
+        if (s.Name != "" && before.Contains(s.Name)) orig = savedByName[s.Name];
+        else orig = s.Volume;
+      }
+      if (!saved.ContainsKey(s.Key)) saved[s.Key] = orig;
+      if (s.Name != "" && !savedByName.ContainsKey(s.Name)) savedByName[s.Name] = orig;
       try { ((IQcSimpleAudioVolume)s.Ctl).SetMasterVolume(Math.Max(0f, Math.Min(1f, orig * level)), ref ctx); changed++; } catch {}
     }
     return changed;
   }
 
-  public static int Restore() {
+  // Each remembered app back to its volume. onlyIfLowered: a later check that touches only sessions still at the lowered
+  // volume (one that reopened late), never a volume the player has changed since. forget: done, nothing remembered.
+  public static int Restore(float level, bool onlyIfLowered, bool forget) {
     int back = 0;
-    if (saved.Count == 0) return 0;
-    foreach (var s in Sessions()) {
-      float orig;
-      if (!saved.TryGetValue(s.Key, out orig)) continue;
-      try { ((IQcSimpleAudioVolume)s.Ctl).SetMasterVolume(orig, ref ctx); back++; } catch {}
+    if (saved.Count > 0 || savedByName.Count > 0) {
+      foreach (var s in Sessions()) {
+        float orig;
+        if (!Original(s, out orig)) continue;
+        if (Math.Abs(s.Volume - orig) < 0.005f) continue;
+        if (onlyIfLowered && Math.Abs(s.Volume - orig * level) > 0.02f) continue;
+        try { ((IQcSimpleAudioVolume)s.Ctl).SetMasterVolume(orig, ref ctx); back++; } catch {}
+      }
     }
-    saved.Clear();
+    if (forget) { saved.Clear(); savedByName.Clear(); }
     return back;
   }
 }
@@ -123,7 +150,12 @@ try {
           $except = if ($parts.Length -gt 2) { $parts[2].Split('|') } else { @() }
           Send-Line ("ducked " + [QcGameVolume]::Duck($level, $except))
         }
-        'restore' { Send-Line ("restored " + [QcGameVolume]::Restore()) }
+        'restore' { Send-Line ("restored " + [QcGameVolume]::Restore(0, $false, $false)) }
+        'recheck' {
+          $level = [float]::Parse($parts[1], [Globalization.CultureInfo]::InvariantCulture)
+          $forget = ($parts.Length -gt 2 -and $parts[2] -eq 'last')
+          Send-Line ("rechecked " + [QcGameVolume]::Restore($level, $true, $forget))
+        }
         'list' {
           $rows = [QcGameVolume]::Sessions() | ForEach-Object { @{ pid = $_.Pid; name = $_.Name; volume = [Math]::Round($_.Volume, 3) } }
           Send-Line ('list ' + (ConvertTo-Json -Compress -InputObject @($rows)))
@@ -134,5 +166,5 @@ try {
   }
 } finally {
   # The app went away (or quit): every volume back as it was.
-  try { [void][QcGameVolume]::Restore() } catch {}
+  try { [void][QcGameVolume]::Restore(0, $false, $true) } catch {}
 }
