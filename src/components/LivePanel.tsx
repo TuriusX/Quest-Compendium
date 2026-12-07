@@ -146,6 +146,67 @@ function LiveFacePicker({ info }: { info: LiveInfo }) {
         )}
       </div>
       {(info.faceNote || note) && info.face === 'real' && <div className="text-[11px] text-rose-300">{info.faceNote || note}</div>}
+      {info.face === 'real' && avatar && <FaceProfile id={avatar} />}
+    </div>
+  );
+}
+
+/**
+ * The realistic face's voice and persona (owner, Dec 7 2026: "He has a woman's voice. If we are to implement this
+ * feature we need to have avatar specific voices and persona's"). The server suggests both from the face the first
+ * time; changed here, they're used from the next Live.
+ */
+function FaceProfile({ id }: { id: string }) {
+  const [p, setP] = useState<{ voice: string; persona: string; by: string; voices: { name: string; gender: string; sound: string }[] } | null>(null);
+  const [voice, setVoice] = useState('');
+  const [persona, setPersona] = useState('');
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState('');
+  useEffect(() => {
+    let on = true;
+    setP(null);
+    void (async () => {
+      const token = await auth.currentUser?.getIdToken().catch(() => null);
+      const res = await fetch(`${getApiBaseUrl()}/api/live/avatar-profile?id=${encodeURIComponent(id)}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const d: any = await res.json().catch(() => ({}));
+      if (!on || !res.ok || !d?.voice) return;
+      setP({ voice: d.voice, persona: d.persona || '', by: d.by || 'ai', voices: Array.isArray(d.voices) ? d.voices : [] });
+      setVoice(d.voice);
+      setPersona(d.persona || '');
+    })().catch(() => {});
+    return () => { on = false; };
+  }, [id]);
+  if (!p) return null;
+  const save = async () => {
+    const token = await auth.currentUser?.getIdToken().catch(() => null);
+    const res = await fetch(`${getApiBaseUrl()}/api/live/avatar-profile`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ id, voice, persona }),
+    });
+    setSaved(res.ok ? 'Saved: used from the next Live.' : 'Could not save.');
+  };
+  return (
+    <div className="text-[11.5px] text-zinc-300">
+      <button type="button" data-qc-live-face-profile="" onClick={() => setOpen(!open)} className="text-left text-zinc-400 hover:text-white cursor-pointer outline-none focus-visible:underline">
+        Voice: <span className="text-zinc-200">{p.voice}</span>{p.persona ? <> · <span className="italic">{p.persona.slice(0, 60)}{p.persona.length > 60 ? '…' : ''}</span></> : null} <span className="text-teal-300">{open ? 'Close' : 'Change'}</span>
+      </button>
+      {open && (
+        <div className="mt-1.5 flex flex-col gap-1.5">
+          <select value={voice} onChange={(e) => { setVoice(e.target.value); setSaved(''); }} className="h-[26px] rounded-lg bg-[#13141d] border border-white/15 text-[11.5px] text-zinc-200 px-2 outline-none">
+            {(['m', 'f'] as const).map((g) => (
+              <optgroup key={g} label={g === 'm' ? 'Men' : 'Women'}>
+                {p.voices.filter((v) => v.gender === g).map((v) => <option key={v.name} value={v.name}>{v.name}: {v.sound}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <textarea value={persona} onChange={(e) => { setPersona(e.target.value); setSaved(''); }} rows={3} maxLength={500} placeholder="Who this character is and how they talk" className="rounded-lg bg-[#13141d] border border-white/15 text-[12px] text-zinc-100 px-2 py-1.5 outline-none resize-none" />
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => void save()} className="h-[24px] px-3 rounded-full bg-teal-400 text-black text-[11.5px] font-semibold cursor-pointer">Save</button>
+            {saved && <span className="text-zinc-400">{saved}</span>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

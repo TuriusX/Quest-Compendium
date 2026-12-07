@@ -247,19 +247,26 @@
      talk to it"): the orb grows into a round window in its corner, with a drawn companion (free, moves with Live's
      voice) or a real-time realistic face (Anam, lip-synced to Live's own voice). The orb stays under it for clicks. */
   #face { position: absolute; display: none; width: calc(196px * var(--s)); height: calc(196px * var(--s)); border-radius: 50%; overflow: hidden;
-          pointer-events: none; background: radial-gradient(circle at 50% 38%, #2a2350 0, #15122a 62%, #0c0b16 100%);
+          pointer-events: none; cursor: pointer; background: radial-gradient(circle at 50% 38%, #2a2350 0, #15122a 62%, #0c0b16 100%);
           box-shadow: 0 0 0 calc(2px * var(--s)) color-mix(in srgb, #2dd4bf 75%, transparent), 0 0 calc(26px * var(--s)) color-mix(in srgb, #2dd4bf 45%, transparent), 0 8px 30px rgba(0, 0, 0, .55);
           transform: scale(.22); opacity: 0; transition: transform .42s cubic-bezier(.2, .9, .3, 1.25), opacity .25s ease; }
   body.right #face { right: calc(var(--pad) - 4px); transform-origin: 100% 0; } body:not(.right) #face { left: calc(var(--pad) - 4px); transform-origin: 0 0; }
   body.bottom #face { bottom: calc(var(--pad) - 4px); } body:not(.bottom) #face { top: calc(var(--pad) - 4px); }
   body.bottom.right #face { transform-origin: 100% 100%; } body.bottom:not(.right) #face { transform-origin: 0 100%; }
   body.face.orbshow #face { display: block; }
-  body.face.faceup #face { transform: none; opacity: 1; }
+  body.face.faceup #face { transform: none; opacity: 1; pointer-events: auto; }
   body.face.faceup #orb { opacity: 0; }
-  #faceVid, #faceArt { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #faceVid { object-fit: cover; object-position: 50% 30%; transform: scale(1.3); transform-origin: 50% 36%; opacity: 0; transition: opacity .3s; }
-  body.facereal #faceVid.on { opacity: 1; }
-  body.facereal #faceArt { display: none; }
+  /* (Clipped as well as rounded, inside the ring: a playing video drawn on its own layer ignored the rounding and its
+     body stuck out of the circle. Owner, Dec 7 2026.) */
+  #faceIn { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; clip-path: circle(50% at 50% 50%); isolation: isolate; }
+  #faceVid, #faceArt, #faceImg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+  #faceVid, #faceImg { object-fit: cover; object-position: 50% 30%; transform: scale(1.3); transform-origin: 50% 36%; }
+  #faceVid { opacity: 0; transition: opacity .3s; }
+  #faceVid.on { opacity: 1; }
+  /* A realistic face: its still picture between replies (no session open then: Anam counts every open minute), the
+     moving face over it while one speaks. The drawn companion only when that's the pick. */
+  body:not(.facedrawn) #faceArt { display: none; }
+  body:not(.facereal) #faceImg, body:not(.facereal) #faceVid { display: none; }
   #faceArt .float { animation: faceFloat 4.2s ease-in-out infinite; transform-origin: 100px 110px; }
   @keyframes faceFloat { 50% { transform: translateY(-4px) rotate(-1.2deg); } }
   #faceArt .wisp { animation: wispSway 2.6s ease-in-out infinite; transform-origin: 100px 52px; }
@@ -295,7 +302,7 @@
 </div>
 </div>
 <div id="orb" role="button"><canvas id="orbGl"></canvas><div id="orbCss"></div><img id="orbIcon" src="orb-icon.svg" alt="" draggable="false"><div id="orbDot"></div><svg id="liveRing" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="46"/><circle class="run" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100 100"/></svg><div id="liveSpark"></div><div id="liveEye" aria-hidden="true"><span id="liveLeft"></span></div></div>
-<div id="face" aria-hidden="true"><video id="faceVid" autoplay playsinline></video>
+<div id="face" role="button" aria-label="Talk to Live"><div id="faceIn"><img id="faceImg" alt="" draggable="false"><video id="faceVid" autoplay playsinline></video>
 <svg id="faceArt" viewBox="0 0 200 200">
   <defs>
     <radialGradient id="fHead" cx="42%" cy="34%" r="70%"><stop offset="0" stop-color="#d9f7f1"/><stop offset=".45" stop-color="#8fd8e8"/><stop offset="1" stop-color="#7b6ee0"/></radialGradient>
@@ -317,7 +324,7 @@
     <ellipse cx="62" cy="130" rx="10" ry="6" fill="#f472b6" opacity=".35"/><ellipse cx="138" cy="130" rx="10" ry="6" fill="#f472b6" opacity=".35"/>
     <g transform="translate(100 140)"><ellipse id="fMouth" rx="8" ry="2.2" fill="#2a1f4a"/><ellipse id="fTongue" cx="0" cy="3" rx="4.5" ry="0" fill="#f2789f"/></g>
   </g></g>
-</svg></div>
+</svg></div></div>
 <div id="menu" role="menu">
   <button data-k="live" role="menuitem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span></span><i></i></button>
   <button data-k="open" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg><span></span><i></i></button>
@@ -970,6 +977,9 @@
       if (b.contains('on')) box('card', $('card').getBoundingClientRect());
     } else if (!b.contains('morphing')) {
       if (b.contains('orbshow')) box('orb', $('orb').getBoundingClientRect(), (O.geo ? O.geo.pad : 13) - 2);
+      // Live's face, grown out of the orb: the whole circle takes the mouse (owner, Dec 7 2026: "You should be able to
+      // click the expanded circle").
+      if (b.contains('orbshow') && b.contains('faceup')) box('face', $('face').getBoundingClientRect(), 4);
       if (isOpen || (captionOpen && b.contains('on'))) box('card', $('card').getBoundingClientRect());
       // The menu by its layout, not mid zoom-in (owner, Nov 20 2026: its outer part didn't take the mouse, measured
       // at 90% while it opened).
@@ -1071,7 +1081,6 @@
       real = false; input = null;
       const c = client; client = null;
       $('faceVid').classList.remove('on');
-      cl.remove('facereal');
       if (c) { try { await c.stopStreaming(); } catch {} }
       try { $('faceVid').srcObject = null; } catch {}
     }
@@ -1082,12 +1091,11 @@
       try {
         const c = window.anam.createClient(token, { disableInputAudio: true });
         client = c;
-        c.addListener('VIDEO_PLAY_STARTED', () => { if (client === c) { $('faceVid').classList.add('on'); cl.add('facereal'); } });
+        c.addListener('VIDEO_PLAY_STARTED', () => { if (client === c) $('faceVid').classList.add('on'); });
         c.addListener('CONNECTION_CLOSED', (code) => {
           if (client !== c) return;
           client = null; input = null; real = false;
           $('faceVid').classList.remove('on');
-          cl.remove('facereal');
           status('closed');
         });
         await c.streamToVideoElement('faceVid');
@@ -1102,8 +1110,8 @@
     }
     function off() {
       mode = '';
-      cl.remove('faceup', 'facereal');
-      setTimeout(() => { if (!mode) cl.remove('face'); }, 450);
+      cl.remove('faceup');
+      setTimeout(() => { if (!mode) cl.remove('face', 'facereal', 'facedrawn'); hits(); }, 450);
       cancelAnimationFrame(raf); raf = 0;
       stopReal();
     }
@@ -1112,13 +1120,19 @@
       level(v) { if (mode) target = Math.max(target, v); },
       msg(m) {
         if (m.type === 'start') {
+          // The circle: the drawn companion, or a realistic face's still picture (its session comes with a question).
           mode = m.mode === 'real' ? 'real' : 'drawn';
           cl.add('face');
-          requestAnimationFrame(() => requestAnimationFrame(() => { if (mode) cl.add('faceup'); }));
-          if (!raf) raf = requestAnimationFrame(tick);
+          cl.toggle('facereal', mode === 'real');
+          cl.toggle('facedrawn', mode === 'drawn');
+          if (mode === 'real' && m.image) $('faceImg').src = String(m.image);
+          requestAnimationFrame(() => requestAnimationFrame(() => { if (mode) { cl.add('faceup'); setTimeout(hits, 450); } }));
+          if (mode === 'drawn' && !raf) raf = requestAnimationFrame(tick);
+          if (mode !== 'real') stopReal();
+        } else if (m.type === 'connect') {
           if (mode === 'real' && m.token) startReal(String(m.token), m.rate);
-          else stopReal();
-          // (The drawn one shows until a real face's video starts, and again if its session ends.)
+        } else if (m.type === 'disconnect') {
+          stopReal();
         } else if (m.type === 'pcm') {
           if (input && real && m.data) { try { input.sendAudioChunk(String(m.data)); } catch {} }
         } else if (m.type === 'end') {
@@ -1132,6 +1146,30 @@
     };
   })();
   window.qcCard.onFace((m) => Face.msg(m));
+  // The face takes the mouse as the orb does (owner, Dec 7 2026: "You should be able to click the expanded circle when
+  // it pops up to ask another question"): a click talks to Live, held it's hold to talk, a right click is the menu.
+  {
+    let down = false, held = false, timer = 0;
+    $('face').addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      down = true; held = false;
+      try { $('face').setPointerCapture(e.pointerId); } catch {}
+      window.qcCard.orb('press');
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (down) { held = true; window.qcCard.orb('hold'); } }, 300);
+    });
+    const up = (lost) => {
+      if (!down) return;
+      down = false;
+      clearTimeout(timer);
+      if (held) { held = false; window.qcCard.orb('hold-end'); }
+      else if (!lost) window.qcCard.orb('face');
+    };
+    $('face').addEventListener('pointerup', (e) => { if (e.button === 0) up(false); });
+    $('face').addEventListener('pointercancel', () => up(true));
+    $('face').addEventListener('lostpointercapture', () => up(true));
+    $('face').addEventListener('contextmenu', (e) => { e.preventDefault(); window.qcCard.orb('menu'); });
+  }
   window.qcCard.onTalk((m) => {
     Glass.talk(m);
     document.body.classList.toggle('talklisten', m === 'listen');

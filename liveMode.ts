@@ -19,6 +19,7 @@ import type { Express, RequestHandler } from 'express';
 import { Modality, ThinkingLevel, type GoogleGenAI } from '@google/genai';
 import { factsForQuestion, factsForPlace } from './answerFacts';
 import { billedUsage, logUsage } from './usage';
+import { GOOGLE_VOICES } from './narrator';
 
 /**
  * lookup (Dec 3 2026): Live looks game facts up through us (the look_up tool: our checked facts, then a quick Flash
@@ -96,7 +97,7 @@ export function lookupPrompt(p: { game: string; place: string; question: string;
  * What Live is told: watching this game with the player, talking like Talk does (short, spoken, exactly what was asked),
  * the screen used only when the question is about it. Live only speaks when spoken to (the test: never unprompted).
  */
-export function liveInstructions(p: { game: string; place?: string; language?: string; narrator?: string | null; search: boolean; lookup?: boolean; earlier?: string }): string {
+export function liveInstructions(p: { game: string; place?: string; language?: string; narrator?: string | null; persona?: string; search: boolean; lookup?: boolean; earlier?: string }): string {
   const game = p.game || 'the game the player is playing';
   return [
     `You are Quest Compendium, a game helper the player talks to by voice while they play ${game}. You see their screen as a live video, about one frame a second; the latest frame is what they see right now.`,
@@ -126,7 +127,9 @@ export function liveInstructions(p: { game: string; place?: string; language?: s
     // Owner, Dec 3 2026: switching to the narrator started a new session that had forgotten his correction.
     p.earlier ? `Earlier in this play session you were talking with the player (the same conversation, carried over; what they told or corrected there still holds):\n${p.earlier}` : '',
     // Owner, Dec 3 2026: Immersive in Live was fun but at times more in character than helpful.
-    p.narrator ? `Give your answers a light touch of this character from the game's world (still in ${liveLanguage(p.language).name}): ${p.narrator} Help comes first: the answer itself is plain, exact and as short as above; the character shows only in word choice and at most a short phrase, never instead of the answer or in place of a clear direction.` : '',
+    // A face in the orb (Dec 7 2026, owner-only test): the player sees and hears this character, so it speaks as them.
+    p.persona ? `The player sees you as a face on their screen: ${p.persona} Speak as this character, lightly (still in ${liveLanguage(p.language).name}): help comes first, the answer itself plain, exact and short; the character shows in word choice and manner, never instead of the answer. Never claim to be a real person.` : '',
+    !p.persona && p.narrator ? `Give your answers a light touch of this character from the game's world (still in ${liveLanguage(p.language).name}): ${p.narrator} Help comes first: the answer itself is plain, exact and as short as above; the character shows only in word choice and at most a short phrase, never instead of the answer or in place of a clear direction.` : '',
   ].filter(Boolean).join('\n');
 }
 
@@ -177,6 +180,7 @@ export function registerLiveMode(app: Express, deps: Deps) {
   // access to"): Anam's real-time avatar, lip-synced to Live's own voice (audio passthrough: Anam's own model and voice
   // are never used). Owner only, like the rest of Live. Anam's free plan: 30 min a month, 3 min a session, no overage.
   const anamKey = () => String(process.env.ANAM_API_KEY || '').trim();
+  const voiceList = () => GOOGLE_VOICES.filter((v) => LIVE_VOICES.has(v.name)).map((v) => ({ name: v.name, gender: v.gender, sound: v.sound }));
   app.get('/api/live/avatars', deps.requireAuth, async (req: any, res) => {
     if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
     if (!anamKey()) return res.status(503).json({ error: 'No avatar key on the server.' });
@@ -194,6 +198,61 @@ export function registerLiveMode(app: Express, deps: Deps) {
     } catch (e: any) {
       res.status(502).json({ error: String(e?.message || e).slice(0, 200) });
     }
+  });
+  // Each face's voice and persona (owner, Dec 7 2026: "He has a woman's voice. If we are to implement this feature we
+  // need to have avatar specific voices and persona's"): kept in liveAvatars/{id}. The first time, the lookup model
+  // looks at the face and suggests one of Live's voices (from the narrator voices' measured descriptions) and a short
+  // persona; the owner can change both in the Live dock.
+  app.get('/api/live/avatar-profile', deps.requireAuth, async (req: any, res) => {
+    if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
+    const id = String(req.query?.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+    if (!id) return res.status(400).json({ error: 'No face.' });
+    const ref = getFirestore().collection('liveAvatars').doc(id);
+    try {
+      const have = (await ref.get()).data();
+      if (have?.voice) return res.json({ voice: have.voice, persona: have.persona || '', by: have.by || 'ai', voices: voiceList() });
+      if (!anamKey()) return res.status(503).json({ error: 'No avatar key on the server.' });
+      const r = await fetch(`https://api.anam.ai/v1/avatars/${id}`, { headers: { Authorization: `Bearer ${anamKey()}` } });
+      const a: any = await r.json().catch(() => ({}));
+      const imgUrl = String(a.imageUrl || a.portraitImageUrl || '');
+      const parts: any[] = [];
+      if (imgUrl) {
+        const img = await fetch(imgUrl);
+        if (img.ok) parts.push({ inlineData: { mimeType: img.headers.get('content-type') || 'image/jpeg', data: Buffer.from(await img.arrayBuffer()).toString('base64') } });
+      }
+      const voices = GOOGLE_VOICES.map((v) => `${v.name} (${v.gender === 'm' ? 'man' : 'woman'}: ${v.sound})`).join('; ');
+      parts.push({ text: `This is the face of a character who will talk to a player as a helper in video games (a companion who answers questions about the game they're playing). ${a.displayName ? `Its name in the avatar library: "${a.displayName}". ` : ''}${a.description ? `Its description: "${String(a.description).slice(0, 300)}". ` : ''}Look at them: apparent age, man or woman, build, clothes and setting. Give them a fitting voice and a light persona that suits a game companion. Never name or describe a real person; make them a character.
+Answer as JSON only: {"gender": "m" or "f", "voice": the one voice from this list whose depth, age and timbre best fit how they look (same gender): ${voices}, "persona": "one or two sentences in the second person telling them who they are and how they talk, e.g. You are a battle-worn knight who speaks plainly and calmly, with a dry wit."}` });
+      const cfg = await liveConfig();
+      const out: any = await deps.getGeminiClient().models.generateContent({
+        model: cfg.lookupModel,
+        contents: [{ role: 'user', parts }],
+        config: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }, maxOutputTokens: 600, temperature: 0.4 },
+      });
+      logUsage('live-avatar-profile', cfg.lookupModel, out);
+      let j: any = {};
+      try { j = JSON.parse(String(out?.text || '{}')); } catch { /* defaults below */ }
+      const gender = j.gender === 'f' ? 'f' : 'm';
+      const known = GOOGLE_VOICES.find((v) => v.name.toLowerCase() === String(j.voice || '').toLowerCase() && LIVE_VOICES.has(v.name));
+      const voice = known ? known.name : gender === 'f' ? 'Kore' : 'Charon';
+      const persona = String(j.persona || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+      await ref.set({ name: String(a.displayName || '').slice(0, 80), voice, persona, gender, by: 'ai', at: FieldValue.serverTimestamp() });
+      console.log(`[live] avatar profile ${id}: ${voice} (${gender}) "${persona.slice(0, 120)}"`);
+      res.json({ voice, persona, by: 'ai', voices: voiceList() });
+    } catch (e: any) {
+      console.warn('[live] avatar profile failed:', e?.message || e);
+      res.status(502).json({ error: String(e?.message || e).slice(0, 200) });
+    }
+  });
+  app.post('/api/live/avatar-profile', deps.requireAuth, async (req: any, res) => {
+    if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
+    const id = String(req.body?.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+    if (!id) return res.status(400).json({ error: 'No face.' });
+    const voice = liveVoice(req.body?.voice, '');
+    if (!voice) return res.status(400).json({ error: 'Unknown voice.' });
+    const persona = String(req.body?.persona || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+    await getFirestore().collection('liveAvatars').doc(id).set({ voice, persona, by: 'owner', at: FieldValue.serverTimestamp() }, { merge: true });
+    res.json({ voice, persona, by: 'owner' });
   });
   app.post('/api/live/avatar', deps.requireAuth, async (req: any, res) => {
     if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
@@ -232,10 +291,12 @@ export function registerLiveMode(app: Express, deps: Deps) {
     const place = String(body.place || '').trim().slice(0, 200);
     const language = String(body.language || '').replace(/[^A-Za-z-]/g, '').slice(0, 12);
     const immersive = body.immersive === true;
+    // A face's persona (Dec 7 2026): the character the player sees in the orb; its voice comes as `voice`.
+    const persona = String(body.persona || '').replace(/\s+/g, ' ').trim().slice(0, 500);
     const earlier = String(body.earlier || '').slice(-2400);
     // Only an app that answers Live's tool calls (0.9.40 and later says so): an older one keeps Live's own search.
     const lookup = cfg.lookup && body.tools === true;
-    const n = immersive && game && deps.narrator ? await deps.narrator(game).catch(() => null) : null;
+    const n = immersive && !persona && game && deps.narrator ? await deps.narrator(game).catch(() => null) : null;
     const voiceName = n ? liveVoice(n.voice) : liveVoice(body.voice);
     const minutes = cfg.sessionMinutes;
     try {
@@ -251,7 +312,7 @@ export function registerLiveMode(app: Express, deps: Deps) {
             model: cfg.model,
             config: {
               responseModalities: [Modality.AUDIO],
-              systemInstruction: liveInstructions({ game, place, language, narrator: n?.line || null, search: cfg.search, lookup, earlier }),
+              systemInstruction: liveInstructions({ game, place, language, narrator: n?.line || null, persona, search: cfg.search, lookup, earlier }),
               speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } }, languageCode: liveLanguage(language).code },
               inputAudioTranscription: {},
               outputAudioTranscription: {},

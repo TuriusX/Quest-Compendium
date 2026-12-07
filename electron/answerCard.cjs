@@ -637,6 +637,8 @@ function createAnswerCard(opts) {
     if (what === 'press') { dwellDone = true; return; }
     if (what === 'hold') { if (orbUp) startHold(); return; }
     if (what === 'hold-end') return void endHold();
+    // A click on Live's face (Dec 7 2026): talk to Live (main.cjs).
+    if (what === 'face') { dwellDone = true; return void (opts.onOrb && opts.onOrb('face')); }
     // A double click opens the main window (owner, Dec 7 2026: "We should probably make double left clicking the orb
     // bring up the main window"): the first click has already opened the fan, which makes way (main.cjs).
     if (what === 'click') {

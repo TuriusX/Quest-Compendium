@@ -41,6 +41,10 @@ export type LiveInfo = {
 };
 export type LiveFace = 'off' | 'drawn' | 'real';
 const FACE_KEY = 'qc-live-face';
+/** How long a reply waits for the face's session to open before it's heard as usual. */
+const FACE_WAIT_MS = 2500;
+/** A realistic face's session closes this long after the last reply (Anam counts every open minute). */
+const FACE_IDLE_MS = 10_000;
 const AVATAR_KEY = 'qc-live-avatar';
 export type LiveStart = {
   game: string;
@@ -211,10 +215,13 @@ class LiveController {
     this.reportedUsd = 0;
     try {
       const auth = await o.token();
+      // A realistic face speaks with its own voice and as its own character (owner, Dec 7 2026: "avatar specific voices
+      // and persona's"): both are fixed when the session starts.
+      const prof = this.info.face === 'real' ? await this.faceProfile(auth).catch(() => null) : null;
       const res = await fetch(`${getApiBaseUrl()}/api/live/session`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
-        body: JSON.stringify({ game: o.game, place: o.place || '', language: o.language || '', immersive: !!o.immersive, voice: o.voice || '', tools: true, earlier }),
+        body: JSON.stringify({ game: o.game, place: o.place || '', language: o.language || '', immersive: !!o.immersive, voice: prof?.voice || o.voice || '', persona: prof?.persona || '', tools: true, earlier }),
       });
       const data: any = await res.json().catch(() => ({}));
       if (!res.ok || !data?.token) throw new Error(String(data?.error || 'Could not start Live mode.'));
@@ -328,6 +335,7 @@ class LiveController {
     const sc = any.serverContent;
     if (!sc) return;
     if (sc.inputTranscription?.text) {
+      this.wakeFace(); // (open mic: the player has started talking)
       this.you += sc.inputTranscription.text;
       if (this.autoTalk) this.autoTalk.heard = true;
       this.set({ hearing: this.you.trim() });
@@ -350,7 +358,12 @@ class LiveController {
       this.searches += q.length;
       this.set({ usd: this.info.usd + q.length * LIVE_SEARCH_USD });
     }
-    if (this.faceReady && (sc.turnComplete || sc.interrupted)) api()?.liveFace?.({ type: sc.interrupted ? 'stop' : 'end' });
+    if (sc.turnComplete || sc.interrupted) {
+      if (this.faceReady) api()?.liveFace?.({ type: sc.interrupted ? 'stop' : 'end' });
+      if (sc.interrupted) this.facePending = [];
+      this.faceSkipTurn = false;
+      this.faceIdleLater();
+    }
     if (sc.interrupted) {
       this.interrupts++;
       console.log(`[live] interrupted (listening: ${this.micOpen}, hold to talk: ${this.manual})`);
@@ -497,6 +510,7 @@ class LiveController {
       return;
     }
     if (state === 'tstart' || state === 'tauto' || state === 'start' || state === 'auto') {
+      this.wakeFace();
       this.autoTalk = state === 'tauto' || state === 'auto' ? { since: Date.now(), heard: false } : null;
       this.listen(true);
     } else if (state === 'end' || state === 'cancel') {
@@ -511,6 +525,7 @@ class LiveController {
     const t = String(text || '').trim();
     if (!t || this.info.state !== 'live' || !this.session) return;
     this.silence();
+    this.wakeFace();
     this.you = t;
     this.set({ hearing: t });
     try { this.session.sendRealtimeInput({ text: t }); } catch { /* fine */ }
@@ -532,11 +547,19 @@ class LiveController {
   private play(b64: string, rate: number) {
     const o = this.out;
     if (!o) return;
-    // The realistic face speaks Live's voice itself (in sync with its lips); none up yet (its session ended): a fresh one
-    // for the next reply, this one heard as usual.
-    if (this.info.face === 'real') {
+    // The realistic face speaks Live's voice itself, in sync with its lips (the app's own playback is silent meanwhile).
+    // Its session still opening: the reply waits for it a moment (at most FACE_WAIT_MS), then is heard as usual.
+    if (this.info.face === 'real' && !this.faceSkipTurn) {
+      this.faceActive();
       if (this.faceReady) api()?.liveFace?.({ type: 'pcm', data: b64, rate });
-      else void this.newRealFace();
+      else {
+        this.wakeFace();
+        if (this.faceStarting || this.faceConnecting) {
+          this.facePending.push([b64, rate]);
+          if (!this.facePendingTimer) this.facePendingTimer = setTimeout(() => this.faceGiveUp(), FACE_WAIT_MS);
+          return;
+        }
+      }
     }
     const bin = atob(b64);
     const n = bin.length >> 1;
@@ -683,10 +706,20 @@ class LiveController {
   // its own model and voice are never used); once it's ready the app's own playback goes quiet and the face speaks.
 
   private faceReady = false;
+  /** Getting a session's token from the server. */
   private faceStarting = false;
+  /** The token sent to the face; its video is on its way. */
+  private faceConnecting = false;
   private faceUnsub: (() => void) | null = null;
+  /** Live's voice waiting for the face's session to open (a reply's first moments). */
+  private facePending: [string, number][] = [];
+  private facePendingTimer: ReturnType<typeof setTimeout> | null = null;
+  /** This reply is heard as usual (the face didn't open in time). */
+  private faceSkipTurn = false;
+  private faceIdleTimer: ReturnType<typeof setTimeout> | null = null;
+  private faceImage = '';
 
-  /** Off, drawn or real (remembered); while Live is on it changes at once. */
+  /** Off, drawn or real (remembered); while Live is on it changes at once (a face's voice from the next Live). */
   setFace(f: LiveFace) {
     try { localStorage.setItem(FACE_KEY, f); } catch { /* fine */ }
     this.set({ face: f, faceNote: '' });
@@ -694,26 +727,53 @@ class LiveController {
     this.stopFace();
     void this.startFace();
   }
-  /** The realistic face to use (an Anam avatar id; the server's default if none). */
+  /** The realistic face to use (an Anam avatar id). */
   setAvatar(id: string) {
     try { localStorage.setItem(AVATAR_KEY, id); } catch { /* fine */ }
+    this.faceImage = '';
     if (this.info.state === 'live' && this.info.face === 'real') { this.stopFace(); void this.startFace(); }
   }
   avatar(): string {
     try { return localStorage.getItem(AVATAR_KEY) || ''; } catch { return ''; }
   }
 
+  /** The face's voice and persona (the server keeps them; the first time it suggests them from the face). */
+  private async faceProfile(auth: string | null): Promise<{ voice: string; persona: string } | null> {
+    const h = auth ? { Authorization: `Bearer ${auth}` } : {};
+    let id = this.avatar();
+    if (!id || !this.faceImage) {
+      const r = await fetch(`${getApiBaseUrl()}/api/live/avatars`, { headers: h });
+      const d: any = await r.json().catch(() => ({}));
+      const list: any[] = Array.isArray(d.avatars) ? d.avatars : [];
+      const a = list.find((x) => x.id === id) || list[0];
+      if (!a) return null;
+      if (!id) { id = a.id; try { localStorage.setItem(AVATAR_KEY, id); } catch { /* fine */ } }
+      this.faceImage = String(a.image || '');
+    }
+    const r = await fetch(`${getApiBaseUrl()}/api/live/avatar-profile?id=${encodeURIComponent(id)}`, { headers: h });
+    const d: any = await r.json().catch(() => ({}));
+    return r.ok && d?.voice ? { voice: String(d.voice), persona: String(d.persona || '') } : null;
+  }
+
   private async startFace() {
     const f = this.info.face;
     if (f === 'off') return;
     if (!this.faceUnsub) this.faceUnsub = api()?.onLiveFaceStatus?.((st: string) => this.faceStatus(st)) || null;
-    // The drawn face at once; a real one fades in over it when its video starts.
-    api()?.liveFace?.({ type: 'start', mode: 'drawn' });
-    if (f === 'real') await this.newRealFace();
+    if (f === 'drawn') return void api()?.liveFace?.({ type: 'start', mode: 'drawn' });
+    // A realistic face: its still picture now; a session only while there's talking (Anam counts every open minute).
+    if (!this.faceImage) await this.faceProfile(await this.tokenFn?.().catch(() => null) ?? null).catch(() => null);
+    api()?.liveFace?.({ type: 'start', mode: 'real', image: this.faceImage });
+  }
+
+  /** The player started asking: open the face's session now, so it's ready when Live answers. */
+  private wakeFace() {
+    if (this.info.face !== 'real' || this.info.state !== 'live') return;
+    this.faceActive();
+    if (this.faceReady || this.faceStarting || this.faceConnecting) return;
+    void this.newRealFace();
   }
 
   private async newRealFace() {
-    if (this.faceStarting || this.faceReady || this.info.face !== 'real' || this.info.state !== 'live') return;
     this.faceStarting = true;
     try {
       const auth = await this.tokenFn?.();
@@ -725,10 +785,12 @@ class LiveController {
       const d: any = await res.json().catch(() => ({}));
       if (!res.ok || !d?.sessionToken) throw new Error(String(d?.error || 'No face from the server.') + (d?.detail ? ` (${d.detail})` : ''));
       if (this.info.face !== 'real' || this.info.state !== 'live') return;
-      api()?.liveFace?.({ type: 'start', mode: 'real', token: d.sessionToken, rate: 24000 });
+      this.faceConnecting = true;
+      api()?.liveFace?.({ type: 'connect', token: d.sessionToken, rate: 24000 });
     } catch (e: any) {
       console.warn('[live] face:', e?.message || e);
       this.set({ faceNote: String(e?.message || e).slice(0, 200) });
+      this.faceGiveUp();
     } finally {
       this.faceStarting = false;
     }
@@ -736,15 +798,62 @@ class LiveController {
 
   private faceStatus(st: string) {
     console.log(`[live] face: ${st}`);
+    this.faceConnecting = false;
     this.faceReady = st === 'ready' && this.info.face === 'real' && this.info.state === 'live';
     if (this.out) this.out.gain.gain.value = this.faceReady ? 0 : 1;
+    if (this.faceReady) {
+      // Live's voice that waited goes to the face (and, silent, to the app's own playback: the game's volume and the
+      // speaking state keep their timing).
+      if (this.facePendingTimer) { clearTimeout(this.facePendingTimer); this.facePendingTimer = null; }
+      const waiting = this.facePending;
+      this.facePending = [];
+      for (const [b64, rate] of waiting) this.play(b64, rate);
+      this.set({ faceNote: '' });
+      this.faceIdleLater();
+      return;
+    }
     if (st.startsWith('error')) this.set({ faceNote: st.replace(/^error:\s*/, '').slice(0, 200) });
-    else if (this.faceReady) this.set({ faceNote: '' });
+    if (this.facePending.length) this.faceGiveUp();
+  }
+
+  /** The face didn't open in time: this reply is heard as usual. */
+  private faceGiveUp() {
+    if (this.facePendingTimer) { clearTimeout(this.facePendingTimer); this.facePendingTimer = null; }
+    const waiting = this.facePending;
+    this.facePending = [];
+    if (!waiting.length) return;
+    this.faceSkipTurn = true;
+    if (this.out && !this.faceReady) this.out.gain.gain.value = 1;
+    for (const [b64, rate] of waiting) this.play(b64, rate);
+  }
+
+  /** Something's happening: the face's session stays open. */
+  private faceActive() {
+    if (this.faceIdleTimer) { clearTimeout(this.faceIdleTimer); this.faceIdleTimer = null; }
+  }
+  /** Quiet for FACE_IDLE_MS after a reply: the session closes (its still picture stays). */
+  private faceIdleLater() {
+    if (this.info.face !== 'real') return;
+    this.faceActive();
+    this.faceIdleTimer = setTimeout(() => {
+      this.faceIdleTimer = null;
+      if (this.info.speaking || this.info.listening || this.facePending.length) return void this.faceIdleLater();
+      if (!this.faceReady && !this.faceConnecting) return;
+      api()?.liveFace?.({ type: 'disconnect' });
+      this.faceReady = false;
+      this.faceConnecting = false;
+      if (this.out) this.out.gain.gain.value = 1;
+    }, FACE_IDLE_MS);
   }
 
   private stopFace() {
-    if (this.faceReady || this.info.face !== 'off') api()?.liveFace?.({ type: 'off' });
+    this.faceActive();
+    if (this.facePendingTimer) { clearTimeout(this.facePendingTimer); this.facePendingTimer = null; }
+    this.facePending = [];
+    this.faceSkipTurn = false;
+    if (this.faceReady || this.faceConnecting || this.info.face !== 'off') api()?.liveFace?.({ type: 'off' });
     this.faceReady = false;
+    this.faceConnecting = false;
     if (this.out) this.out.gain.gain.value = 1;
   }
 
