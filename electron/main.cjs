@@ -1228,7 +1228,8 @@ app.whenReady().then(() => {
     const overGame = !isAppVisible;
     const talkReply = overGame && answerCard.orbOn() && answerCard.talkRecent() && !!s.goDeeper;
     const wheel = ['talk', 'speak', 'type'].map(pick).filter(Boolean);
-    if (talkReply) wheel.push({ key: 'deeper', label: s.goDeeper, minor: true });
+    // (Not on the wheel after a Quick reply: owner, Dec 7 2026, "the full answer pops up as equal to the other choices.
+    // What if you just put it where the go deeper button used to be?": the reply's caption, and first in the menu.)
     const menu = [];
     const add = (group, it) => { if (it && it.label) menu.push({ key: it.key, label: it.label, group, ...(it.on !== undefined ? { on: it.on } : {}) }); };
     if (talkReply) {
@@ -1268,8 +1269,8 @@ app.whenReady().then(() => {
       // Always the quick menu, over the game or the panel (owner, Nov 17 2026: wheel first), split in two (owner, Dec 7
       // 2026: "make the radial wheel just show quick and full questions and then some way to bring up the keyboard ...
       // Everything else can be placed in a right click on the orb"): the wheel is Quick, Full and Type, always in the
-      // same places; the rest is the menu (Y, Tab, or a right-click on the orb). After a Quick reply, Go deeper is a small
-      // fourth item on the wheel and first in the menu, never pointed at by itself ("not front and center anymore").
+      // same places; the rest is the menu (Y, Tab, or a right-click on the orb). After a Quick reply, Full answer is the
+      // reply caption's button and first in the menu, never on the wheel ("not front and center anymore").
       const { wheel: items, menu } = quickMenuParts();
       // The card stays where it is (it's in a corner); its time stops while the menu is open. With a card out, the
       // fan flares from the card's inner corner instead of folding it (its first items act on it).
