@@ -32,8 +32,8 @@ const GAP = 10 * 60_000;
 const STATS_URL = 'https://questcompendium.com/admin/stats';
 
 export const METRICS = [
-  { key: 'q', label: 'Ask questions' },
-  { key: 't', label: 'Talk replies' },
+  { key: 'q', label: 'full answers' },
+  { key: 't', label: 'quick answers' },
   { key: 'p', label: 'active players' },
   { key: 's', label: 'sign-ups' },
   { key: 'i', label: 'new installs' },
@@ -226,7 +226,7 @@ export function welcomeText(bests: Bests): { subject: string; text: string } {
     subject: '🏆 Record alerts are on',
     text: [
       'You\'ll get an email like this whenever a day, week or month beats the best so far. The bests right now:', '', ...lines, '',
-      'Counted from: questions and players since launch, Talk replies since Dec 1, installs since Dec 1, sign-ups and trials since launch. Your own and test accounts are left out.',
+      'Counted from: full answers and players since launch, quick answers since Dec 1, installs since Dec 1, sign-ups and trials since launch. Your own and test accounts are left out.',
       STATS_URL,
     ].join('\n'),
   };

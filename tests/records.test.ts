@@ -51,12 +51,12 @@ test("records: the email names the count, the period and the old best", () => {
     { period: "day", metric: "t", v: 212, key: "2026-12-06", old: { v: 187, key: "2026-11-30" } },
     { period: "month", metric: "tr", v: 1, key: "2026-12", old: { v: 0, key: "" } },
   ]);
-  assert.equal(m.subject, "🏆 New record: 212 Talk replies today (+1 more)");
-  assert.match(m.text, /Talk replies: 212 today, old best 187 \(Mon, Nov 30\)/);
+  assert.equal(m.subject, "🏆 New record: 212 quick answers today (+1 more)");
+  assert.match(m.text, /quick answers: 212 today, old best 187 \(Mon, Nov 30\)/);
   assert.match(m.text, /free trials started: 1 this month, the first ever/);
   assert.equal(when("week", "2026-11-23"), "the week of Nov 23");
   assert.equal(when("month", "2026-11"), "November 2026");
-  assert.match(welcomeText(bestsOf(rows({ "2026-12-05": row(10) }))).text, /Ask questions: best day 10 \(Sat, Dec 5\)/);
+  assert.match(welcomeText(bestsOf(rows({ "2026-12-05": row(10) }))).text, /full answers: best day 10 \(Sat, Dec 5\)/);
 });
 
 console.log(`\n${passed} passed`);

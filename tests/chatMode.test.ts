@@ -31,7 +31,7 @@ await test("a chat request drops the screenshot, quick chip, guide ticks and mar
 await test("the rule keeps to the kind named, and asks for no tags", () => {
   assert.match(CHAT_RULE, /longbow, not a greatbow/);
   assert.match(CHAT_RULE, /none of the <qc-/);
-  assert.match(CHAT_RULE, /Go deeper/);
+  assert.match(CHAT_RULE, /the full answer has the rest/);
 });
 
 await test("formatting the model still wrote comes out", () => {

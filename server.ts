@@ -1437,10 +1437,11 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
           recordTalkLimit(userId, talkPlan);
           return res.status(429).json({
             text: isGuest || free.limited
-              ? `You've used today's ${ta.guest} Talk replies. Sign in to get ${ta.free} a day. You can still ask in Ask.`
+              // Quick and Full (owner, Dec 7 2026): Talk replies are "quick answers", questions are "full answers".
+              ? `You've used today's ${ta.guest} quick answers. Sign in to get ${ta.free} a day. You can still get full answers in Full.`
               : isPremium
-              ? `You're out of Talk replies for now. ${ta.premium} more arrive at midnight, and unused ones carry over (up to ${ta.premiumCap}). You can still ask in Ask.`
-              : `You've used today's ${ta.free} Talk replies. They're back at midnight, and Premium gives you ${ta.premium} a day that carry over. You can still ask in Ask.`,
+              ? `You're out of quick answers for now. ${ta.premium} more arrive at midnight, and unused ones carry over (up to ${ta.premiumCap}). You can still get full answers in Full.`
+              : `You've used today's ${ta.free} quick answers. They're back at midnight, and Premium gives you ${ta.premium} a day that carry over. You can still get full answers in Full.`,
             modelUsed: 'Limit Reached',
             talkLimit: true,
             talkLeft: 0,
@@ -1465,10 +1466,10 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
           text: isGuest
             // Guests are asked to sign in (more questions today, conversations saved), never sent to Premium.
             // One count of questions (owner, Nov 22 2026): players never see the two kinds.
-            ? `You've used today's guest questions. Sign in to keep going: ${allow.free.pro + allow.free.flash} questions a day, and your conversations saved on all your devices.`
+            ? `You've used today's guest full answers. Sign in to keep going: ${allow.free.pro + allow.free.flash} full answers a day, and your conversations saved on all your devices. You can still use Quick.`
             : isPremium
-            ? `You've used today's questions. They're topped up at midnight, and what you don't use carries over.`
-            : `You've used today's ${p.pro + p.flash} questions. They reset at midnight. Premium gives you ${allow.premium.pro + allow.premium.flash} questions a day, and what you don't use carries over.${offerLine ? ` ${offerLine}` : ''}`,
+            ? `You've used today's full answers. They're topped up at midnight, and what you don't use carries over. You can still use Quick.`
+            : `You've used today's ${p.pro + p.flash} full answers. They reset at midnight. Premium gives you ${allow.premium.pro + allow.premium.flash} full answers a day, and what you don't use carries over. You can still use Quick.${offerLine ? ` ${offerLine}` : ''}`,
           modelUsed: 'Limit Reached',
           limit: {
             resetAt, isPremium, dailyPro: p.pro, dailyFlash: p.flash, premiumPro: allow.premium.pro, premiumFlash: allow.premium.flash,

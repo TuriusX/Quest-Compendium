@@ -1906,6 +1906,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         </div>
       )}
       {activeTab && searchPanel}
+      {/* What the mode gives, in one line (owner, Dec 7 2026: "The two modes need to be very clearly described to the
+          player"; Talk became Quick and Ask became Full). */}
+      {activeTab && (mode === 'talk' || mode === 'ask') && (
+        <div data-qc-mode-line={mode} className="flex-shrink-0 flex items-start gap-2 px-3.5 py-1.5 border-b border-white/[0.06] bg-white/[0.02] text-[11.5px] leading-snug">
+          <span className={`mt-[5px] w-1.5 h-1.5 rounded-full flex-shrink-0 ${mode === 'talk' ? 'bg-teal-300' : 'bg-[var(--accent-color)]'}`} />
+          <span className="min-w-0 text-zinc-400">
+            <b className="font-semibold text-zinc-100">{t(mode === 'talk' ? 'main.talk' : 'main.ask')}:</b> {t(mode === 'talk' ? 'mode.quickLine' : 'mode.fullLine')}
+          </span>
+        </div>
+      )}
 
       {activeTab && showTour && <Walkthrough isDesktop={isDesktopApp} screenshotKeys={screenshotKeys} hideKeys={hideKeys} tickKeys={tickKeys} nextKeys={nextKeys} onDone={() => setShowTour(false)} />}
 
@@ -1976,9 +1986,17 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               <h2 className="font-fantasy font-bold text-2xl sm:text-3xl text-white tracking-wide">
                 QUEST COMPENDIUM <span className="text-[var(--accent-color)]">HUD</span>
               </h2>
-              <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed max-w-lg">
-                {t('chat.heroIntro', { game: activeGame?.name || activeTab?.name || t('chat.heroGameFallback') })}
+              {/* Full's empty screen says what Full is (owner, Dec 7 2026: Quick and Full, clearly described). */}
+              <p className="text-sm sm:text-base text-white font-semibold font-sans">
+                {t('full.emptyGame', { game: activeGame?.name || activeTab?.name || t('chat.heroGameFallback') })}
               </p>
+              <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed max-w-lg mx-auto">{t('full.emptyText')}</p>
+              {onTalkAsk && (
+                <button type="button" data-qc-try-quick="" onClick={() => setMode('talk')}
+                  className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/10 text-[11.5px] text-zinc-300 hover:text-white hover:border-teal-300/50 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white">
+                  <span className="w-1.5 h-1.5 rounded-full bg-teal-300" />{t('full.orQuick')}
+                </button>
+              )}
             </div>
 
             {/* Quick Pro-Tip Bar */}

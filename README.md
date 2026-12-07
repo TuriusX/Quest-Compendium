@@ -15,10 +15,11 @@ you've done, for any game.
 
 - **Answers over your game.** A small orb waits in a corner. Answers pop up beside it, are read aloud, and fold away
   when you're done, so you never leave the game.
-- **Talk.** Hold the orb, a key or your controller's button and just say it: a quick spoken back-and-forth, written out as
-  it speaks. **Go deeper** turns any reply into a full answer with a screenshot of your game.
+- **Quick and Full.** **Quick**: hold the orb, a key or your controller's button and just say it, and a short answer is
+  spoken in a few seconds. **Full**: the thorough answer, with steps, pictures, video and sources. One tap (or "tell me
+  more") takes a quick answer to the full one.
 - **Knows where you are.** It spots the game you start, works out where you are in it, and answers fit the spot you're
-  standing in. Come back to a game and **Previously on…** catches you up.
+  standing in.
 - **Answers about your screen.** A screenshot goes with your question, so it can read the map, the menu or the puzzle in
   front of you. Answers bring a picture or a video when that helps, and the sources they came from.
 - **A quest log beside the game.** What to do now and next, what's worth getting in this area (with an item card for
@@ -38,11 +39,11 @@ you've done, for any game.
 
 | | A day |
 |---|---|
-| Guest (no sign-in) | 3 questions and 6 Talk replies |
-| Free account | 5 questions and 12 Talk replies |
-| Premium, $4.99 a month or $39.99 a year | 25 questions and 50 Talk replies, unused ones carry over |
+| Guest (no sign-in) | 3 full answers and 6 quick answers |
+| Free account | 5 full answers and 12 quick answers |
+| Premium, $4.99 a month or $39.99 a year | 25 full answers and 50 quick answers, unused ones carry over |
 
-The monthly plan has a 7-day free trial. Signing in also keeps your playthrough (conversations, quest log, recaps) on
+The monthly plan has a 7-day free trial. Signing in also keeps your playthrough (conversations, quest log, what you've done) on
 all your devices. One account works on Windows, the web app and Steam Deck.
 
 ## Install

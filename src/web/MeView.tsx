@@ -75,22 +75,14 @@ export function MeView({ who, status, style, onStyle, locale, onLocale, onPremiu
 
       <section className="w-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
         <div className="w-label">Today</div>
-        <div style={{ fontSize: 15 }}>{left === null ? 'Questions left: checking…' : `${left} question${left === 1 ? '' : 's'} left today`}{premium ? ' · Premium' : ''}</div>
-        {!premium && <button className="w-chip" style={{ justifySelf: 'start' }} onClick={onPremium}><Sparkles size={14} /> {who.user ? 'See Premium' : 'Premium: more questions'}</button>}
+        <div style={{ fontSize: 15 }}>{left === null ? 'Full answers left: checking…' : `${left} full answer${left === 1 ? '' : 's'} left today`}{premium ? ' · Premium' : ''}</div>
+        {!premium && <button className="w-chip" style={{ justifySelf: 'start' }} onClick={onPremium}><Sparkles size={14} /> {who.user ? 'See Premium' : 'Premium: more answers'}</button>}
         {premium && <button className="w-chip" style={{ justifySelf: 'start' }} onClick={onPremium}><Sparkles size={14} /> Your plan</button>}
       </section>
 
       <section className="w-card" style={{ padding: 16, display: 'grid', gap: 12 }}>
         <div className="w-label">Answers</div>
-        <div role="radiogroup" aria-label="How answers come" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          {([['pro', 'Thorough', 'Checks sources. Up to half a minute.'], ['flash', 'Quick', 'A few seconds. Less checking.']] as const).map(([id, name, line]) => (
-            <button key={id} role="radio" aria-checked={style === id} onClick={() => onStyle(id)}
-              style={{ textAlign: 'left', padding: 12, borderRadius: 12, cursor: 'pointer', background: style === id ? 'var(--w-acc-dim)' : 'transparent', border: `1px solid ${style === id ? 'var(--w-acc-line)' : 'var(--w-line)'}`, color: 'var(--w-ink)' }}>
-              <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>{id === 'flash' ? <Zap size={14} /> : <Sparkles size={14} />}{name}</div>
-              <div style={{ fontSize: 12.5, color: 'var(--w-dim)', marginTop: 2 }}>{line}</div>
-            </button>
-          ))}
-        </div>
+        {/* (The Thorough / Quick choice that was here went with Quick and Full, owner Dec 7 2026: they're the two tabs now.) */}
         <label style={{ ...row, fontSize: 15 }}>
           <Globe size={16} style={{ color: 'var(--w-dim)' }} />
           <span style={{ flex: 1 }}>Language</span>

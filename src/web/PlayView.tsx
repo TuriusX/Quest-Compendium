@@ -130,7 +130,7 @@ function DeletePlay({ game, onDelete }: { game: string; onDelete: () => Promise<
   return (
     <div className="w-card" role="alertdialog" aria-labelledby="w-del-title" style={{ padding: 16, display: 'grid', gap: 10, borderColor: 'rgba(248, 113, 113, 0.45)' }}>
       <div id="w-del-title" style={{ fontWeight: 700, fontSize: 16 }}>Delete this playthrough?</div>
-      <div style={{ fontSize: 14.5, color: 'var(--w-dim)' }}>Are you sure you want to delete this playthrough? {game} is erased on all your devices: its questions, Talk, playthrough record and story. This can't be undone.</div>
+      <div style={{ fontSize: 14.5, color: 'var(--w-dim)' }}>Are you sure you want to delete this playthrough? {game} is erased on all your devices: its answers, playthrough record and story. This can't be undone.</div>
       {failed && <div style={{ fontSize: 14, color: 'var(--w-bad)' }}>It's gone from this device. Your account couldn't be reached; it's deleted there the next time you open the app.</div>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className="w-btn danger" disabled={busy} onClick={async () => { setBusy(true); setFailed(!(await onDelete())); setBusy(false); }}><Trash2 size={15} /> {busy ? 'Deleting…' : 'Delete'}</button>

@@ -409,8 +409,10 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
   me: React.ReactNode;
 }) {
   const t = useT();
-  // A question from a link (?ask=) opens Ask; otherwise Talk.
-  const [tab, setTab] = useState<Tab>(() => (initialAsk ? 'ask' : 'talk'));
+  // Full first (owner, Dec 7 2026: "Go with Quick and Full, start in Full"), then the one the player last used of the
+  // two (qcw_mode); a question from a link (?ask=) always opens Full.
+  const [tab, setTabState] = useState<Tab>(() => (initialAsk ? 'ask' : LS.get('qcw_mode') === 'talk' ? 'talk' : 'ask'));
+  const setTab = (next: Tab) => { setTabState(next); if (next === 'ask' || next === 'talk') LS.set('qcw_mode', next); };
   const tabRef = useRef(tab);
   tabRef.current = tab;
   // A guide link under an answer, opened in the Guide tab.
@@ -782,6 +784,13 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
           </div>
           <AccountCta who={who} status={status} onSignIn={() => setTab('me')} onSubscribe={onSubscribe} />
         </div>
+        {/* What the mode gives, in one line (owner, Dec 7 2026: Quick and Full "very clearly described to the player"). */}
+        {(tab === 'ask' || tab === 'talk') && (
+          <div className="w-col" data-qc-mode-line={tab} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, paddingTop: 7, paddingBottom: 8, borderTop: '1px solid var(--w-line)', fontSize: 12.5, lineHeight: 1.4, color: 'var(--w-dim)' }}>
+            <span style={{ width: 7, height: 7, borderRadius: 99, marginTop: 5, flex: 'none', background: tab === 'talk' ? '#5eead4' : 'var(--w-acc)' }} />
+            <span style={{ minWidth: 0 }}><b style={{ color: 'var(--w-ink)', fontWeight: 600 }}>{t(tab === 'talk' ? 'main.talk' : 'main.ask')}:</b> {t(tab === 'talk' ? 'mode.quickLine' : 'mode.fullLine')}</span>
+          </div>
+        )}
       </header>
 
       {tab === 'talk' ? (
@@ -806,8 +815,9 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
         <main className="w-col" style={{ flex: 1, display: 'grid', alignContent: 'start', gap: 28, paddingTop: 20, paddingBottom: 220 }}>
           {!asked && (
             <section style={{ display: 'grid', gap: 16, paddingTop: 12 }}>
-              <h1 className="w-head" style={{ fontSize: 'clamp(24px, 6.5vw, 30px)', margin: 0 }}>Ask anything about {game.name}</h1>
-              <p style={{ margin: 0, color: 'var(--w-dim)' }}>{isPhone() ? 'Type it, say it, or snap a photo of your screen.' : 'Type it, say it, or paste a screenshot (Ctrl+V).'}</p>
+              <h1 className="w-head" style={{ fontSize: 'clamp(24px, 6.5vw, 30px)', margin: 0 }}>{t('full.emptyGame', { game: game.name })}</h1>
+              <p style={{ margin: 0, color: 'var(--w-dim)' }}>{t('full.emptyText')} {isPhone() ? 'Type it, say it, or snap a photo of your screen.' : 'Type it, say it, or paste a screenshot (Ctrl+V).'}</p>
+              <button className="w-chip w-chip-sm" style={{ justifySelf: 'start', color: 'var(--w-dim)' }} onClick={() => setTab('talk')}><AudioLines size={13} /> {t('full.orQuick')}</button>
               {guide && (
                 <button className="w-card" onClick={() => setTab('guide')} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12, textAlign: 'left', color: 'inherit', cursor: 'pointer' }}>
                   <BookOpen size={20} style={{ color: 'var(--w-acc)', flex: 'none' }} />
@@ -844,7 +854,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
           {tab === 'guide' && (guide ? <GuideView guideKey={guide.key} lang={locale} place={state.place} target={guideTarget} onAsk={(q) => void send({ question: q })} /> : (
             <div className="w-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
               <h1 className="w-head" style={{ fontSize: 20, margin: 0 }}>No guide for {game.name} yet</h1>
-              <p style={{ margin: 0, color: 'var(--w-dim)', fontSize: 14.5 }}>Answers don't need one: ask anything in Ask or Talk, and they use what's known about the game from checked sources.</p>
+              <p style={{ margin: 0, color: 'var(--w-dim)', fontSize: 14.5 }}>Answers don't need one: ask anything in Full or Quick, and they use what's known about the game from checked sources.</p>
               <button className="w-chip" style={{ justifySelf: 'start' }} onClick={() => setTab('ask')}><MessageCircle size={14} /> Ask a question</button>
             </div>
           ))}
@@ -871,14 +881,11 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
                 <button className="w-icon-btn" style={{ width: 30, height: 30, background: 'none' }} onClick={() => setNote('')} aria-label="Close"><X size={16} /></button>
               </div>
             )}
-            {/* Questions left today and how answers come (Thorough or Quick, tap to switch), as the desktop shows them. */}
-            {!recording && (
+            {/* Full answers left today. (The Thorough / Quick switch that sat here went with Quick and Full, owner Dec 7
+                2026: Full is always the thorough answer, and Quick is its own tab.) */}
+            {!recording && left !== null && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, fontSize: 12.5, color: 'var(--w-dim)' }}>
-                <button className="w-chip w-chip-sm" style={{ padding: '3px 10px' }} onClick={() => onStyle(style === 'pro' ? 'flash' : 'pro')}
-                  aria-label={`Answers: ${style === 'pro' ? 'Thorough' : 'Quick'}. Switch to ${style === 'pro' ? 'Quick' : 'Thorough'}`}>
-                  {style === 'pro' ? <Sparkles size={12} /> : <Zap size={12} />} {style === 'pro' ? 'Thorough' : 'Quick'}
-                </button>
-                {left !== null && <span style={{ marginLeft: 'auto' }}>{left} question{left === 1 ? '' : 's'} left today</span>}
+                <span style={{ marginLeft: 'auto' }}>{left === 1 ? t('ask.pillLeftOne') : t('full.leftToday', { n: left })}</span>
               </div>
             )}
             {/* A phone: take a photo of the screen, or choose a screenshot already on it (Switch, PlayStation captures). */}
@@ -927,8 +934,8 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
 
       <nav className="w-tabs" aria-label="Sections">
         <div className="w-col" style={{ display: 'flex', paddingLeft: 0, paddingRight: 0 }}>
+          {tabBtn('ask', <MessageCircle size={20} />, t('main.ask'))}
           {tabBtn('talk', <AudioLines size={20} />, t('main.talk'))}
-          {tabBtn('ask', <MessageCircle size={20} />, 'Ask')}
           {tabBtn('guide', <BookOpen size={20} />, 'Guide')}
           {tabBtn('play', <ScrollText size={20} />, 'Playthrough')}
           {tabBtn('me', <UserRound size={20} />, 'Me')}
@@ -951,7 +958,9 @@ export default function WebApp() {
     document.documentElement.lang = l.htmlLang;
     return l.aiName;
   }, [locale]);
-  const [style, setStyle] = useState<AnswerStyle>(() => (LS.get('qcw_style') === 'flash' ? 'flash' : 'pro'));
+  // Always the thorough answer in Full (owner, Dec 7 2026: Quick and Full; the old Thorough / Quick choice is gone, and
+  // a saved 'flash' from before is ignored).
+  const [style, setStyle] = useState<AnswerStyle>('pro');
   const [who, setWho] = useState<Who | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [paywall, setPaywall] = useState(false);

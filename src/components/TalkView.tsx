@@ -414,6 +414,8 @@ export function TalkView({
             ) : (
               <div key={m.id} className="flex flex-col items-start">
                 <div className={`max-w-[90%] px-3.5 py-2.5 rounded-2xl rounded-bl-md border text-[14px] leading-relaxed whitespace-pre-wrap break-words ${m.chat ? 'bg-white/[0.04] border-white/[0.08] text-zinc-100' : 'bg-amber-500/10 border-amber-500/20 text-amber-100'}`} style={{ fontFamily: 'var(--chat-font-family)' }}>
+                  {/* Each reply says what it is (owner, Dec 7 2026: Quick and Full, so a player knows there's a fuller one). */}
+                  {m.chat && m.text !== t('talk.deeperNote') && <span data-qc-quick-tag="" className="block mb-0.5 text-[11px] font-semibold text-teal-300/90">{t('talk.replyLabel')}</span>}
                   {m.text}
                 </div>
                 {/* Go deeper, front and center on the latest reply (owner, Dec 4 2026: "a prominent go deeper button ... I see
