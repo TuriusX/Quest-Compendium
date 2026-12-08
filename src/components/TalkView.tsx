@@ -21,7 +21,7 @@ import { readChatStream } from '../utils/chatStream';
 import { TalkSpeaker } from '../utils/talkVoice';
 import { audioAfterMic, audioForMic, unlockAudio } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
-import { live as liveMode } from '../utils/liveSession';
+import { live as liveMode, FACES_TABLED } from '../utils/liveSession';
 import { useLive, useLiveAvailable, LiveControls, LiveFacePicker } from './LivePanel';
 
 const MUTE_KEY = 'qc_talk_muted';
@@ -512,7 +512,7 @@ export function TalkView({
           </button>
         </div>
         {/* A face for Quick over the game (Dec 7 2026, owner-only test, like Live): the same pick as Live's. */}
-        {liveOffered && <LiveFacePicker info={liveInfo} />}
+        {liveOffered && !FACES_TABLED && <LiveFacePicker info={liveInfo} />}
         <div className="flex flex-col items-center gap-2 pt-1.5 pb-2.5">
           <TalkMicButton
             data-qc-talk-mic=""

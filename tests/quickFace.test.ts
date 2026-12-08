@@ -27,6 +27,9 @@ class Ctx {
 const { quickFace } = await import("../src/utils/quickFace");
 const { TtsPlayer } = await import("../src/utils/ttsPlayer");
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Faces are tabled (owner, Dec 8 2026): none for Quick, whatever was picked; the rest is for when they come back.
+const { FACES_TABLED } = await import("../src/utils/liveSession");
+if (FACES_TABLED) { assert.equal(quickFace.on(), false); assert.equal(quickFace.realFace(), ""); quickFace.wake(); assert.equal(quickFace.tap(), undefined); assert.equal(msgs.length, 0); console.log("PASS faces tabled: nothing for Quick"); process.exit(0); }
 const kinds = () => msgs.map((m) => m.type);
 
 // 1. Asking: the face grows (its picture) and a session opens.

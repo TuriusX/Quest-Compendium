@@ -40,6 +40,12 @@ export type LiveInfo = {
   faceNote: string;
 };
 export type LiveFace = 'off' | 'drawn' | 'real';
+/**
+ * Faces are tabled (owner, Dec 8 2026: "Using the faces is too expensive so let's table it altogether"): no face in
+ * Live or Quick and no picker, whatever was picked before; the server gives no face sessions either (liveMode.ts
+ * FACES). The code stays for when they come back.
+ */
+export const FACES_TABLED = true;
 const FACE_KEY = 'qc-live-face';
 /** How long a reply waits for the face's session to open before it's heard as usual. */
 const FACE_WAIT_MS = 2500;
@@ -91,7 +97,7 @@ class LiveController {
   info: LiveInfo = {
     state: 'off', listening: false, speaking: false, seconds: 0, usd: 0, spentToday: 0, dailyUsd: 5, sessionMinutes: 20,
     error: '', lines: [], hearing: '', saying: '', micMode: (() => { try { return localStorage.getItem(MIC_KEY) === 'open' ? 'open' : 'hold'; } catch { return 'hold'; } })(), game: '',
-    face: (() => { try { const v = localStorage.getItem(FACE_KEY); return v === 'drawn' || v === 'real' ? v : 'off'; } catch { return 'off'; } })() as LiveFace, faceNote: '',
+    face: (() => { if (FACES_TABLED) return 'off'; try { const v = localStorage.getItem(FACE_KEY); return v === 'drawn' || v === 'real' ? v : 'off'; } catch { return 'off'; } })() as LiveFace, faceNote: '',
   };
   private subs = new Set<(i: LiveInfo) => void>();
   private ai: GoogleGenAI | null = null;

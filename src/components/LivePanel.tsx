@@ -8,7 +8,7 @@ import { Send, Headphones, Eye } from './icons';
 import { TalkMicButton } from './TalkMic';
 import { auth } from '../lib/firebase';
 import { getApiBaseUrl } from '../utils/api';
-import { live, type LiveInfo, type LiveFace } from '../utils/liveSession';
+import { live, FACES_TABLED, type LiveInfo, type LiveFace } from '../utils/liveSession';
 import { clock } from '../utils/liveCost';
 import { TtsPlayer } from '../utils/ttsPlayer';
 
@@ -301,7 +301,7 @@ export function LiveControls({ info, soundEnabled }: { info: LiveInfo; soundEnab
           End
         </button>
       </div>
-      <LiveFacePicker info={info} />
+      {!FACES_TABLED && <LiveFacePicker info={info} />}
       <div className="flex flex-col items-center gap-2 pt-1.5 pb-2.5">
         <TalkMicButton
           data-qc-live-talk=""

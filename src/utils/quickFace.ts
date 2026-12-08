@@ -13,7 +13,7 @@
  */
 import { auth } from '../lib/firebase';
 import { getApiBaseUrl } from './api';
-import { live } from './liveSession';
+import { live, FACES_TABLED } from './liveSession';
 import type { VoiceTap } from './ttsPlayer';
 
 const FACE_KEY = 'qc-live-face';
@@ -57,7 +57,7 @@ class QuickFace {
 
   /** Whether a face speaks Quick here: the desktop over the game, a face picked, and Live not on. */
   on(): boolean {
-    return !!api()?.liveFace && faceMode() !== 'off' && !live.running();
+    return !FACES_TABLED && !!api()?.liveFace && faceMode() !== 'off' && !live.running();
   }
   /** The realistic face whose voice and character a Quick reply takes (for the question and its speech). */
   realFace(): string {

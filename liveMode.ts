@@ -311,6 +311,9 @@ JSON only: {"who": "one short phrase, e.g. a young knight sworn to protect trave
     res.json(profileOut({ ...(await getFirestore().collection('liveAvatars').doc(id).get()).data(), ...p }));
   });
   app.post('/api/live/avatar', deps.requireAuth, async (req: any, res) => {
+    // Faces are tabled (owner, Dec 8 2026: "Using the faces is too expensive so let's table it altogether"): no Anam
+    // session is opened (each open minute is billed) unless FACES=1 is set on the server.
+    if (process.env.FACES !== '1') return res.status(410).json({ error: 'Faces are off for now.' });
     if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
     if (!anamKey()) return res.status(503).json({ error: 'No avatar key on the server.' });
     const avatarId = String(req.body?.avatarId || process.env.ANAM_AVATAR_ID || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
