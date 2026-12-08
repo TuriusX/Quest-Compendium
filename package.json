@@ -3,7 +3,7 @@
   "private": true,
   "description": "An intelligent gaming companion and reference tool.",
   "author": "Noah Minton",
-  "version": "0.9.55",
+  "version": "0.9.56",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
