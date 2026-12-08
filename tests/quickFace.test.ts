@@ -6,9 +6,9 @@ const store: Record<string, string> = { "qc-live-face": "real", "qc-live-avatar"
 const msgs: any[] = []; let statusCb: any = null;
 (globalThis as any).window = globalThis; (globalThis as any).location = { protocol: "http:", hostname: "localhost", origin: "http://localhost:3000", host: "localhost:3000", href: "http://localhost:3000/" };
 (globalThis as any).electronAPI = { liveFace: (m: any) => msgs.push(m), onLiveFaceStatus: (cb: any) => { statusCb = cb; return () => {}; } };
-let connectDelay = 0;
+let connectDelay = 0; let pictureDelay = 0;
 (globalThis as any).fetch = async (url: string) => {
-  if (url.includes("/api/live/avatars")) return new Response(JSON.stringify({ avatars: [{ id: "knight1", image: "https://x.test/k.png" }] }));
+  if (url.includes("/api/live/avatars")) { await new Promise((r) => setTimeout(r, pictureDelay)); return new Response(JSON.stringify({ avatars: [{ id: "knight1", image: "https://x.test/k.png" }] })); }
   if (url.includes("/api/live/avatar")) { await new Promise((r) => setTimeout(r, connectDelay)); return new Response(JSON.stringify({ sessionToken: "tok" })); }
   throw new Error("unexpected " + url);
 };
@@ -68,7 +68,16 @@ await wait(10_300);
 assert.deepEqual(kinds(), ["off"]);
 console.log("PASS goes away 10 s after the reply");
 
-// 5. Live on: no face for Quick. Face off: none either.
+// 5. The token back before the picture (as on Dec 7): the session is still sent only after the face is up.
+msgs.length = 0; pictureDelay = 700; (quickFace as any).image.at = 0;
+quickFace.wake();
+await wait(1000);
+assert.deepEqual(kinds(), ["start", "connect"]);
+statusCb("ready");
+assert.equal((quickFace as any).ready, true);
+console.log("PASS token before the picture: still connects");
+
+// 6. Live on: no face for Quick. Face off: none either.
 store["qc-live-face"] = "off";
 assert.equal(quickFace.on(), false);
 assert.equal(quickFace.tap(), undefined);

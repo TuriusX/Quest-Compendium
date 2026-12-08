@@ -51,6 +51,9 @@ class QuickFace {
   private unsub: (() => void) | null = null;
   private image = { id: '', url: '', at: 0 };
   private speaking = false;
+  /** The circle going up: the session's 'connect' is sent only after it (the card ignores one for a face not up). */
+  private showing: Promise<void> = Promise.resolve();
+  private connectTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** Whether a face speaks Quick here: the desktop over the game, a face picked, and Live not on. */
   on(): boolean {
@@ -67,7 +70,7 @@ class QuickFace {
     this.awake = true;
     this.later(FACE_SAFETY_MS);
     if (!this.unsub) this.unsub = api()?.onLiveFaceStatus?.((st: string) => this.status(st)) || null;
-    void this.show();
+    this.showing = this.show();
     if (faceMode() === 'real' && !this.ready && !this.starting && !this.connecting) void this.connect();
   }
 
@@ -126,9 +129,18 @@ class QuickFace {
       });
       const d: any = await res.json().catch(() => ({}));
       if (!res.ok || !d?.sessionToken) throw new Error(String(d?.error || 'No face from the server.') + (d?.detail ? ` (${d.detail})` : ''));
-      if (!this.on() || faceMode() !== 'real' || !this.awake) return;
+      // The token is often back before the face's picture (and so the circle): the card only takes a session for a
+      // face that's up (owner, Dec 7 2026: "he is not animating at all while speaking. It is just a still picture").
+      await this.showing;
+      if (!this.on() || faceMode() !== 'real' || !this.awake || !this.shown) { this.flush(false); return; }
       this.connecting = true;
       api()?.liveFace?.({ type: 'connect', token: d.sessionToken, rate: RATE });
+      // No word from the card: the next question tries again rather than waiting on this one for good.
+      if (this.connectTimer) clearTimeout(this.connectTimer);
+      this.connectTimer = setTimeout(() => {
+        this.connectTimer = null;
+        if (this.connecting) { console.warn('[face] quick: no answer from the face'); this.connecting = false; this.flush(false); }
+      }, 15_000);
     } catch (e: any) {
       console.warn('[face] quick:', e?.message || e);
       this.flush(false);
@@ -141,6 +153,7 @@ class QuickFace {
     if (live.running()) return;
     if (!this.connecting && !this.ready) return;
     console.log(`[face] quick: ${st}`);
+    if (this.connectTimer) { clearTimeout(this.connectTimer); this.connectTimer = null; }
     this.connecting = false;
     this.ready = st === 'ready' && this.awake;
     this.flush(this.ready);
