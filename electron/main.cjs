@@ -956,10 +956,15 @@ app.whenReady().then(() => {
         return void talkFromOrb('tstart');
       }
       if (what === 'hold-end') return void talkFromOrb('end');
-      // A click on Live's face (owner, Dec 7 2026: "click the expanded circle when it pops up to ask another question"):
-      // Live listens until the player stops talking (a click while it listens sends now). Not Live any more: the fan.
+      // A click on the face (owner, Dec 7 2026: "click the expanded circle when it pops up to ask another question"):
+      // Live listens until the player stops talking (a click while it listens sends now). Quick's face (not Live): as a
+      // click on the orb, the fan (or, while Talk listens, send now).
       if (what === 'face') {
-        if (!liveOrbNow || !liveOrbNow.on) { if (!quickWheel.isOpen()) openQuickMenu({ mode: 'mouse', from: 'hover' }); return; }
+        if (!liveOrbNow || !liveOrbNow.on) {
+          if (talkListeningNow) return void talkFromOrb('end');
+          if (!quickWheel.isOpen()) openQuickMenu({ mode: 'mouse', from: 'hover' });
+          return;
+        }
         return void talkFromOrb(talkListeningNow ? 'end' : 'tauto');
       }
       if (what === 'click') {

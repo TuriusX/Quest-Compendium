@@ -66,6 +66,18 @@ export function unlockAudio(): void {
   } catch { /* no device voice */ }
 }
 
+/**
+ * Someone else speaking the voice (Dec 7 2026, owner-only test: a face in the orb lip-synced to Quick's reply). Before
+ * the first piece is heard the player asks `ready` (which may wait a moment for the face); when it says yes, each piece
+ * goes to `piece` as it's scheduled and the player's own output stays silent (the face plays it, in sync with its lips).
+ */
+export type VoiceTap = {
+  ready: () => Promise<boolean>;
+  piece: (buf: AudioBuffer) => void;
+  /** Everything has played (false) or it was stopped (true). */
+  done: (stopped: boolean) => void;
+};
+
 export class TtsPlayer {
   private ctx: AudioContext;
   private out: GainNode;
@@ -78,8 +90,10 @@ export class TtsPlayer {
   private ended = false;
   private meter: AnalyserNode | null = null;
   private meterBuf: Float32Array | null = null;
+  private tapAsked = false;
+  private tapOn = false;
 
-  constructor(private onEnd: () => void, ctx?: AudioContext) {
+  constructor(private onEnd: () => void, ctx?: AudioContext, private tap?: VoiceTap) {
     this.ctx = ctx || sharedCtx();
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     this.out = this.ctx.createGain();
@@ -113,6 +127,12 @@ export class TtsPlayer {
     const decoded = bytes.then((b) => this.ctx.decodeAudioData(b.slice(0))).catch(() => null);
     this.chain = this.chain.then(async () => {
       const buf = await decoded;
+      // The first piece: a face that will speak it is waited for (it says how long it waits).
+      if (buf && this.tap && !this.tapAsked && !this.stopped) {
+        this.tapAsked = true;
+        this.tapOn = await this.tap.ready().catch(() => false);
+        if (this.tapOn && !this.stopped) this.out.gain.value = 0;
+      }
       this.pending--;
       if (buf && !this.stopped) this.schedule(buf);
       this.maybeEnd();
@@ -136,6 +156,7 @@ export class TtsPlayer {
     if (this.stopped) return;
     this.stopped = true;
     for (const s of this.sources) { try { s.onended = null; s.stop(); } catch { /* already stopped */ } }
+    this.tapDone(true);
     this.sources = [];
     try { this.out.disconnect(); } catch { /* */ }
   }
@@ -161,12 +182,22 @@ export class TtsPlayer {
     };
     src.start(at);
     this.sources.push(src);
+    if (this.tapOn) this.tap?.piece(buf);
     this.nextAt = end;
+  }
+
+  private tapFinished = false;
+  /** The tap hears the end once (stopped or played out), whether or not it spoke. */
+  private tapDone(stopped: boolean): void {
+    if (!this.tap || this.tapFinished) return;
+    this.tapFinished = true;
+    this.tap.done(stopped);
   }
 
   private maybeEnd(): void {
     if (this.ended || this.stopped || !this.finished || this.pending > 0 || this.sources.length) return;
     this.ended = true;
+    this.tapDone(false);
     this.onEnd();
   }
 }

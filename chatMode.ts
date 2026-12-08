@@ -21,6 +21,7 @@ Quick, conversational replies, like a friend who knows this game well sitting ne
 - Write none of the <qc-...> tags described above (title, steps, place, facts, guide or any other). The app works those out separately. The one exception: if the rules above say you may ask for a search with <qc-search/> and you need one, reply with only that.
 - Never invent names, places, numbers or steps. If you aren't sure of something, say so in a few words instead of guessing.
 - If the question really needs a long answer (a full route, a build, many steps), give the first step or the short version and say the full answer has the rest (they can tap for it or say "tell me more").
+- If a good answer depends on where the player is and you can't tell (they haven't said, the app context doesn't give their place, and no screenshot clearly shows it), don't guess and don't give a vague general answer: ask them in a few words where they are (the area, a landmark nearby, or the quest they're on).
 - Same language as the player. Don't end with a question unless you truly need to know something.
 - Your reply is also read aloud: write it the way you'd say it (no symbols or abbreviations a voice would stumble on).`;
 
@@ -42,6 +43,7 @@ export const HEARD_RULE = `- The player spoke their question (the audio above). 
  */
 export const TALK_SCREEN_RULE = `- A screenshot of the player's game right now is attached. Use it when the question is about what's on screen ("this", "that", "here", "these", where they are, what they're fighting or have open); otherwise just answer the question. Never describe the screenshot unless that's what they asked.
 - Loot lying on the ground or on a body (a glow, a sparkle) can't be identified from the screenshot until it is picked up: never guess its name from how it looks. Say what is known to be at that spot, or that it shows when they pick it up.
+- Asked where they are, name the place when the screenshot shows it (a map, an area banner, a sign, a place you know by sight) or they told you; if it doesn't, say you can't tell from here and ask for the area or a landmark nearby.
 - The player's own weapon, shield, armour or spells are small on screen: unless a menu or text on screen names them, or they told you, say what it looks like and that you can't be sure, never a firm name. Never say you saw something (a menu, a name) that isn't on screen.`;
 
 /**
@@ -63,13 +65,20 @@ export function extractHere(text: string): string {
   return m ? m[1].replace(/\s+/g, ' ').trim().slice(0, 120) : '';
 }
 
-export function chatRuleFor(history: unknown, spoken: boolean, immersive = false, seesScreen = false, deeperOk = false): string {
+/**
+ * A face on the player's screen speaks the reply (Dec 7 2026, owner-only test: the orb grows into a character's face):
+ * the reply is in that character's manner, lightly, as Live's face does.
+ */
+export const faceTalkRule = (who: string, delivery: string) =>
+  `- The player sees and hears you as a face on their screen: ${who}.${delivery ? ` How you talk: ${delivery}.` : ''} Speak as this character, lightly: help comes first, the answer itself plain, exact and short; the character shows in word choice and manner, never instead of the answer. Never claim to be a real person.`;
+
+export function chatRuleFor(history: unknown, spoken: boolean, immersive = false, seesScreen = false, deeperOk = false, face = ''): string {
   const h = Array.isArray(history) ? history : [];
   const last = [...h].reverse().find((m: any) => m && m.role === 'assistant' && typeof m.text === 'string' && m.text.trim());
   const lastQ = [...h].reverse().find((m: any) => m && m.role === 'user' && typeof m.text === 'string' && m.text.trim());
   const cut = (s: string, n: number) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n)}…` : t; };
   const was = last ? `\n- The conversation just before this message: they asked "${cut(String((lastQ as any)?.text || ''), 160)}" and you replied "${cut(String((last as any).text), 260)}". Their message now follows on from that unless it clearly changes the subject.` : '';
-  return `${CHAT_RULE}${immersive ? `\n${IMMERSIVE_TALK}` : ''}${seesScreen ? `\n${TALK_SCREEN_RULE}` : ''}${was}${deeperOk ? `\n${DEEPER_RULE}` : ''}\n${HERE_RULE}${spoken ? `\n${HEARD_RULE}` : ''}`;
+  return `${CHAT_RULE}${face ? `\n${face}` : immersive ? `\n${IMMERSIVE_TALK}` : ''}${seesScreen ? `\n${TALK_SCREEN_RULE}` : ''}${was}${deeperOk ? `\n${DEEPER_RULE}` : ''}\n${HERE_RULE}${spoken ? `\n${HEARD_RULE}` : ''}`;
 }
 
 /** The full question Talk handed on (<qc-deeper>), if it did: the app asks it in Ask. */

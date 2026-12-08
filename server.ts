@@ -42,7 +42,7 @@ import { DONE_RULES, PLAYTHROUGH_RULES, extractDone } from './src/utils/progress
 import { registerGuidesApi, guidePageFor, guideEntriesForMarkers, guideMarkersPrompt, GUIDE_MARKER_LIMIT, guideNotesForPrompt, guideGroundingForPrompt, extractGuideRefs, guideFightNotes, guideLinesForPanel, guideAreasWithPages, passedAreaNames, type GuideRef , guideKeyFor, gameForTab, baseGameKey, warmGuides } from './guidesApi';
 import { gameFromQuestion } from './gameFromQuestion';
 import { streamingService, gameFromStreamTitle, gameFromScreen } from './streamingApps';
-import { registerLiveMode } from './liveMode';
+import { registerLiveMode, faceProfileFor } from './liveMode';
 import { registerFunnel } from './funnel';
 import { routing, takePlayerPro, PRO_CHAT_MODEL } from './chatRouting';
 import { releaseOf, isNewRelease, cutoffs, searchMode as searchModeFor, asksForSearch, stripSearchAsk, isBlankAnswer, wantsSpecifics, NOT_BLANK, EXISTENCE_RULES, ASK_RULES, FORCE_RULES, FORCE_AGAIN, type SearchMode, withProRules, ROLEPLAY_PERSONA, WHAT_NEXT_IN_FULL, VOICE_RULE, splitPerQuestion } from './searchPolicy';
@@ -64,7 +64,7 @@ import { registerAnswerReports } from './answerReports';
 import { registerAnswerFeedback, recordMarkerCheck } from './answerFeedback';
 import { registerDiscord } from './discord';
 import { collectStream, limitUnlessWriting, nextPiece, SEARCH_NUMBERS, thoughtHeadline, visiblePart } from './answerStream';
-import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractDeeper, extractHeard, extractHere, wantsChat } from './chatMode';
+import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, faceTalkRule, extractDeeper, extractHeard, extractHere, wantsChat } from './chatMode';
 import { MARKERS_ON } from './src/utils/markersOn';
 import { readTalkUse, saveTalkUse, spendTalk, talkAllowance, talkBalance, type TalkBalance } from './talkAllowance';
 import { registerSiteAsk, SITE_ABANDONED_DOLLARS, type SiteAnswerOpts, type SiteAnswerOut, appGuideLines } from './siteAsk';
@@ -2150,7 +2150,9 @@ percentages:
       }
       // Chat mode: its rule is the last thing the model reads (chatMode.ts: anywhere earlier, the context above won).
       // (deeperOk: the app can take "go deeper" said out loud and ask it in Ask: Dec 2 2026.)
-      if (chatMode) contentsPayload[contentsPayload.length - 1].parts.push({ text: chatRuleFor(history, !!req.body.audioBase64, aiMode === 'roleplay', talkLooks, req.body.deeperOk === true) });
+      // A face speaking the reply (Dec 7 2026, owner-only test, like the rest of the faces): its character, lightly.
+      const talkFace = chatMode && !site && req.body.face && isAdmin((req as any).user) ? await faceProfileFor(req.body.face).catch(() => null) : null;
+      if (chatMode) contentsPayload[contentsPayload.length - 1].parts.push({ text: chatRuleFor(history, !!req.body.audioBase64, aiMode === 'roleplay', talkLooks, req.body.deeperOk === true, talkFace ? faceTalkRule(talkFace.who, talkFace.delivery) : '') });
 
       // Banner Generation: Only run if specifically requested in the payload and do not block chat
       let bannerImagePromise: Promise<string | undefined> | null = null;
@@ -3480,7 +3482,12 @@ percentages:
       // The game's own narrator (narrator.ts): their voice and how they sound, the same character the answers speak as.
       // Without one (no game, or it couldn't be made), the general storyteller in the player's chosen voice.
       const narrator = req.body?.style === 'immersive' && immersiveGame ? await gameNarrator(immersiveGame) : null;
-      const direction = req.body?.style === 'immersive' ? (narrator ? narratorNotes(narrator) : ttsDirection(immersiveGame)) : '';
+      // A face speaking a Quick reply (Dec 7 2026, owner-only test): the face's own voice and accent, read from its
+      // character as director's notes (owner: "the AI picked an American black man's voice for a young chivalrous knight
+      // instead of a British man"; the accent comes from the notes, not the voice).
+      const faceId = req.body?.style === 'face' ? String(req.body?.face || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) : '';
+      const faceVoice = faceId ? await faceProfileFor(faceId) : null;
+      const direction = faceVoice ? narratorNotes(faceVoice) : req.body?.style === 'immersive' ? (narrator ? narratorNotes(narrator) : ttsDirection(immersiveGame)) : '';
       if (!text) {
         return res.status(400).json({ error: 'Text is required for speech' });
       }
@@ -3523,8 +3530,8 @@ percentages:
 
       const normalizedVoiceKey = (voice || 'puck').toLowerCase();
       // Immersive mode: the narrator's own voice (any of Google's 30) instead of the player's choice.
-      const targetVoice = narrator ? narrator.google : TTS_VOICE_MAP[normalizedVoiceKey] || 'Puck';
-      const cacheKey = `${targetVoice}::${direction ? `immersive:${immersiveGame}::` : ''}${cleanText.slice(0, 1000)}`;
+      const targetVoice = faceVoice ? faceVoice.google : narrator ? narrator.google : TTS_VOICE_MAP[normalizedVoiceKey] || 'Puck';
+      const cacheKey = `${targetVoice}::${faceVoice ? `face:${faceId}:${faceVoice.accent}:${faceVoice.delivery}::` : direction ? `immersive:${immersiveGame}::` : ''}${cleanText.slice(0, 1000)}`;
 
       // Instant cache hit
       if (ttsServerCache.has(cacheKey)) {

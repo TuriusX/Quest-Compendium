@@ -1,6 +1,6 @@
 // Run: npm run test:sync   (or: npx tsx tests/chatMode.test.ts)
 import assert from "node:assert/strict";
-import { CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, extractDeeper, extractHeard, extractHere, TALK_SCREEN_RULE, wantsChat } from "../chatMode";
+import { CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, faceTalkRule, extractDeeper, extractHeard, extractHere, TALK_SCREEN_RULE, wantsChat } from "../chatMode";
 import { isBlankAnswer } from "../searchPolicy";
 import { nextPiece, visiblePart } from "../answerStream";
 
@@ -105,6 +105,17 @@ await test("where the player says they are: the rule always, the place taken out
   assert.equal(chatPlain(raw), "Got it, Gatefront Ruins. Rest at the grace there to meet Melina.");
   assert.match(TALK_SCREEN_RULE, /can't be identified from the screenshot until it is picked up/);
   assert.match(TALK_SCREEN_RULE, /unless a menu or text on screen names them/);
+});
+
+await test("Quick asks where the player is when it needs to; a face's character replaces the narrator (Dec 7 2026)", () => {
+  assert.match(CHAT_RULE, /ask them in a few words where they are/);
+  assert.match(TALK_SCREEN_RULE, /Asked where they are/);
+  const face = faceTalkRule("a young knight sworn to protect travellers", "earnest and courteous");
+  const rule = chatRuleFor([], false, true, false, false, face);
+  assert.ok(rule.includes("a young knight sworn to protect travellers"));
+  assert.ok(!rule.includes("Immersive is on"));
+  assert.ok(chatRuleFor([], false, true).includes("Immersive is on"));
+  assert.match(face, /Never claim to be a real person/);
 });
 
 console.log(`\n${passed} passed`);

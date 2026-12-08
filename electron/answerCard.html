@@ -225,6 +225,9 @@
   body.orbmode.caption.on .card { opacity: 1; }
   body.caption.orbmode .card { top: calc(var(--box) - var(--pad) + 6px); }
   body.caption.orbmode.bottom .card { top: auto; bottom: calc(var(--box) - var(--pad) + 6px); }
+  /* With a face grown out of the orb (Dec 7 2026, Quick's or Live's), the caption sits clear of it, under (or over) it. */
+  body.caption.orbmode.face.faceup .card { top: calc(var(--pad) + 196px * var(--s) + 4px); }
+  body.caption.orbmode.face.faceup.bottom .card { top: auto; bottom: calc(var(--pad) + 196px * var(--s) + 4px); }
   body.caption.orbmode.right .card { right: calc(var(--pad) - 2px); }
   body.caption.orbmode:not(.right) .card { left: calc(var(--pad) - 2px); }
   /* The quick menu's fan over a Quick reply's caption: the caption steps back so the wheel reads (Dec 7 2026). */

@@ -104,6 +104,7 @@ import { padComboLabel, padPreset } from './utils/padGlyphs';
 import { missablesThin } from './utils/missablesCheck';
 import { padClicking } from './utils/padClick';
 import { linesOfMessages, sharedHistory } from './utils/sharedHistory';
+import { quickFace } from './utils/quickFace';
 
 /**
  * The running game's picture, sharp at any screen scale (utils/artCache.ts): IGDB's key art at 720p when its guide has
@@ -3453,7 +3454,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         // The Talk tab's Immersive switch, not Settings' (owner, Nov 30 2026): the game's narrator, in character.
         // (On unless switched off: owner, Dec 1 2026, "the immersive mode in talk is so much better ... I want it to be
         // the default voice mode in talk".)
-        aiMode: settings.talkImmersive !== false ? 'roleplay' : 'standard',
+        // A face speaking the reply (Dec 7 2026, owner-only test): its own character instead of the game's narrator.
+        aiMode: q.face ? 'standard' : settings.talkImmersive !== false ? 'roleplay' : 'standard',
+        ...(q.face ? { face: q.face } : {}),
         answerModel: 'fast',
         timeZone: deviceTimeZone(),
         isGameRunningLocally: runningOpen,
@@ -3482,6 +3485,10 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const tab = activeTab;
     const api = (window as any).electronAPI;
     if (!tab || (!audio && !typed)) return;
+    // A face for Quick (Dec 7 2026, owner-only test; utils/quickFace.ts): it grows out of the orb now (a typed question
+    // didn't wake it while listening) and its character answers.
+    quickFace.wake();
+    const face = quickFace.realFace();
     // The caption under the orb (Dec 1 2026, "Desktop Orb Talk"): it shows the reply as it's written. (Typed on the
     // controller's keyboard, Dec 7 2026: the question itself, as it was typed.)
     api?.askOverGame?.({ question: typed ? typed.slice(0, 200) : tr('talk.spoken'), mode: 'keys', talk: true });
@@ -3504,7 +3511,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       // A screenshot of the game as it is now (the orb and cards are left out of it), while a game runs: Talk over the
       // game sees what the player sees (owner, Dec 1 2026). It never holds Talk up: 2.5 s at most, else without it.
       const image: string | null = runningOpen && api?.takeScreenshot ? await Promise.race([api.takeScreenshot().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]) : null;
-      const res = await readChatStream(await handleTalkAsk({ ...(typed ? { text: typed } : { audio }), history, ...(image ? { image } : {}) }, new AbortController().signal), soFar, undefined, (w) => { heard = w; });
+      const res = await readChatStream(await handleTalkAsk({ ...(typed ? { text: typed } : { audio }), history, ...(image ? { image } : {}), ...(face ? { face } : {}) }, new AbortController().signal), soFar, undefined, (w) => { heard = w; });
       if (pending) clearTimeout(pending);
       const body: any = await res.json().catch(() => ({}));
       if (body?.userData) window.dispatchEvent(new CustomEvent('quest_quota_updated', { detail: body.userData }));
@@ -3519,6 +3526,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     }
     // "Go deeper" said to the orb (owner, Dec 2 2026; chatMode.ts DEEPER_RULE): the full answer to the question Talk wrote
     // out, asked as the quick menu's Go deeper asks it (with a screenshot), on the card; the Talk conversation notes it.
+    if (deeper || !ok) quickFace.quiet();
     if (deeper) {
       addTalk(tab.id, [
         { id: `k${now}-q`, role: 'user', text: heard || tr('talk.spoken'), timestamp: now },

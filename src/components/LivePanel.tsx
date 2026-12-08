@@ -10,6 +10,7 @@ import { auth } from '../lib/firebase';
 import { getApiBaseUrl } from '../utils/api';
 import { live, type LiveInfo, type LiveFace } from '../utils/liveSession';
 import { clock } from '../utils/liveCost';
+import { TtsPlayer } from '../utils/ttsPlayer';
 
 /** Live's state, kept up to date. */
 export function useLive(): LiveInfo {
@@ -91,7 +92,7 @@ export function LiveTopButtonView({ on, starting, left, compact, onClick }: { on
  * and you can talk to it"): none, our own drawn companion (free), or a realistic face (Anam, lip-synced to Live's voice;
  * the free plan's 30 minutes a month, 3 a session). Realistic: which face, from Anam's stock ones.
  */
-function LiveFacePicker({ info }: { info: LiveInfo }) {
+export function LiveFacePicker({ info }: { info: LiveInfo }) {
   const [avatars, setAvatars] = useState<{ id: string; name: string; variant: string; stock?: boolean }[] | null>(null);
   const [avatar, setAvatar] = useState(live.avatar());
   const [note, setNote] = useState('');
@@ -152,58 +153,99 @@ function LiveFacePicker({ info }: { info: LiveInfo }) {
 }
 
 /**
- * The realistic face's voice and persona (owner, Dec 7 2026: "He has a woman's voice. If we are to implement this
- * feature we need to have avatar specific voices and persona's"). The server suggests both from the face the first
- * time; changed here, they're used from the next Live.
+ * The realistic face's voice and character (owner, Dec 7 2026: "He has a woman's voice. If we are to implement this
+ * feature we need to have avatar specific voices and persona's"; then "the AI picked an American black man's voice for a
+ * young chivalrous knight instead of a British man. Not really giving me much confidence in its choices"). The server
+ * suggests them from the face the first time; here they can be changed, suggested again from the owner's own words,
+ * and heard. The accent is read as a direction with the voice (Quick); Live is told it.
  */
+type Profile = { voice: string; who: string; accent: string; voiceDesc: string; delivery: string; describe: string; by: string; voices: { name: string; gender: string; sound: string }[] };
+const SAMPLE = "Well met. Ask me anything about your game, and I'll tell you what I know.";
 function FaceProfile({ id }: { id: string }) {
-  const [p, setP] = useState<{ voice: string; persona: string; by: string; voices: { name: string; gender: string; sound: string }[] } | null>(null);
-  const [voice, setVoice] = useState('');
-  const [persona, setPersona] = useState('');
+  const [p, setP] = useState<Profile | null>(null);
+  const [edit, setEdit] = useState<Profile | null>(null);
   const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const take = (d: any) => {
+    const v: Profile = { voice: String(d.voice || ''), who: String(d.who || ''), accent: String(d.accent || ''), voiceDesc: String(d.voiceDesc || ''), delivery: String(d.delivery || ''), describe: String(d.describe || ''), by: String(d.by || 'ai'), voices: Array.isArray(d.voices) ? d.voices : [] };
+    setP(v);
+    setEdit(v);
+  };
+  const call = async (path: string, body?: unknown) => {
+    const token = await auth.currentUser?.getIdToken().catch(() => null);
+    const res = await fetch(`${getApiBaseUrl()}${path}`, body ? {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body),
+    } : { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    const d: any = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(String(d?.error || `The server said ${res.status}`));
+    return d;
+  };
   useEffect(() => {
     let on = true;
     setP(null);
-    void (async () => {
-      const token = await auth.currentUser?.getIdToken().catch(() => null);
-      const res = await fetch(`${getApiBaseUrl()}/api/live/avatar-profile?id=${encodeURIComponent(id)}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      const d: any = await res.json().catch(() => ({}));
-      if (!on || !res.ok || !d?.voice) return;
-      setP({ voice: d.voice, persona: d.persona || '', by: d.by || 'ai', voices: Array.isArray(d.voices) ? d.voices : [] });
-      setVoice(d.voice);
-      setPersona(d.persona || '');
-    })().catch(() => {});
+    setNote('');
+    void call(`/api/live/avatar-profile?id=${encodeURIComponent(id)}`).then((d) => { if (on && d?.voice) take(d); }).catch((e) => { if (on) setNote(String(e?.message || e)); });
     return () => { on = false; };
   }, [id]);
-  if (!p) return null;
-  const save = async () => {
-    const token = await auth.currentUser?.getIdToken().catch(() => null);
-    const res = await fetch(`${getApiBaseUrl()}/api/live/avatar-profile`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ id, voice, persona }),
-    });
-    setSaved(res.ok ? 'Saved: used from the next Live.' : 'Could not save.');
+  if (!p || !edit) return note ? <div className="text-[11px] text-rose-300">{note}</div> : null;
+  const set = (k: keyof Profile) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => { setEdit({ ...edit, [k]: e.target.value }); setNote(''); };
+  const run = async (what: () => Promise<void>) => {
+    setBusy(true);
+    try { await what(); } catch (e: any) { setNote(String(e?.message || e)); } finally { setBusy(false); }
   };
+  const save = () => call('/api/live/avatar-profile', { id, voice: edit.voice, who: edit.who, accent: edit.accent, voiceDesc: edit.voiceDesc, delivery: edit.delivery }).then(take);
+  const suggest = () => run(async () => { setNote('Suggesting…'); take(await call('/api/live/avatar-profile/suggest', { id, describe: edit.describe })); setNote('Suggested: hear it, then change anything.'); });
+  // Saved first, so what's heard is what Quick will say.
+  const hear = () => run(async () => {
+    await save();
+    setNote('Playing…');
+    const token = await auth.currentUser?.getIdToken().catch(() => null);
+    const res = await fetch(`${getApiBaseUrl()}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson, application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ text: SAMPLE, style: 'face', face: id, stream: true }),
+    });
+    if (!res.ok) throw new Error(`The voice said ${res.status}`);
+    const player = new TtsPlayer(() => setNote('Saved.'));
+    for (const line of (await res.text()).split('\n')) {
+      try { const o = line.trim() ? JSON.parse(line) : null; if (o?.audioBase64) player.enqueue(`data:${o.mimeType || 'audio/wav'};base64,${o.audioBase64}`); } catch { /* a broken line */ }
+    }
+    player.finish();
+  });
+  const field = 'rounded-lg bg-[#13141d] border border-white/15 text-[12px] text-zinc-100 px-2 py-1 outline-none';
+  const label = (text: string, el: React.ReactNode) => <label className="flex flex-col gap-0.5"><span className="text-[10.5px] uppercase tracking-wide text-zinc-500">{text}</span>{el}</label>;
+  const btn = 'h-[24px] px-3 rounded-full text-[11.5px] font-semibold cursor-pointer disabled:opacity-40';
   return (
     <div className="text-[11.5px] text-zinc-300">
       <button type="button" data-qc-live-face-profile="" onClick={() => setOpen(!open)} className="text-left text-zinc-400 hover:text-white cursor-pointer outline-none focus-visible:underline">
-        Voice: <span className="text-zinc-200">{p.voice}</span>{p.persona ? <> · <span className="italic">{p.persona.slice(0, 60)}{p.persona.length > 60 ? '…' : ''}</span></> : null} <span className="text-teal-300">{open ? 'Close' : 'Change'}</span>
+        Voice: <span className="text-zinc-200">{p.voice}</span>{p.accent ? <> · <span className="text-zinc-200">{p.accent}</span></> : null}{p.who ? <> · <span className="italic">{p.who.slice(0, 50)}{p.who.length > 50 ? '…' : ''}</span></> : null} <span className="text-teal-300">{open ? 'Close' : 'Change'}</span>
       </button>
       {open && (
         <div className="mt-1.5 flex flex-col gap-1.5">
-          <select value={voice} onChange={(e) => { setVoice(e.target.value); setSaved(''); }} className="h-[26px] rounded-lg bg-[#13141d] border border-white/15 text-[11.5px] text-zinc-200 px-2 outline-none">
-            {(['m', 'f'] as const).map((g) => (
-              <optgroup key={g} label={g === 'm' ? 'Men' : 'Women'}>
-                {p.voices.filter((v) => v.gender === g).map((v) => <option key={v.name} value={v.name}>{v.name}: {v.sound}</option>)}
-              </optgroup>
-            ))}
-          </select>
-          <textarea value={persona} onChange={(e) => { setPersona(e.target.value); setSaved(''); }} rows={3} maxLength={500} placeholder="Who this character is and how they talk" className="rounded-lg bg-[#13141d] border border-white/15 text-[12px] text-zinc-100 px-2 py-1.5 outline-none resize-none" />
+          {label('Describe them in your own words', (
+            <div className="flex gap-1.5">
+              <input value={edit.describe} onChange={set('describe')} maxLength={300} placeholder="e.g. a young, chivalrous English knight" className={`${field} flex-1 min-w-0`} />
+              <button type="button" disabled={busy} onClick={() => void suggest()} className={`${btn} border border-teal-300/50 text-teal-100`}>Suggest</button>
+            </div>
+          ))}
+          {label('Who they are', <input value={edit.who} onChange={set('who')} maxLength={120} className={field} />)}
+          {label('Accent', <input value={edit.accent} onChange={set('accent')} maxLength={120} placeholder="e.g. British, received pronunciation" className={field} />)}
+          {label('Voice', (
+            <select value={edit.voice} onChange={set('voice')} className={`${field} h-[28px]`}>
+              {(['m', 'f'] as const).map((g) => (
+                <optgroup key={g} label={g === 'm' ? 'Men' : 'Women'}>
+                  {p.voices.filter((v) => v.gender === g).map((v) => <option key={v.name} value={v.name}>{v.name}: {v.sound}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          ))}
+          {label('How they sound', <input value={edit.voiceDesc} onChange={set('voiceDesc')} maxLength={120} placeholder="age, man or woman, timbre" className={field} />)}
+          {label('How they talk', <textarea value={edit.delivery} onChange={set('delivery')} rows={2} maxLength={240} className={`${field} resize-none`} />)}
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => void save()} className="h-[24px] px-3 rounded-full bg-teal-400 text-black text-[11.5px] font-semibold cursor-pointer">Save</button>
-            {saved && <span className="text-zinc-400">{saved}</span>}
+            <button type="button" disabled={busy} onClick={() => void hear()} className={`${btn} border border-white/15 text-zinc-100`}>Hear it</button>
+            <button type="button" disabled={busy} onClick={() => void run(async () => { await save(); setNote('Saved: Quick uses it now, Live from its next session.'); })} className={`${btn} bg-teal-400 text-black`}>Save</button>
+            {note && <span className="text-zinc-400">{note}</span>}
           </div>
         </div>
       )}

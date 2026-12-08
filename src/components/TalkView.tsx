@@ -22,7 +22,7 @@ import { TalkSpeaker } from '../utils/talkVoice';
 import { audioAfterMic, audioForMic, unlockAudio } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
 import { live as liveMode } from '../utils/liveSession';
-import { useLive, useLiveAvailable, LiveControls } from './LivePanel';
+import { useLive, useLiveAvailable, LiveControls, LiveFacePicker } from './LivePanel';
 
 const MUTE_KEY = 'qc_talk_muted';
 /** The voices to pick from when Immersive is off (the same as Settings, Voice). */
@@ -36,7 +36,7 @@ const TALK_VOICES = [
 ];
 
 /** image: a screenshot of the game (Talk over the game, the desktop's orb: Dec 1 2026), read when the words are about it. */
-export type TalkAsk = (q: { text?: string; audio?: string; image?: string; history: { role: string; text: string }[] }, signal: AbortSignal) => Promise<Response>;
+export type TalkAsk = (q: { text?: string; audio?: string; image?: string; face?: string; history: { role: string; text: string }[] }, signal: AbortSignal) => Promise<Response>;
 
 type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
 
@@ -511,6 +511,8 @@ export function TalkView({
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
         </div>
+        {/* A face for Quick over the game (Dec 7 2026, owner-only test, like Live): the same pick as Live's. */}
+        {liveOffered && <LiveFacePicker info={liveInfo} />}
         <div className="flex flex-col items-center gap-2 pt-1.5 pb-2.5">
           <TalkMicButton
             data-qc-talk-mic=""

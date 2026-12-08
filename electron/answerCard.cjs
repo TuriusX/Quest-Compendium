@@ -637,8 +637,14 @@ function createAnswerCard(opts) {
     if (what === 'press') { dwellDone = true; return; }
     if (what === 'hold') { if (orbUp) startHold(); return; }
     if (what === 'hold-end') return void endHold();
-    // A click on Live's face (Dec 7 2026): talk to Live (main.cjs).
-    if (what === 'face') { dwellDone = true; return void (opts.onOrb && opts.onOrb('face')); }
+    // A click on the face grown out of the orb (Dec 7 2026; Live's, or Quick's): as a click on the orb (main.cjs). A
+    // double click opens the main window, as on the orb.
+    if (what === 'face') {
+      dwellDone = true;
+      const now = Date.now(), double = lastOrbClick !== null && now - lastOrbClick < ORB_DOUBLE_MS;
+      lastOrbClick = double ? null : now;
+      return void (opts.onOrb && opts.onOrb(double ? 'open' : 'face'));
+    }
     // A double click opens the main window (owner, Dec 7 2026: "We should probably make double left clicking the orb
     // bring up the main window"): the first click has already opened the fan, which makes way (main.cjs).
     if (what === 'click') {

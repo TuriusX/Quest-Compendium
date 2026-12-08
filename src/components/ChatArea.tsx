@@ -67,11 +67,12 @@ import { showFirstRunHints } from '../utils/sessions';
 import { ENTRY_ICON_PATHS, ENTRY_COLORS, type EntryKind } from '../utils/entryKind';
 import { isGoalAnswer } from '../utils/questLogView';
 import { isCompanion } from '../utils/companion';
-import { TtsPlayer, audioAfterMic, audioForMic, loudness } from '../utils/ttsPlayer';
+import { TtsPlayer, audioAfterMic, audioForMic, loudness, type VoiceTap } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf, wordsMeter } from '../utils/voiceEnd';
 import type { Detection } from './DetectionLine';
 import { padClicking } from '../utils/padClick';
 import { TalkView, type TalkAsk } from './TalkView';
+import { quickFace } from '../utils/quickFace';
 import { live } from '../utils/liveSession';
 declare const __APP_BUILD__: { version: string } | undefined;
 const BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : { version: 'dev' };
@@ -726,11 +727,13 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         if (cancelRecordingRef.current) {
           cancelRecordingRef.current = false;
           immersiveRef.current = false;
+          quickFace.quiet();
           stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
           return;
         }
         // No words in it (silence, a cough, the game): thrown away, no question used.
         if (!heardWords) {
+          if (talkVoiceRef.current) quickFace.quiet();
           talkVoiceRef.current = false;
           immersiveRef.current = false;
           stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
@@ -745,6 +748,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           immersiveRef.current = false;
           // Let go almost at once (push-to-talk, Dec 1 2026): nothing to send.
           if (audioBlob.size < 3000) {
+            quickFace.quiet();
             stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
             return;
           }
@@ -878,6 +882,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       if (isRecording) { if (state === 'tauto') voiceDone('cancel'); return; }
       talkVoiceRef.current = true;
       immersiveRef.current = false;
+      // A face for Quick (Dec 7 2026, owner-only test): the orb grows into it as the player starts asking.
+      quickFace.wake();
       void startVoiceRecording(state === 'tauto');
       return;
     }
@@ -1273,7 +1279,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   };
 
   // A new spoken answer: its pieces go into one player, which ends the "playing" state when the last has played.
-  const startTtsPlayer = (msgId: string): TtsPlayer => {
+  // tap: a face speaks it (Quick over the game, Dec 7 2026; utils/quickFace.ts).
+  const startTtsPlayer = (msgId: string, tap?: VoiceTap): TtsPlayer => {
     ttsPlayerRef.current?.stop();
     const player = new TtsPlayer(() => {
       if (ttsPlayerRef.current === player) {
@@ -1281,16 +1288,21 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         setPlayingAudioId(null);
         setAudioLoadingId(null);
       }
-    });
+    }, undefined, tap);
     ttsPlayerRef.current = player;
     setPlayingAudioId(msgId);
     return player;
   };
 
   // voiceOf: a Talk reply's own voice (Talk's voice, or Immersive's narrator) instead of Read aloud's.
-  const handlePlayTTS = async (msgId: string, text: string, voiceOf?: { voice?: string; immersive?: boolean }) => {
-    const ttsVoice = voiceOf?.voice || ttsVoiceSetting;
+  // face: a Quick reply over the game, spoken by the face in the orb when one is picked (Dec 7 2026, owner-only test):
+  // a realistic face's own voice and accent (/api/tts style 'face'), whatever Talk's voice is.
+  const handlePlayTTS = async (msgId: string, text: string, voiceOf?: { voice?: string; immersive?: boolean; face?: boolean }) => {
+    const faceId = voiceOf?.face ? quickFace.realFace() : '';
+    const faceOn = !!voiceOf?.face && quickFace.on();
+    const ttsVoice = faceId ? 'puck' : voiceOf?.voice || ttsVoiceSetting;
     const aiMode = voiceOf ? (voiceOf.immersive ? 'roleplay' : 'standard') : aiModeSetting;
+    const faceTap = () => (faceOn ? quickFace.tap() : undefined);
     playBlipSound(soundEnabled);
 
     // If currently playing or loading this exact message, immediately STOP
@@ -1302,12 +1314,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     // Stop any existing audio before starting new playback
     stopAllAudio();
 
-    const cacheKey = `${ttsVoice || 'puck'}::${text}`;
+    const cacheKey = `${faceId ? `face:${faceId}` : ttsVoice || 'puck'}::${text}`;
     if (ttsCacheRef.current.has(cacheKey)) {
       const cached = [...ttsCacheRef.current.get(cacheKey)!];
       if (cached.length > 0) {
         setAudioLoadingId(null);
-        const player = startTtsPlayer(msgId);
+        const player = startTtsPlayer(msgId, faceTap());
         for (const src of cached) player.enqueue(src);
         player.finish();
         return;
@@ -1320,6 +1332,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     // hearing it with no word why (owner, Nov 6 2026).
     const fallbackToBrowserTTS = (reason: string, failed = true) => {
       console.warn('[TTS] Falling back to browser native TTS:', reason);
+      if (faceOn) quickFace.quiet();
       if (!('speechSynthesis' in window)) {
         setTtsStatusError({ msgId, error: t('err.voice') });
         setPlayingAudioId(null);
@@ -1432,7 +1445,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
         // Immersive mode (Nov 20 2026): the same voice, read in character as a storyteller from the game's world.
-        body: JSON.stringify({ text, voice: ttsVoice || 'puck', stream: true, ...(aiMode === 'roleplay' ? { style: 'immersive', game: gameLabel || activeTab?.name || '' } : {}) }),
+        body: JSON.stringify({ text, voice: ttsVoice || 'puck', stream: true, ...(faceId ? { style: 'face', face: faceId } : aiMode === 'roleplay' ? { style: 'immersive', game: gameLabel || activeTab?.name || '' } : {}) }),
       });
 
       if (abortController.signal.aborted) return;
@@ -1473,7 +1486,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                       firstChunkPlayed = true;
                       setAudioLoadingId(null);
                       setTtsStatusError(null);
-                      player = startTtsPlayer(msgId);
+                      player = startTtsPlayer(msgId, faceTap());
                     }
                     player?.enqueue(audioSrc);
                   }
@@ -1504,7 +1517,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             const mime = data.mimeType || 'audio/wav';
             const audioSrc = `data:${mime};base64,${data.audioBase64}`;
             ttsCacheRef.current.set(cacheKey, [audioSrc]);
-            const player = startTtsPlayer(msgId);
+            const player = startTtsPlayer(msgId, faceTap());
             player.enqueue(audioSrc);
             player.finish();
             return;
@@ -1579,7 +1592,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       const talkReply = /^k\d+-a$/.test(s.id);
       // "Previously on…" (App.tsx, Dec 5 2026): the story is written in the game's narrator voice, so it's read in it.
       const storyRecap = /^prev-/.test(s.id);
-      void playTtsRef.current(cardAudioId.current, s.text, talkReply ? talkPrefsRef.current : storyRecap ? { immersive: true } : undefined);
+      void playTtsRef.current(cardAudioId.current, s.text, talkReply ? { ...talkPrefsRef.current, face: true } : storyRecap ? { immersive: true } : undefined);
     });
   }, []);
   const cardSpeakingRef = useRef(false);

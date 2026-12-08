@@ -19,7 +19,7 @@ import type { Express, RequestHandler } from 'express';
 import { Modality, ThinkingLevel, type GoogleGenAI } from '@google/genai';
 import { factsForQuestion, factsForPlace } from './answerFacts';
 import { billedUsage, logUsage } from './usage';
-import { GOOGLE_VOICES } from './narrator';
+import { GOOGLE_VOICES, parseNarrator, type Narrator } from './narrator';
 
 /**
  * lookup (Dec 3 2026): Live looks game facts up through us (the look_up tool: our checked facts, then a quick Flash
@@ -107,6 +107,9 @@ export function liveInstructions(p: { game: string; place?: string; language?: s
     'The player always knows better than you where they are and what they are doing. When they tell you, or correct you, take it at once: a few words like "Got it, Gatefront Ruins" and answer from there. Never argue with them or repeat your earlier guess.',
     p.lookup ? '- When the player says where they are or corrects you, or an area name appears on screen as a title banner, call set_place with it (say nothing about doing so). Never call it for a guess from the scenery.' : '',
     'How to talk:',
+    // Owner, Dec 7 2026: Live didn't know where he was, and asked "where am I?" said it was waiting for more to go on.
+    "- When a good answer depends on where the player is and you can't tell (they haven't said, and the latest frame doesn't clearly show it: no map, area banner or sign), ask them in a few words where they are (the area, a landmark nearby, or the quest they're on) instead of guessing or giving a general answer.",
+    "- Asked where they are, answer from the latest frame when it shows it (a map, an area banner, a sign, a place you know by sight); if it doesn't, say you can't tell from here and ask for the area or a landmark nearby. Never just say you are waiting for more.",
     '- Answer exactly what was asked, then stop: one to three short spoken sentences. No lists, no headings, nothing a voice would stumble on.',
     '- Nothing they didn\'t ask for: no alternatives, stats, tips or lore unless asked. One short warning only when skipping something would cost them for good.',
     '- When the question is about what\'s on screen ("this", "that", "here", who or what they\'re looking at, where to go), use the latest frame. Otherwise just answer; never describe the screen unless asked.',
@@ -131,6 +134,36 @@ export function liveInstructions(p: { game: string; place?: string; language?: s
     p.persona ? `The player sees you as a face on their screen: ${p.persona} Speak as this character, lightly (still in ${liveLanguage(p.language).name}): help comes first, the answer itself plain, exact and short; the character shows in word choice and manner, never instead of the answer. Never claim to be a real person.` : '',
     !p.persona && p.narrator ? `Give your answers a light touch of this character from the game's world (still in ${liveLanguage(p.language).name}): ${p.narrator} Help comes first: the answer itself is plain, exact and as short as above; the character shows only in word choice and at most a short phrase, never instead of the answer or in place of a clear direction.` : '',
   ].filter(Boolean).join('\n');
+}
+
+/** Who suggests a face's voice and character (it looks at the picture; about a cent, once a face). */
+const FACE_PROFILE_MODEL = 'gemini-4-hydrogen';
+const clip = (v: unknown, n: number) => String(v ?? '').replace(/[\r\n#"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+/** What Live is told about the face it speaks as (it has no director's notes: Dec 3 2026, see narratorLiveLine). */
+export function facePersona(p: any): string {
+  if (!p) return '';
+  if (!p.who) return clip(p.persona, 500);
+  return `${p.who}.${p.delivery ? ` How you talk: ${p.delivery}.` : ''}${p.accent ? ` Your accent: ${p.accent}.` : ''}${p.voiceDesc ? ` Your voice: ${p.voiceDesc}.` : ''}`.replace(/\.\./g, '.');
+}
+const faceCache = new Map<string, { at: number; value: Narrator | null }>();
+/**
+ * A face's voice and character as a narrator (narrator.ts: narratorNotes for our speech, the Google voice), for Quick
+ * replies spoken by a face (Dec 7 2026). Null for an unknown face or one without a character yet.
+ */
+export async function faceProfileFor(id: unknown): Promise<Narrator | null> {
+  const key = String(id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+  if (!key) return null;
+  const hit = faceCache.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  let value: Narrator | null = null;
+  try {
+    const p: any = (await getFirestore().collection('liveAvatars').doc(key).get()).data();
+    if (p?.voice && LIVE_VOICES.has(p.voice)) {
+      value = { who: clip(p.who || p.persona || 'a friendly game companion', 200), accent: clip(p.accent, 120), voice: clip(p.voiceDesc, 120), delivery: clip(p.delivery, 240), gender: p.gender === 'f' ? 'f' : 'm', google: p.voice };
+    }
+  } catch { /* none */ }
+  faceCache.set(key, { at: Date.now(), value });
+  return value;
 }
 
 type Deps = {
@@ -199,60 +232,83 @@ export function registerLiveMode(app: Express, deps: Deps) {
       res.status(502).json({ error: String(e?.message || e).slice(0, 200) });
     }
   });
-  // Each face's voice and persona (owner, Dec 7 2026: "He has a woman's voice. If we are to implement this feature we
-  // need to have avatar specific voices and persona's"): kept in liveAvatars/{id}. The first time, the lookup model
-  // looks at the face and suggests one of Live's voices (from the narrator voices' measured descriptions) and a short
-  // persona; the owner can change both in the Live dock.
+  // Each face's voice and character (owner, Dec 7 2026: "He has a woman's voice. If we are to implement this feature we
+  // need to have avatar specific voices and persona's"; then, of the first pick: "the AI picked an American black man's
+  // voice for a young chivalrous knight instead of a British man"). Kept in liveAvatars/{id} the way a game's narrator is
+  // (narrator.ts): who they are, their accent, their voice for a voice actor, their delivery, and the Google voice picked
+  // for depth, age and timbre only. The accent comes from the directions (our speech reads them as director's notes;
+  // Live is told), never from the voice's name. The first time, the question model looks at the face; the owner can
+  // change any of it, or describe the character in his own words and have it suggested again.
+  const profileOut = (p: any) => ({
+    voice: String(p.voice || ''), who: String(p.who || ''), accent: String(p.accent || ''), voiceDesc: String(p.voiceDesc || ''),
+    delivery: String(p.delivery || ''), describe: String(p.describe || ''), persona: facePersona(p), by: String(p.by || 'ai'), voices: voiceList(),
+  });
+  const suggestProfile = async (id: string, describe: string) => {
+    const a: any = anamKey() ? await fetch(`https://api.anam.ai/v1/avatars/${id}`, { headers: { Authorization: `Bearer ${anamKey()}` } }).then((r) => r.json()).catch(() => ({})) : {};
+    const imgUrl = String(a.imageUrl || a.portraitImageUrl || '');
+    const parts: any[] = [];
+    if (imgUrl) {
+      const img = await fetch(imgUrl).catch(() => null);
+      if (img && img.ok) parts.push({ inlineData: { mimeType: img.headers.get('content-type') || 'image/jpeg', data: Buffer.from(await img.arrayBuffer()).toString('base64') } });
+    }
+    if (!parts.length && !describe) throw new Error('No picture of this face to go on: describe the character instead.');
+    const list = GOOGLE_VOICES.map((v) => `${v.name} (${v.gender === 'm' ? 'man' : 'woman'}: ${v.sound})`).join('; ');
+    parts.push({ text: `${parts.length ? 'This picture is' : 'This is'} the face of a character who will be the face and voice of a helper in video games: a companion on the player's screen who answers their questions about the game they're playing.${a.displayName ? ` Its name in the avatar library: "${String(a.displayName).slice(0, 80)}".` : ''}${describe ? ` The owner describes them: "${describe}". Follow that over anything you would guess from the picture.` : ''}
+First decide who they are from how they look: apparent age, man or woman, what they wear, and the kind of world they belong to (its era and place, e.g. a European-style medieval fantasy, a sci-fi crew, a modern city).
+Then how they would sound as a character voiced in a game, so a player thinks "of course they sound like that": the accent a game would give this kind of character (a knight or noble from a European-style medieval fantasy is voiced with a British accent in most games; follow who they are, never a plain American voice by default), their voice for a voice actor (age, man or woman, timbre), and their delivery as a friendly helper (tone, pace and attitude).
+Then pick the voice from this list whose real sound (depth, age, timbre) is closest to theirs: a young man gets a young-sounding man's voice, not a deep middle-aged one. The accent comes from the directions, not from the voice, so pick only for depth, age and timbre: ${list}
+Never name or describe a real person; make them a character.
+JSON only: {"who": "one short phrase, e.g. a young knight sworn to protect travellers", "accent": "", "voice": "age, man or woman, timbre", "delivery": "tone, pace and attitude in one sentence", "gender": "m" or "f", "google": the one voice's name from the list (same gender)}` });
+    const out: any = await deps.getGeminiClient().models.generateContent({
+      model: FACE_PROFILE_MODEL,
+      contents: [{ role: 'user', parts }],
+      config: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }, maxOutputTokens: 4000, temperature: 0.4 },
+    });
+    logUsage('live-avatar-profile', FACE_PROFILE_MODEL, out);
+    const n = parseNarrator(String(out?.text || ''));
+    if (!n) throw new Error('Could not suggest a voice for this face.');
+    const p = { name: String(a.displayName || '').slice(0, 80), who: n.who, accent: n.accent, voiceDesc: n.voice, delivery: n.delivery, gender: n.gender, voice: n.google, describe, by: 'ai', v: 2 };
+    await getFirestore().collection('liveAvatars').doc(id).set({ ...p, at: FieldValue.serverTimestamp() });
+    faceCache.delete(id);
+    console.log(`[live] face profile ${id}: ${p.voice}, ${p.who} / ${p.accent}`);
+    return p;
+  };
+  const faceId = (v: unknown) => String(v || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
   app.get('/api/live/avatar-profile', deps.requireAuth, async (req: any, res) => {
     if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
-    const id = String(req.query?.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+    const id = faceId(req.query?.id);
     if (!id) return res.status(400).json({ error: 'No face.' });
-    const ref = getFirestore().collection('liveAvatars').doc(id);
     try {
-      const have = (await ref.get()).data();
-      if (have?.voice) return res.json({ voice: have.voice, persona: have.persona || '', by: have.by || 'ai', voices: voiceList() });
-      if (!anamKey()) return res.status(503).json({ error: 'No avatar key on the server.' });
-      const r = await fetch(`https://api.anam.ai/v1/avatars/${id}`, { headers: { Authorization: `Bearer ${anamKey()}` } });
-      const a: any = await r.json().catch(() => ({}));
-      const imgUrl = String(a.imageUrl || a.portraitImageUrl || '');
-      const parts: any[] = [];
-      if (imgUrl) {
-        const img = await fetch(imgUrl);
-        if (img.ok) parts.push({ inlineData: { mimeType: img.headers.get('content-type') || 'image/jpeg', data: Buffer.from(await img.arrayBuffer()).toString('base64') } });
-      }
-      const voices = GOOGLE_VOICES.map((v) => `${v.name} (${v.gender === 'm' ? 'man' : 'woman'}: ${v.sound})`).join('; ');
-      parts.push({ text: `This is the face of a character who will talk to a player as a helper in video games (a companion who answers questions about the game they're playing). ${a.displayName ? `Its name in the avatar library: "${a.displayName}". ` : ''}${a.description ? `Its description: "${String(a.description).slice(0, 300)}". ` : ''}Look at them: apparent age, man or woman, build, clothes and setting. Give them a fitting voice and a light persona that suits a game companion. Never name or describe a real person; make them a character.
-Answer as JSON only: {"gender": "m" or "f", "voice": the one voice from this list whose depth, age and timbre best fit how they look (same gender): ${voices}, "persona": "one or two sentences in the second person telling them who they are and how they talk, e.g. You are a battle-worn knight who speaks plainly and calmly, with a dry wit."}` });
-      const cfg = await liveConfig();
-      const out: any = await deps.getGeminiClient().models.generateContent({
-        model: cfg.lookupModel,
-        contents: [{ role: 'user', parts }],
-        config: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }, maxOutputTokens: 600, temperature: 0.4 },
-      });
-      logUsage('live-avatar-profile', cfg.lookupModel, out);
-      let j: any = {};
-      try { j = JSON.parse(String(out?.text || '{}')); } catch { /* defaults below */ }
-      const gender = j.gender === 'f' ? 'f' : 'm';
-      const known = GOOGLE_VOICES.find((v) => v.name.toLowerCase() === String(j.voice || '').toLowerCase() && LIVE_VOICES.has(v.name));
-      const voice = known ? known.name : gender === 'f' ? 'Kore' : 'Charon';
-      const persona = String(j.persona || '').replace(/\s+/g, ' ').trim().slice(0, 500);
-      await ref.set({ name: String(a.displayName || '').slice(0, 80), voice, persona, gender, by: 'ai', at: FieldValue.serverTimestamp() });
-      console.log(`[live] avatar profile ${id}: ${voice} (${gender}) "${persona.slice(0, 120)}"`);
-      res.json({ voice, persona, by: 'ai', voices: voiceList() });
+      const have = (await getFirestore().collection('liveAvatars').doc(id).get()).data();
+      // (A first-version profile, a voice and a persona only, is suggested again with an accent: Dec 7 2026.)
+      if (have && have.voice && (have.v === 2 || have.by === 'owner')) return res.json(profileOut(have));
+      res.json(profileOut(await suggestProfile(id, '')));
     } catch (e: any) {
-      console.warn('[live] avatar profile failed:', e?.message || e);
+      console.warn('[live] face profile failed:', e?.message || e);
+      res.status(502).json({ error: String(e?.message || e).slice(0, 200) });
+    }
+  });
+  // Suggested again, from the owner's own words when he gives them ("a young chivalrous English knight").
+  app.post('/api/live/avatar-profile/suggest', deps.requireAuth, async (req: any, res) => {
+    if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
+    const id = faceId(req.body?.id);
+    if (!id) return res.status(400).json({ error: 'No face.' });
+    try {
+      res.json(profileOut(await suggestProfile(id, clip(req.body?.describe, 300))));
+    } catch (e: any) {
       res.status(502).json({ error: String(e?.message || e).slice(0, 200) });
     }
   });
   app.post('/api/live/avatar-profile', deps.requireAuth, async (req: any, res) => {
     if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
-    const id = String(req.body?.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+    const id = faceId(req.body?.id);
     if (!id) return res.status(400).json({ error: 'No face.' });
     const voice = liveVoice(req.body?.voice, '');
     if (!voice) return res.status(400).json({ error: 'Unknown voice.' });
-    const persona = String(req.body?.persona || '').replace(/\s+/g, ' ').trim().slice(0, 500);
-    await getFirestore().collection('liveAvatars').doc(id).set({ voice, persona, by: 'owner', at: FieldValue.serverTimestamp() }, { merge: true });
-    res.json({ voice, persona, by: 'owner' });
+    const p = { voice, who: clip(req.body?.who, 120), accent: clip(req.body?.accent, 120), voiceDesc: clip(req.body?.voiceDesc, 120), delivery: clip(req.body?.delivery, 240), by: 'owner', v: 2 };
+    await getFirestore().collection('liveAvatars').doc(id).set({ ...p, at: FieldValue.serverTimestamp() }, { merge: true });
+    faceCache.delete(id);
+    res.json(profileOut({ ...(await getFirestore().collection('liveAvatars').doc(id).get()).data(), ...p }));
   });
   app.post('/api/live/avatar', deps.requireAuth, async (req: any, res) => {
     if (!(await allowed(req))) return res.status(403).json({ error: 'Live mode is not available on this account.' });
