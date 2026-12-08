@@ -137,6 +137,26 @@ const pictureOf = (p) => (p && typeof p.url === 'string' && p.url
  * onSpeak(null) stops the reading. onOrb('fan'): the mouse rested on the orb (open the quick menu's fan; Nov 19 2026);
  * onOrb('busy'): the orb was clicked or its menu opened (a fan the mouse opened makes way).
  */
+/**
+ * A short record of what the card did with the mouse (owner, Dec 8 2026: "clicking full answer in the quick answer card
+ * doesn't do anything anymore", while the reply was still being read; it couldn't be made to fail here): what the
+ * mouse is over, when the window takes it, presses and clicks on the page, and what each became. card-debug.log in
+ * the app's data folder, the last ~300 KB (the older half dropped).
+ */
+const cardLog = (() => {
+  let file = null;
+  return (...a) => {
+    try {
+      const fs = require('fs');
+      if (!file) file = path.join(require('electron').app.getPath('userData'), 'card-debug.log');
+      const line = `${new Date().toISOString().slice(5, 23)} ${a.map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(' ')}
+`;
+      fs.appendFileSync(file, line);
+      if (fs.statSync(file).size > 300_000) { const t = fs.readFileSync(file, 'utf8'); fs.writeFileSync(file, t.slice(t.length / 2)); }
+    } catch { /* never in the way */ }
+  };
+})();
+
 function createAnswerCard(opts) {
   let win = null;
   let ready = false;
@@ -225,6 +245,11 @@ function createAnswerCard(opts) {
     applyMouseMode();
     win.setContentProtection(!recordable || captureHidden);
     const w = win;
+    cardLog('window', 'new');
+    w.webContents.on('console-message', (...args) => {
+      const m = args[0] && args[0].message !== undefined ? args[0].message : args[2];
+      if (typeof m === 'string' && m.startsWith('[card]')) cardLog(m);
+    });
     win.webContents.once('did-finish-load', () => {
       if (win !== w) return; // dropped meanwhile
       ready = true;
@@ -285,6 +310,7 @@ function createAnswerCard(opts) {
    */
   function drop() {
     if (!alive()) return;
+    cardLog('window', 'dropped');
     fullScreen = false;
     const w = win;
     win = null;
@@ -339,6 +365,7 @@ function createAnswerCard(opts) {
   function setMouseIn(on) {
     if (!alive() || fullScreen || mouseIn === on) return;
     mouseIn = on;
+    cardLog('mouse', on ? 'taken' : 'through', overId || '-');
     if (on) win.setIgnoreMouseEvents(false);
     else win.setIgnoreMouseEvents(true);
   }
@@ -404,6 +431,7 @@ function createAnswerCard(opts) {
     setMouseIn(!!id);
     if (id === overId) return;
     overId = id;
+    cardLog('over', id || '-', JSON.stringify(hits.map((h) => h.id)));
     send('orb-hover', id);
     const onCard = id === 'card';
     if (onCard !== mouseOver) {
@@ -588,6 +616,7 @@ function createAnswerCard(opts) {
   });
   ipcMain.on('card-action', (event, what) => {
     if (!fromCard(event)) return;
+    cardLog('action', what, { last: last ? { caption: !!last.caption, id: last.id } : null, thinking: !!thinkingNow, speaking: speakingNow });
     if (what === 'close') return void api.hide();
     if (what === 'open') opts.onAction('open', current);
     if (what === 'deeper' && last && last.caption) opts.onAction('deeper', last);
@@ -626,8 +655,10 @@ function createAnswerCard(opts) {
       id: ['orb', 'card', 'menu'].includes(r && r.id) ? r.id : 'card',
       x: Number(r.x) || 0, y: Number(r.y) || 0, w: Math.max(0, Number(r.w) || 0), h: Math.max(0, Number(r.h) || 0),
     }));
+    cardLog('hits', hits.map((h) => `${h.id} ${h.x},${h.y} ${h.w}x${h.h}`).join(' | '), alive() ? win.getBounds() : null);
   });
   ipcMain.on('orb-action', (event, what) => {
+    if (fromCard(event)) cardLog('orb', what);
     if (!fromCard(event) || !orb.on) return;
     const l = orbState.look(orb);
     // The orb pressed (owner, Dec 6 2026: a click asked by accident too often): resting on it doesn't open the fan now.
@@ -681,6 +712,7 @@ function createAnswerCard(opts) {
   const api = {
     /** Asked over the game: the card shows the question and what's happening. mode: 'pad' or 'keys' (its hints). */
     thinking({ question, mode, place: where, talk } = {}) {
+      cardLog('thinking', { talk: !!talk, q: String(question || '').slice(0, 40) });
       current = null;
       thinkingNow = { state: 'thinking', question: String(question || ''), mode: mode === 'pad' ? 'pad' : 'keys', place: String(where || ''), ...(talk ? { talk: true } : {}) };
       // The orb gathers itself while it thinks, until the narrator starts (Talk, Dec 1 2026; every question, Dec 2).
@@ -706,6 +738,7 @@ function createAnswerCard(opts) {
     /** An answer (the newest while the card is up): it replaces whatever the card showed. */
     answer(a) {
       if (!a || !a.text) return;
+      cardLog('answer', { id: String(a.id || ''), talk: a.talk === true, read: a.readAloud === true });
       // The last answer again (its video found after the card had gone, Nov 23 2026): it comes back with the video,
       // where it had got to reading it, and isn't read from the start again. Not over a newer question's card.
       const again = !!last && last.id === String(a.id || '');
@@ -806,6 +839,7 @@ function createAnswerCard(opts) {
     resume,
     /** A part is being read aloud (true) or the reading ended (false): the card stays a little after it ends. */
     speaking(on) {
+      if (on !== speakingNow) cardLog('speaking', on, { shown: !!shownAt, thinking: !!thinkingNow });
       if (!shownAt || thinkingNow) return;
       if (on && !speakingNow) {
         speakingNow = true;

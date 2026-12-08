@@ -1149,6 +1149,11 @@
     };
   })();
   window.qcCard.onFace((m) => Face.msg(m));
+  // The card's record (card-debug.log, Dec 8 2026): presses and clicks, and what they landed on.
+  for (const t of ['pointerdown', 'click']) document.addEventListener(t, (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[id]') : null;
+    console.log(`[card] ${t} ${el ? el.id : '-'} ${Math.round(e.clientX)},${Math.round(e.clientY)} ${document.body.className}`);
+  }, true);
   // The face takes the mouse as the orb does (owner, Dec 7 2026: "You should be able to click the expanded circle when
   // it pops up to ask another question"): a click talks to Live, held it's hold to talk, a right click is the menu.
   {
