@@ -957,16 +957,9 @@ app.whenReady().then(() => {
       }
       if (what === 'hold-end') return void talkFromOrb('end');
       // A click on the face (owner, Dec 7 2026: "click the expanded circle when it pops up to ask another question"):
-      // Live listens until the player stops talking (a click while it listens sends now). Quick's face (not Live): as a
-      // click on the orb, the fan (or, while Talk listens, send now).
-      if (what === 'face') {
-        if (!liveOrbNow || !liveOrbNow.on) {
-          if (talkListeningNow) return void talkFromOrb('end');
-          if (!quickWheel.isOpen()) openQuickMenu({ mode: 'mouse', from: 'hover' });
-          return;
-        }
-        return void talkFromOrb(talkListeningNow ? 'end' : 'tauto');
-      }
+      // Live, or Quick with its face, listens until the player stops talking (a click while it listens sends now). Never
+      // the fan over a face (owner, Dec 7 2026: "whenever he's up the radial wheel should go away").
+      if (what === 'face') return void talkFromOrb(talkListeningNow ? 'end' : 'tauto');
       if (what === 'click') {
         if (talkListeningNow) return void talkFromOrb('end');
         if (!quickWheel.isOpen()) openQuickMenu({ mode: 'mouse', from: 'hover' });
@@ -979,6 +972,8 @@ app.whenReady().then(() => {
    * 'tauto' listens until the player stops talking; 'tstart' until the button is let go ('end').
    */
   let talkListeningNow = false;
+  /** A face (Live's or Quick's) is up in the orb's place: no fan from the orb meanwhile. */
+  let faceUpNow = false;
   /** The listen now going keeps the Talk caption up (back and forth: talkFromOrb('tauto', true)). */
   let talkKeepCard = false;
   /** Live mode's state as the app last sent it ({on, listening, speaking, left}). */
@@ -1021,6 +1016,9 @@ app.whenReady().then(() => {
   // Live's face in the orb (Dec 7 2026, owner-only test; the server only gives a real face's session to the owner).
   ipcMain.on('live-face', (event, m) => {
     if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+    // A face coming up takes the wheel away (it sits over the face's corner).
+    if (m && m.type === 'start') { faceUpNow = true; if (quickWheel && quickWheel.isOpen()) quickWheel.close(); }
+    else if (m && m.type === 'off') faceUpNow = false;
     if (answerCard) answerCard.face(m);
   });
   ipcMain.on('live-offered', (event, on) => {
@@ -1275,6 +1273,9 @@ app.whenReady().then(() => {
         console.log(`[wheel] not opened (${how.mode}): ${quickWheel.isOpen() ? 'already open' : !quickWheel.hasItems() ? 'no items from the app yet' : 'no window'}`);
         return;
       }
+      // No fan while a face is up (owner, Dec 7 2026: "sometimes the radial wheel is covering his face a bit so
+      // whenever he's up the radial wheel should go away"); the orb's right-click menu still opens.
+      if (faceUpNow && how.from === 'hover') { console.log('[wheel] no fan: a face is up'); return; }
       const fanAt = !isAppVisible && answerCard.orbOn() ? answerCard.fanAnchor() : null;
       if (how.mode === 'mouse' && !fanAt) {
         console.log(`[wheel] no fan from the orb: panel ${isAppVisible ? 'shown' : 'away'}, orb ${answerCard.orbOn() ? 'on' : 'off'}`);
