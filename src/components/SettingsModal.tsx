@@ -32,11 +32,14 @@ import {
   Package,
   Cloud,
   Copy,
-  MessageSquareText
+  MessageSquareText,
+  Play,
+  Square
 } from './icons';
+import { playVoiceSample, stopVoiceSample } from '../utils/voiceSample';
 import { AppSettings, AiMode, ColorTheme, DockPosition, CloudSyncDiagnostics } from '../types';
 import { playBlipSound } from '../utils/audio';
-import { logOut } from '../lib/firebase';
+import { auth, logOut } from '../lib/firebase';
 import { getApiBaseUrl, setApiBaseUrl, testBackendHealth, DEFAULT_CLOUD_URL } from '../utils/api';
 import { LOCALES, normalizeLocale, useT } from '../i18n';
 import { UpdateCheck } from './AppUpdates';
@@ -54,6 +57,8 @@ interface SettingsModalProps {
   plan?: { isGuest: boolean; isPremium: boolean; source?: string; periodEnd?: number; cancelAtPeriodEnd?: boolean; interval?: string };
   /** The Premium / Your plan screen. */
   onOpenPlan?: () => void;
+  /** The game being played, for a sample of its narrator. */
+  gameName?: string;
 }
 
 type TabId = 'appearance' | 'persona' | 'shortcuts' | 'controller' | 'connection' | 'account';
@@ -231,9 +236,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   syncDiagnostics,
   plan,
   onOpenPlan,
+  gameName,
 }) => {
   const tr = useT();
   const [activeTab, setActiveTab] = useState<TabId>('appearance');
+  // A voice's sample playing ('full' or 'quick', the row it's for); stopped when Settings closes.
+  const [hearing, setHearing] = useState<string | null>(null);
+  const hearSample = (row: string, value: string, fresh = false) => {
+    if (hearing === row && !fresh) { stopVoiceSample(); setHearing(null); return; }
+    setHearing(row);
+    playVoiceSample({
+      voice: value === 'narrator' ? settings.ttsVoice || 'device' : value,
+      narrator: value === 'narrator',
+      game: gameName || '',
+      apiBase: getApiBaseUrl(),
+      token: async () => (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null),
+      onEnd: () => setHearing((h) => (h === row ? null : h)),
+    });
+  };
+  useEffect(() => { if (!isOpen) { stopVoiceSample(); setHearing(null); } }, [isOpen]);
+  useEffect(() => () => stopVoiceSample(), []);
   const [backendStatus, setBackendStatus] = useState<'idle' | 'checking' | 'healthy' | 'error'>('idle');
   const [copiedDiag, setCopiedDiag] = useState(false);
   const [isSyncingNow, setIsSyncingNow] = useState(false);
@@ -905,26 +927,52 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
 
-                {/* Voice Profile */}
+                {/* Voices (Dec 8 2026): Full answers and Quick answers each have their own (the same choices as their
+                    voice chips), and each can be heard: a sample plays on picking one, and with the play button. */}
                 <div className="space-y-2.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
                     <Volume2 className="w-4 h-4 text-[var(--accent-color)]" />
                     <span>{tr('set.voice')}</span>
                   </label>
-                  <select
-                    value={settings.ttsVoice}
-                    onChange={(e) => {
-                      playBlipSound(soundEnabled);
-                      onUpdateSettings({ ttsVoice: e.target.value as any });
-                    }}
-                    className="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[var(--accent-border)] cursor-pointer"
-                  >
-                    {voices.map((v) => (
-                      <option key={v.id} value={v.id} className="bg-zinc-900 text-white">
-                        {v.name}
-                      </option>
-                    ))}
-                  </select>
+                  {([
+                    { key: 'full', label: tr('chat.voiceChip'), value: settings.fullNarrator === true ? 'narrator' : settings.ttsVoice || 'device',
+                      set: (v: string) => onUpdateSettings(v === 'narrator' ? { fullNarrator: true } : { fullNarrator: false, ttsVoice: v as any }) },
+                    { key: 'quick', label: tr('talk.voiceChip'), value: settings.talkImmersive !== false ? 'narrator' : settings.talkVoice || settings.ttsVoice || 'device',
+                      set: (v: string) => onUpdateSettings(v === 'narrator' ? { talkImmersive: true } : { talkImmersive: false, talkVoice: v }) },
+                  ] as const).map((row) => (
+                    <div key={row.key} className="space-y-1">
+                      <div className="text-[11px] text-zinc-400">{row.label}</div>
+                      <div className="flex items-center gap-2">
+                        <select
+                          data-qc-voice-select={row.key}
+                          value={row.value}
+                          onChange={(e) => {
+                            playBlipSound(soundEnabled);
+                            row.set(e.target.value);
+                            hearSample(row.key, e.target.value, true);
+                          }}
+                          className="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[var(--accent-border)] cursor-pointer"
+                        >
+                          <option value="narrator" className="bg-zinc-900 text-white">{tr('talk.narrator')}</option>
+                          {voices.map((v) => (
+                            <option key={v.id} value={v.id} className="bg-zinc-900 text-white">
+                              {v.name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          data-qc-voice-sample={row.key}
+                          onClick={() => hearSample(row.key, row.value)}
+                          title={hearing === row.key ? tr('talk.stopHearing') : tr('set.voiceHear')}
+                          aria-label={hearing === row.key ? tr('talk.stopHearing') : tr('set.voiceHear')}
+                          className={`flex-shrink-0 w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors ${hearing === row.key ? 'border-[var(--accent-border)] bg-[var(--accent-dim)] text-[var(--accent-color)]' : 'border-white/15 bg-black/60 text-zinc-300 hover:text-white'}`}
+                        >
+                          {hearing === row.key ? <Square className="w-3.5 h-3.5" /> : <Play className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 {/* Microphone (Nov 18 2026): which one voice questions use. */}

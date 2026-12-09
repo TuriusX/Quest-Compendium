@@ -5,7 +5,7 @@
  * rule, which matches "rounded" class names, leaves it alone). Live uses it in teal, held to talk.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Check } from './icons';
+import { ChevronDown, Check, Play, Square } from './icons';
 
 /** A smooth microphone, never the pixel one. */
 export function SmoothMic({ className }: { className?: string }) {
@@ -154,15 +154,49 @@ export function VoiceChip({
   voices,
   labels,
   onPick,
+  onSample,
 }: {
   immersive: boolean;
   voice: string;
   voices: VoiceOption[];
-  labels: { narrator: string; narratorNote: string; voices: string; title: string };
+  labels: { narrator: string; narratorNote: string; voices: string; title: string; hear?: string; stopHearing?: string };
   onPick: (p: { immersive: boolean; voice?: string }) => void;
+  /** Play a sample of a choice (owner, Dec 8 2026), calling onEnd when it's over; returns how to stop it. */
+  onSample?: (p: { immersive: boolean; voice?: string }, onEnd: () => void) => { stop: () => void };
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // The choice whose sample is playing ('narrator' or a voice id), and how to stop it.
+  const [hearing, setHearing] = useState<string | null>(null);
+  const sampleRef = useRef<{ stop: () => void } | null>(null);
+  const stopSample = () => { const s = sampleRef.current; sampleRef.current = null; s?.stop(); setHearing(null); };
+  useEffect(() => { if (!open) stopSample(); }, [open]);
+  useEffect(() => () => sampleRef.current?.stop(), []);
+  const hear = (key: string, p: { immersive: boolean; voice?: string }) => {
+    if (!onSample) return;
+    const was = hearing;
+    stopSample();
+    if (was === key) return;
+    setHearing(key);
+    const s = onSample(p, () => { if (sampleRef.current === s) { sampleRef.current = null; setHearing(null); } });
+    sampleRef.current = s;
+  };
+  const hearBtn = (key: string, p: { immersive: boolean; voice?: string }, name: string) => {
+    if (!onSample) return null;
+    const label = hearing === key ? labels.stopHearing || 'Stop' : `${labels.hear || 'Hear'} ${name}`;
+    return (
+      <button
+        type="button"
+        data-qc-voice-sample={key}
+        onClick={(e) => { e.stopPropagation(); hear(key, p); }}
+        title={label}
+        aria-label={label}
+        className={`flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors ${hearing === key ? 'text-[var(--accent-color)] bg-[var(--accent-dim)]' : 'text-zinc-500 hover:text-white hover:bg-white/[0.07]'}`}
+      >
+        {hearing === key ? <Square className="w-3 h-3" /> : <Play className="w-3.5 h-3.5" />}
+      </button>
+    );
+  };
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -172,7 +206,7 @@ export function VoiceChip({
     return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', esc, true); };
   }, [open]);
   const current = voices.find((v) => v.id === (voice || 'device')) || voices[0];
-  const pick = (p: { immersive: boolean; voice?: string }) => { setOpen(false); onPick(p); };
+  const pick = (p: { immersive: boolean; voice?: string }) => { stopSample(); setOpen(false); onPick(p); };
   const item = 'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left text-[12.5px] text-zinc-200 hover:bg-white/[0.07] focus:bg-white/[0.07] outline-none cursor-pointer';
   return (
     <div ref={box} className="relative min-w-0">
@@ -192,24 +226,30 @@ export function VoiceChip({
         <ChevronDown className="w-3 h-3 opacity-70 flex-shrink-0" />
       </button>
       {open && (
-        <div role="menu" className="absolute left-0 bottom-full mb-1.5 z-50 w-64 rounded-lg border border-[var(--accent-border)] bg-[#151522] p-1.5 shadow-2xl">
-          <button type="button" role="menuitemradio" aria-checked={immersive} data-qc-talk-immersive="" onClick={() => pick({ immersive: true })} className={`${item} ${immersive ? 'bg-[var(--accent-dim)]' : ''}`}>
-            <NarratorMask className="w-4 h-4 text-[var(--accent-color)] flex-shrink-0" />
-            <span className="min-w-0">
-              <span className="block font-semibold">{labels.narrator}</span>
-              <span className="block text-[11.5px] text-zinc-500">{labels.narratorNote}</span>
-            </span>
-            {immersive && <Check className="w-3.5 h-3.5 ml-auto text-[var(--accent-color)] flex-shrink-0" />}
-          </button>
+        <div role="menu" className="absolute left-0 bottom-full mb-1.5 z-50 w-72 rounded-lg border border-[var(--accent-border)] bg-[#151522] p-1.5 shadow-2xl">
+          <div className="flex items-center gap-1">
+            <button type="button" role="menuitemradio" aria-checked={immersive} data-qc-talk-immersive="" onClick={() => pick({ immersive: true })} className={`${item} min-w-0 ${immersive ? 'bg-[var(--accent-dim)]' : ''}`}>
+              <NarratorMask className="w-4 h-4 text-[var(--accent-color)] flex-shrink-0" />
+              <span className="min-w-0">
+                <span className="block font-semibold">{labels.narrator}</span>
+                <span className="block text-[11.5px] text-zinc-500">{labels.narratorNote}</span>
+              </span>
+              {immersive && <Check className="w-3.5 h-3.5 ml-auto text-[var(--accent-color)] flex-shrink-0" />}
+            </button>
+            {hearBtn('narrator', { immersive: true }, labels.narrator)}
+          </div>
           <div className="h-px bg-white/[0.08] my-1.5 mx-0.5" />
           <div className="px-2 pt-0.5 pb-1 text-[10px] font-bold tracking-[0.12em] uppercase text-zinc-500">{labels.voices}</div>
           {voices.map((v) => {
             const on = !immersive && v.id === current.id;
             return (
-              <button key={v.id} type="button" role="menuitemradio" aria-checked={on} data-qc-talk-voice={v.id} onClick={() => pick({ immersive: false, voice: v.id })} className={`${item} ${on ? 'bg-[var(--accent-dim)]' : ''}`}>
-                <span className="min-w-0 truncate">{v.name} {v.note && <span className="text-[11.5px] text-zinc-500 font-normal">{v.note}</span>}</span>
-                {on && <Check className="w-3.5 h-3.5 ml-auto text-[var(--accent-color)] flex-shrink-0" />}
-              </button>
+              <div key={v.id} className="flex items-center gap-1">
+                <button type="button" role="menuitemradio" aria-checked={on} data-qc-talk-voice={v.id} onClick={() => pick({ immersive: false, voice: v.id })} className={`${item} min-w-0 ${on ? 'bg-[var(--accent-dim)]' : ''}`}>
+                  <span className="min-w-0 truncate">{v.name} {v.note && <span className="text-[11.5px] text-zinc-500 font-normal">{v.note}</span>}</span>
+                  {on && <Check className="w-3.5 h-3.5 ml-auto text-[var(--accent-color)] flex-shrink-0" />}
+                </button>
+                {hearBtn(v.id, { immersive: false, voice: v.id }, v.name)}
+              </div>
             );
           })}
         </div>

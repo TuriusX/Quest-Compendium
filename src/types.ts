@@ -328,6 +328,8 @@ export interface AppSettings {
   /** The Talk tab (owner, Nov 30 2026): Immersive (the game's narrator, in character; ON unless false, Dec 1 2026) and, with it off, the voice it speaks in (else the Read aloud voice). */
   talkImmersive?: boolean;
   talkVoice?: string;
+  /** Full answers read by the game's narrator (Full's voice chip, Dec 8 2026); else in ttsVoice. Off unless true. */
+  fullNarrator?: boolean;
   theme: ColorTheme;
   chatFont: ChatFont;
   chatFontSize: number;

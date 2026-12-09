@@ -71,7 +71,9 @@ import { TtsPlayer, audioAfterMic, audioForMic, loudness, type VoiceTap } from '
 import { voiceEnd, rmsOf, wordsMeter } from '../utils/voiceEnd';
 import type { Detection } from './DetectionLine';
 import { padClicking } from '../utils/padClick';
-import { TalkView, type TalkAsk } from './TalkView';
+import { TalkView, TALK_VOICES, type TalkAsk } from './TalkView';
+import { VoiceChip } from './TalkMic';
+import { playVoiceSample, stopVoiceSample } from '../utils/voiceSample';
 import { quickFace } from '../utils/quickFace';
 import { live } from '../utils/liveSession';
 declare const __APP_BUILD__: { version: string } | undefined;
@@ -164,6 +166,10 @@ interface ChatAreaProps {
   talkRelisten?: boolean;
   talkVoice?: string;
   onTalkSettings?: (p: { talkImmersive?: boolean; talkVoice?: string }) => void;
+  /** Full answers read by the game's narrator (Full's voice chip, Dec 8 2026); else in ttsVoice. */
+  fullNarrator?: boolean;
+  /** Full's voice chip picked (shown only when given). */
+  onFullVoice?: (p: { immersive: boolean; voice?: string }) => void;
   aiMode: AiMode;
   activeGame: SteamGameData | null;
   soundEnabled: boolean;
@@ -330,6 +336,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   talkVoice,
   onTalkSettings,
   onTalkSpoken,
+  fullNarrator = false,
+  onFullVoice,
 }) => {
   const t = useT();
   // (Read aloud's voice and style, as set: a Talk reply on the card uses Talk's instead, handlePlayTTS.)
@@ -1301,7 +1309,10 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     const faceId = voiceOf?.face ? quickFace.realFace() : '';
     const faceOn = !!voiceOf?.face && quickFace.on();
     const ttsVoice = faceId ? 'puck' : voiceOf?.voice || ttsVoiceSetting;
-    const aiMode = voiceOf ? (voiceOf.immersive ? 'roleplay' : 'standard') : aiModeSetting;
+    // Full's own voice chip (owner, Dec 8 2026: "on full I don't think you can choose your own voice"): the game's
+    // narrator picked there reads Full answers in character, whatever the voice (the device's voice included).
+    const fullNarratorPicked = !voiceOf && fullNarrator;
+    const aiMode = voiceOf ? (voiceOf.immersive ? 'roleplay' : 'standard') : fullNarratorPicked ? 'roleplay' : aiModeSetting;
     const faceTap = () => (faceOn ? quickFace.tap() : undefined);
     playBlipSound(soundEnabled);
 
@@ -1417,7 +1428,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     };
 
     // The device's built-in voice (the default, and free): no server call.
-    if ((ttsVoice || '').toLowerCase() === 'device') {
+    if ((ttsVoice || '').toLowerCase() === 'device' && !fullNarratorPicked) {
       setPlayingAudioId(msgId);
       fallbackToBrowserTTS('built-in voice selected', false);
       return;
@@ -1738,6 +1749,36 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             rows={1}
             className="flex-1 bg-transparent text-white outline-none resize-none max-h-48 min-h-[72px] py-4 pl-4 pr-4 sm:pr-4 pb-14"
           />
+
+          {/* How Full answers sound (owner, Dec 8 2026: "on full I don't think you can choose your own voice"): the same
+              chip as Quick's, with its own choice, each voice with a sample to hear. */}
+          {onFullVoice && (
+            <div data-qc-ask-tools="" data-qc-full-voice="" className="absolute left-2.5 bottom-3 max-w-[45%]">
+              <VoiceChip
+                immersive={fullNarrator}
+                voice={ttsVoiceSetting || 'device'}
+                voices={TALK_VOICES.map((v) => ({ id: v.id, name: v.name || t('talk.voiceDevice'), note: v.label ? t(v.label) : '' }))}
+                labels={{ narrator: t('talk.narrator'), narratorNote: t('talk.narratorNote'), voices: t('talk.voices'), title: t('chat.voiceChip'), hear: t('talk.hear'), stopHearing: t('talk.stopHearing') }}
+                onSample={(p, onEnd) => {
+                  stopAllAudio();
+                  return playVoiceSample({
+                    voice: p.voice || ttsVoiceSetting || 'device',
+                    narrator: p.immersive,
+                    game: gameLabel || activeTab?.name || '',
+                    apiBase: getApiBaseUrl(),
+                    token: async () => (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null),
+                    onEnd,
+                  });
+                }}
+                onPick={(p) => {
+                  playBlipSound(soundEnabled);
+                  stopVoiceSample();
+                  stopAllAudio();
+                  onFullVoice(p);
+                }}
+              />
+            </div>
+          )}
 
           {/* Action Buttons inside Input Bar (hidden in controller mode: X speaks, Y asks a quick question, A types) */}
           <div data-qc-ask-tools="" className="absolute flex items-center gap-1.5 right-2.5 bottom-2.5">

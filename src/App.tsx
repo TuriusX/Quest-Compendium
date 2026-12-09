@@ -4776,6 +4776,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                 talkRelisten={settings.talkRelisten === true}
                 talkVoice={settings.talkVoice || settings.ttsVoice || 'device'}
                 onTalkSettings={(p) => setSettings((s) => ({ ...s, ...p }))}
+                fullNarrator={settings.fullNarrator === true}
+                onFullVoice={(p) => setSettings((s) => ({ ...s, fullNarrator: p.immersive, ...(p.voice ? { ttsVoice: p.voice as AppSettings['ttsVoice'] } : {}) }))}
                 aiMode={settings.aiMode}
                 activeGame={activeGame}
                 screenshotKeys={prettyShortcut(settings.autoScreenshotShortcut)}
@@ -4924,6 +4926,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         onClose={() => setIsSettingsOpen(false)}
         settings={settings}
         onUpdateSettings={(updated) => setSettings(s => ({ ...s, ...updated }))}
+        gameName={activeTab ? displayGameName(activeTab.name) : ''}
         soundEnabled={settings.soundEnabled}
         syncDiagnostics={syncDiagnostics}
         plan={user ? { isGuest: !!user.isGuest, isPremium: userData?.isPremium === true, source: userData?.premiumSource, periodEnd: Number(userData?.premiumPeriodEnd) || undefined, cancelAtPeriodEnd: userData?.premiumCancelAtPeriodEnd === true, interval: userData?.premiumInterval } : undefined}

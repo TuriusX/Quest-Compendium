@@ -19,6 +19,7 @@ import { getApiBaseUrl } from '../utils/api';
 import { playBlipSound } from '../utils/audio';
 import { readChatStream } from '../utils/chatStream';
 import { TalkSpeaker } from '../utils/talkVoice';
+import { playVoiceSample } from '../utils/voiceSample';
 import { audioAfterMic, audioForMic, unlockAudio } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf } from '../utils/voiceEnd';
 import { live as liveMode, FACES_TABLED } from '../utils/liveSession';
@@ -26,7 +27,7 @@ import { useLive, useLiveAvailable, LiveControls, LiveFacePicker } from './LiveP
 
 const MUTE_KEY = 'qc_talk_muted';
 /** The voices to pick from when Immersive is off (the same as Settings, Voice). */
-const TALK_VOICES = [
+export const TALK_VOICES = [
   { id: 'device', name: '', label: '' },
   { id: 'puck', name: 'Puck', label: 'set.voicePuck' },
   { id: 'charon', name: 'Charon', label: 'set.voiceCharon' },
@@ -492,7 +493,19 @@ export function TalkView({
             immersive={immersive}
             voice={ttsVoice}
             voices={TALK_VOICES.map((v) => ({ id: v.id, name: v.name || t('talk.voiceDevice'), note: v.label ? t(v.label) : '' }))}
-            labels={{ narrator: t('talk.narrator'), narratorNote: t('talk.narratorNote'), voices: t('talk.voices'), title: t('talk.voiceChip') }}
+            labels={{ narrator: t('talk.narrator'), narratorNote: t('talk.narratorNote'), voices: t('talk.voices'), title: t('talk.voiceChip'), hear: t('talk.hear'), stopHearing: t('talk.stopHearing') }}
+            onSample={(p, onEnd) => {
+              stopSpeaking();
+              if (phaseRef.current === 'speaking') setP('idle');
+              return playVoiceSample({
+                voice: p.voice || ttsVoice || 'device',
+                narrator: p.immersive,
+                game: gameLabel || tab.name,
+                apiBase: getApiBaseUrl(),
+                token: voiceToken || (async () => (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null)),
+                onEnd,
+              });
+            }}
             onPick={(p) => {
               playBlipSound(soundEnabled);
               stopSpeaking();
