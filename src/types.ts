@@ -328,7 +328,10 @@ export interface AppSettings {
   /** The Talk tab (owner, Nov 30 2026): Immersive (the game's narrator, in character; ON unless false, Dec 1 2026) and, with it off, the voice it speaks in (else the Read aloud voice). */
   talkImmersive?: boolean;
   talkVoice?: string;
-  /** Full answers read by the game's narrator (Full's voice chip, Dec 8 2026); else in ttsVoice. Off unless true. */
+  /** Each mode's voice apart from its style (owner, Dec 8 2026: "separate settings for whether quick or full or immersive
+   *  or standard where you choose your own voices"). Quick replies / Full answers spoken by the game's narrator, else
+   *  in talkVoice / ttsVoice. Not set: the narrator when that mode's style is Immersive (talkImmersive / aiMode). */
+  talkNarrator?: boolean;
   fullNarrator?: boolean;
   theme: ColorTheme;
   chatFont: ChatFont;

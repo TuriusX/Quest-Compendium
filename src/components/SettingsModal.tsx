@@ -61,7 +61,42 @@ interface SettingsModalProps {
   gameName?: string;
 }
 
-type TabId = 'appearance' | 'persona' | 'shortcuts' | 'controller' | 'connection' | 'account';
+type TabId = 'general' | 'voice' | 'overlay' | 'appearance' | 'shortcuts' | 'controller' | 'connection' | 'account';
+
+/** A group of settings under one heading (with a line of help when it needs one). */
+function Section({ icon: Icon, title, hint, children }: { icon: React.FC<any>; title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2.5">
+      <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+        <Icon className="w-4 h-4 text-[var(--accent-color)]" />
+        <span>{title}</span>
+      </h4>
+      {hint && <p className="text-[11px] text-zinc-500">{hint}</p>}
+      {children}
+    </section>
+  );
+}
+
+/** One on/off setting: the whole row is the switch (one look for every switch in Settings). */
+function SwitchRow({ label, desc, on, onToggle }: { label: string; desc?: string; on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onToggle}
+      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-black/30 hover:border-white/20 text-left cursor-pointer"
+    >
+      <span className="min-w-0">
+        <span className="block text-xs font-semibold text-zinc-200">{label}</span>
+        {desc && <span className="block text-[11px] text-zinc-500">{desc}</span>}
+      </span>
+      <span aria-hidden="true" className={`w-9 h-5 rounded-full p-0.5 flex flex-shrink-0 transition-colors ${on ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'}`}>
+        <span className="w-4 h-4 rounded-full bg-white" />
+      </span>
+    </button>
+  );
+}
 /** Start with Windows, as the desktop app reports it (electron/startWithWindows.cjs). */
 type StartWin = { supported: boolean; store?: boolean; on?: boolean };
 
@@ -239,7 +274,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   gameName,
 }) => {
   const tr = useT();
-  const [activeTab, setActiveTab] = useState<TabId>('appearance');
+  const [activeTab, setActiveTab] = useState<TabId>('general');
+  const desktop = typeof window !== 'undefined' && !!(window as any).electronAPI;
+  const flip = (patch: Partial<AppSettings>) => { playBlipSound(soundEnabled); onUpdateSettings(patch); };
   // A voice's sample playing ('full' or 'quick', the row it's for); stopped when Settings closes.
   const [hearing, setHearing] = useState<string | null>(null);
   const hearSample = (row: string, value: string, fresh = false) => {
@@ -338,8 +375,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   ];
 
   const tabs: { id: TabId; label: string; icon: React.FC<any> }[] = [
+    { id: 'general', label: tr('set.nav.general'), icon: Sparkles },
+    { id: 'voice', label: tr('set.nav.voice'), icon: Volume2 },
+    ...(desktop ? [{ id: 'overlay' as const, label: tr('set.nav.overlay'), icon: MessageSquareText }] : []),
     { id: 'appearance', label: tr('set.nav.appearance'), icon: Palette },
-    { id: 'persona', label: tr('set.nav.companion'), icon: Bot },
     { id: 'shortcuts', label: tr('set.nav.shortcuts'), icon: Keyboard },
     // Its own tab (owner, Nov 22 2026: the Quest Compendium button as visible as possible).
     { id: 'controller', label: tr('set.pad'), icon: Gamepad2 },
@@ -417,7 +456,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Main Content Area */}
           <div className="flex-1 p-5 overflow-y-auto space-y-6">
 
-            {activeTab === 'appearance' && (
+            {/* Settings by what they're about (owner, Dec 8 2026: "take a long look at how the settings menus are laid out
+                and make changes to improve it so it's not so cluttered or confusing. Especially where certain settings are
+                located"): General, Answers & voice, Over the game (desktop), Appearance, Shortcuts, Controller, Account. */}
+            {activeTab === 'general' && (
               <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
                 {/* Language: interface text + the language the AI answers in */}
                 <div className="space-y-2.5">
@@ -451,125 +493,163 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <p className="text-[11px] text-zinc-500">{tr('set.languageHint')}</p>
                 </div>
 
-                {/* Pop-up answers over the game (desktop): their size and corner (owner, Nov 18 2026). */}
-                {typeof window !== 'undefined' && (window as any).electronAPI && (
-                  <div className="space-y-2.5">
-                    <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
-                      <MessageSquareText className="w-4 h-4 text-[var(--accent-color)]" />
-                      <span>{tr('set.popup')}</span>
-                    </label>
-                    <p className="text-[11px] text-zinc-500">{tr('set.popupHint')}</p>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.popupHidePanel !== false}
-                      onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ popupHidePanel: settings.popupHidePanel === false }); }}
-                      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-black/30 hover:border-white/20 text-left cursor-pointer"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-zinc-200">{tr('set.popupHidePanel')}</span>
-                        <span className="block text-[11px] text-zinc-500">{tr('set.popupHidePanelHint')}</span>
-                      </span>
-                      <span className={`w-9 h-5 rounded-full p-0.5 flex flex-shrink-0 transition-colors ${settings.popupHidePanel !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'}`}>
-                        <span className="w-4 h-4 rounded-full bg-white" />
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.popupReadAloud !== false}
-                      onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ popupReadAloud: settings.popupReadAloud === false }); }}
-                      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-black/30 hover:border-white/20 text-left cursor-pointer"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-zinc-200">{tr('set.popupReadAloud')}</span>
-                        <span className="block text-[11px] text-zinc-500">{tr('set.popupReadAloudHint')}</span>
-                      </span>
-                      <span className={`w-9 h-5 rounded-full p-0.5 flex flex-shrink-0 transition-colors ${settings.popupReadAloud !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'}`}>
-                        <span className="w-4 h-4 rounded-full bg-white" />
-                      </span>
-                    </button>
-                    {/* Talk's back and forth over the game (Dec 1 2026): listen for an answer after each reply. */}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.talkRelisten === true}
-                      onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ talkRelisten: settings.talkRelisten !== true }); }}
-                      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-black/30 hover:border-white/20 text-left cursor-pointer"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-zinc-200">{tr('set.talkRelisten')}</span>
-                        <span className="block text-[11px] text-zinc-500">{tr('set.talkRelistenHint')}</span>
-                      </span>
-                      <span className={`w-9 h-5 rounded-full p-0.5 flex flex-shrink-0 transition-colors ${settings.talkRelisten === true ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'}`}>
-                        <span className="w-4 h-4 rounded-full bg-white" />
-                      </span>
-                    </button>
-                    {/* The game quieter while Talk listens and speaks over it (Dec 1 2026). */}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.talkQuietGame !== false}
-                      onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ talkQuietGame: settings.talkQuietGame === false }); }}
-                      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-black/30 hover:border-white/20 text-left cursor-pointer"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-zinc-200">{tr('set.talkQuietGame')}</span>
-                        <span className="block text-[11px] text-zinc-500">{tr('set.talkQuietGameHint')}</span>
-                      </span>
-                      <span className={`w-9 h-5 rounded-full p-0.5 flex flex-shrink-0 transition-colors ${settings.talkQuietGame !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'}`}>
-                        <span className="w-4 h-4 rounded-full bg-white" />
-                      </span>
-                    </button>
-                    {/* The orb (owner, Nov 19 2026): in the pop-up's corner while the panel is away; off brings back the spine. */}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.popupOrb !== false}
-                      onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ popupOrb: settings.popupOrb === false }); }}
-                      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-black/30 hover:border-white/20 text-left cursor-pointer"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-zinc-200">{tr('set.popupOrb')}</span>
-                        <span className="block text-[11px] text-zinc-500">{tr('set.popupOrbHint')}</span>
-                      </span>
-                      <span className={`w-9 h-5 rounded-full p-0.5 flex flex-shrink-0 transition-colors ${settings.popupOrb !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'}`}>
-                        <span className="w-4 h-4 rounded-full bg-white" />
-                      </span>
-                    </button>
-                    {/* Its look (owner, Nov 21 2026): the glass orb or the app's icon, floating and glowing. */}
-                    {settings.popupOrb !== false && (
-                      <div className="flex items-center gap-2 pl-1" data-qc-orb-style="">
-                        <span className="text-[11px] text-zinc-400 mr-1">{tr('set.orbStyle')}</span>
-                        <div className="grid grid-cols-2 gap-2 flex-1" role="radiogroup" aria-label={tr('set.orbStyle')}>
-                          {(['orb', 'icon'] as const).map((st) => {
-                            const on = (settings.popupOrbStyle === 'icon' ? 'icon' : 'orb') === st;
-                            return (
-                              <button key={st} type="button" role="radio" aria-checked={on}
-                                onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ popupOrbStyle: st }); }}
-                                className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${on ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white' : 'bg-black/30 border-white/[0.08] text-zinc-300 hover:border-white/20'}`}>
-                                {tr(`set.orbStyle.${st}`)}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                {/* When you play (desktop): starting with Windows, following the game that starts, the snapshot on open. */}
+                {desktop && (
+                  <Section icon={Monitor} title={tr('set.sec.startup')}>
+                    {/* Start with Windows (desktop, Dec 6 2026): off by default; starts away, as the orb. The Store app's
+                        switch is in Windows Settings, so it gets a button to that page instead. */}
+                {startWin?.supported && (
+                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
+                    <div>
+                      <div className="text-xs font-semibold text-white">{tr('set.startWin')}</div>
+                      <div className="text-[11px] text-zinc-400">{tr(startWin.store ? 'set.startWinStore' : 'set.startWinDesc')}</div>
+                    </div>
+                    {startWin.store ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playBlipSound(soundEnabled);
+                          void (window as any).electronAPI.startWithWindows(true);
+                        }}
+                        className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white cursor-pointer"
+                      >
+                        {tr('set.startWinOpen')}
+                      </button>
+                    ) : (
+                      <button
+                        role="switch"
+                        aria-checked={!!startWin.on}
+                        aria-label={tr('set.startWin')}
+                        onClick={() => {
+                          playBlipSound(soundEnabled);
+                          void (window as any).electronAPI.startWithWindows(!startWin.on).then((s: StartWin) => s && setStartWin(s));
+                        }}
+                        className={`w-11 h-6 flex-shrink-0 rounded-full p-0.5 flex transition-colors cursor-pointer ${
+                          startWin.on ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'
+                        }`}
+                      >
+                        <span className="w-5 h-5 rounded-full bg-[#16101f]" />
+                      </button>
                     )}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.recapCard !== false}
-                      onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ recapCard: settings.recapCard === false }); }}
-                      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-black/30 hover:border-white/20 text-left cursor-pointer"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-zinc-200">{tr('set.recapCard')}</span>
-                        <span className="block text-[11px] text-zinc-500">{tr('set.recapCardHint')}</span>
-                      </span>
-                      <span className={`w-9 h-5 rounded-full p-0.5 flex flex-shrink-0 transition-colors ${settings.recapCard !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'}`}>
-                        <span className="w-4 h-4 rounded-full bg-white" />
-                      </span>
-                    </button>
+                  </div>
+                )}
+                    {/* Following the game that starts: its tab opens by itself; off, the detection line's Switch stays. */}
+                    <SwitchRow label={tr('set.autoSwitch')} desc={tr('set.autoSwitchDesc')} on={settings.autoSwitchGames !== false} onToggle={() => flip({ autoSwitchGames: settings.autoSwitchGames === false })} />
+                    <SwitchRow label={tr('set.snap')} desc={tr('set.snapDesc')} on={settings.snapshotOnOpen !== false} onToggle={() => flip({ snapshotOnOpen: settings.snapshotOnOpen === false })} />
+                  </Section>
+                )}
+
+                <SwitchRow label={tr('set.sounds')} desc={tr('set.soundsDesc')} on={!!settings.soundEnabled} onToggle={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })} />
+              </div>
+            )}
+
+            {activeTab === 'voice' && (
+              <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
+                {/* Quick and Full each have a style (Standard, or Immersive: in character) and a voice of their own (owner,
+                    Dec 8 2026: "separate settings for whether quick or full or immersive or standard where you choose
+                    your own voices ... that way people have control over immersive mode in both questions"). A voice
+                    can be heard: a sample plays on picking one, and with the play button. */}
+                {([
+                  {
+                    key: 'quick' as const,
+                    title: tr('set.sec.quick'),
+                    immersive: settings.talkImmersive !== false,
+                    // The voice stays as it is when the style changes (not yet picked, it followed the style: now it's kept).
+                    setStyle: (imm: boolean) => onUpdateSettings({ talkImmersive: imm, talkNarrator: settings.talkNarrator ?? settings.talkImmersive !== false }),
+                    voice: (settings.talkNarrator ?? settings.talkImmersive !== false) ? 'narrator' : settings.talkVoice || settings.ttsVoice || 'device',
+                    setVoice: (v: string) => onUpdateSettings(v === 'narrator' ? { talkNarrator: true } : { talkNarrator: false, talkVoice: v }),
+                  },
+                  {
+                    key: 'full' as const,
+                    title: tr('set.sec.full'),
+                    immersive: settings.aiMode === 'roleplay',
+                    setStyle: (imm: boolean) => onUpdateSettings({ aiMode: imm ? 'roleplay' : 'standard', fullNarrator: settings.fullNarrator ?? settings.aiMode === 'roleplay' }),
+                    voice: (settings.fullNarrator ?? settings.aiMode === 'roleplay') ? 'narrator' : settings.ttsVoice || 'device',
+                    setVoice: (v: string) => onUpdateSettings(v === 'narrator' ? { fullNarrator: true } : { fullNarrator: false, ttsVoice: v as any }),
+                  },
+                ]).map((m) => (
+                  <Section key={m.key} icon={m.key === 'quick' ? Zap : Bot} title={m.title}>
+                    <div className="text-[11px] text-zinc-400">{tr('set.answerStyle')}</div>
+                    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={`${m.title}: ${tr('set.answerStyle')}`}>
+                      {([false, true] as const).map((imm) => {
+                        const on = m.immersive === imm;
+                        return (
+                          <button
+                            key={String(imm)}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            data-qc-style={`${m.key}-${imm ? 'immersive' : 'standard'}`}
+                            onClick={() => { playBlipSound(soundEnabled); m.setStyle(imm); }}
+                            className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${on ? 'bg-[var(--accent-dim)] border-[var(--accent-border)]' : 'bg-black/30 border-white/[0.08] hover:border-white/20'}`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-xs text-white leading-tight">{tr(imm ? 'set.answerStyle.immersive' : 'set.answerStyle.standard')}</span>
+                              {on && <Check className="w-3.5 h-3.5 text-[var(--accent-color)]" />}
+                            </div>
+                            <div className="text-[10px] text-zinc-400 leading-tight mt-0.5">{tr(imm ? 'set.answerStyle.immersiveDesc' : 'set.answerStyle.standardDesc')}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="text-[11px] text-zinc-400 pt-1">{tr('set.voiceLabel')}</div>
+                    <div className="flex items-center gap-2">
+                      <select
+                        data-qc-voice-select={m.key}
+                        aria-label={`${m.title}: ${tr('set.voiceLabel')}`}
+                        value={m.voice}
+                        onChange={(e) => {
+                          playBlipSound(soundEnabled);
+                          m.setVoice(e.target.value);
+                          hearSample(m.key, e.target.value, true);
+                        }}
+                        className="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[var(--accent-border)] cursor-pointer"
+                      >
+                        <option value="narrator" className="bg-zinc-900 text-white">{tr('talk.narrator')}</option>
+                        {voices.map((v) => (
+                          <option key={v.id} value={v.id} className="bg-zinc-900 text-white">
+                            {v.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        data-qc-voice-sample={m.key}
+                        onClick={() => hearSample(m.key, m.voice)}
+                        title={hearing === m.key ? tr('talk.stopHearing') : tr('set.voiceHear')}
+                        aria-label={hearing === m.key ? tr('talk.stopHearing') : tr('set.voiceHear')}
+                        className={`flex-shrink-0 w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors ${hearing === m.key ? 'border-[var(--accent-border)] bg-[var(--accent-dim)] text-[var(--accent-color)]' : 'border-white/15 bg-black/60 text-zinc-300 hover:text-white'}`}
+                      >
+                        {hearing === m.key ? <Square className="w-3.5 h-3.5" /> : <Play className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </Section>
+                ))}
+
+                {/* Talking: the microphone (its own heading), and Quick's back and forth over the game (desktop). */}
+                <div className="space-y-2.5">
+                  {/* Microphone (Nov 18 2026): which one voice questions use. */}
+                <MicPicker value={settings.micDeviceId || ''} onChange={(id) => { playBlipSound(soundEnabled); onUpdateSettings({ micDeviceId: id }); }} tr={tr} />
+                  {desktop && (
+                    <>
+                      <SwitchRow label={tr('set.talkRelisten')} desc={tr('set.talkRelistenHint')} on={settings.talkRelisten === true} onToggle={() => flip({ talkRelisten: settings.talkRelisten !== true })} />
+                      <SwitchRow label={tr('set.talkQuietGame')} desc={tr('set.talkQuietGameHint')} on={settings.talkQuietGame !== false} onToggle={() => flip({ talkQuietGame: settings.talkQuietGame === false })} />
+                    </>
+                  )}
+                </div>
+
+                {/* Playthrough memory (on by default): off, nothing about the playthrough is noted or sent with questions. */}
+                <SwitchRow label={tr('set.playMemory')} desc={tr('set.playMemoryDesc')} on={settings.playthroughMemory !== false} onToggle={() => flip({ playthroughMemory: settings.playthroughMemory === false })} />
+              </div>
+            )}
+
+            {activeTab === 'overlay' && desktop && (
+              <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
+                {/* Pop-up answers over the game: what they do, their size and corner (owner, Nov 18 2026). */}
+                <Section icon={MessageSquareText} title={tr('set.popup')} hint={tr('set.popupHint')}>
+                  <SwitchRow label={tr('set.popupHidePanel')} desc={tr('set.popupHidePanelHint')} on={settings.popupHidePanel !== false} onToggle={() => flip({ popupHidePanel: settings.popupHidePanel === false })} />
+                  <SwitchRow label={tr('set.popupReadAloud')} desc={tr('set.popupReadAloudHint2')} on={settings.popupReadAloud !== false} onToggle={() => flip({ popupReadAloud: settings.popupReadAloud === false })} />
+                  <SwitchRow label={tr('set.recapCard')} desc={tr('set.recapCardHint')} on={settings.recapCard !== false} onToggle={() => flip({ recapCard: settings.recapCard === false })} />
                     <div className="text-[11px] text-zinc-400">{tr('set.popupSize')}</div>
                     <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={tr('set.popupSize')}>
                       {(['s', 'm', 'l'] as const).map((sz) => {
@@ -604,10 +684,122 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         );
                       })}
                     </div>
-                  </div>
-                )}
+                </Section>
 
-                {/* Answer text: its typeface and size (was the "Aa" button by the question box) */}
+                {/* The orb (owner, Nov 19 2026): in the pop-up's corner while the panel is away; off brings back the spine. */}
+                <Section icon={Sparkles} title={tr('set.sec.orb')}>
+                  <SwitchRow label={tr('set.popupOrb')} desc={tr('set.popupOrbHint')} on={settings.popupOrb !== false} onToggle={() => flip({ popupOrb: settings.popupOrb === false })} />
+                    {settings.popupOrb !== false && (
+                      <div className="flex items-center gap-2 pl-1" data-qc-orb-style="">
+                        <span className="text-[11px] text-zinc-400 mr-1">{tr('set.orbStyle')}</span>
+                        <div className="grid grid-cols-2 gap-2 flex-1" role="radiogroup" aria-label={tr('set.orbStyle')}>
+                          {(['orb', 'icon'] as const).map((st) => {
+                            const on = (settings.popupOrbStyle === 'icon' ? 'icon' : 'orb') === st;
+                            return (
+                              <button key={st} type="button" role="radio" aria-checked={on}
+                                onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ popupOrbStyle: st }); }}
+                                className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${on ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white' : 'bg-black/30 border-white/[0.08] text-zinc-300 hover:border-white/20'}`}>
+                                {tr(`set.orbStyle.${st}`)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                </Section>
+
+                {/* The overlay (cards, the quick menu) in the player's own screenshots and recordings */}
+                <SwitchRow label={tr('set.recordOverlay')} desc={tr('set.recordOverlayDesc')} on={settings.markersInRecordings !== false} onToggle={() => flip({ markersInRecordings: settings.markersInRecordings === false })} />
+              </div>
+            )}
+
+            {activeTab === 'appearance' && (
+              <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
+                <div className="space-y-2.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[var(--accent-color)]" />
+                    <span>{tr('set.style')}</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([
+                      { id: 'lofi', name: tr('set.style.lofi'), desc: tr('set.style.lofiDesc') },
+                      { id: 'classic', name: tr('set.style.classic'), desc: tr('set.style.classicDesc') },
+                    ] as const).map((opt) => {
+                      const isSelected = (settings.uiStyle ?? 'lofi') === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          onClick={() => {
+                            playBlipSound(soundEnabled);
+                            onUpdateSettings({ uiStyle: opt.id });
+                          }}
+                          aria-pressed={isSelected}
+                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-[var(--accent-dim)] border-[var(--accent-border)]'
+                              : 'bg-black/30 border-white/[0.08] hover:border-white/20'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-xs text-white leading-tight">{opt.name}</span>
+                            {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent-color)]" />}
+                          </div>
+                          <div className="text-[10px] text-zinc-400 leading-tight mt-0.5">{opt.desc}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+                    <Palette className="w-4 h-4 text-[var(--accent-color)]" />
+                    <span>{tr('set.themes')}</span>
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {themes.map((t) => {
+                      const isSelected = settings.theme === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          onClick={() => {
+                            playBlipSound(soundEnabled);
+                            onUpdateSettings({ theme: t.id });
+                          }}
+                          aria-pressed={isSelected}
+                          aria-label={tr(`set.theme.${t.id}`)}
+                          className={`p-2.5 rounded-xl border text-left flex flex-col items-start gap-1.5 min-h-[86px] transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-white/[0.07] shadow-sm'
+                              : 'bg-black/30 border-white/[0.08] hover:border-white/20'
+                          }`}
+                          style={isSelected ? { borderColor: t.color } : undefined}
+                        >
+                          <span
+                            className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center shadow-[0_0_10px_currentColor]"
+                            style={{ backgroundColor: t.color, color: t.color }}
+                          >
+                            {isSelected && <Check className="w-3.5 h-3.5 text-[#16101f]" />}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[11px] text-white leading-tight">{tr(`set.theme.${t.id}`)}</div>
+                            <div className="text-[10px] text-zinc-500 leading-tight">{tr(`set.theme.${t.id}.d`)}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-black/40 border border-white/[0.08]" aria-label={tr('set.previewAria')}>
+                  <span className="text-[10px] font-mono uppercase text-zinc-500 flex-shrink-0">{tr('set.preview')}</span>
+                  <div className="flex-1 min-w-0 flex items-center gap-2">
+                    <span className="px-2.5 py-1.5 rounded-xl bg-[var(--accent-dim)] border border-[var(--accent-border)] text-[11px] text-white truncate">{tr('set.previewQ')}</span>
+                    <span className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-[11px] text-zinc-300 truncate"><strong className="text-[var(--accent-color)]">{tr('set.previewA1')}</strong> {tr('set.previewA2')}</span>
+                  </div>
+                  <span className="qc-px-bevel px-3 py-1.5 rounded-lg bg-[var(--accent-color)] text-[#16101f] text-[11px] font-bold flex-shrink-0">{tr('set.previewAsk')}</span>
+                </div>
+
                 <div className="space-y-2.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
                     <Type className="w-4 h-4 text-[var(--accent-color)]" />
@@ -656,95 +848,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                {/* Interface style: Lo-fi pixel (default) or Classic */}
-                <div className="space-y-2.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[var(--accent-color)]" />
-                    <span>{tr('set.style')}</span>
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {([
-                      { id: 'lofi', name: tr('set.style.lofi'), desc: tr('set.style.lofiDesc') },
-                      { id: 'classic', name: tr('set.style.classic'), desc: tr('set.style.classicDesc') },
-                    ] as const).map((opt) => {
-                      const isSelected = (settings.uiStyle ?? 'lofi') === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          onClick={() => {
-                            playBlipSound(soundEnabled);
-                            onUpdateSettings({ uiStyle: opt.id });
-                          }}
-                          aria-pressed={isSelected}
-                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-[var(--accent-dim)] border-[var(--accent-border)]'
-                              : 'bg-black/30 border-white/[0.08] hover:border-white/20'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-xs text-white leading-tight">{opt.name}</span>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent-color)]" />}
-                          </div>
-                          <div className="text-[10px] text-zinc-400 leading-tight mt-0.5">{opt.desc}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Color Themes */}
-                <div className="space-y-2.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
-                    <Palette className="w-4 h-4 text-[var(--accent-color)]" />
-                    <span>{tr('set.themes')}</span>
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                    {themes.map((t) => {
-                      const isSelected = settings.theme === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          onClick={() => {
-                            playBlipSound(soundEnabled);
-                            onUpdateSettings({ theme: t.id });
-                          }}
-                          aria-pressed={isSelected}
-                          aria-label={tr(`set.theme.${t.id}`)}
-                          className={`p-2.5 rounded-xl border text-left flex flex-col items-start gap-1.5 min-h-[86px] transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-white/[0.07] shadow-sm'
-                              : 'bg-black/30 border-white/[0.08] hover:border-white/20'
-                          }`}
-                          style={isSelected ? { borderColor: t.color } : undefined}
-                        >
-                          <span
-                            className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center shadow-[0_0_10px_currentColor]"
-                            style={{ backgroundColor: t.color, color: t.color }}
-                          >
-                            {isSelected && <Check className="w-3.5 h-3.5 text-[#16101f]" />}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="font-semibold text-[11px] text-white leading-tight">{tr(`set.theme.${t.id}`)}</div>
-                            <div className="text-[10px] text-zinc-500 leading-tight">{tr(`set.theme.${t.id}.d`)}</div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Live preview of the chosen theme */}
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-black/40 border border-white/[0.08]" aria-label={tr('set.previewAria')}>
-                  <span className="text-[10px] font-mono uppercase text-zinc-500 flex-shrink-0">{tr('set.preview')}</span>
-                  <div className="flex-1 min-w-0 flex items-center gap-2">
-                    <span className="px-2.5 py-1.5 rounded-xl bg-[var(--accent-dim)] border border-[var(--accent-border)] text-[11px] text-white truncate">{tr('set.previewQ')}</span>
-                    <span className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-[11px] text-zinc-300 truncate"><strong className="text-[var(--accent-color)]">{tr('set.previewA1')}</strong> {tr('set.previewA2')}</span>
-                  </div>
-                  <span className="qc-px-bevel px-3 py-1.5 rounded-lg bg-[var(--accent-color)] text-[#16101f] text-[11px] font-bold flex-shrink-0">{tr('set.previewAsk')}</span>
-                </div>
-
-                {/* Docking Location */}
                 <div className="space-y-2.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
                     <Monitor className="w-4 h-4 text-[var(--accent-color)]" />
@@ -802,7 +905,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </p>
                 </div>
 
-                {/* Window Opacity */}
                 <div className="space-y-2.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
                     <Monitor className="w-4 h-4 text-zinc-500" />
@@ -824,7 +926,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                {/* UI Scale */}
                 <div className="space-y-2.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
                     <Monitor className="w-4 h-4 text-[var(--accent-color)]" />
@@ -853,130 +954,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className="font-mono text-zinc-300 w-10 text-right font-bold text-xs">{Math.round(localUiScale * 100)}%</span>
                   </div>
                 </div>
-
-                {/* Sound FX Toggle */}
-                <div className="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-white/[0.08]">
-                  <div className="flex items-center gap-2.5">
-                    <Volume2 className="w-4 h-4 text-[var(--accent-color)]" />
-                    <div>
-                      <span className="font-semibold text-xs text-white block">{tr('set.sounds')}</span>
-                      <span className="text-[11px] text-zinc-400">{tr('set.soundsDesc')}</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      onUpdateSettings({ soundEnabled: !settings.soundEnabled });
-                    }}
-                    className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                      settings.soundEnabled ? 'bg-[var(--accent-color)]' : 'bg-white/10'
-                    }`}
-                  >
-                    <div 
-                      className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-transform ${
-                        settings.soundEnabled ? 'right-1' : 'left-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'persona' && (
-              <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
-                {/* AI Persona */}
-                <div className="space-y-2.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
-                    <Bot className="w-4 h-4 text-[var(--accent-color)]" />
-                    <span>{tr('set.persona')}</span>
-                  </label>
-                  <div className="space-y-2">
-                    {aiModes.map((mode) => {
-                      const isSelected = settings.aiMode === mode.id;
-                      return (
-                        <div
-                          key={mode.id}
-                          onClick={() => {
-                            playBlipSound(soundEnabled);
-                            onUpdateSettings({ aiMode: mode.id });
-                          }}
-                          className={`p-3 rounded-xl border transition-all cursor-pointer select-none flex items-start gap-3 ${
-                            isSelected
-                              ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white shadow-[0_0_15px_var(--accent-glow)]'
-                              : 'bg-black/40 border-white/[0.08] text-zinc-400 hover:border-white/20 hover:text-zinc-200'
-                          }`}
-                        >
-                          <span className="text-lg mt-0.5">{mode.icon}</span>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between font-semibold text-xs text-white mb-0.5">
-                              <div className="flex items-center gap-2">
-                                <span>{tr(`set.persona.${mode.id}`)}</span>
-                                {mode.experimental && (
-                                  <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                    {tr('set.experimental')}
-                                  </span>
-                                )}
-                              </div>
-                              {isSelected && <Check className="w-4 h-4 text-[var(--accent-color)]" />}
-                            </div>
-                            <p className="text-[11px] text-zinc-400 leading-relaxed">{tr(`set.persona.${mode.id}.d`)}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-
-                {/* Voices (Dec 8 2026): Full answers and Quick answers each have their own (the same choices as their
-                    voice chips), and each can be heard: a sample plays on picking one, and with the play button. */}
-                <div className="space-y-2.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
-                    <Volume2 className="w-4 h-4 text-[var(--accent-color)]" />
-                    <span>{tr('set.voice')}</span>
-                  </label>
-                  {([
-                    { key: 'full', label: tr('chat.voiceChip'), value: settings.fullNarrator === true ? 'narrator' : settings.ttsVoice || 'device',
-                      set: (v: string) => onUpdateSettings(v === 'narrator' ? { fullNarrator: true } : { fullNarrator: false, ttsVoice: v as any }) },
-                    { key: 'quick', label: tr('talk.voiceChip'), value: settings.talkImmersive !== false ? 'narrator' : settings.talkVoice || settings.ttsVoice || 'device',
-                      set: (v: string) => onUpdateSettings(v === 'narrator' ? { talkImmersive: true } : { talkImmersive: false, talkVoice: v }) },
-                  ] as const).map((row) => (
-                    <div key={row.key} className="space-y-1">
-                      <div className="text-[11px] text-zinc-400">{row.label}</div>
-                      <div className="flex items-center gap-2">
-                        <select
-                          data-qc-voice-select={row.key}
-                          value={row.value}
-                          onChange={(e) => {
-                            playBlipSound(soundEnabled);
-                            row.set(e.target.value);
-                            hearSample(row.key, e.target.value, true);
-                          }}
-                          className="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[var(--accent-border)] cursor-pointer"
-                        >
-                          <option value="narrator" className="bg-zinc-900 text-white">{tr('talk.narrator')}</option>
-                          {voices.map((v) => (
-                            <option key={v.id} value={v.id} className="bg-zinc-900 text-white">
-                              {v.name}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          data-qc-voice-sample={row.key}
-                          onClick={() => hearSample(row.key, row.value)}
-                          title={hearing === row.key ? tr('talk.stopHearing') : tr('set.voiceHear')}
-                          aria-label={hearing === row.key ? tr('talk.stopHearing') : tr('set.voiceHear')}
-                          className={`flex-shrink-0 w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors ${hearing === row.key ? 'border-[var(--accent-border)] bg-[var(--accent-dim)] text-[var(--accent-color)]' : 'border-white/15 bg-black/60 text-zinc-300 hover:text-white'}`}
-                        >
-                          {hearing === row.key ? <Square className="w-3.5 h-3.5" /> : <Play className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Microphone (Nov 18 2026): which one voice questions use. */}
-                <MicPicker value={settings.micDeviceId || ''} onChange={(id) => { playBlipSound(soundEnabled); onUpdateSettings({ micDeviceId: id }); }} tr={tr} />
               </div>
             )}
 
@@ -1027,120 +1004,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   </div>
                 </div>
-
-                {/* Snapshot on open (desktop only) */}
-                {typeof window !== 'undefined' && (window as any).electronAPI && (
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
-                    <div>
-                      <div className="text-xs font-semibold text-white">{tr('set.snap')}</div>
-                      <div className="text-[11px] text-zinc-400">{tr('set.snapDesc')}</div>
-                    </div>
-                    <button
-                      role="switch"
-                      aria-checked={settings.snapshotOnOpen !== false}
-                      aria-label={tr('set.snap')}
-                      onClick={() => {
-                        playBlipSound(soundEnabled);
-                        onUpdateSettings({ snapshotOnOpen: settings.snapshotOnOpen === false });
-                      }}
-                      className={`w-11 h-6 flex-shrink-0 rounded-full p-0.5 flex transition-colors cursor-pointer ${
-                        settings.snapshotOnOpen !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'
-                      }`}
-                    >
-                      <span className="w-5 h-5 rounded-full bg-[#16101f]" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Following the game that starts (desktop): its tab opens by itself; off, the detection line's Switch stays. */}
-                {typeof window !== 'undefined' && (window as any).electronAPI && (
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
-                    <div>
-                      <div className="text-xs font-semibold text-white">{tr('set.autoSwitch')}</div>
-                      <div className="text-[11px] text-zinc-400">{tr('set.autoSwitchDesc')}</div>
-                    </div>
-                    <button
-                      role="switch"
-                      aria-checked={settings.autoSwitchGames !== false}
-                      aria-label={tr('set.autoSwitch')}
-                      onClick={() => {
-                        playBlipSound(soundEnabled);
-                        onUpdateSettings({ autoSwitchGames: settings.autoSwitchGames === false });
-                      }}
-                      className={`w-11 h-6 flex-shrink-0 rounded-full p-0.5 flex transition-colors cursor-pointer ${
-                        settings.autoSwitchGames !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'
-                      }`}
-                    >
-                      <span className="w-5 h-5 rounded-full bg-[#16101f]" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Start with Windows (desktop, Dec 6 2026): off by default; starts away, as the orb. The Store app's switch is in
-                    Windows Settings, so it gets a button to that page instead. */}
-                {startWin?.supported && (
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
-                    <div>
-                      <div className="text-xs font-semibold text-white">{tr('set.startWin')}</div>
-                      <div className="text-[11px] text-zinc-400">{tr(startWin.store ? 'set.startWinStore' : 'set.startWinDesc')}</div>
-                    </div>
-                    {startWin.store ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playBlipSound(soundEnabled);
-                          void (window as any).electronAPI.startWithWindows(true);
-                        }}
-                        className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white cursor-pointer"
-                      >
-                        {tr('set.startWinOpen')}
-                      </button>
-                    ) : (
-                      <button
-                        role="switch"
-                        aria-checked={!!startWin.on}
-                        aria-label={tr('set.startWin')}
-                        onClick={() => {
-                          playBlipSound(soundEnabled);
-                          void (window as any).electronAPI.startWithWindows(!startWin.on).then((s: StartWin) => s && setStartWin(s));
-                        }}
-                        className={`w-11 h-6 flex-shrink-0 rounded-full p-0.5 flex transition-colors cursor-pointer ${
-                          startWin.on ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'
-                        }`}
-                      >
-                        <span className="w-5 h-5 rounded-full bg-[#16101f]" />
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {/* (On-screen markers, sticky markers and how long they stay left Dec 2 2026, owner: markers "have never worked right";
-                    switched off with MARKERS_ON in utils/markersOn.ts, the code kept for when AI places them well.) */}
-
-                {/* The overlay (cards, the quick menu) in the player's own screenshots and recordings (desktop only) */}
-                {typeof window !== 'undefined' && (window as any).electronAPI && (
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
-                    <div>
-                      <div className="text-xs font-semibold text-white">{tr('set.recordOverlay')}</div>
-                      <div className="text-[11px] text-zinc-400">{tr('set.recordOverlayDesc')}</div>
-                    </div>
-                    <button
-                      role="switch"
-                      aria-checked={settings.markersInRecordings !== false}
-                      aria-label={tr('set.recordOverlay')}
-                      onClick={() => {
-                        playBlipSound(soundEnabled);
-                        onUpdateSettings({ markersInRecordings: settings.markersInRecordings === false });
-                      }}
-                      className={`w-11 h-6 flex-shrink-0 rounded-full p-0.5 flex transition-colors cursor-pointer ${
-                        settings.markersInRecordings !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'
-                      }`}
-                    >
-                      <span className="w-5 h-5 rounded-full bg-[#16101f]" />
-                    </button>
-                  </div>
-                )}
-
               </div>
             )}
 
@@ -1266,8 +1129,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {activeTab === 'account' && (
               <div className="space-y-3 animate-in slide-in-from-right-4 fade-in duration-300">
-                {/* The installed version and Check for updates (desktop only; a Store install says the Store updates it). */}
-                <UpdateCheck />
                 {/* Your plan: Free / Guest with See Premium, or Premium with when it renews (or ends) and Manage or cancel. */}
                 {plan && onOpenPlan && (
                   <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--accent-dim)] border border-[var(--accent-border)]">
@@ -1292,28 +1153,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </button>
                   </div>
                 )}
-                {/* Playthrough memory (on by default): off, nothing about the playthrough is noted or sent with questions. */}
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/30 border border-white/[0.08]">
-                  <div>
-                    <div className="text-xs font-semibold text-white">{tr('set.playMemory')}</div>
-                    <div className="text-[11px] text-zinc-400">{tr('set.playMemoryDesc')}</div>
-                  </div>
-                  <button
-                    role="switch"
-                    aria-checked={settings.playthroughMemory !== false}
-                    aria-label={tr('set.playMemory')}
-                    onClick={() => {
-                      playBlipSound(soundEnabled);
-                      onUpdateSettings({ playthroughMemory: settings.playthroughMemory === false });
-                    }}
-                    className={`w-11 h-6 flex-shrink-0 rounded-full p-0.5 flex transition-colors cursor-pointer ${
-                      settings.playthroughMemory !== false ? 'bg-[var(--accent-color)] justify-end' : 'bg-white/15 justify-start'
-                    }`}
-                  >
-                    <span className="w-5 h-5 rounded-full bg-[#16101f]" />
-                  </button>
-                </div>
-
                 {/* Plain-language sync status */}
                 <div className={`p-4 rounded-xl border flex items-center gap-3 ${
                   effectiveDiag?.lastWriteError ? 'bg-rose-500/[0.06] border-rose-500/30' : 'bg-emerald-500/[0.05] border-emerald-500/25'
@@ -1363,6 +1202,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </button>
                 </div>
 
+                {/* Steam Sign-in */}
+                <div className="space-y-2.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+                    <Gamepad2 className="w-4 h-4 text-[var(--accent-color)]" />
+                    <span>{tr('set.steam')}</span>
+                  </label>
+                  
+                  {settings.steamId ? (
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-black/60 border border-white/15">
+                      <div className="flex flex-col">
+                        <span className="text-xs text-white font-semibold flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />{settings.steamName ? tr('set.steamConnectedAs', { name: settings.steamName }) : tr('set.steamConnected')}</span>
+                        <span className="text-[11px] text-zinc-500">{tr('set.steamHelp')}</span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          playBlipSound(soundEnabled);
+                          onUpdateSettings({ steamId: '' });
+                        }}
+                        className="px-3 py-1.5 text-xs font-semibold bg-transparent text-zinc-300 border border-white/15 hover:border-red-500/40 hover:text-red-300 rounded-lg transition-colors cursor-pointer"
+                      >
+                        {tr('set.disconnect')}
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <button 
+                        onClick={() => {
+                          playBlipSound(soundEnabled);
+                          if ((window as any).electronAPI) {
+                            (window as any).electronAPI.startSteamLogin();
+                          } else {
+                            const popup = window.open(`${getApiBaseUrl()}/api/auth/steam`, 'steam_login', 'width=800,height=600');
+                            if (!popup) {
+                              alert(tr('set.allowPopups'));
+                            }
+                          }
+                        }}
+                        className="w-full flex items-center justify-center gap-2 bg-[#171a21] hover:bg-[#2a475e] text-white border border-[#2a475e] rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        {tr('set.steamSignIn')}
+                      </button>
+                      <p className="text-[11px] text-zinc-400 leading-relaxed mt-2.5">
+                        {tr('set.steamSignInHelp')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* The installed version and Check for updates (desktop only; a Store install says the Store updates it). */}
+                <UpdateCheck />
                 {/* Technical details, tucked away for bug reports */}
                 <button
                   type="button"
@@ -1772,55 +1661,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {activeTab === 'account' && (
               <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
-
-                {/* Steam Sign-in */}
-                <div className="space-y-2.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
-                    <Gamepad2 className="w-4 h-4 text-[var(--accent-color)]" />
-                    <span>{tr('set.steam')}</span>
-                  </label>
-                  
-                  {settings.steamId ? (
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-black/60 border border-white/15">
-                      <div className="flex flex-col">
-                        <span className="text-xs text-white font-semibold flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />{settings.steamName ? tr('set.steamConnectedAs', { name: settings.steamName }) : tr('set.steamConnected')}</span>
-                        <span className="text-[11px] text-zinc-500">{tr('set.steamHelp')}</span>
-                      </div>
-                      <button
-                        onClick={() => {
-                          playBlipSound(soundEnabled);
-                          onUpdateSettings({ steamId: '' });
-                        }}
-                        className="px-3 py-1.5 text-xs font-semibold bg-transparent text-zinc-300 border border-white/15 hover:border-red-500/40 hover:text-red-300 rounded-lg transition-colors cursor-pointer"
-                      >
-                        {tr('set.disconnect')}
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <button 
-                        onClick={() => {
-                          playBlipSound(soundEnabled);
-                          if ((window as any).electronAPI) {
-                            (window as any).electronAPI.startSteamLogin();
-                          } else {
-                            const popup = window.open(`${getApiBaseUrl()}/api/auth/steam`, 'steam_login', 'width=800,height=600');
-                            if (!popup) {
-                              alert(tr('set.allowPopups'));
-                            }
-                          }
-                        }}
-                        className="w-full flex items-center justify-center gap-2 bg-[#171a21] hover:bg-[#2a475e] text-white border border-[#2a475e] rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
-                      >
-                        {tr('set.steamSignIn')}
-                      </button>
-                      <p className="text-[11px] text-zinc-400 leading-relaxed mt-2.5">
-                        {tr('set.steamSignInHelp')}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
                 {/* Sign out (kept quiet so it isn't hit by accident) */}
                 <div className="pt-4 border-t border-white/[0.08] flex justify-end">
                   <button

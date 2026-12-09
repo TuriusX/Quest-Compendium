@@ -165,7 +165,9 @@ interface ChatAreaProps {
   /** Talk listens again by itself after a reply (Settings, off unless turned on). */
   talkRelisten?: boolean;
   talkVoice?: string;
-  onTalkSettings?: (p: { talkImmersive?: boolean; talkVoice?: string }) => void;
+  onTalkSettings?: (p: { talkImmersive?: boolean; talkVoice?: string; talkNarrator?: boolean }) => void;
+  /** Quick replies spoken by the game's narrator (Quick's voice chip, Dec 8 2026); not given: as talkImmersive. */
+  talkNarrator?: boolean;
   /** Full answers read by the game's narrator (Full's voice chip, Dec 8 2026); else in ttsVoice. */
   fullNarrator?: boolean;
   /** Full's voice chip picked (shown only when given). */
@@ -338,6 +340,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   onTalkSpoken,
   fullNarrator = false,
   onFullVoice,
+  talkNarrator,
 }) => {
   const t = useT();
   // (Read aloud's voice and style, as set: a Talk reply on the card uses Talk's instead, handlePlayTTS.)
@@ -345,8 +348,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const aiModeSetting = aiMode;
   // This recording is Talk (the orb's quick menu), not a question.
   const talkVoiceRef = useRef(false);
-  const talkPrefsRef = useRef({ voice: talkVoice || ttsVoice, immersive: talkImmersive });
-  talkPrefsRef.current = { voice: talkVoice || ttsVoice, immersive: talkImmersive };
+  // (immersive here is the voice: Quick replies on the card spoken by the game's narrator.)
+  const talkPrefsRef = useRef({ voice: talkVoice || ttsVoice, immersive: talkNarrator ?? talkImmersive });
+  talkPrefsRef.current = { voice: talkVoice || ttsVoice, immersive: talkNarrator ?? talkImmersive };
   const onTalkSpokenRef = useRef(onTalkSpoken);
   onTalkSpokenRef.current = onTalkSpoken;
   // The latest finished answer: only it offers "Set as Now" (older answers keep Save).
@@ -1310,9 +1314,10 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     const faceOn = !!voiceOf?.face && quickFace.on();
     const ttsVoice = faceId ? 'puck' : voiceOf?.voice || ttsVoiceSetting;
     // Full's own voice chip (owner, Dec 8 2026: "on full I don't think you can choose your own voice"): the game's
-    // narrator picked there reads Full answers in character, whatever the voice (the device's voice included).
+    // narrator picked there reads Full answers in character, whatever the voice (the device's voice included). The
+    // voice only: the answers' style (Immersive) is its own setting, so "roleplay" here means the narrator's voice.
     const fullNarratorPicked = !voiceOf && fullNarrator;
-    const aiMode = voiceOf ? (voiceOf.immersive ? 'roleplay' : 'standard') : fullNarratorPicked ? 'roleplay' : aiModeSetting;
+    const aiMode = voiceOf ? (voiceOf.immersive ? 'roleplay' : 'standard') : fullNarratorPicked ? 'roleplay' : 'standard';
     const faceTap = () => (faceOn ? quickFace.tap() : undefined);
     playBlipSound(soundEnabled);
 
@@ -2005,6 +2010,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           gameLabel={gameLabel}
           ttsVoice={talkVoice || ttsVoice}
           immersive={talkImmersive}
+          narrator={talkNarrator}
           handsFreeOn={talkRelisten}
           onSettings={(p) => onTalkSettings?.(p)}
           micDeviceId={micDeviceId}

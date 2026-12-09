@@ -46,6 +46,7 @@ export function TalkView({
   gameLabel,
   ttsVoice,
   immersive,
+  narrator: narratorProp,
   onSettings,
   micDeviceId,
   soundEnabled,
@@ -63,9 +64,12 @@ export function TalkView({
   gameLabel: string;
   /** The voice when Immersive is off (device, or one of the Gemini voices). */
   ttsVoice: string;
-  /** Immersive: the game's narrator answers in character, in their own voice. */
+  /** Immersive: answers in character, as someone from the game's world (the answers' style). */
   immersive: boolean;
-  onSettings: (p: { talkImmersive?: boolean; talkVoice?: string }) => void;
+  /** The game's narrator speaks the replies (the voice chip; owner, Dec 8 2026: apart from the style, "that way people
+   *  have control over immersive mode in both questions"). Not given: as immersive. */
+  narrator?: boolean;
+  onSettings: (p: { talkImmersive?: boolean; talkVoice?: string; talkNarrator?: boolean }) => void;
   micDeviceId: string;
   soundEnabled: boolean;
   onAsk: TalkAsk;
@@ -76,6 +80,7 @@ export function TalkView({
   voiceToken?: () => Promise<string | null>;
 }) {
   const t = useT();
+  const narrator = narratorProp ?? immersive;
   const msgs = tab.talk || [];
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef<Phase>('idle');
@@ -267,7 +272,7 @@ export function TalkView({
     const now = Date.now();
     const speaker = mutedRef.current ? null : new TalkSpeaker({
       voice: ttsVoice || 'device',
-      immersiveGame: immersive ? gameLabel || tab.name : undefined,
+      immersiveGame: narrator ? gameLabel || tab.name : undefined,
       apiBase: getApiBaseUrl(),
       token: voiceToken || (async () => (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null)),
       onEnd: () => { if (speakerRef.current === speaker) afterReply(); },
@@ -372,7 +377,7 @@ export function TalkView({
     stopSpeaking();
     const sp = new TalkSpeaker({
       voice: ttsVoice || 'device',
-      immersiveGame: immersive ? gameLabel || tab.name : undefined,
+      immersiveGame: narrator ? gameLabel || tab.name : undefined,
       apiBase: getApiBaseUrl(),
       token: voiceToken || (async () => (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null)),
       onEnd: () => { if (speakerRef.current === sp) { speakerRef.current = null; setP('idle'); } },
@@ -490,7 +495,7 @@ export function TalkView({
             in one chip (the game's narrator, or a voice), and mute, both small; the big round button in the middle. */}
         <div className="flex items-center gap-2 mb-1">
           <VoiceChip
-            immersive={immersive}
+            immersive={narrator}
             voice={ttsVoice}
             voices={TALK_VOICES.map((v) => ({ id: v.id, name: v.name || t('talk.voiceDevice'), note: v.label ? t(v.label) : '' }))}
             labels={{ narrator: t('talk.narrator'), narratorNote: t('talk.narratorNote'), voices: t('talk.voices'), title: t('talk.voiceChip'), hear: t('talk.hear'), stopHearing: t('talk.stopHearing') }}
@@ -510,7 +515,7 @@ export function TalkView({
               playBlipSound(soundEnabled);
               stopSpeaking();
               if (phaseRef.current === 'speaking') setP('idle');
-              onSettings(p.immersive ? { talkImmersive: true } : { talkImmersive: false, talkVoice: p.voice });
+              onSettings(p.immersive ? { talkNarrator: true } : { talkNarrator: false, talkVoice: p.voice });
             }}
           />
           <button

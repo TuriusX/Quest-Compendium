@@ -4776,7 +4776,10 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                 talkRelisten={settings.talkRelisten === true}
                 talkVoice={settings.talkVoice || settings.ttsVoice || 'device'}
                 onTalkSettings={(p) => setSettings((s) => ({ ...s, ...p }))}
-                fullNarrator={settings.fullNarrator === true}
+                // Each mode's voice apart from its style (Dec 8 2026); not yet picked, the narrator speaks when the style
+                // is Immersive, as before.
+                talkNarrator={settings.talkNarrator ?? settings.talkImmersive !== false}
+                fullNarrator={settings.fullNarrator ?? settings.aiMode === 'roleplay'}
                 onFullVoice={(p) => setSettings((s) => ({ ...s, fullNarrator: p.immersive, ...(p.voice ? { ttsVoice: p.voice as AppSettings['ttsVoice'] } : {}) }))}
                 aiMode={settings.aiMode}
                 activeGame={activeGame}

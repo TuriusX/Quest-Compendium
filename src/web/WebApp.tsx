@@ -750,7 +750,9 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     saveTalk(game, []);
     if (who.user && ids.length) void saveTalkCloud(who.user.uid, game, [], ids);
   };
-  const talkSettings = (p: { talkImmersive?: boolean; talkVoice?: string }) => {
+  // (The web app has no Settings for the style, so its voice chip's narrator is the style too, as before.)
+  const talkSettings = (p: { talkImmersive?: boolean; talkVoice?: string; talkNarrator?: boolean }) => {
+    if (typeof p.talkNarrator === 'boolean') p = { ...p, talkImmersive: p.talkNarrator };
     if (typeof p.talkImmersive === 'boolean') { setTalkImmersive(p.talkImmersive); LS.set('qcw_talk_immersive', p.talkImmersive ? '1' : '0'); }
     if (typeof p.talkVoice === 'string') { setTalkVoice(p.talkVoice); LS.set('qcw_talk_voice', p.talkVoice); }
   };
