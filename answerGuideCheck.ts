@@ -39,6 +39,7 @@ import { guidePageFor, guideAreasWithPages, type GuidePageForPlace } from './gui
 import { notOnPage, saveMissingFacts, type MissingOut } from './missingFacts';
 import { matchGuideEntry, playerHash, saveCorrectionCandidates, type CorrectionOut } from './corrections';
 import { backedText } from './answerLearn';
+import { streamingService } from './streamingApps';
 
 type Gen = { models: { generateContent: (r: any) => Promise<any> } };
 export const CHECK_MODEL = process.env.GUIDE_CHECK_MODEL || 'gemini-3.8-flash';
@@ -245,6 +246,8 @@ export async function checkAnswerAgainstGuide(ai: Gen, o: {
 }): Promise<void> {
   try {
     if (!o.game || isTestTraffic(o.uid)) return;
+    // A streaming app is where a game runs, not a game (GeForce NOW was counted as a game without a guide, Dec 3 2026).
+    if (streamingService(o.game)) return;
     // A game without a guide: only what the question was about is counted (for starting its guide; owner, Dec 2 2026).
     const noGuide = !o.guideKey;
     const key = o.guideKey || keyOfGame(o.game);
