@@ -68,9 +68,14 @@ export type Routing = {
    * Dec 13 2026, with light first back on: in the test 2 of 12 light answers had no quest log). On unless set false.
    */
   lightFill?: boolean;
+  /**
+   * The one question tab (owner, Dec 13 2026): a spoken question is written out first (voiceText.ts) so it's answered by
+   * its type like a typed one, instead of always the medium answer. On unless set false.
+   */
+  voiceText?: boolean;
 };
 export type Thinking = 'low' | 'medium' | 'high';
-export const ROUTING_DEFAULTS: Routing = { freeProMarkers: false, playerProDaily: 40000, proTimeoutMs: 25000, openaiPro: '', openaiFast: '', openaiShare: 0, openaiUids: [], openaiOwner: false, openaiSite: false, openaiHelpers: false, promptSplit: false, geminiPro: '', geminiProThinking: 'low', geminiFast: '', geminiFastThinking: 'low', proFallback: '', voiceRule: false, lightFirst: false, lightVoice: true, talkFacts: false, aimWhatNext: true, lightFill: true };
+export const ROUTING_DEFAULTS: Routing = { freeProMarkers: false, playerProDaily: 40000, proTimeoutMs: 25000, openaiPro: '', openaiFast: '', openaiShare: 0, openaiUids: [], openaiOwner: false, openaiSite: false, openaiHelpers: false, promptSplit: false, geminiPro: '', geminiProThinking: 'low', geminiFast: '', geminiFastThinking: 'low', proFallback: '', voiceRule: false, lightFirst: false, lightVoice: true, talkFacts: false, aimWhatNext: true, lightFill: true, voiceText: true };
 const geminiName = (v: unknown) => (/^gemini-[a-z0-9.-]+$/i.test(String(v || '')) ? String(v) : '');
 const thinking = (v: unknown, d: Thinking): Thinking => (v === 'low' || v === 'medium' || v === 'high' ? v : d);
 
@@ -118,6 +123,7 @@ export function normalizeRouting(d: any): Routing {
     talkFacts: d?.talkFacts === true,
     aimWhatNext: d?.aimWhatNext !== false,
     lightFill: d?.lightFill !== false,
+    voiceText: d?.voiceText !== false,
   };
 }
 

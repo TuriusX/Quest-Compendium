@@ -45,6 +45,7 @@ import { LOCALES, normalizeLocale, useT } from '../i18n';
 import { UpdateCheck } from './AppUpdates';
 import { padPreset } from '../utils/padGlyphs';
 import { QcButtonCard } from './QcButtonCard';
+import { ONE_TAB } from '../utils/oneTab';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -567,7 +568,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     voice: (settings.fullNarrator ?? settings.aiMode === 'roleplay') ? 'narrator' : settings.ttsVoice || 'device',
                     setVoice: (v: string) => onUpdateSettings(v === 'narrator' ? { fullNarrator: true } : { fullNarrator: false, ttsVoice: v as any }),
                   },
-                ]).map((m) => (
+                // One question tab (Dec 13 2026): one style and one voice for every answer, quick replies too.
+                ]).filter((m) => !ONE_TAB || m.key === 'full').map((m) => ({ ...m, title: ONE_TAB ? tr('set.sec.answers') : m.title })).map((m) => (
                   <Section key={m.key} icon={m.key === 'quick' ? Zap : Bot} title={m.title}>
                     <div className="text-[11px] text-zinc-400">{tr('set.answerStyle')}</div>
                     <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={`${m.title}: ${tr('set.answerStyle')}`}>

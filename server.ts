@@ -66,6 +66,8 @@ import { registerDiscord } from './discord';
 import { collectStream, limitUnlessWriting, nextPiece, SEARCH_NUMBERS, thoughtHeadline, visiblePart } from './answerStream';
 import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, faceTalkRule, extractDeeper, extractHeard, extractHere, wantsChat } from './chatMode';
 import { MARKERS_ON } from './src/utils/markersOn';
+import { smallTalk, type SmallTalk } from './src/utils/smallTalk';
+import { voiceText } from './voiceText';
 import { readTalkUse, saveTalkUse, spendTalk, talkAllowance, talkBalance, type TalkBalance } from './talkAllowance';
 import { registerSiteAsk, SITE_ABANDONED_DOLLARS, type SiteAnswerOpts, type SiteAnswerOut, appGuideLines } from './siteAsk';
 import { registerSiteAccount } from './siteAccount';
@@ -1322,7 +1324,8 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       // cap are siteAsk.ts's, and nothing about it counts as a player or goes into the shared facts.
       const site: SiteAnswerOpts | null = (req as any).siteAnswer || null;
       // Chat mode (chatMode.ts, owner Nov 30 2026): a quick conversational reply from the question only.
-      const chatMode = wantsChat(req.body, !!site);
+      // (let: the one question tab below can send small talk here too.)
+      let chatMode = wantsChat(req.body, !!site);
       if (chatMode) chatOnlyBody(req.body);
       // Talk's replies are counted apart from answers (the website's stay under site/ask).
       if (chatMode && !site) setSpendArea('talk');
@@ -1374,6 +1377,41 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       step('account');
 
       const isPremium = userData.isPremium === true;
+      // One question tab (owner, Dec 13 2026: "having 1 question tab instead of a full and quick tab would be a more
+      // streamlined experience if done right"; apps that have it send oneTab). The player no longer picks Quick or Full:
+      //  - a spoken question is written out first (voiceText.ts), so it's routed by what was asked like a typed one;
+      //  - small talk and short follow-ups (smallTalk.ts) get the quick reply, free of the day's questions (owner: "One
+      //    count, chat free"; still kept to Talk's daily count, unseen, so it can't run away: past it, a real answer);
+      //  - everything else a real answer, light or medium by its type (answerEffort.ts, config/chatRouting.lightFirst).
+      // noChat: the player asked for the full answer to a quick reply.
+      const oneTab = !site && !chatMode && req.body.oneTab === true;
+      let voiceHeard = '';
+      let smallTalkKind: SmallTalk | null = null;
+      if (oneTab) {
+        const oneCfg = await routing();
+        if (typeof req.body.audioBase64 === 'string' && req.body.audioBase64 && oneCfg.voiceText !== false) {
+          const words = await voiceText(getGeminiClient() as any, req.body.audioBase64, { game: String(req.body.activeGame?.name || ''), place: String(req.body.place?.name || '') });
+          if (words) {
+            voiceHeard = words;
+            req.body.question = words;
+            delete req.body.audioBase64;
+            (req as any).appStream?.({ heard: words });
+          }
+        }
+        const kind = req.body.noChat === true ? null
+          : smallTalk(String(req.body.question || ''), { hasHistory: Array.isArray(req.body.history) && req.body.history.length > 0, quick: isQuickId(req.body.quick) ? req.body.quick : null });
+        if (kind && !req.body.audioBase64) {
+          const ta = await talkAllowance();
+          const plan = isGuest || free.limited ? 'guest' : isPremium ? 'premium' : 'free';
+          if (talkBalance(await readTalkUse(userId, isGuest), plan, ta, dayIn(tz)).left > 0) {
+            smallTalkKind = kind;
+            chatMode = true;
+            chatOnlyBody(req.body);
+            setSpendArea('talk');
+            (req as any).appStream?.({ chat: true });
+          }
+        }
+      }
       const {
         question,
         history = [],
@@ -1462,6 +1500,20 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
         // The free trial too (offers.ts): only for players who haven't had one or Premium.
         const trialNow = !isGuest && !isPremium && trialEligible(userData, false) ? await currentTrial() : null;
         const offerLine = [trialNow ? `Try Premium free for ${trialNow.days} days.` : '', holidayLine].filter(Boolean).join(' ');
+        // One question tab (Dec 13 2026): one count, "questions", and no Quick to send them to (small talk still works).
+        if (oneTab) return res.status(429).json({
+          text: isGuest
+            ? `You've used today's guest questions. Sign in to keep going: ${allow.free.pro + allow.free.flash} questions a day, and your conversations saved on all your devices.`
+            : isPremium
+            ? `You've used today's questions. They're topped up at midnight, and what you don't use carries over.`
+            : `You've used today's ${p.pro + p.flash} questions. They reset at midnight. Premium gives you ${allow.premium.pro + allow.premium.flash} questions a day, and what you don't use carries over.${offerLine ? ` ${offerLine}` : ''}`,
+          modelUsed: 'Limit Reached',
+          limit: {
+            resetAt, isPremium, dailyPro: p.pro, dailyFlash: p.flash, premiumPro: allow.premium.pro, premiumFlash: allow.premium.flash,
+            ...(isGuest ? { isGuest: true, signedInPro: allow.free.pro, signedInFlash: allow.free.flash } : {}),
+          },
+          userData: { isPremium, isGuest, ...(await quotaView(userData, isPremium, tz, isGuest, free.limited)) },
+        });
         return res.status(429).json({
           text: isGuest
             // Guests are asked to sign in (more questions today, conversations saved), never sent to Premium.
@@ -2783,6 +2835,9 @@ percentages:
         // and who placed the markers when that wasn't the answer's model.
         qtype,
         // A Talk reply (chatMode.ts): the app shows Go deeper under it, and the player's spoken words as their message.
+        // One question tab: the spoken question as written out, and small talk's quick reply marked as such (not counted).
+        ...(voiceHeard && !chatHeard ? { heard: voiceHeard } : {}),
+        ...(smallTalkKind ? { smallTalk: smallTalkKind } : {}),
         ...(chatMode ? { chat: true, talkLeft: talkBal ? talkBal.left : 0, ...(chatHeard ? { heard: chatHeard } : {}), ...(chatDeeper ? { deeper: chatDeeper } : {}), ...(chatHere ? { told: chatHere } : {}) } : {}),
         ...(guideParsed.used.length ? { guideRefs: guideParsed.used } : {}),
         ...(markersBy && points.length ? { markersBy } : {}),
@@ -2819,13 +2874,17 @@ percentages:
    */
   const chatRoute = (req: express.Request, res: express.Response) => {
     if (req.body?.stream !== true) return chatHandler(req, res);
-    const talk = wantsChat(req.body, false);
+    const asked = wantsChat(req.body, false);
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.flushHeaders();
-    let shown = '', ended = false, heard = '';
+    let shown = '', ended = false, heard = '', talk = asked;
     const line = (o: object) => { if (!ended) res.write(`${JSON.stringify(o)}\n`); };
-    (req as any).appStream = (e: { raw?: string; reset?: boolean; searching?: boolean; step?: string }) => {
+    (req as any).appStream = (e: { raw?: string; reset?: boolean; searching?: boolean; step?: string; heard?: string; chat?: boolean }) => {
+      // The one question tab (Dec 13 2026): small talk sent to the quick reply streams as one, and a spoken question
+      // written out first shows as the player's words right away.
+      if (e.chat) talk = true;
+      if (e.heard && !heard) { heard = e.heard; line({ t: 'heard', text: e.heard }); }
       if (e.searching) line({ t: 'searching' });
       // What the answer is doing before it's written (a thought headline); older apps ignore lines they don't know.
       if (e.step && !shown) line({ t: 'step', text: e.step.slice(0, 120) });

@@ -5,8 +5,10 @@ import { createPortal } from 'react-dom';
 import { balancesOf, modelLabel, readAnswerModel, saveAnswerModel, startingModel, type AnswerModel } from '../utils/answerModel';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { 
-  Send, 
+import { ONE_TAB } from '../utils/oneTab';
+import {
+  BookOpenText,
+  Send,
   Camera, 
   Upload, 
   Mic, 
@@ -148,7 +150,7 @@ interface ChatAreaProps {
   /** A side question filed in its game's compendium: "Answered in X →" opens it (Nov 19 2026). */
   onOpenTab?: (tabId: string) => void;
   activeTab: GameTab | null;
-  onSendMessage: (text: string, imageBase64?: string, audioBase64?: string, preferredModel?: 'pro' | 'flash', quick?: QuickId) => Promise<void>;
+  onSendMessage: (text: string, imageBase64?: string, audioBase64?: string, preferredModel?: 'pro' | 'flash', quick?: QuickId, opts?: { noChat?: boolean }) => Promise<void>;
   isLoading: boolean;
   /** The answer being written, shown as it comes (Dec 1 2026); the finished answer replaces it. */
   answerSoFar?: string;
@@ -432,7 +434,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [mode, setModeState] = useState<'ask' | 'talk' | 'guide'>(() => {
     try {
       const m = localStorage.getItem('qc-main-mode');
-      return m === 'guide' ? 'guide' : m === 'talk' && onTalkAsk ? 'talk' : 'ask';
+      // (One question tab, Dec 13 2026: no Quick tab; a remembered 'talk' opens Ask. Talk's view is only Live's now.)
+      return m === 'guide' ? 'guide' : 'ask';
     } catch {
       return 'ask';
     }
@@ -880,7 +883,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         stopVoiceRecording();
       }
       if (isLoading) pendingDeeperRef.current = q;
-      else void handleSubmit(undefined, q);
+      else void handleSubmit(undefined, q, undefined, undefined, true);
       return;
     }
     if (state === 'mute') {
@@ -888,6 +891,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       window.dispatchEvent(new CustomEvent('qc-talk-muted'));
       return;
     }
+    // One question tab (owner, Dec 13 2026): talking to the orb, holding the Quest Compendium button or the wheel's Ask
+    // is a question like any other (with a screenshot over the game); the server picks the quick reply or a real answer.
+    if (ONE_TAB && (state === 'tauto' || state === 'tstart')) return handleTalk(new CustomEvent('qc-talk', { detail: { state: state === 'tauto' ? 'auto' : 'start' } }));
     if (state === 'tauto' || state === 'tstart') {
       // Talk from the orb: listening as for Voice, never a screenshot, the panel stays where it is. 'tstart' (the Quest
       // Compendium button held, Dec 1 2026: push-to-talk) listens until 'end', when the button is let go.
@@ -937,7 +943,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       return;
     }
     // (Ask ▸ Talk ▸ Guide when there's a Talk tab.)
-    const order = onTalkAsk ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const);
+    const order = onTalkAsk && !ONE_TAB ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const);
     const at = (order as readonly string[]).indexOf(mode);
     const next = order[at + (dir > 0 ? 1 : -1)];
     if (next) setMode(next);
@@ -1133,7 +1139,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   };
 
   // A quick question (a chip): its label is the question, and the id tells the server what it asks for.
-  const handleSubmit = async (e?: React.FormEvent, overrideText?: string, overrideImage?: string, quick?: QuickId) => {
+  const handleSubmit = async (e?: React.FormEvent, overrideText?: string, overrideImage?: string, quick?: QuickId, noChat?: boolean) => {
     if (e) e.preventDefault();
     // The controller's A on a button never asks (utils/padClick; owner, Nov 23 2026: only the quick menu asks).
     if (isLoading || padClicking()) return;
@@ -1180,14 +1186,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     attachedImageRef.current = null;
 
     setModelNote('');
-    await onSendMessage(finalQuestion, finalImage || undefined, undefined, preferredModel, quick);
+    await onSendMessage(finalQuestion, finalImage || undefined, undefined, preferredModel, quick, noChat ? { noChat: true } : undefined);
     playChimeSound(soundEnabled);
   };
   useEffect(() => {
     if (isLoading || !pendingDeeperRef.current) return;
     const q = pendingDeeperRef.current;
     pendingDeeperRef.current = '';
-    void handleSubmit(undefined, q);
+    void handleSubmit(undefined, q, undefined, undefined, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoading]);
 
@@ -1918,7 +1924,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       {/* (Find an answer is in the top bar's ⋯ menu and on Ctrl+F when the switch is up there: no room for its icon.) */}
       {activeTab && viewSlot && createPortal(
         <div role="tablist" data-qc-tabs="" aria-label={t('main.modeLabel')} title={t('main.modeHint')} className="qc-viewseg flex items-center p-[3px] rounded-lg bg-white/[0.05] border border-white/[0.08]">
-          {(onTalkAsk ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const)).map((m) => (
+          {(onTalkAsk && !ONE_TAB ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const)).map((m) => (
             <button
               key={m}
               type="button"
@@ -1929,7 +1935,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 mode === m ? 'bg-[var(--accent-dim)] text-white shadow-[inset_0_0_0_1px_var(--accent-border)]' : 'text-zinc-400 hover:text-zinc-100'
               }`}
             >
-              {t(m === 'ask' ? 'main.ask' : m === 'talk' ? 'main.talk' : 'main.guide')}
+              {t(m === 'ask' ? (ONE_TAB ? 'main.one' : 'main.ask') : m === 'talk' ? 'main.talk' : 'main.guide')}
             </button>
           ))}
         </div>,
@@ -1939,7 +1945,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         <div className="flex-shrink-0 h-10 flex items-stretch min-w-0 border-b border-white/[0.08] bg-black/15">
           {/* Ask | Guide, the full width (owner, Nov 5 2026) */}
           <div role="tablist" data-qc-tabs="" aria-label={t('main.modeLabel')} className="flex-1 min-w-0 flex items-stretch" title={t('main.modeHint')}>
-            {(onTalkAsk ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const)).map((m) => (
+            {(onTalkAsk && !ONE_TAB ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const)).map((m) => (
               <button
                 key={m}
                 type="button"
@@ -1950,7 +1956,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   mode === m ? 'text-white border-[var(--accent-color)]' : 'text-zinc-400 hover:text-zinc-200 border-transparent'
                 }`}
               >
-                {t(m === 'ask' ? 'main.ask' : m === 'talk' ? 'main.talk' : 'main.guide')}
+                {t(m === 'ask' ? (ONE_TAB ? 'main.one' : 'main.ask') : m === 'talk' ? 'main.talk' : 'main.guide')}
               </button>
             ))}
           </div>
@@ -1967,7 +1973,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       {activeTab && searchPanel}
       {/* What the mode gives, in one line (owner, Dec 7 2026: "The two modes need to be very clearly described to the
           player"; Talk became Quick and Ask became Full). */}
-      {activeTab && (mode === 'talk' || mode === 'ask') && (
+      {activeTab && !ONE_TAB && (mode === 'talk' || mode === 'ask') && (
         <div data-qc-mode-line={mode} className="flex-shrink-0 flex items-start gap-2 px-3.5 py-1.5 border-b border-white/[0.06] bg-white/[0.02] text-[11.5px] leading-snug">
           <span className={`mt-[5px] w-1.5 h-1.5 rounded-full flex-shrink-0 ${mode === 'talk' ? 'bg-teal-300' : 'bg-[var(--accent-color)]'}`} />
           <span className="min-w-0 text-zinc-400">
@@ -2048,10 +2054,10 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               </h2>
               {/* Full's empty screen says what Full is (owner, Dec 7 2026: Quick and Full, clearly described). */}
               <p className="text-sm sm:text-base text-white font-semibold font-sans">
-                {t('full.emptyGame', { game: activeGame?.name || activeTab?.name || t('chat.heroGameFallback') })}
+                {t(ONE_TAB ? 'one.emptyGame' : 'full.emptyGame', { game: activeGame?.name || activeTab?.name || t('chat.heroGameFallback') })}
               </p>
-              <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed max-w-lg mx-auto">{t('full.emptyText')}</p>
-              {onTalkAsk && (
+              <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed max-w-lg mx-auto">{t(ONE_TAB ? 'one.emptyText' : 'full.emptyText')}</p>
+              {onTalkAsk && !ONE_TAB && (
                 <button type="button" data-qc-try-quick="" onClick={() => setMode('talk')}
                   className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/10 text-[11.5px] text-zinc-300 hover:text-white hover:border-teal-300/50 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white">
                   <span className="w-1.5 h-1.5 rounded-full bg-teal-300" />{t('full.orQuick')}
@@ -2577,6 +2583,21 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   {/* Sources (owner, Nov 16 2026): the pages the answer read, or the wiki pages of what it's about; links to our
                       own guide aren't shown under answers any more (the Guide tab has it). */}
                   {!isUser && msg.sourceLinks && msg.sourceLinks.length > 0 && <SourceLinks links={msg.sourceLinks} skip={(msg.visual as any)?.page?.url} />}
+
+                  {/* A quick reply (one question tab, Dec 13 2026: small talk and short follow-ups): its question asked
+                      properly, for when the player wanted the whole answer. */}
+                  {!isUser && msg.chat && !msg.isStreaming && (() => {
+                    let q = '';
+                    for (let i = msgIndex - 1; i >= 0; i--) if (activeTab.messages[i].role === 'user') { q = String(activeTab.messages[i].text || '').trim(); break; }
+                    if (!q || q === t('chat.voiceMessage')) return null;
+                    return (
+                      <button type="button" data-qc-full-answer="" data-pad-action="" data-pad-label={t('one.fullAnswer')} disabled={isLoading}
+                        onClick={() => void handleSubmit(undefined, q, undefined, undefined, true)}
+                        className="mt-2 self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/10 text-[12px] font-semibold text-zinc-300 hover:text-white hover:border-[var(--accent-border)] disabled:opacity-40 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white">
+                        <BookOpenText className="w-3.5 h-3.5 text-[var(--accent-color)]" />{t('one.fullAnswer')}
+                      </button>
+                    );
+                  })()}
 
                   {/* Every marker was dropped by the close-up check: what they were and where, in words */}
                   {!isUser && msg.removedMarkers && msg.removedMarkers.length > 0 && !(msg.points && msg.points.length) && (

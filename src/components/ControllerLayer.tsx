@@ -31,6 +31,7 @@ import { glyph, styleFromId, type PadStyle } from '../utils/padGlyphs';
 import { applySuggestion, buildVocab, deleteWord, suggest, type Vocab } from '../utils/padWords';
 import { padClick } from '../utils/padClick';
 import { live } from '../utils/liveSession';
+import { ONE_TAB } from '../utils/oneTab';
 import { useLive, useLiveAvailable } from './LivePanel';
 import { AudioLines, BookOpenText, Camera, CircleHelp, Eye, EyeOff, Gamepad2, Keyboard, LocateFixed, Mic, Move, ScanSearch, ScrollText, Settings, Zap } from 'lucide-react';
 
@@ -289,8 +290,10 @@ const SYMBOLS = [
   ['(', ')', '"', '/', '@', '#', '&', '+', '=', '*'],
   ['%', '$', '€', '_', '<', '>', '[', ']', '~', '…'],
 ];
-const SPECIALS = ['shift', 'symbols', 'space', 'backspace', 'quick', 'send'] as const;
-type Special = (typeof SPECIALS)[number];
+const ALL_SPECIALS = ['shift', 'symbols', 'space', 'backspace', 'quick', 'send'] as const;
+type Special = (typeof ALL_SPECIALS)[number];
+// One question tab (Dec 13 2026): one send key (the server picks the quick reply or a real answer), no Quick key.
+const SPECIALS: readonly Special[] = ONE_TAB ? ALL_SPECIALS.filter((k) => k !== 'quick') : ALL_SPECIALS;
 
 // ---- The layer ----------------------------------------------------------------------------------------------
 
@@ -525,9 +528,11 @@ export function ControllerLayer({
     // choose the deeper ask function out right instead of talking and going deeper").
     ...(liveOffered ? [{ key: 'live', label: liveOn ? 'End Live' : 'Live', Icon: Eye, run: () => live.request(liveOn ? 'stop' : 'start') }] : []),
     // Talk: say something, the short reply spoken (it listens until the player stops talking).
-    { key: 'talk', label: t('main.talk'), Icon: AudioLines, run: () => emit('qc-talk', { state: 'tauto' }) },
+    // One question tab (Dec 13 2026): the wheel is Ask (spoken, the server picks the quick reply or a real answer) and
+    // the keyboard. The item keeps the key 'talk' (main.cjs points at it and holds to talk with it).
+    { key: 'talk', label: t(ONE_TAB ? 'main.one' : 'main.talk'), Icon: AudioLines, run: () => emit('qc-talk', { state: 'tauto' }) },
     // (Quick and Full by the modes' own names on the wheel, Dec 7 2026: the wheel is just these two and Type.)
-    { key: 'speak', label: t('main.ask'), Icon: BookOpenText, run: () => emit('trigger-voice-record') },
+    ...(ONE_TAB ? [] : [{ key: 'speak', label: t('main.ask'), Icon: BookOpenText, run: () => emit('trigger-voice-record') }]),
     { key: 'questions', label: t('pad.suggested'), Icon: CircleHelp, run: () => { setQIndex(0); setPanel('questions'); } },
     { key: 'log', label: t('pad.questLog'), Icon: ScrollText, run: () => emit('qc-toggle-log') },
     { key: 'type', label: t('pad.keyboard'), Icon: Keyboard, run: () => openKeyboardRef.current() },
@@ -1108,7 +1113,7 @@ export function ControllerLayer({
     backspace: '⌫',
     // A question: sent as Quick or Full (owner, Dec 7 2026: the keyboard is how controller players without a mic ask).
     quick: kbTargetRef.current.kind === 'ask' ? t('main.talk') : t('pad.send'),
-    send: kbTargetRef.current.kind === 'ask' ? t('main.ask') : t('pad.send'),
+    send: kbTargetRef.current.kind === 'ask' ? t(ONE_TAB ? 'main.one' : 'main.ask') : t('pad.send'),
   };
 
   const hasTabs = kind === 'dialog' && !!topScope().querySelector('[data-pad-tab], [role="tab"]');
@@ -1300,7 +1305,7 @@ export function ControllerLayer({
               ))}
             </div>
           ))}
-          <div className="grid gap-1.5" style={{ gridTemplateColumns: '1fr 1fr 2.6fr 1fr 1.4fr 1.4fr' }}>
+          <div className="grid gap-1.5" style={{ gridTemplateColumns: ONE_TAB ? '1fr 1fr 2.6fr 1fr 2fr' : '1fr 1fr 2.6fr 1fr 1.4fr 1.4fr' }}>
             {SPECIALS.map((key, c) => {
               const selected = kb.row === rows.length && kb.col === c;
               const on = (key === 'shift' && kb.shift) || (key === 'symbols' && kb.symbols);

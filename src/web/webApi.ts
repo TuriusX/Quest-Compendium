@@ -98,11 +98,13 @@ export type Turn = {
   voteReason?: string;
   /** A voice question: the words heard. */
   heard?: string;
+  /** A quick reply (one question tab, Dec 13 2026: small talk and short follow-ups); "Full answer" asks it properly. */
+  chat?: boolean;
 };
 
 export type AnswerStep = { kind: 'step' | 'choice' | 'warning'; text: string; label?: string; where?: string };
 
-export type AskResult = Pick<Turn, 'answer' | 'sources' | 'guideRefs' | 'problem' | 'title' | 'steps' | 'answeredWith' | 'switched' | 'qtype'> & {
+export type AskResult = Pick<Turn, 'answer' | 'sources' | 'guideRefs' | 'problem' | 'title' | 'steps' | 'answeredWith' | 'switched' | 'qtype' | 'chat' | 'heard'> & {
   place?: Place | null;
   /** Choices made and key items the answer noted (Your playthrough). */
   remember?: { kind: 'choice' | 'found'; text: string }[];
@@ -187,6 +189,8 @@ export async function ask(w: Who, o: {
   onHeard?: (words: string) => void;
   /** Stop pressed while waiting. */
   signal?: AbortSignal;
+  /** "Full answer" on a quick reply: a real answer, never the quick reply again. */
+  noChat?: boolean;
 }): Promise<AskResult> {
   const tok = await token(w);
   const history = sharedHistory(linesOfTurns(o.history), o.talk || []);
@@ -220,6 +224,9 @@ export async function ask(w: Who, o: {
         markers: false,
         place: o.place || null,
         done: (o.done || []).slice(0, 30),
+        // One question tab (owner, Dec 13 2026): the server picks the quick reply or a real answer.
+        oneTab: true,
+        ...(o.noChat ? { noChat: true } : {}),
       }),
     }), (so) => o.onText?.(so), undefined, (h) => o.onHeard?.(h), (s) => o.onStep?.(s));
     const data: any = await res.json().catch(() => ({}));
@@ -249,6 +256,8 @@ export async function ask(w: Who, o: {
       ...(data.answeredWith === 'pro' || data.answeredWith === 'fast' ? { answeredWith: data.answeredWith } : {}),
       ...(data.switched === true ? { switched: true } : {}),
       ...(typeof data.qtype === 'string' ? { qtype: data.qtype } : {}),
+      ...(data.chat === true ? { chat: true } : {}),
+      ...(typeof data.heard === 'string' && data.heard.trim() ? { heard: data.heard.trim().slice(0, 1500) } : {}),
       sources: Array.isArray(data.sourceLinks) ? data.sourceLinks.filter((l: any) => l && /^https:\/\//.test(String(l.url || ''))) : undefined,
       guideRefs: Array.isArray(data.guideRefs) ? data.guideRefs.slice(0, 6) : undefined,
       place: data.place && typeof data.place === 'object' && data.place.name ? data.place : undefined,

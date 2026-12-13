@@ -1343,7 +1343,8 @@ export default function App() {
     const send = (m: ChatMessage, tab: GameTab) => {
       const i = tab.messages.findIndex((x) => x.id === m.id);
       let question = '';
-      for (let k = i - 1; k >= 0; k--) if (tab.messages[k].role === 'user') { question = String(tab.messages[k].text || ''); break; }
+      let spoken = false;
+      for (let k = i - 1; k >= 0; k--) if (tab.messages[k].role === 'user') { question = String(tab.messages[k].text || ''); spoken = !!tab.messages[k].audioBase64; break; }
       cardSentRef.current = { id: m.id, sig: sigOf(m) };
       api.answerArrived({
         id: m.id,
@@ -1357,6 +1358,10 @@ export default function App() {
         picture: pictureOf(m),
         // Immersive mode (owner, Nov 20 2026, idea #8): the pop-up's storybook look.
         immersive: settings.aiMode === 'roleplay',
+        // One question tab (Dec 13 2026): a quick reply sits beside the orb as Quick's did, with Full answer on it;
+        // anything asked out loud is answered out loud (the card reads it a part at a time, Keep reading for more).
+        ...(m.chat ? { talk: true } : {}),
+        ...(spoken ? { readAloud: true } : {}),
       });
     };
     const msgs = activeTab.messages;
@@ -3401,7 +3406,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   }, [achHereKey, worthHere.slug, logPlace?.name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** A question waiting for the running game's compendium to open (target) or for the game to be known (null). */
-  const pendingAskRef = useRef<{ args: readonly [string, string?, string?, ('pro' | 'flash')?, string?]; target: string | null; at: number } | null>(null);
+  const pendingAskRef = useRef<{ args: readonly [string, string?, string?, ('pro' | 'flash')?, string?]; target: string | null; at: number; noChat?: boolean } | null>(null);
   const sendRef = useRef<(...a: any[]) => Promise<void>>(async () => {});
   // Each render's handleSendMessage (looked up when called, so it always sees the open compendium as it is then).
   sendRef.current = (...a: any[]) => (handleSendMessage as any)(...a);
@@ -3412,7 +3417,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     if (!ready) return;
     pendingAskRef.current = null;
     // Asked in the game's compendium now (a question that waited for the game's name is routed again).
-    void sendRef.current(...p.args, p.target ? { routed: true } : undefined);
+    void sendRef.current(...p.args, p.target || p.noChat ? { ...(p.target ? { routed: true } : {}), ...(p.noChat ? { noChat: true } : {}) } : undefined);
   }, [activeTab?.id, resolvedNow, runId]);
   /**
    * Talk (owner, Nov 30 2026; TalkView.tsx): one spoken or typed message, answered short and streamed (server.ts
@@ -3565,7 +3570,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, talk: [], lastActive: now } : t)));
   };
 
-  const handleSendMessage = async (text: string, imageBase64?: string, audioBase64?: string, preferredModel?: 'pro' | 'flash', quick?: string, opts?: { routed?: boolean }) => {
+  const handleSendMessage = async (text: string, imageBase64?: string, audioBase64?: string, preferredModel?: 'pro' | 'flash', quick?: string, opts?: { routed?: boolean; noChat?: boolean }) => {
     lastQcUseRef.current = Date.now();
     // The controller's A on a button never asks (utils/padClick; owner, Nov 23 2026: only the quick menu asks).
     if (!activeTab || padClicking()) return;
@@ -3577,10 +3582,10 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     if (!opts?.routed) {
       const args = [text, imageBase64, audioBase64, preferredModel, quick] as const;
       const queue = (target: string | null) => {
-        const p = { args, target, at: Date.now() };
+        const p = { args, target, at: Date.now(), ...(opts?.noChat ? { noChat: true } : {}) };
         pendingAskRef.current = p;
         // Never lost: if the switch or the game's name doesn't come, it's asked where the player is.
-        setTimeout(() => { if (pendingAskRef.current === p) { pendingAskRef.current = null; void sendRef.current(...args, { routed: true }); } }, 5000);
+        setTimeout(() => { if (pendingAskRef.current === p) { pendingAskRef.current = null; void sendRef.current(...args, { routed: true, noChat: opts?.noChat }); } }, 5000);
       };
       if (runId && !resolvedNow) { queue(null); return; }
       const home = settings.autoSwitchGames !== false && runningTab ? runningTab : null;
@@ -3725,6 +3730,12 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       setAnswerStep({ tabId: soFarTab, text: step });
       (window as any).electronAPI?.cardStage?.({ sent: true, model: preferredModel === 'flash' ? 'Fast' : 'Pro', place: activeTab?.place?.name || '', step });
     };
+    // A spoken question written out by the server (one question tab): the player's words replace "Voice message".
+    const showHeard = (words: string) => {
+      const w = String(words || '').trim().slice(0, 1500);
+      if (!w) return;
+      setTabs((prev) => prev.map((t) => (t.id === soFarTab ? { ...t, messages: t.messages.map((m) => (m.id === userMessage.id ? { ...m, text: w } : m)) } : t)));
+    };
     try {
       const res = await readChatStream(await fetch(chatEndpoint, {
         method: 'POST',
@@ -3786,8 +3797,12 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           ...(!aside && trackerGameRef.current.guideArea ? { guideDone: { slug: trackerGameRef.current.guideArea.slug, ids: [...trackerGameRef.current.guideArea.done].slice(0, 300) } } : {}),
           // Shown as it's written (server.ts chatRoute); the finished answer comes last, as without streaming.
           stream: true,
+          // One question tab (owner, Dec 13 2026): the server picks the answer (small talk the quick reply, the rest
+          // light or medium by type), and writes a spoken question out first. noChat: "Full answer" on a quick reply.
+          oneTab: true,
+          ...(opts?.noChat ? { noChat: true } : {}),
         }),
-      }), showSoFar, () => showStep(tr('chat.stepSearching')), undefined, showStep);
+      }), showSoFar, () => showStep(tr('chat.stepSearching')), (w) => { if (audioBase64 && !aside) showHeard(w); }, showStep);
       clearTimeout(timeoutId);
       if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; }
 
@@ -3874,6 +3889,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       // Premium past the month's safety cap: quick answers until the 1st, and the app says so once.
       if (data.monthCap === true) window.dispatchEvent(new CustomEvent('qc-answer-model-switched', { detail: { to: 'fast', monthCap: true } }));
 
+      if (audioBase64 && !aside && typeof data.heard === 'string') showHeard(data.heard);
       let finalAiText = data.text;
       if (!finalAiText || finalAiText.trim().length === 0) {
         finalAiText = '⚠️ No response generated from the Compendium. Please try rephrasing your inquiry.';
@@ -3890,6 +3906,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         text: finalAiText,
         modelUsed: data.modelUsed || 'Gemini 3.8 Flash',
         ...(aside ? { aside: aside.name } : {}),
+        // A quick reply (small talk, one question tab): "Full answer" under it asks the question properly.
+        ...(data.chat === true ? { chat: true } : {}),
         bannerImageUrl: data.bannerImageUrl,
         // A guest's last question today: the sign-in card shows under this answer.
         ...(data.signInNudge === true ? { signInNudge: true } : {}),

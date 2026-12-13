@@ -18,7 +18,10 @@ import { ask, fetchVisual, searchGames, sendVisualEvent, sendVote, storyConn, ta
 import { forgetGame, gameId, loadGame, loadTalk, rememberGame, recentGames, saveGame, saveTalk } from './webStore';
 import { eraseOnAccount, flushErases } from '../utils/erasePlaythrough';
 import { addTurn, cloudAccount, erasedAt, placeOf, removeTurnCloud, saveTalkCloud, tabFor, talkOf, turnsOf } from './webCloud';
-import { TalkView } from '../components/TalkView';
+import { TALK_VOICES, TalkView } from '../components/TalkView';
+import { VoiceChip } from '../components/TalkMic';
+import { playVoiceSample } from '../utils/voiceSample';
+import { auth } from '../lib/firebase';
 import { mergeTalk } from '../hooks/tabMerge';
 import type { ChatMessage } from '../types';
 import { addEntries, emptyPlaythrough, erasePlayHere, fetchSaveState, loadPlay, savePlay, setState as setPlayState, type Playthrough } from './webPlay';
@@ -28,6 +31,7 @@ import { PlayView } from './PlayView';
 import { goalOf } from './webGoal';
 import { ContinueCard, CoverArt, GameGrid, useWithArt, type ShownGame } from './GameCovers';
 import { useWorthHere } from '../hooks/useWorthHere';
+import { ONE_TAB } from '../utils/oneTab';
 import { LogFacts } from '../components/LogFacts';
 import { setEntryDone } from '../utils/guideProgress';
 import { GuideView } from './GuideView';
@@ -270,6 +274,8 @@ type TurnActions = {
   onVote: (v: 'up' | 'down' | undefined, reason?: string) => void;
   onDelete: () => void;
   onRetry: () => void;
+  /** A quick reply's question, asked for the whole answer (one question tab). */
+  onFull?: () => void;
   onSubscribe: () => void;
   onStop: () => void;
   /** The video was played, the page or picture opened, or "Not right" (counted; Not right hides it). */
@@ -279,6 +285,7 @@ type TurnActions = {
 };
 
 function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act }: { turn: Turn; busy: boolean; soFar?: string; step?: string; heard?: string; onSignIn: () => void; act?: TurnActions }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const [askWhy, setAskWhy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -329,6 +336,10 @@ function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act
       {/* A quick answer because today's thorough ones are used (the server switched): said, as on the desktop. */}
       {turn.answer && turn.switched && turn.answeredWith === 'fast' && (
         <div style={{ fontSize: 12.5, color: 'var(--w-dim)' }}>A quick answer: today’s thorough answers are used up.</div>
+      )}
+      {/* A quick reply (one question tab, Dec 13 2026): its question asked properly, for the whole answer. */}
+      {turn.answer && turn.chat && act?.onFull && !busy && (
+        <button className="w-chip w-chip-sm" data-qc-full-answer="" style={{ justifySelf: 'start' }} onClick={act.onFull}><BookOpen size={13} /> {t('one.fullAnswer')}</button>
       )}
       {turn.answer && act && (
         <div className="w-actions" role="group" aria-label="This answer">
@@ -411,7 +422,8 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
   const t = useT();
   // Full first (owner, Dec 7 2026: "Go with Quick and Full, start in Full"), then the one the player last used of the
   // two (qcw_mode); a question from a link (?ask=) always opens Full.
-  const [tab, setTabState] = useState<Tab>(() => (initialAsk ? 'ask' : LS.get('qcw_mode') === 'talk' ? 'talk' : 'ask'));
+  // (One question tab, Dec 13 2026: Ask is the only question tab; a remembered Talk opens Ask.)
+  const [tab, setTabState] = useState<Tab>(() => (initialAsk || ONE_TAB ? 'ask' : LS.get('qcw_mode') === 'talk' ? 'talk' : 'ask'));
   const setTab = (next: Tab) => { setTabState(next); if (next === 'ask' || next === 'talk') LS.set('qcw_mode', next); };
   const tabRef = useRef(tab);
   tabRef.current = tab;
@@ -444,6 +456,9 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     readingRef.current = r;
     setReadingId(turn.id);
   };
+  // (For "asked out loud, answered out loud": the newest toggleRead.)
+  const readRef = useRef(toggleRead);
+  readRef.current = toggleRead;
   // Leaving the game (or the page) stops the reading.
   useEffect(() => () => readingRef.current?.stop(), []);
   const [play, setPlay] = useState<Playthrough>(emptyPlaythrough());
@@ -560,7 +575,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
 
   const update = (id: string, patch: Partial<Turn>) => setState((s) => ({ ...s, turns: s.turns.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
 
-  const send = async (o: { question: string; quick?: QuickId; audio?: string; shot?: { full: string; thumb: string } | null }) => {
+  const send = async (o: { question: string; quick?: QuickId; audio?: string; shot?: { full: string; thumb: string } | null; noChat?: boolean }) => {
     if (busy) return;
     stopReading();
     setTab('ask');
@@ -590,7 +605,9 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       game, question: o.audio ? t('chat.voiceMessage') : question, image, audio: o.audio, quick: o.quick, history, talk: linesOfMessages(talk), place: state.place, language,
       model: style, guideKey: guide?.key, playthrough: playthroughForRequest(playRef.current) || undefined, done: state.done,
       onText: setSoFar, onStep: setStep, onHeard: (h) => { words = h; setHeard(h); }, signal: stop.signal,
+      ...(o.noChat ? { noChat: true } : {}),
     });
+    if (!words && r.heard) words = r.heard;
     stopRef.current = null;
     setBusy(false);
     setSoFar('');
@@ -602,9 +619,12 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       answer: r.answer, sources: r.sources, guideRefs: r.guideRefs,
       ...(r.title ? { title: r.title } : {}), ...(r.steps ? { steps: r.steps } : {}), ...(r.answeredWith ? { answeredWith: r.answeredWith } : {}),
       ...(r.switched ? { switched: true } : {}), ...(r.qtype ? { qtype: r.qtype } : {}), ...(words ? { heard: words } : {}),
+      ...(r.chat ? { chat: true } : {}),
     };
     const done = { ...turn, ...kept };
     update(turn.id, { ...kept, ...(getAppDue() ? { getApp: true } : {}) });
+    // Asked out loud, answered out loud (one question tab, Dec 13 2026: what Talk did).
+    if (o.audio && r.answer) setTimeout(() => readRef.current?.(done as Turn), 0);
     const place = (r.place as Place | undefined) || state.place;
     if (r.worth) setTimeout(() => redeemWorth(r.worth), 0);
     setState((s) => ({ ...s, ...(r.place ? { place: r.place as Place } : {}), ...(r.done?.length ? { done: [...r.done, ...(s.done || [])].slice(0, 30) } : {}) }));
@@ -699,6 +719,10 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       // Not right: gone after a moment (as on the desktop), so the thanks shows first.
       if (type === 'wrong') setTimeout(() => update(turn.id, { visual: undefined, visualRef: undefined }), 5000);
     },
+    onFull: turn.chat ? () => {
+      const q = turn.voice ? turn.heard || '' : turn.q;
+      if (q) void send({ question: q, noChat: true });
+    } : undefined,
     onRetry: () => {
       // The question again, as asked (a voice question: the words heard, if any).
       const q = turn.voice ? turn.heard || '' : turn.q === 'About your screenshot' ? '' : turn.q;
@@ -787,7 +811,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
           <AccountCta who={who} status={status} onSignIn={() => setTab('me')} onSubscribe={onSubscribe} />
         </div>
         {/* What the mode gives, in one line (owner, Dec 7 2026: Quick and Full "very clearly described to the player"). */}
-        {(tab === 'ask' || tab === 'talk') && (
+        {!ONE_TAB && (tab === 'ask' || tab === 'talk') && (
           <div className="w-col" data-qc-mode-line={tab} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, paddingTop: 7, paddingBottom: 8, borderTop: '1px solid var(--w-line)', fontSize: 12.5, lineHeight: 1.4, color: 'var(--w-dim)' }}>
             <span style={{ width: 7, height: 7, borderRadius: 99, marginTop: 5, flex: 'none', background: tab === 'talk' ? '#5eead4' : 'var(--w-acc)' }} />
             <span style={{ minWidth: 0 }}><b style={{ color: 'var(--w-ink)', fontWeight: 600 }}>{t(tab === 'talk' ? 'main.talk' : 'main.ask')}:</b> {t(tab === 'talk' ? 'mode.quickLine' : 'mode.fullLine')}</span>
@@ -817,9 +841,9 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
         <main className="w-col" style={{ flex: 1, display: 'grid', alignContent: 'start', gap: 28, paddingTop: 20, paddingBottom: 220 }}>
           {!asked && (
             <section style={{ display: 'grid', gap: 16, paddingTop: 12 }}>
-              <h1 className="w-head" style={{ fontSize: 'clamp(24px, 6.5vw, 30px)', margin: 0 }}>{t('full.emptyGame', { game: game.name })}</h1>
-              <p style={{ margin: 0, color: 'var(--w-dim)' }}>{t('full.emptyText')} {isPhone() ? 'Type it, say it, or snap a photo of your screen.' : 'Type it, say it, or paste a screenshot (Ctrl+V).'}</p>
-              <button className="w-chip w-chip-sm" style={{ justifySelf: 'start', color: 'var(--w-dim)' }} onClick={() => setTab('talk')}><AudioLines size={13} /> {t('full.orQuick')}</button>
+              <h1 className="w-head" style={{ fontSize: 'clamp(24px, 6.5vw, 30px)', margin: 0 }}>{t(ONE_TAB ? 'one.emptyGame' : 'full.emptyGame', { game: game.name })}</h1>
+              <p style={{ margin: 0, color: 'var(--w-dim)' }}>{t(ONE_TAB ? 'one.emptyText' : 'full.emptyText')} {isPhone() ? 'Snap a photo of your screen too.' : 'Paste a screenshot too (Ctrl+V).'}</p>
+              {!ONE_TAB && <button className="w-chip w-chip-sm" style={{ justifySelf: 'start', color: 'var(--w-dim)' }} onClick={() => setTab('talk')}><AudioLines size={13} /> {t('full.orQuick')}</button>}
               {guide && (
                 <button className="w-card" onClick={() => setTab('guide')} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12, textAlign: 'left', color: 'inherit', cursor: 'pointer' }}>
                   <BookOpen size={20} style={{ color: 'var(--w-acc)', flex: 'none' }} />
@@ -885,9 +909,30 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
             )}
             {/* Full answers left today. (The Thorough / Quick switch that sat here went with Quick and Full, owner Dec 7
                 2026: Full is always the thorough answer, and Quick is its own tab.) */}
-            {!recording && left !== null && (
+            {/* One question tab (Dec 13 2026): how answers sound (the game's narrator, or a voice) moved here from Talk. */}
+            {!recording && (left !== null || ONE_TAB) && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, fontSize: 12.5, color: 'var(--w-dim)' }}>
-                <span style={{ marginLeft: 'auto' }}>{left === 1 ? t('ask.pillLeftOne') : t('full.leftToday', { n: left })}</span>
+                {ONE_TAB && (
+                  <VoiceChip
+                    immersive={talkImmersive}
+                    voice={talkVoice}
+                    voices={TALK_VOICES.map((v) => ({ id: v.id, name: v.name || t('talk.voiceDevice'), note: v.label ? t(v.label) : '' }))}
+                    labels={{ narrator: t('talk.narrator'), narratorNote: t('talk.narratorNote'), voices: t('talk.voices'), title: t('talk.voiceChip'), hear: t('talk.hear'), stopHearing: t('talk.stopHearing') }}
+                    onSample={(p, onEnd) => {
+                      stopReading();
+                      return playVoiceSample({
+                        voice: p.voice || talkVoice || 'device',
+                        narrator: p.immersive,
+                        game: game.name,
+                        apiBase: getApiBaseUrl(),
+                        token: voiceToken(who) || (async () => (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null)),
+                        onEnd,
+                      });
+                    }}
+                    onPick={(p) => { stopReading(); talkSettings(p.immersive ? { talkNarrator: true } : { talkNarrator: false, talkVoice: p.voice }); }}
+                  />
+                )}
+                {left !== null && <span style={{ marginLeft: 'auto' }}>{left === 1 ? t('ask.pillLeftOne') : t('full.leftToday', { n: left })}</span>}
               </div>
             )}
             {/* A phone: take a photo of the screen, or choose a screenshot already on it (Switch, PlayStation captures). */}
@@ -936,8 +981,8 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
 
       <nav className="w-tabs" aria-label="Sections">
         <div className="w-col" style={{ display: 'flex', paddingLeft: 0, paddingRight: 0 }}>
-          {tabBtn('ask', <MessageCircle size={20} />, t('main.ask'))}
-          {tabBtn('talk', <AudioLines size={20} />, t('main.talk'))}
+          {tabBtn('ask', <MessageCircle size={20} />, t(ONE_TAB ? 'main.one' : 'main.ask'))}
+          {!ONE_TAB && tabBtn('talk', <AudioLines size={20} />, t('main.talk'))}
           {tabBtn('guide', <BookOpen size={20} />, 'Guide')}
           {tabBtn('play', <ScrollText size={20} />, 'Playthrough')}
           {tabBtn('me', <UserRound size={20} />, 'Me')}
