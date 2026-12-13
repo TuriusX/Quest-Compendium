@@ -57,9 +57,20 @@ export type Routing = {
    * OFF unless set true (it waits for the test's result).
    */
   talkFacts?: boolean;
+  /**
+   * "What next" questions search where the player is, not the whole game (owner, Dec 13 2026: an 18-cent answer ran 9
+   * searches on "What should I do next?"; searchPolicy.ts WHAT_NEXT_SEARCH; tested: 30% fewer searches, the same
+   * places and quest logs). On unless set false.
+   */
+  aimWhatNext?: boolean;
+  /**
+   * A light answer that left out where the player is or the quest-log steps gets them from a short Flash step (owner,
+   * Dec 13 2026, with light first back on: in the test 2 of 12 light answers had no quest log). On unless set false.
+   */
+  lightFill?: boolean;
 };
 export type Thinking = 'low' | 'medium' | 'high';
-export const ROUTING_DEFAULTS: Routing = { freeProMarkers: false, playerProDaily: 40000, proTimeoutMs: 25000, openaiPro: '', openaiFast: '', openaiShare: 0, openaiUids: [], openaiOwner: false, openaiSite: false, openaiHelpers: false, promptSplit: false, geminiPro: '', geminiProThinking: 'low', geminiFast: '', geminiFastThinking: 'low', proFallback: '', voiceRule: false, lightFirst: false, lightVoice: true, talkFacts: false };
+export const ROUTING_DEFAULTS: Routing = { freeProMarkers: false, playerProDaily: 40000, proTimeoutMs: 25000, openaiPro: '', openaiFast: '', openaiShare: 0, openaiUids: [], openaiOwner: false, openaiSite: false, openaiHelpers: false, promptSplit: false, geminiPro: '', geminiProThinking: 'low', geminiFast: '', geminiFastThinking: 'low', proFallback: '', voiceRule: false, lightFirst: false, lightVoice: true, talkFacts: false, aimWhatNext: true, lightFill: true };
 const geminiName = (v: unknown) => (/^gemini-[a-z0-9.-]+$/i.test(String(v || '')) ? String(v) : '');
 const thinking = (v: unknown, d: Thinking): Thinking => (v === 'low' || v === 'medium' || v === 'high' ? v : d);
 
@@ -105,6 +116,8 @@ export function normalizeRouting(d: any): Routing {
     lightFirst: d?.lightFirst === true,
     lightVoice: d?.lightVoice !== false,
     talkFacts: d?.talkFacts === true,
+    aimWhatNext: d?.aimWhatNext !== false,
+    lightFill: d?.lightFill !== false,
   };
 }
 

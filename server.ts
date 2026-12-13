@@ -45,7 +45,7 @@ import { streamingService, gameFromStreamTitle, gameFromScreen } from './streami
 import { registerLiveMode, faceProfileFor } from './liveMode';
 import { registerFunnel } from './funnel';
 import { routing, takePlayerPro, PRO_CHAT_MODEL } from './chatRouting';
-import { releaseOf, isNewRelease, cutoffs, searchMode as searchModeFor, asksForSearch, stripSearchAsk, isBlankAnswer, wantsSpecifics, NOT_BLANK, EXISTENCE_RULES, ASK_RULES, FORCE_RULES, FORCE_AGAIN, type SearchMode, withProRules, ROLEPLAY_PERSONA, WHAT_NEXT_IN_FULL, VOICE_RULE, splitPerQuestion } from './searchPolicy';
+import { releaseOf, isNewRelease, cutoffs, searchMode as searchModeFor, asksForSearch, stripSearchAsk, isBlankAnswer, wantsSpecifics, NOT_BLANK, EXISTENCE_RULES, ASK_RULES, FORCE_RULES, FORCE_AGAIN, type SearchMode, withProRules, ROLEPLAY_PERSONA, WHAT_NEXT_IN_FULL, WHAT_NEXT_SEARCH, VOICE_RULE, splitPerQuestion } from './searchPolicy';
 import { asksWhatNext } from './src/utils/whatNext';
 import { isSimpleLookup } from './src/utils/simpleLookup';
 import { needsMedium } from './src/utils/answerEffort';
@@ -2003,7 +2003,11 @@ percentages:
       if ((((usePro || fastApp) && !site) || siteHydrogen) && routingCfg.voiceRule) systemInstruction += `\n\n${VOICE_RULE}`;
       // Last in the prompt, as in the Nov 21 2026 tests (WHAT_NEXT_IN_FULL in searchPolicy.ts), and only for "what next"
       // questions: other questions did a little better without it.
-      if (!site && asksWhatNext(String(question || ''), quick || (isQuickId(req.body.quick) ? req.body.quick : null))) systemInstruction += perQ(`\n\n${WHAT_NEXT_IN_FULL}`);
+      if (!site && asksWhatNext(String(question || ''), quick || (isQuickId(req.body.quick) ? req.body.quick : null))) {
+        systemInstruction += perQ(`\n\n${WHAT_NEXT_IN_FULL}`);
+        // Searches aimed at where the player is, not the whole game (owner, Dec 13 2026; searchPolicy.ts WHAT_NEXT_SEARCH).
+        if (searchOk && routingCfg.aimWhatNext !== false) systemInstruction += perQ(`\n\n${WHAT_NEXT_SEARCH}`);
+      }
       systemInstruction += perQ(`\n\n${systemTimeLine}`);
       // The split: marked parts out of the system prompt and, in order, into the end of the player's message (below).
       const split = splitPerQuestion(systemInstruction, promptSplit);
@@ -2488,6 +2492,34 @@ percentages:
           }
         } catch (e: any) {
           console.log('[chat] Pro marker step skipped:', e?.message);
+        }
+      }
+      // A light answer that left out where the player is or its quest-log steps (owner, Dec 13 2026: light first was rolled
+      // back on Nov 24 for "doing a poorer job filling out the quest log"; in the Dec 13 test 2 of 12 light answers had no
+      // steps): a short Flash step writes just the missing lines, from the same conversation, rules and answer. Only when
+      // they're missing (it ran on every answer in the test and guessed a place wrong once where the answer had none).
+      if (lookup && !chatMode && !site && routingCfg.lightFill !== false && !/Fallback|Offline/i.test(modelUsed)) {
+        const rules = `${systemInstruction}\n${perQuestionText || ''}`;
+        const needSteps = rules.includes('[QUEST LOG STEPS]') && !/<qc-steps>/i.test(responseText);
+        const needPlace = rules.includes('<qc-place>') && !/<qc-place>/i.test(responseText);
+        if (needSteps || needPlace) {
+          try {
+            const shown = responseText.replace(/<qc-([a-z]+)>[\s\S]*?<\/qc-\1>/gi, '').replace(/<qc-[a-z]+\s*\/>/gi, '').trim().slice(0, 8000);
+            const want = [needPlace && 'the <qc-place> line (where the player is, from the screenshot, what they said and what you were told)', needSteps && 'the <qc-steps> line (the quest-log steps for this answer)'].filter(Boolean);
+            const fillCall = ai.models.generateContent({
+              model: MAIN_MODEL,
+              contents: [...contentsPayload, { role: 'model', parts: [{ text: shown }] }, { role: 'user', parts: [{ text: `The answer above has already been written and sent to the player; don't rewrite it. Reply with only ${want.join(' and ')}, following the rules above, and nothing else.` }] }],
+              config: { systemInstruction, temperature: 0.2, maxOutputTokens: 1500, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
+            });
+            const fr: any = await withTimeout(fillCall, 8000, 'Light answer fill');
+            logUsage('light-fill', MAIN_MODEL, fr);
+            const out = String(fr?.text || '');
+            const lines = [needPlace && out.match(/<qc-place>[\s\S]*?<\/qc-place>/i)?.[0], needSteps && out.match(/<qc-steps>[\s\S]*?<\/qc-steps>/i)?.[0]].filter(Boolean);
+            if (lines.length) responseText = `${responseText}\n${lines.join('\n')}`;
+            console.log(`[light-fill] ${needPlace ? 'place ' : ''}${needSteps ? 'steps ' : ''}asked, ${lines.length} filled`);
+          } catch (e: any) {
+            console.log('[light-fill] skipped:', e?.message);
+          }
         }
       }
       // The guide entries the answer used (a checked or flagship page's tags).

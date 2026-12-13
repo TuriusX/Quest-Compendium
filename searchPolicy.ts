@@ -233,6 +233,20 @@ Treat their save and story point as fact: anything that has to be done to reach 
 export const WHAT_NEXT_IN_FULL = WHAT_NEXT_IN_FULL_V3;
 
 /**
+ * Searching for a "what next" question (owner, Dec 13 2026: "It seems like a very general and vague question where most
+ * of the context is passed off the knowing what game is being played"; an answer to "What should I do next?" in a game
+ * with no guide ran 9 searches, 18 cents). Tested on 11 real-style questions (scratchpad/model-compare/results-aim):
+ * 50 searches down to 35, 10.3 to 8.5 cents an answer, the same place and quest log; The Last Faith's answer 12.5 to 6.2
+ * cents with the same route. Rule 3 after the test's one miss: with nothing to go on, it guessed a mission.
+ */
+export const WHAT_NEXT_SEARCH = `[SEARCHING FOR A "WHAT NEXT" QUESTION]
+When the player asks what to do next, where to go now, or to be walked through where they are, and the question names nothing specific:
+1. First work out where the player is and how far along they are, from the screenshot, the place you were given, the playthrough record and the conversation. Say it in the answer in a few words, as you would anyway.
+2. Then search at most twice, and a third time only if both found nothing about that point in the game. Each search names the game and that exact place, boss, quest or story point (for example "<game> after <place> where to go" or "<game> <quest> next step"). Never search the game in general: no overall walkthroughs, beginner tips, best order, "how long to beat" or reviews.
+3. If nothing tells you where they are (no screenshot that shows it, no place, no playthrough record, nothing in the conversation), never guess a particular mission, area or quest and never claim their notes or progress point somewhere. Give the way forward that works from anywhere (the order of the game's main steps, how to find the next objective), with one short search for that order if you need it, and ask where they are or for a screenshot.
+This is only about searching: write the answer as thoroughly as you otherwise would.`;
+
+/**
  * "Why, for this run" (owner, Nov 21 2026: a correct Gale level-up listed Shield and Magic Missile with what they do, but
  * nothing about his Dark Urge Honour Mode run or what's ahead; "as long as it makes sense to add, not fluff"). Under test.
  */

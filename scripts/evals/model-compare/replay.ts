@@ -20,10 +20,15 @@ const only = process.argv.slice(2);
 
 // A model may name its thinking level: gemini-4-hydrogen@low / @medium (Nov 24 2026, the effort test).
 const LEVELS: Record<string, ThinkingLevel> = { minimal: ThinkingLevel.MINIMAL, low: ThinkingLevel.LOW, medium: ThinkingLevel.MEDIUM, high: ThinkingLevel.HIGH };
+// A variant after "+": a rule added to the end of the production system prompt (Dec 13 2026, aimed searching for what-next
+// questions: gemini-4-hydrogen@medium+aim). The rule's text is in the file named by VARIANT_<NAME> (VARIANT_AIM=...).
+const variantRule = (v: string) => (v ? fs.readFileSync(process.env[`VARIANT_${v.toUpperCase()}`] || `scratchpad/model-compare/variant-${v}.txt`, 'utf8').trim() : '');
 async function once(name: string, c: any, withSearch: boolean) {
-  const [model, level] = name.split('@');
+  const [base, variant = ''] = name.split('+');
+  const [model, level] = base.split('@');
+  const rule = variantRule(variant);
   const config: any = {
-    systemInstruction: c.systemInstruction, safetySettings: safety, temperature: c.temperature,
+    systemInstruction: rule ? `${c.systemInstruction}\n\n${rule}` : c.systemInstruction, safetySettings: safety, temperature: c.temperature,
     maxOutputTokens: 8192, ...(withSearch ? { tools: [{ googleSearch: {} }] } : {}),
     ...(level ? { thinkingConfig: { thinkingLevel: LEVELS[level] } } : model.includes('pro') ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
   };
@@ -49,7 +54,7 @@ async function answer(model: string, c: any) {
     r = { ...r2, firstMs: r.totalMs + r2.firstMs, totalMs: r.totalMs + r2.totalMs };
   }
   const inTok = calls.reduce((n, x) => n + x.inTok, 0), outTok = calls.reduce((n, x) => n + x.outTok, 0), searches = calls.reduce((n, x) => n + x.searches, 0);
-  const cost = PRICE[model.split('@')[0]].map((p) => (inTok * p.in + outTok * p.out) / 1e6);
+  const cost = PRICE[model.split('+')[0].split('@')[0]].map((p) => (inTok * p.in + outTok * p.out) / 1e6);
   return { model, text: r.text, firstMs: r.firstMs, totalMs: r.totalMs, calls: calls.length, inTok, outTok, thinkTok: calls.reduce((n, x) => n + x.thinkTok, 0), searches, tokenCost: cost, searchCost: searches * SEARCH };
 }
 
