@@ -3718,6 +3718,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       cardTimer = setTimeout(send, wait);
     };
     // What it's doing before it writes ("Tracking Barcus's travels"): under "Consulting the tomes" and on the pop-up card.
+    // (Also the search the answer goes on to make, Dec 12 2026, owner: "I like how the web app tells the player what its
+    // doing as its searching for the answer": "Searching the web", in every language.)
     const showStep = (step: string) => {
       if (aside || latestSoFar) return;
       setAnswerStep({ tabId: soFarTab, text: step });
@@ -3785,7 +3787,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           // Shown as it's written (server.ts chatRoute); the finished answer comes last, as without streaming.
           stream: true,
         }),
-      }), showSoFar, undefined, undefined, showStep);
+      }), showSoFar, () => showStep(tr('chat.stepSearching')), undefined, showStep);
       clearTimeout(timeoutId);
       if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; }
 

@@ -543,11 +543,12 @@
       const asking = fmt(S.asking, { model: d.model || '' });
       // What it's doing before it writes (Dec 1 2026), in place of "checking": "Tracking Barcus's travels…".
       if (d.step) { row('done', asking); row('now', `${d.step}…`); }
-      else if (d.model === 'Pro' && d.proLong) { row('done', asking); row('now', S.proChecking || ''); }
+      // (No step yet after 8 s, Pro or Fast, not Quick: that it's checking, as the web app says; owner, Dec 12 2026.)
+      else if (d.model && d.proLong) { row('done', asking); row('now', S.proChecking || ''); }
       else row('now', asking);
     } else row('now', d.screen ? S.sending || '' : S.thinking || '');
     clearTimeout(proTimer);
-    if (d.sent && d.model === 'Pro' && !d.proLong) proTimer = setTimeout(() => { if (cur === d) { d.proLong = true; showThinking(d); } }, 8000);
+    if (d.sent && d.model && !d.step && !d.proLong) proTimer = setTimeout(() => { if (cur === d) { d.proLong = true; showThinking(d); } }, 8000);
     $('timerBar').hidden = true;
     paintFoot();
     report();

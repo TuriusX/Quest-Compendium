@@ -1206,18 +1206,29 @@ app.whenReady().then(() => {
    * Open: it closes. With the keyboard, `keys` names the shortcut's keys: holding them, the mouse points (from where
    * the cursor was) and letting go picks; a tap leaves it open to pick with the arrows and Enter, or a click.
    */
+  const QC_DOUBLE_MS = 500;
+  let quickMenuOpenedAt = 0;
   function toggleQuickMenu(mode, keys) {
       if (!mainWindow || mainWindow.isDestroyed()) return;
       // The Quest Compendium button's test in Settings (owner, Nov 22 2026): the press is reported there, nothing opens.
       // 'button': the Quest Compendium button's own key (Settings: qcButtonKey, default Scroll Lock), always the controller.
       const fromPad = mode === 'button' || (mode === 'keys' && padUsedRecently());
       if (qcButtonReport({ via: mode, keys: keys || '', fromPad: mode === 'pad' || fromPad })) return;
-      if (quickWheel.isOpen()) {
+      // A double press of the Quest Compendium button (owner, Dec 12 2026: "make a double press of the QC button
+      // also bring up the full window"): pressed again within QC_DOUBLE_MS of opening the menu, the menu goes and the
+      // panel opens. (Not the keyboard's shortcut, nor the controller combo, which is itself a double-tap.)
+      const doubleable = mode === 'button';
+      if (quickWheel.isOpen() && doubleable && Date.now() - quickMenuOpenedAt < QC_DOUBLE_MS) {
+        quickMenuOpenedAt = 0;
+        console.log(`[wheel] double press (${mode}): the panel`);
+        void wheelToPanel();
+      } else if (quickWheel.isOpen()) {
         quickWheel.close();
       } else if (quickWheel.hasItems()) {
         // The shortcut sent by a controller's macro button (a back paddle set to Alt+Q, the controller used a moment
         // ago): the quick menu for the controller, driven by the sticks, not the hold-and-point of the keyboard.
         openQuickMenu(mode === 'keys' && !fromPad ? { mode: 'keys', keys: acceleratorKeys(keys) } : { mode: 'pad' });
+        if (doubleable) quickMenuOpenedAt = Date.now();
       } else if (isAppVisible) {
         slideOut();
       } else {

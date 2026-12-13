@@ -277,7 +277,7 @@ function ProPatience() {
     const id = setTimeout(() => setShow(true), 8000);
     return () => clearTimeout(id);
   }, []);
-  return show ? <span className="text-[11.5px] text-zinc-400 mt-1">{t('chat.proChecking')}</span> : null;
+  return show ? <span className="pl-8 min-w-0 text-[12.5px] leading-snug text-zinc-400 qc-step-in break-words">{t('chat.proChecking')}</span> : null;
 }
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
@@ -2658,18 +2658,23 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         )}
         {/* Animated 3D Levitating Tome Loader */}
         {isLoading && !answerSoFar && (
-          <div className="flex items-center gap-3 ml-4 mb-4 max-w-[calc(100%-1rem)] min-w-0">
-            <div className="w-5 h-5 shrink-0 flex items-center justify-center animate-magical-flip">
-              <QuestLogo size={16} compact />
+          // What it's doing, on its own line under "Consulting the tomes" (owner, Dec 12 2026: "I like how the web app
+          // tells the player what its doing as its searching for the answer"): the step, whole (it was a cut-off
+          // fragment beside the heading), and with no step yet, after 8 s, that good answers take a moment.
+          <div className="ml-4 mb-4 max-w-[calc(100%-1rem)] min-w-0 grid gap-1" data-qc-waiting="">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-5 h-5 shrink-0 flex items-center justify-center animate-magical-flip">
+                <QuestLogo size={16} compact />
+              </div>
+              <span className="qc-keep-anim shrink-0 font-fantasy font-bold text-xs text-[var(--accent-color)] tracking-wide animate-pulse mt-1">
+                {t('chat.consulting')}
+              </span>
             </div>
-            <span className="qc-keep-anim shrink-0 font-fantasy font-bold text-xs text-[var(--accent-color)] tracking-wide animate-pulse mt-1">
-              {t('chat.consulting')}
-            </span>
             {answerStep ? (
-              <span key={answerStep} data-qc-step="" className="min-w-0 truncate text-[11.5px] text-zinc-400 mt-1 qc-step-in" title={answerStep}>
+              <span key={answerStep} data-qc-step="" className="pl-8 min-w-0 text-[12.5px] leading-snug text-zinc-300 qc-step-in break-words">
                 {answerStep}…
               </span>
-            ) : answerModel === 'pro' && <ProPatience />}
+            ) : <ProPatience />}
           </div>
         )}
       </div>
