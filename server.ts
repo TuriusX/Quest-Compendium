@@ -1390,6 +1390,8 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       if (oneTab) {
         const oneCfg = await routing();
         if (typeof req.body.audioBase64 === 'string' && req.body.audioBase64 && oneCfg.voiceText !== false) {
+          // (Written under "Consulting the tomes" while it's written out; English only, as the thinking line.)
+          if (String(req.body.language || 'English') === 'English') (req as any).appStream?.({ step: 'Listening to your question' });
           const words = await voiceText(getGeminiClient() as any, req.body.audioBase64, { game: String(req.body.activeGame?.name || ''), place: String(req.body.place?.name || '') });
           if (words) {
             voiceHeard = words;
@@ -1756,6 +1758,11 @@ You must respond entirely in ${language}. Do not use English unless the user's l
       // guide notes, the guide order and the quest log follow it). Locate me's check, without its daily allowance.
       // (Not for Talk over the game: loading the whole guide and reading the place held a Talk reply up by seconds, and the
       // model reading the screenshot sees where the player is anyway. Dec 1 2026.)
+      // What it's doing, written while the answer is put together (owner, Dec 13 2026: the pop-up didn't say what the
+      // AI was doing while he waited, as the web app does; a light answer thinks too briefly for a thought headline).
+      // Plain steps from what the server is doing now; the thought headlines follow when there are any. English only.
+      const sayStep = (text: string) => { if (appStream && !chatMode && language === 'English') appStream({ step: text }); };
+      if (imageBase64 && !talkLooks) sayStep('Looking at your screen');
       const guideFull = imageBase64 && guideAreas.length && !talkLooks ? await guideAreasWithPages(guideKey || String(effectiveGame?.name || ''), gameAppId).catch(() => null) : null;
       let placeRead: { area: string; seenText: string; story: string } | null = guideFull?.areas?.length
         ? await readPlaceOnScreen(getGeminiClient(), imageBase64, String(effectiveGame?.name || ''), guideFull, place?.name || '')
@@ -1921,6 +1928,8 @@ percentages:
       step('gameFacts');
       const guidePage = await guidePageFor(effectiveGame?.name, place?.name, gameAppId, guideKey);
       step('guidePage');
+      if (guidePage && place?.name) sayStep(`Reading the guide for ${place.name}`);
+      else if (effectiveGame?.name) sayStep(`Going over what's known about ${effectiveGame.name}`);
       // A checked page (its entries verified; search-pack pages awaiting re-verification are not): its entries come first, preferred over the model's own knowledge, and the answer
       // says which it used (the "From the guide" badge links to them).
       let guideTags: Record<string, GuideRef> = {};

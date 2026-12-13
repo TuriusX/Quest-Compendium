@@ -564,7 +564,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     key: 'full' as const,
                     title: tr('set.sec.full'),
                     immersive: settings.aiMode === 'roleplay',
-                    setStyle: (imm: boolean) => onUpdateSettings({ aiMode: imm ? 'roleplay' : 'standard', fullNarrator: settings.fullNarrator ?? settings.aiMode === 'roleplay' }),
+                    // One question tab: Immersive brings the game's narrator with it, and off goes back to the voice
+                    // (owner, Dec 13 2026: Immersive on, BG3's answers were read in a plain man's voice, not its narrator).
+                    // A different voice can still be picked after. (Two tabs: the voice stayed as it was.)
+                    setStyle: (imm: boolean) => onUpdateSettings({ aiMode: imm ? 'roleplay' : 'standard', fullNarrator: ONE_TAB ? imm : settings.fullNarrator ?? settings.aiMode === 'roleplay' }),
                     voice: (settings.fullNarrator ?? settings.aiMode === 'roleplay') ? 'narrator' : settings.ttsVoice || 'device',
                     setVoice: (v: string) => onUpdateSettings(v === 'narrator' ? { fullNarrator: true } : { fullNarrator: false, ttsVoice: v as any }),
                   },
