@@ -68,6 +68,7 @@ import { readChatStream } from './utils/chatStream';
 import { AnswerSearch } from './components/AnswerSearch';
 import { buildRecap, recapCard, RECAP_GAP_MS } from './utils/recap';
 import { readCloud, writeCloud } from './utils/playthroughCloud';
+import { makePlaySaver, playTarget } from './utils/playSave';
 import { PlaythroughPanel } from './components/PlaythroughPanel';
 import { PreviouslyOn } from './components/PreviouslyOn';
 import { previouslyOn as storyPreviously, type PreviouslyResult } from './utils/previously';
@@ -2265,18 +2266,22 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       writeLocal(playOwner, playGame, merged);
     });
   }, [playGame, playOwner, playUid]);
-  const playSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // One waiting account save per game (audit B8, Dec 14 2026: one timer for all games let game B's edit drop game A's save).
+  const playSaver = useRef(makePlaySaver(writeCloud));
   const updatePlay = (fn: (p: Playthrough) => Playthrough) => {
     if (!playGame) return;
-    const next = fn(playRef.current);
-    if (next === playRef.current) return;
-    playRef.current = next;
-    setPlay(next);
-    writeLocal(playOwner, playGame, next);
-    if (!playUid) return;
-    const uid = playUid, game = playGame;
-    if (playSaveTimer.current) clearTimeout(playSaveTimer.current);
-    playSaveTimer.current = setTimeout(() => void writeCloud(uid, game, next), 800);
+    // An update for the game this was made for (an answer can come back after the player switched games): that game's
+    // own record, not the one on screen (audit B3, Dec 14 2026: it wrote the new game's notes over the old game's).
+    const owner = playOwner, game = playGame;
+    const { base, shown } = playTarget(`${owner}:${game}`, playFor.current, playRef.current, () => readLocal(owner, game));
+    const next = fn(base);
+    if (next === base) return;
+    if (shown) {
+      playRef.current = next;
+      setPlay(next);
+    }
+    writeLocal(owner, game, next);
+    if (playUid) playSaver.current.schedule(playUid, game, next);
   };
   // A playthrough deleted while offline: taken off the account once signed in again (utils/erasePlaythrough).
   useEffect(() => {
@@ -4288,7 +4293,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const shared = tabs.some((t) => t.id !== tabId && eraseKeys([t.name, t.memoryKey, t.activeSteamGame?.name], Number(t.activeSteamGame?.appId) || 0).some((k) => keys.includes(k)));
     if (!shared) {
       // Its record on this computer: cleared (a copy that merges as nothing), and nothing still waiting to be saved.
-      if (playSaveTimer.current && names.some((n) => playKey(n) === playKey(playGame))) { clearTimeout(playSaveTimer.current); playSaveTimer.current = null; }
+      if (playUid) for (const n of names) playSaver.current.cancel(playUid, n);
       for (const n of names) writeLocal(playOwner, n, clearPlaythrough(readLocal(playOwner, n)));
       const lower = new Set(names.map((n) => n.toLowerCase()));
       const without = <T,>(m: Record<string, T> | undefined) => (m && Object.keys(m).some((k) => lower.has(k)) ? Object.fromEntries(Object.entries(m).filter(([k]) => !lower.has(k))) : m);

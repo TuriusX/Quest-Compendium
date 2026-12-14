@@ -6,6 +6,7 @@
  */
 import { addEntries, clearPlaythrough, editState, emptyPlaythrough, mergePlaythrough, readLocal, removeEntry, setState, writeLocal, type PlayKind, type Playthrough } from '../utils/playthrough';
 import { readCloud, writeCloud } from '../utils/playthroughCloud';
+import { makePlaySaver } from '../utils/playSave';
 import { getApiBaseUrl } from '../utils/api';
 import type { Who } from './webApi';
 
@@ -20,25 +21,16 @@ export async function loadPlay(w: Who, game: string): Promise<Playthrough> {
   return merged;
 }
 
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
+// One waiting account save per game (the same saver as the desktop app's, utils/playSave.ts).
+const saver = makePlaySaver(writeCloud);
 export function savePlay(w: Who, game: string, p: Playthrough): void {
   writeLocal(ownerOf(w), game, p);
-  if (!w.user) return;
-  const uid = w.user.uid;
-  const k = `${uid}:${game}`;
-  const old = timers.get(k);
-  if (old) clearTimeout(old);
-  timers.set(k, setTimeout(() => void writeCloud(uid, game, p), 800));
+  if (w.user) saver.schedule(w.user.uid, game, p);
 }
 
 /** Delete this playthrough: the record on this device cleared (a copy that merges as nothing) and nothing left waiting to be saved. */
 export function erasePlayHere(w: Who, game: string): void {
-  if (w.user) {
-    const k = `${w.user.uid}:${game}`;
-    const old = timers.get(k);
-    if (old) clearTimeout(old);
-    timers.delete(k);
-  }
+  if (w.user) saver.cancel(w.user.uid, game);
   writeLocal(ownerOf(w), game, clearPlaythrough(readLocal(ownerOf(w), game)));
 }
 

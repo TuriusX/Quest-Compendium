@@ -133,6 +133,36 @@ export function mergePlaythrough(a: Playthrough, b: Playthrough): Playthrough {
   };
 }
 
+/**
+ * What a device saves to the account: its own copy, plus what another device added there since (audit B2, Dec 14
+ * 2026: two devices on one game each wrote their whole copy, so the last one wiped the other's additions). This
+ * device's own entries and deletions win: an entry it brought back with Undo stays back even though the account still
+ * has its deletion. An entry the account has that this device never saw is kept, unless it predates a "Clear this game"
+ * on either copy.
+ */
+export function mergeForWrite(mine: Playthrough, account: Playthrough | null): Playthrough {
+  if (!account) return mine;
+  const clearedAt = Math.max(mine.clearedAt || 0, account.clearedAt || 0);
+  const have = new Set((mine.entries || []).map((e) => e.id));
+  const known = new Set([...have, ...Object.keys(mine.deleted || {})]);
+  const texts = new Set((mine.entries || []).map((e) => `${e.kind}:${norm(e.text)}`));
+  const theirs = (account.entries || []).filter((e) => !known.has(e.id) && e.at >= clearedAt && !texts.has(`${e.kind}:${norm(e.text)}`));
+  const deleted: Record<string, number> = {};
+  for (const [id, at] of Object.entries(account.deleted || {})) if (!have.has(id)) deleted[id] = at;
+  Object.assign(deleted, mine.deleted || {});
+  const pick = [mine.state, account.state].filter((x): x is SaveState => !!x && Math.max(x.at, x.edited || 0) >= clearedAt)
+    .sort((x, y) => Math.max(y.at, y.edited || 0) - Math.max(x.at, x.edited || 0))[0];
+  const { state: _s, ...rest } = mine;
+  return {
+    ...rest,
+    entries: capKinds([...(mine.entries || []).filter((e) => e.at >= clearedAt), ...theirs].sort((x, y) => y.at - x.at)),
+    deleted: Object.fromEntries(Object.entries(deleted).filter(([, at]) => at > Date.now() - 30 * 86_400_000)),
+    clearedAt,
+    updatedAt: Math.max(mine.updatedAt || 0, account.updatedAt || 0),
+    ...(pick ? { state: pick } : {}),
+  };
+}
+
 /** What a question sends: choices first, then what was found, then the player's notes; at most PLAY_CONTEXT_MAX characters. */
 export function playthroughForRequest(p: Playthrough | null | undefined, notes?: string): { choices: string[]; found: string[]; notes: string; state?: Omit<SaveState, 'at' | 'edited'> } | null {
   if (!p) return null;
