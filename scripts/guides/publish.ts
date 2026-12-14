@@ -11,6 +11,7 @@
  * Then upload Marketing_Website_Files to Netlify as usual. Writes one page per area, a page per game, a guides index,
  * sitemap.xml and robots.txt. Pages that were held back by the checks are never published.
  */
+import { MINE_HREF_JS } from './continueLink';
 import fs from 'fs';
 import path from 'path';
 import { landscapeOf, wideSet, coverSet, ogImageOf, platformList, ttbShown, TTB_MIN_DEFAULT, type IgdbInfo } from './igdbArt';
@@ -2236,7 +2237,7 @@ function accountSlot(): string {
 }
 /** The guides list's "Continue where you left off": the games this browser read last, each with its last-visited page. */
 function continueSection(): string {
-  return `<section data-qc-mine hidden class="mb-8" data-lp="/${LP}" data-t="${esc(JSON.stringify({ cont: ui('mineContinue') }))}"><h2 class="mb-3 text-lg font-bold text-white">${esc(ui('mineTitle'))}</h2><div data-mine-list class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+  return `<section data-qc-mine hidden class="mb-8" data-lp="/${LP}" data-lang="${LANG}" data-t="${esc(JSON.stringify({ cont: ui('mineContinue') }))}"><h2 class="mb-3 text-lg font-bold text-white">${esc(ui('mineTitle'))}</h2><div data-mine-list class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
     <template data-mine-card><a class="flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 hover:border-[#a87ffb]/50 hover:bg-white/[0.06]"><img data-mine-art alt="" class="h-14 w-24 shrink-0 rounded-lg object-cover"><span class="min-w-0 flex-1"><span data-mine-game class="block truncate font-semibold text-white"></span><span data-mine-page class="block truncate text-xs text-zinc-400"></span></span></a></template></section>`;
 }
 function writeAccountScript() {
@@ -2285,19 +2286,20 @@ const ACCOUNT_JS = String.raw`// Signed in on questcompendium.com (scripts/guide
   }
   // The guides list: the games this browser read last ("qcw-last:<key>", written by the area pages), each linking to
   // its last-visited page. Works signed in or not; nothing is fetched from the account.
+  ${MINE_HREF_JS}
   function mine(){
     var sec=document.querySelector('[data-qc-mine]'); if(!sec) return;
-    var M=JSON.parse(sec.dataset.t), lp=sec.dataset.lp, last={};
+    var M=JSON.parse(sec.dataset.t), lp=sec.dataset.lp, lang=sec.dataset.lang||'en', last={};
     try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('qcw-last:')===0){var v=localStorage.getItem(k);if(v)last[k.slice(9)]=v;}}}catch(e){}
     var keys=Object.keys(last); if(!keys.length) return;
     fetch(lp+'guides/index.json').then(function(r){return r.json();}).catch(function(){return fetch('/guides/index.json').then(function(r){return r.json();});}).then(function(ix){
       var games={};(ix.games||[]).forEach(function(g){games[g.key]=g;});
       keys=keys.filter(function(k){return games[k];});
-      return Promise.all(keys.map(function(k){return fetch(lp+'guides/'+k+'/guide.json').then(function(r){return r.ok?r.json():fetch('/guides/'+k+'/guide.json').then(function(x){return x.json();});}).catch(function(){return null;});})).then(function(gs){
+      return Promise.all(keys.map(function(k){return fetch(mineHref(lp,lang,games[k],'')+'guide.json').then(function(r){return r.ok?r.json():fetch('/guides/'+k+'/guide.json').then(function(x){return x.json();});}).catch(function(){return null;});})).then(function(gs){
         var rows=keys.map(function(k,i){var areas=(gs[i]||{}).areas||[];return{k:k,game:games[k],page:areas.find(function(a){return a.slug===last[k];})};});
         var list=sec.querySelector('[data-mine-list]');list.replaceChildren();
         rows.slice(0,6).forEach(function(r){var c=sec.querySelector('template[data-mine-card]').content.firstElementChild.cloneNode(true);
-          c.href=lp+'guides/'+r.k+'/'+(r.page?r.page.slug+'/':'');
+          c.href=mineHref(lp,lang,r.game,r.page?r.page.slug:'');
           var img=c.querySelector('[data-mine-art]');if(r.game.art)img.src=r.game.art;else img.remove();
           c.querySelector('[data-mine-game]').textContent=r.game.game;
           c.querySelector('[data-mine-page]').textContent=r.page?M.cont.replace('{page}',r.page.name):'';
