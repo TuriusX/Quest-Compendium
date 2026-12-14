@@ -13,6 +13,17 @@ const out = fs.mkdtempSync(path.join(os.tmpdir(), 'qc-edition-'));
 try {
   const fixture=(slug:string):Step[]=>JSON.parse(fs.readFileSync('tests/fixtures/illustrated/'+slug+'.json','utf8'));
   const [linear,branched]=catalog;
+  for (const edition of catalog) {
+    assert(Object.keys(edition.pickups).length, 'Review important pickups before registering a route');
+    for (const [id,names] of Object.entries(edition.pickups)) {
+      for (const name of names) {
+        const missing=structuredClone(edition);
+        const stop=missing.book.stops.find(s=>s.id===id)!;
+        stop.copy=stop.copy.replaceAll(name,'item');
+        assert(checkEdition(missing).errors.includes(`${id} instructions omit ${name}`));
+      }
+    }
+  }
   const {book:nautiloid}=linear;
   const steps=fixture('nautiloid');
   for(const e of catalog) {
@@ -87,7 +98,18 @@ try {
   assert.equal(region(geographic.slice(0,5)),'');
   assert.equal(region([...geographic].reverse()),'');
   assert.equal(region(geographic.map(s=>({...s,title:'changed'}))),'');
+  assert.match(html,/Fan Content Policy/);
+  const iconFlag=process.env.QC_ER_ITEM_ICONS;
+  process.env.QC_ER_ITEM_ICONS='1';
   const er=region();
+  process.env.QC_ER_ITEM_ICONS='0';
+  const linked=region();
+  assert.equal((linked.match(/data-page=/g)||[]).length,19);
+  assert.equal((linked.match(/View item on Eldenpedia/g)||[]).length,11);
+  assert.doesNotMatch(linked,/class="print object"/);
+  assert(!fs.existsSync(path.join(out,'assets/illustrated/elden-ring/limgrave/items.webp')));
+  if (iconFlag === undefined) delete process.env.QC_ER_ITEM_ICONS;
+  else process.env.QC_ER_ITEM_ICONS=iconFlag;
   assert.match(er,/data-order="w1 w2 w3 w4 w5 w6"/);
   assert.deepEqual([...er.matchAll(/data-stop="([^"]+)"/g)].map(m=>m[1]),
     ['w1','w3','night','w5','margit','boc','w2','w6','w4']);

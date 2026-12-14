@@ -26,6 +26,8 @@ type Sheet = { file:string; columns:number; rows:number };
 export type Edition = {
   book: Book; flag:string; folder:string; theme?:string; roomReference?:string;
   sheets: Record<string, Sheet>; reviewed: Record<string,string>;
+  // Independently researched pickups, including items absent from the source checklist.
+  pickups: Record<string,string[]>;
 };
 export const standardSheets = {
   scene:{file:'scenes.webp',columns:2,rows:3},
@@ -38,6 +40,7 @@ export const standardSheets = {
 export const catalog: Edition[] = [
   {
     book:nautiloid, flag:'QC_ILLUSTRATED_GUIDES', folder:'', sheets:standardSheets,
+    pickups:{w4:['Gold Key','Eldritch Rune','Elaborate Reliquary'],w5:['Everburn Blade']},
     roomReference:'https://bg3.wiki/wiki/File:Prologue-0{n}.jpg',
     reviewed:{
       "w1": "e64c78dcdfd54bbc680eb2874eeb93e9d1e31046b5c054c6054c67d3eb246908",
@@ -49,6 +52,13 @@ export const catalog: Edition[] = [
   },
   {
     book:limgrave, flag:'QC_ILLUSTRATED_LIMGRAVE', folder:'limgrave', theme:'limgrave.css',
+    pickups:{
+      w1:['Smithing Stone [1]','Crafting Kit'],
+      w3:['Spectral Steed Whistle','West Limgrave map','Whetstone Knife','Ash of War: Storm Stomp'],
+      night:['Spirit Calling Bell','Lone Wolf Ashes'], w5:['Golden Seed','Spirit Jellyfish Ashes'],
+      w2:['Tailoring Tools','Sewing Needle'], w4:['Margit’s Shackle'],
+      w6:['Flask of Wondrous Physick','Crimson Crystal Tear','Sacred Tear'],
+    },
     sheets:{
       ...standardSheets,
       person:{file:'portraits.webp',columns:3,rows:3},
@@ -99,6 +109,11 @@ export function checkEdition(e:Edition) {
   const tiles = new Set<string>();
   const sources = new Set(b.sources.map(([,url])=>url));
   require(b.stops.length && ids.size === b.stops.length, 'Missing or duplicate stop');
+  for (const [id,names] of Object.entries(e.pickups)) {
+    const copy = b.stops.find(stop=>stop.id===id)?.copy || '';
+    require(ids.has(id),'Unknown pickup stop '+id);
+    for (const name of names) require(!!name.trim() && copy.includes(name),`${id} instructions omit ${name}`);
+  }
   require(b.sources.length && [...sources].every(u=>/^https:\/\//.test(u)), 'Missing source URL');
   for (const id of Object.keys(e.reviewed)) require(b.stops.some(s=>s.id===id && s.sourceTitle), 'Missing original step '+id);
   for (const [i,a] of b.art.entries()) {

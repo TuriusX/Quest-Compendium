@@ -10,6 +10,9 @@ export function illustratedGuide(out: string, language: string, key: string, slu
   const edition = catalog.find(e=>e.book.key===key && e.book.slug===slug);
   if (!edition || !(enabled ?? (process.env[edition.flag] === '1'))) return '';
   const {book}=edition;
+  // Keep game-specific references linked when only the scene and portrait art is cleared.
+  const linkedItems = key === 'elden-ring' && process.env.QC_ER_ITEM_ICONS !== '1';
+  const gallery = book.art.map((_,i)=>i).filter(i=>!linkedItems || book.art[i].sheet!=='object');
   const stops=book.stops;
   const issues=[...sourceIssues(edition,steps),...checkEdition(edition).errors];
   if (issues.length) {
@@ -20,6 +23,11 @@ export function illustratedGuide(out: string, language: string, key: string, slu
   const dest = path.join(out, assetRoot);
   fs.mkdirSync(dest, { recursive: true });
   for (const file of assets(edition)) {
+    if (linkedItems && path.basename(file) === edition.sheets.object.file) {
+      const previous = path.join(dest,edition.sheets.object.file);
+      if (fs.existsSync(previous)) fs.unlinkSync(previous);
+      continue;
+    }
     if (path.basename(file)===edition.theme) fs.appendFileSync(path.join(dest,'edition.css'),fs.readFileSync(file));
     else fs.copyFileSync(file,path.join(dest,path.basename(file)));
   }
@@ -33,6 +41,7 @@ export function illustratedGuide(out: string, language: string, key: string, slu
   const credit = (n:number) => book.art[n].sheet === 'object' ? link(book.art[n].creditUrl!,book.itemCredit) : ui.ai;
   function photo(n: number) {
     const {sheet,tile,title} = book.art[n];
+    if (linkedItems && sheet === 'object') return '';
     const {columns,rows} = edition.sheets[sheet];
     const x = (tile % columns) * 100 / Math.max(1,columns-1);
     const row = Math.floor(tile / columns);
@@ -42,6 +51,9 @@ export function illustratedGuide(out: string, language: string, key: string, slu
   const zoom = (n: number) => `<button class="zoom" data-photo="${n}">${photo(n)}</button>`;
   const card = (n: number) => {
     const art = book.art[n];
+    if (linkedItems && art.sheet==='object') {
+      return `<div class="profile"><div><small>${art.label}</small><h4>${art.title}</h4><p>${art.caption}</p><div class="credit">${link(art.creditUrl!,'View item on Eldenpedia')}</div></div></div>`;
+    }
     return `<div class="profile">${zoom(n)}<div><small>${art.label}</small><h4>${art.title}</h4><p>${art.caption}</p>${art.sheet==='object'?`<div class="credit">${credit(n)}</div>`:''}</div></div>`;
   };
   const trips = book.branches ? `<div id="side-trips"><small>${book.tripsIntro}</small><div class="trips">${book.branches.map(b=>
@@ -100,16 +112,17 @@ export function illustratedGuide(out: string, language: string, key: string, slu
       ${trips}
       ${stops.map(room).join('')}
       <details><summary>${ui.sources}</summary><p>${ui.disclosure}</p>${book.sources.map(([name,url])=>link(url,name)).join('<br>')}</details>
+      ${key === 'baldur-s-gate-3' ? `<p class="credit">This unofficial guide is permitted under the ${link('https://company.wizards.com/en/legal/fancontentpolicy','Fan Content Policy')}. Wizards of the Coast has not approved or endorsed it. Some materials belong to Wizards of the Coast. © Wizards of the Coast LLC. Game art © Larian Studios.</p>` : ''}
       <h2>${ui.guide}</h2>
     </div>
     <dialog class="qci reader" aria-label="${ui.gallery}">
-      <div class="bar"><button data-album>${ui.gallery} · ${book.art.length}</button><button data-close aria-label="${ui.close}">✕</button></div>
+      <div class="bar"><button data-album>${ui.gallery} · ${gallery.length}</button><button data-close aria-label="${ui.close}">✕</button></div>
       <div data-index><p>${ui.disclosure}</p><div class="tiles">
-        ${book.art.map((a,n)=>`<button data-photo="${n}">${photo(n)}${a.title}<small>${a.sheet==='object'?book.itemCredit:ui.ai}</small></button>`).join('')}
+        ${gallery.map(n=>`<button data-photo="${n}">${photo(n)}${book.art[n].title}<small>${book.art[n].sheet==='object'?book.itemCredit:ui.ai}</small></button>`).join('')}
       </div></div>
       <div data-viewer><div aria-live="polite">
-        ${book.art.map((a,n)=>`<div data-page="${n}">${photo(n)}<small>${credit(n)} · ${a.label}</small><h3>${a.title}</h3><p>${a.caption}</p>
-          <a href="#${book.stops[a.stop].id}">${ui.go} · ${book.stops[a.stop].room} →</a></div>`).join('')}
+        ${gallery.map(n=>`<div data-page="${n}">${photo(n)}<small>${credit(n)} · ${book.art[n].label}</small><h3>${book.art[n].title}</h3><p>${book.art[n].caption}</p>
+          <a href="#${book.stops[book.art[n].stop].id}">${ui.go} · ${book.stops[book.art[n].stop].room} →</a></div>`).join('')}
       </div><div class="bar"><button data-delta="-1">← ${ui.prev}</button><span data-counter></span><button data-delta="1">${ui.next} →</button></div></div>
     </dialog>
   </template><script defer src="${assetRoot}/edition.js"></script>`;

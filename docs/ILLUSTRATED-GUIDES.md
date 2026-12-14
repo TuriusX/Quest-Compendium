@@ -14,6 +14,14 @@ Use the English `page.json` files written by a guide build. For example, a publi
 6. **Run checks.** `npm run guides:illustrate -- check` checks registered routes and decodes the local WebPs. Add local area filenames to check against current data. It exits unsuccessfully for unresolved conflicts, source changes or unregistered pages. A plan can still be created for those pages. Run the normal repository checks and inspect the generated preview at phone and desktop sizes.
 7. **Release separately.** Review a full site preview, including owner editing, navigation, Ask and app fragments. Set only the approved edition’s build flag at release. Remove that flag and regenerate to roll back. An approved code change alone does not publish a guide.
 
+### Check pickups at the point of play
+
+Before drafting a stop, follow the route in both directions and check a second source for unlocks, keys, permanent upgrades, unique rewards and quest items. Check shops, chests, side rooms, bodies and dialogue rewards even if the generated item list is empty. Record the important finds by stop in `catalog.ts` under `pickups`. An area without important items can have a documented empty list.
+
+Write where to look, what to do and why it matters in the route before the player leaves that location. Show costs and prerequisites when relevant. Keep optional visits clearly marked. The checker looks for each reviewed name in that stop's prose. A picture, checklist, note or mention in a different stop cannot satisfy it. This catches regressions in known finds. An editor still needs to identify omissions from the source list.
+
+The public Limgrave build links each item to Eldenpedia. Keep `QC_ER_ITEM_ICONS` unset unless reuse of the game icons is cleared. The BG3 route includes the unofficial fan content notice and source credits. Keep it freely accessible.
+
 ### Nightly editorial review
 
 Each enabled illustrated edition protects the English walkthrough for that game and area. Set the edition flag on the persistent Cloud Run job so both the website rebuild and the nightly writers see it. A one-off publish override leaves the next scheduled build unprotected. Deploy the same reviewed code to the job before enabling a flag. Turning the flag off also releases that lock.

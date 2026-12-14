@@ -135,7 +135,7 @@ export const nautiloid = {
       "sourceTitle": "Free Shadowheart in the Ceremorphosis Chambers",
       "room": "Pod chamber",
       "title": "Find the rune for Shadowheart",
-      "copy": "Pass the two chairs and look for **Shadowheart’s pod**. Examine the console next to her. The empty socket tells you what you’re looking for.\nTake the east exit into the adjoining chamber. Walk past the standing pod to the body at the far end and take the **Eldritch Rune**.\nReturn to Shadowheart, insert the Eldritch Rune into her console and use the illithid option to open the pod. Invite her along.\nBefore going through the helm doors, use the restoration device. If you want the Everburn Blade, prepare Command on a character who knows the spell.",
+      "copy": "Pass the two chairs and look for **Shadowheart’s pod**. Examine the console next to her. The empty socket tells you what you’re looking for.\nTake the east exit into the adjoining chamber. Take the **Gold Key** from the dead thrall just inside. Keep going past the standing pod to the body at the far end for the **Eldritch Rune**. The two bodies hold different items.\nReturn to Shadowheart, insert the Eldritch Rune into her console and use the illithid option to open the pod. Invite her along. Use the Gold Key on the **Elaborate Reliquary** beside her pod.\nBefore going through the helm doors, use the restoration device. If you want the Everburn Blade, prepare Command on a character who knows the spell.",
       "next": "Once everyone is ready, go through the helm doors together.",
       "help": [
         "The console won’t respond",
@@ -180,7 +180,7 @@ export const nautiloid = {
       "sourceTitle": "Escape the Nautiloid Helm",
       "room": "The helm",
       "title": "Reach the transponder in 15 turns",
-      "copy": "You have **15 turns**. Identify the transponder on the far west side of the helm and choose one party member to reach it. Keep that character moving each turn.\nThe mind flayer and Commander Zhalk are occupied with each other. Go around them. Use Dash to cover open ground while the others clear imps from your route. More enemies arrive as you approach the far end.\nWhen you reach the **transponder**, select it and connect the nerves. This ends the encounter for the whole party, so finish any optional looting first.",
+      "copy": "You have **15 turns**. Identify the transponder on the far west side of the helm and choose one party member to reach it. Keep that character moving each turn.\nThe mind flayer and Commander Zhalk are occupied with each other. Go around them. Use Dash to cover open ground while the others clear imps from your route. More enemies arrive as you approach the far end.\nIf you want the **Everburn Blade**, have Shadowheart cast **Command → Drop** on Zhalk while your runner moves ahead. If the spell succeeds, pick up the sword from the floor beside him. You can leave him alive. If you’re short on turns, go straight to the controls.\nWhen you reach the **transponder**, select it and connect the nerves. This ends the encounter for the whole party, so finish any optional looting first.",
       "next": "After the crash, pick up the trail on the Ravaged Beach.",
       "help": [
         "Do I need to beat Zhalk?",

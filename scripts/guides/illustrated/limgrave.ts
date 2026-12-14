@@ -17,7 +17,7 @@ export const limgrave = {
       "sourceTitle": "First Steps in West Limgrave",
       "room": "The First Step",
       "title": "Find the Church of Elleh",
-      "copy": "Step out of the Stranded Graveyard lift and activate **The First Step** Site of Grace. Look north for a ruined church with a broken bell tower. The mounted knight patrolling the road is the Tree Sentinel. Give him a wide berth.\nSlip past him on the grass, then head into the **Church of Elleh**. Touch the grace inside. You’ll be coming back here for the bell once you have a mount.",
+      "copy": "Step out of the Stranded Graveyard lift and activate **The First Step** Site of Grace. Look north for a ruined church with a broken bell tower. The mounted knight patrolling the road is the Tree Sentinel. Give him a wide berth.\nSlip past him on the grass, then head into the **Church of Elleh**. Touch the grace inside and collect the **Smithing Stone [1]** from the anvil.\nSpeak to **Merchant Kalé** by the fire. His **Crafting Kit** costs 300 runes and unlocks item crafting. Short on runes? You’ll come back for the bell once you have a mount.",
       "next": "Leave the church and follow the road northeast through the trees.",
       "help": [
         "The knight keeps following me",
@@ -108,7 +108,7 @@ export const limgrave = {
       "id": "night",
       "room": "Elleh at night",
       "title": "Come back for the Spirit Calling Bell",
-      "copy": "With the whistle in your inventory, travel back to **Church of Elleh**. If the sun is still up, rest and pass time until nightfall.\nLook for a blue figure sitting on the broken wall. Speak with **Renna** and tell her you can call the spectral steed. She gives you the bell and Lone Wolf Ashes. The bell works automatically when you use an eligible spirit ash.",
+      "copy": "With the whistle in your inventory, travel back to **Church of Elleh**. If the sun is still up, rest and pass time until nightfall.\nLook for a blue figure sitting on the broken wall. Speak with **Renna** and tell her you can call the spectral steed. She gives you the **Spirit Calling Bell** and **Lone Wolf Ashes**. The bell works automatically when you use an eligible spirit ash.",
       "next": "Return to Gatefront for the road north. If you’d rather explore, start one of the side trips.",
       "help": [
         "Renna is missing",
@@ -151,7 +151,7 @@ export const limgrave = {
       "sourceTitle": "Stormhill Exploration",
       "room": "Stormhill",
       "title": "Ride through Stormgate",
-      "copy": "Start at Gatefront and ride through the arch into **Stormgate**. A troll drops onto the road ahead. Stay on Torrent and keep moving past the archers rather than stopping under the arch.\nFollow the uphill road. Look for the small golden tree on the way to **Stormhill Shack**. At the shack, touch the grace and speak with Roderika several times.",
+      "copy": "Start at Gatefront and ride through the arch into **Stormgate**. A troll drops onto the road ahead. Stay on Torrent and keep moving past the archers rather than stopping under the arch.\nFollow the uphill road. Take the **Golden Seed** from the base of the little glowing tree beside the road. At the **Stormhill Shack** grace, choose Flasks to spend it on an extra flask charge if you have enough seeds.\nSpeak with **Roderika** inside until she gives you the **Spirit Jellyfish Ashes**. If she has already moved on, talk to her at Roundtable Hold.",
       "next": "Follow the main road northwest toward the castle and the tunnel guarded by soldiers.",
       "help": [
         "The archers keep knocking me down",
@@ -359,8 +359,8 @@ export const limgrave = {
       "sourceTitle": "Ravines and Southern Waters",
       "room": "Murkwater Cave",
       "title": "Find the cave and spare Patches",
-      "copy": "From the north end of Agheel Lake, follow the shallow river north beneath the bridge. Expect an invasion by **Bloody Finger Nerijus**. Keep your distance until Yura can help, then finish the fight.\nLook for **Murkwater Cave** in the western bank. Inside, watch for tripwires with bells. In the boss chamber, open the chest to trigger Patches’ ambush.\nWhen Patches begs for mercy, stop attacking. Accept his surrender. Return after resting to browse his shop.",
-      "next": "Take Margit’s Shackle to Castleward Tunnel or return to Gatefront and ride uphill.",
+      "copy": "From the north end of Agheel Lake, follow the shallow river north beneath the bridge. Expect an invasion by **Bloody Finger Nerijus**. Keep your distance until Yura can help, then finish the fight.\nLook for **Murkwater Cave** in the western bank. Inside, watch for tripwires with bells. In the boss chamber, open the chest to trigger Patches’ ambush.\nWhen Patches begs for mercy, stop attacking. Accept his surrender. Return after resting to browse his shop. If you want help with the castle boss, buy **Margit’s Shackle** for 5,000 runes. Use it during Margit’s first phase to pin him briefly.",
+      "next": "Return to Gatefront and ride uphill, or travel straight to Castleward Tunnel if you’ve already reached it.",
       "help": [
         "The cave entrance is sealed",
         "Finish the invasion in the ravine first. Once the fight ends, check the western cliff wall again."

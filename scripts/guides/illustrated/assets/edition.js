@@ -79,7 +79,10 @@
     if ('mode' in data) mode(el.closest('.stop'), data.mode);
     if ('pin' in data) pin(el.closest('.stop'), data.pin);
     if ('album' in data) show(null);
-    if ('photo' in data) show(Number(data.photo));
+    if ('photo' in data) {
+      const index = pages.findIndex(p => p.dataset.page === data.photo);
+      if (index >= 0) show(index);
+    }
     if ('delta' in data) advance(Number(data.delta));
     if ('close' in data || (dialog.contains(el) && el.matches('a'))) dialog.close();
   }
