@@ -46,6 +46,51 @@ around it.
 - **Every AI call is logged to the spending ledger** (`logUsage` / spend days). New AI calls must be logged the same way.
 - **Holiday code freeze, Dec 20 2026 – Jan 2 2027:** fixes only.
 
+## Product decisions and what testing showed (check a proposal against these first)
+
+These came from the owner's own tests and choices. A change that goes against one needs new evidence and the owner's OK;
+say which one it touches.
+
+**Answers**
+- **Fun and thorough.** A quick reply can be short and cheeky; a game answer is thorough. Answers are never made shorter or
+  less useful to save money. Proposals to cap answer length, answer with only the next step, or ask a clarifying question
+  instead of answering conflict with this.
+- **Full answers, no summaries** (Nov 23 2026). The pop-up card over the game shows and reads the whole answer; a separate
+  summary call was tried and dropped. Hint levels and a hint mode were removed (Nov 20).
+- **Effort leans toward the better answer.** A light-first default was tried on Nov 24 and rolled back the same evening:
+  it knew less about where the player was. Since Dec 14 an AI router (`answerRouter.ts`, Flash-Lite) picks a quick reply,
+  light or medium per question, and leans medium on purpose ("I would rather err on the side of the better answer").
+  The word rules in `src/utils/answerEffort.ts` are only its fallback (router error or over 3 s). A question with "?" is
+  never given the quick reply.
+- **Owner blind tests picked fuller answers** (Nov 21–22 2026, real conversations). An AI judge proved noisy in the Nov 5
+  comparison; answer evaluations use fact checks against sources, not a model's opinion.
+- **Checked facts may never lower answer quality** (Nov 8). On Nov 22, low effort answering from stored facts gave 4 wrong
+  answers against 0, so stored facts don't replace thinking on low effort. Reusing facts to cut cost needs the same kind
+  of test first.
+- **When a player's light answers run out, a question uses a full one** (and the other way round). It's in the code on
+  purpose (Nov 21, comment in `server.ts`), so a player isn't stopped while they still have questions. Changing it changes
+  what players get; it's the owner's call.
+- **Small talk doesn't use a game question** (one question tab, Dec 13): it has its own daily allowance. Once that's
+  used up, small talk goes down the game-answer path at light effort (comment in `server.ts`).
+
+**Tested and dropped or tabled** (don't rebuild without a reason that's new)
+- Achievements as a measure of progress (Dec 7: less accurate); reading save files (shelved).
+- Live mode's talking faces (Dec 8: too expensive; `FACES_TABLED`).
+- Question packs for sale (Nov 16: shelved until players regularly reach the cap).
+- "Previously on…" (Chronicle) is built and switched off in `config/chronicle`.
+- Automated checks against game wikis: most wikis ban AI bots, and Fandom sits behind a bot check (Nov 25).
+
+**Guides**
+- The fact-page layout (badges, "what matters", checklists ahead of the route) dates from Nov 9. Putting the walkthrough
+  first fits "don't over-emphasize missables", but it changes every page, so it's the owner's decision.
+- Pictures: captures, IGDB, press kits, Steam and wikis are fine with credit; AI-made pictures only when they truly help.
+- Guide text is fixed through owner edits (`guideEdits`, laid over the page at publish so rebuilds can't undo them), not
+  by editing the page record directly.
+
+**Where to find the numbers.** The owner can share `/admin/stats` (spending by day, source and area, from `spendDays`), the
+Monday report (install funnel, questions, votes) and the live `config/*` switches. Ask instead of guessing; code defaults
+are not what's live.
+
 ## Rules for agents
 
 - Never print, log or commit secrets; keys live in Secret Manager only.
