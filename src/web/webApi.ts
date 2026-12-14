@@ -100,11 +100,13 @@ export type Turn = {
   heard?: string;
   /** A quick reply (one question tab, Dec 13 2026: small talk and short follow-ups); "Full answer" asks it properly. */
   chat?: boolean;
+  /** The model that answered ("Gemini 4 Hydrogen (low)"), shown under the answer as on the desktop. */
+  model?: string;
 };
 
 export type AnswerStep = { kind: 'step' | 'choice' | 'warning'; text: string; label?: string; where?: string };
 
-export type AskResult = Pick<Turn, 'answer' | 'sources' | 'guideRefs' | 'problem' | 'title' | 'steps' | 'answeredWith' | 'switched' | 'qtype' | 'chat' | 'heard'> & {
+export type AskResult = Pick<Turn, 'answer' | 'sources' | 'guideRefs' | 'problem' | 'title' | 'steps' | 'answeredWith' | 'switched' | 'qtype' | 'chat' | 'heard' | 'model'> & {
   place?: Place | null;
   /** Choices made and key items the answer noted (Your playthrough). */
   remember?: { kind: 'choice' | 'found'; text: string }[];
@@ -257,6 +259,7 @@ export async function ask(w: Who, o: {
       ...(data.switched === true ? { switched: true } : {}),
       ...(typeof data.qtype === 'string' ? { qtype: data.qtype } : {}),
       ...(data.chat === true ? { chat: true } : {}),
+      ...(typeof data.modelUsed === 'string' && data.modelUsed.trim() ? { model: data.modelUsed.trim().slice(0, 80) } : {}),
       ...(typeof data.heard === 'string' && data.heard.trim() ? { heard: data.heard.trim().slice(0, 1500) } : {}),
       sources: Array.isArray(data.sourceLinks) ? data.sourceLinks.filter((l: any) => l && /^https:\/\//.test(String(l.url || ''))) : undefined,
       guideRefs: Array.isArray(data.guideRefs) ? data.guideRefs.slice(0, 6) : undefined,

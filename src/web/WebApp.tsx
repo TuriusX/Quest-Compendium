@@ -32,6 +32,7 @@ import { goalOf } from './webGoal';
 import { ContinueCard, CoverArt, GameGrid, useWithArt, type ShownGame } from './GameCovers';
 import { useWorthHere } from '../hooks/useWorthHere';
 import { ONE_TAB } from '../utils/oneTab';
+import { modelLabel } from '../utils/answerModel';
 import { LogFacts } from '../components/LogFacts';
 import { setEntryDone } from '../utils/guideProgress';
 import { GuideView } from './GuideView';
@@ -333,6 +334,9 @@ function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act
           <ReactMarkdown remarkPlugins={MD_PLUGINS} components={{ a: Link }}>{turn.answer}</ReactMarkdown>
         </div>
       )}
+      {/* Which model answered, under the answer as on the desktop (owner, Dec 13 2026: the web app didn't say whether it
+          was Hydrogen low or medium). */}
+      {turn.answer && modelLabel(turn.model) && <div style={{ fontSize: 11.5, color: 'var(--w-dim)' }}>{modelLabel(turn.model)}</div>}
       {/* A quick answer because today's thorough ones are used (the server switched): said, as on the desktop. */}
       {turn.answer && turn.switched && turn.answeredWith === 'fast' && (
         <div style={{ fontSize: 12.5, color: 'var(--w-dim)' }}>A quick answer: today’s thorough answers are used up.</div>
@@ -617,7 +621,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     if (r.problem) { update(turn.id, { problem: r.problem, ...(words ? { heard: words } : {}) }); return; }
     const kept = {
       answer: r.answer, sources: r.sources, guideRefs: r.guideRefs,
-      ...(r.title ? { title: r.title } : {}), ...(r.steps ? { steps: r.steps } : {}), ...(r.answeredWith ? { answeredWith: r.answeredWith } : {}),
+      ...(r.title ? { title: r.title } : {}), ...(r.steps ? { steps: r.steps } : {}), ...(r.answeredWith ? { answeredWith: r.answeredWith } : {}), ...(r.model ? { model: r.model } : {}),
       ...(r.switched ? { switched: true } : {}), ...(r.qtype ? { qtype: r.qtype } : {}), ...(words ? { heard: words } : {}),
       ...(r.chat ? { chat: true } : {}),
     };

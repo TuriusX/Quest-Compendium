@@ -47,7 +47,7 @@ export function turnsOf(tab: GameTab, max = 20): Turn[] {
       id: `c-${m.id}`,
       q: q || 'About your screenshot',
       at: m.timestamp || 0,
-      ...(a && typeof a.text === 'string' && a.modelUsed !== 'Limit Reached' ? { answer: a.text, sources: a.sourceLinks, visual: a.visual, guideRefs: (a as any).guideRefs, ...(a.title ? { title: a.title } : {}), ...(Array.isArray(a.steps) && a.steps.length ? { steps: a.steps as any } : {}), ...((a as any).visualRef ? { visualRef: (a as any).visualRef } : {}) } : {}),
+      ...(a && typeof a.text === 'string' && a.modelUsed !== 'Limit Reached' ? { answer: a.text, sources: a.sourceLinks, visual: a.visual, guideRefs: (a as any).guideRefs, ...(a.title ? { title: a.title } : {}), ...(Array.isArray(a.steps) && a.steps.length ? { steps: a.steps as any } : {}), ...((a as any).visualRef ? { visualRef: (a as any).visualRef } : {}), ...(a.modelUsed && a.modelUsed !== 'web' ? { model: String(a.modelUsed) } : {}) } : {}),
       ...(a && a.modelUsed === 'Limit Reached' ? { problem: { text: String(a.text || '') } } : {}),
     });
   }
@@ -64,7 +64,7 @@ export function placeOf(tab?: GameTab): Place | null {
  */
 export function withTurn(cloud: TabState, game: Game, turn: Turn, place: Place | null, now = Date.now()) {
   // The answer's heading and steps go too, so the desktop's quest log can set its Now from a question asked here.
-  return withTurnShared(cloud, game, turn, place, now, { ...(turn.title ? { title: turn.title } : {}), ...(turn.steps?.length ? { steps: turn.steps as any } : {}) });
+  return withTurnShared(cloud, game, turn, place, now, { ...(turn.title ? { title: turn.title } : {}), ...(turn.steps?.length ? { steps: turn.steps as any } : {}), ...(turn.model ? { model: turn.model } : {}) });
 }
 
 /** This game's Talk conversation on the account. */
