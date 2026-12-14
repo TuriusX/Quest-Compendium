@@ -71,6 +71,7 @@ import path from 'path';
 import { db, gameKey } from '../guides/common';
 import { getAuth } from 'firebase-admin/auth';
 import { deployToNetlify } from './netlify';
+import { readSiteState, sitePending, settlePublish } from './sitePending';
 import { steamCandidates } from './steam';
 import { promote } from '../guides/promote';
 import { SEARCH_DOLLARS, OPENAI_SEARCH_DOLLARS } from '../../usage';
@@ -914,13 +915,14 @@ async function main() {
   // Why the pipeline's own queue did nothing: its budget, or nothing it may run (repairs on hold, new guides paused).
   if (!done) report.push(aiRoom > 0.25 && dayRoom() > 0.25 ? `Nothing for the pipeline's own queue to run${hold ? ' (repairs on hold' : ''}${hold && !NEW_GUIDES ? ', new guides paused)' : hold ? ')' : !NEW_GUIDES ? ' (new guides paused)' : ''}.` : `The pipeline's own queue stopped: ${capReached()}.`);
 
-  // The owner's changes on the site (the editor's Fix now and picture tools, /admin/images): published tonight.
-  const editorState: any = (await db().collection('system').doc('editor').get()).data() || {};
-  const editorDirtyAt = Number(editorState.dirtyAt || 0);
-  if (editorDirtyAt > Number(editorState.publishedAt || 0)) changed = true;
+  // The website marked as needing publication (the owner's editor and picture tools, undo, and the flagship and core
+  // programmes, which no longer publish themselves since Dec 14 2026): published tonight. The mark clears only once
+  // Netlify has deployed (sitePending.ts), so a failed rebuild or deploy leaves it for the next run.
+  const siteState = await readSiteState(db());
+  if (sitePending(siteState)) changed = true;
 
   // ---- 4. publish and deploy ----
-  // One publish and deploy at a time (the flagship job publishes too): waits up to 15 minutes for the site lock.
+  // One publish and deploy at a time (this run, a manual publishSite.ts): waits up to 15 minutes for the site lock.
   const siteLock = changed && !DRY ? await waitForGuideLock(SITE_LOCK, 'publish and deploy', 15 * 60_000) : null;
   if (siteLock && isRefusal(siteLock)) {
     report.push(`🔒 ${lockedLine(siteLock, 'The website')}`);
@@ -931,12 +933,12 @@ async function main() {
     if (p.ok) {
       const oe = (p.out.match(/Owner edits: [^\n]+/) || [])[0];
       if (oe) report.push(`✏️ ${oe}`);
-      if (editorDirtyAt) await db().collection('system').doc('editor').set({ publishedAt: editorDirtyAt }, { merge: true });
     }
     if (p.ok && process.env.NETLIFY_AUTH_TOKEN && process.env.NETLIFY_SITE_ID) {
       try {
         const n = await deployToNetlify('Marketing_Website_Files', process.env.NETLIFY_SITE_ID, process.env.NETLIFY_AUTH_TOKEN);
         report.push(`🚀 Deployed to Netlify (${n.uploaded} changed file(s) uploaded).`);
+        await settlePublish(db(), siteState, true);
         // Every compendium link on the live site (a compendium link should never lead to a missing page).
         const { checkCompendiumLinks } = await import('./linkCheck');
         const lc = await checkCompendiumLinks();

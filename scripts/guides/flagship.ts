@@ -47,9 +47,9 @@ import { isTransient, buildEvidencePack, buildGameEvidence, lean, storedEvidence
 import { ProQuotaWait } from './reviewerQuota';
 import { apiLimits, searchesToday, pipelineRoom, SearchDayWait } from '../../apiLimits';
 import { promote, stageCopy, discard, archiveStage } from './promote';
-import { deployToNetlify } from '../pipeline/netlify';
+import { markSitePending } from '../pipeline/sitePending';
 import { FieldValue } from 'firebase-admin/firestore';
-import { acquireGuideLock, waitForGuideLock, isRefusal, lockedLine, releaseGuideLocks, SITE_LOCK, type GuideLock } from './guideLock';
+import { acquireGuideLock, isRefusal, lockedLine, releaseGuideLocks, type GuideLock } from './guideLock';
 import { guardRebuild, carryOver, contradictedNames } from './rebuildGuard';
 import { holdReplacement, lockedEdition } from './illustrated/editorial';
 import { stopPage } from '../pipeline/budgetRules';
@@ -1306,34 +1306,16 @@ Google's spend-based rate limit, ${rateLimits} times: stopped; next run carries 
   if (buildStep && st.progress?.[buildStep]?.phase === 'done' && room() >= 0.5 && Date.now() - RUN_STARTED < MINUTES * 60_000) return program();
 }
 
-/** The website, when anything went live: published and deployed to Netlify. */
+/**
+ * When anything went live: the website is marked as needing publication, and the 9 a.m. pipeline run publishes and
+ * deploys it (owner, Dec 14 2026: the flagship job no longer publishes itself; its 2 GiB job ran out of memory in the
+ * publish every day, exit 137). The mark clears only after a successful Netlify deploy (scripts/pipeline/sitePending.ts).
+ * To put it out sooner: scripts/pipeline/publishSite.ts.
+ */
 async function publishSite() {
   if (arg('no-publish') === 'true') return;
-  // The site-wide lock: one publish and deploy at a time (the pipeline's, this job's, a manual one), waiting up to
-  // 15 minutes for another to finish.
-  const lk = await waitForGuideLock(SITE_LOCK, 'publish and deploy', 15 * 60_000);
-  if (isRefusal(lk)) { console.log(lockedLine(lk, 'the website')); return; }
-  try { await publishAndDeploy(); } finally { await lk.release(); }
-}
-
-async function publishAndDeploy() {
-  const cli = path.join(process.cwd(), 'node_modules', 'tsx', 'dist', 'cli.mjs');
-  const r = spawnSync(process.execPath, [cli, 'scripts/guides/publish.ts'], { encoding: 'utf8', timeout: 30 * 60_000, maxBuffer: 64 * 1024 * 1024, stdio: 'inherit' });
-  // A publish that failed leaves a partial site: never deploy it (it would take the missing pages off the live site).
-  if (r.status !== 0) { console.log(`Publishing failed (exit ${r.status ?? r.signal}); nothing deployed, the live site is unchanged.`); return; }
-  if (process.env.NETLIFY_AUTH_TOKEN && process.env.NETLIFY_SITE_ID) {
-    try {
-      const n = await deployToNetlify('Marketing_Website_Files', process.env.NETLIFY_SITE_ID, process.env.NETLIFY_AUTH_TOKEN);
-      console.log(`Deployed to Netlify (${n.uploaded} changed file(s)).`);
-      // Every compendium link on the live site, for the pipeline summary.
-      const { checkCompendiumLinks } = await import('../pipeline/linkCheck');
-      const lc = await checkCompendiumLinks();
-      await db().collection('system').doc('pipeline').set({ linkCheck: { at: Date.now(), checked: lc.checked, broken: lc.broken.slice(0, 50), by: 'flagship job' } }, { merge: true });
-      console.log(`Compendium links: ${lc.checked} checked, ${lc.broken.length} broken.`);
-    } catch (e: any) {
-      console.log(`Netlify deploy failed: ${e?.message}`);
-    }
-  }
+  await markSitePending(db(), 'flagship');
+  console.log('Website marked as needing publication; the next daily pipeline run publishes it.');
 }
 
 /**

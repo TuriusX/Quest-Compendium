@@ -8,6 +8,8 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { waitForGuideLock, isRefusal, lockedLine, SITE_LOCK } from '../guides/guideLock';
 import { deployToNetlify } from './netlify';
+import { db } from '../guides/common';
+import { readSiteState, settlePublish } from './sitePending';
 
 async function main() {
   const lock = await waitForGuideLock(SITE_LOCK, 'publish and deploy', 15 * 60_000);
@@ -16,6 +18,8 @@ async function main() {
     process.exit(1);
   }
   try {
+    // What was marked as needing publication before this build; cleared only after Netlify deployed it.
+    const before = await readSiteState(db());
     const cli = path.join(process.cwd(), 'node_modules', 'tsx', 'dist', 'cli.mjs');
     const r = spawnSync(process.execPath, [cli, 'scripts/guides/publish.ts'], { encoding: 'utf8', timeout: 30 * 60_000, maxBuffer: 64 * 1024 * 1024 });
     process.stdout.write(String(r.stdout || '').slice(-3000));
@@ -24,6 +28,7 @@ async function main() {
     if (!process.env.NETLIFY_AUTH_TOKEN || !process.env.NETLIFY_SITE_ID) throw new Error('Netlify settings missing; rebuilt but not deployed');
     const n = await deployToNetlify('Marketing_Website_Files', process.env.NETLIFY_SITE_ID, process.env.NETLIFY_AUTH_TOKEN);
     console.log(`Deployed to Netlify (${n.uploaded} changed file(s)).`);
+    await settlePublish(db(), before, true);
   } finally {
     await lock.release();
   }
