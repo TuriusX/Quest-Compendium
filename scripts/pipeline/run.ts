@@ -89,6 +89,7 @@ import { searchMonth, pipelineSearchRoom, pipelineShare, PLAYER_MONTHLY, searchB
 import { spendReport } from './spendAlert';
 import { FieldPath } from 'firebase-admin/firestore';
 import { postDiscord, summaryText } from './summary';
+import { pendingLine } from '../guides/illustrated/editorial';
 import { waitForGuideLock, isRefusal, lockedLine, SITE_LOCK } from '../guides/guideLock';
 import { apiLimits, searchesToday, pipelineRoom, searchDayLine } from '../../apiLimits';
 
@@ -1430,6 +1431,14 @@ async function main() {
   const totals = `This run $${runDollars.toFixed(2)}; today $${state.spend.dollars.toFixed(2)} of $${DAY_CAP.toFixed(2)}; this month $${(state.dollars || 0).toFixed(2)} of $${AI_CAP} (tokens and searches, ${state.searches || 0} pipeline searches).${sm ? ` 🔎 Searches this month: pipeline ${sm.pipeline + sm.flagship} of its ${pipelineShare(month)} (flagship ${sm.flagship}); players ${sm.players} of their ${PLAYER_MONTHLY()}; ${sm.count} counted in all${sm.openai ? ` (${sm.openai} by OpenAI)` : ''}, ≈$${billedSearchDollars(sm.count, sm.openai || 0).toFixed(2)} billed (Google's from the first query, ×${SEARCH_BILL_FACTOR()} for missed queries; OpenAI's $0.01 each).` : ''}`;
   const closing = RUN.stoppedBy ? `🛑 Run stopped early: ${RUN.stoppedBy}. ${totals}` : `🏁 Run finished. ${totals}`;
   state.lastRun = Date.now();
+  if (!DRY) {
+    try {
+      const line = await pendingLine(db());
+      if (line) report.push(line);
+    } catch {
+      report.push('⚠️ Could not read the illustrated guide review queue.');
+    }
+  }
   state.lastReport = report;
   state.lastEnd = closing;
   if (!DRY) await stateRef.set(state, { merge: true });

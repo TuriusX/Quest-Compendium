@@ -10,11 +10,13 @@
  * achievement guide, translations, pipeline notes) stays. Then the staging document is deleted. Republish the website.
  *
  * Do no harm (rebuildGuard.ts): every live page a staged one replaces is saved to areaHistory first; what a staged page
- * would drop comes back marked "not yet confirmed" (carryOver; nothing is held for review since Nov 1 2026); and a live
+ * would drop comes back marked "not yet confirmed" (carryOver, Nov 1 2026). Enabled illustrated walkthrough changes
+ * wait for editorial review (owner, Dec 14 2026). A live
  * page with Search Console impressions stays live, at the end of the order, unless the new outline has a page with its
  * name.
  */
 import { db, arg, stageKey, liveKey, translatableText } from './common';
+import { hold, holdReplacement, lockedEdition } from './illustrated/editorial';
 import { rebuildVerdict, carryOver, contradictedFor, wholePage, keepOnRestructure, historyRef } from './rebuildGuard';
 import { notifyOwner } from '../pipeline/summary';
 import { loadPageStats, statOf } from './pageStats';
@@ -62,7 +64,13 @@ export async function promote(key: string): Promise<{ published: number; retired
     const ref = liveRef.collection('areas').doc(o.slug);
     // A hand-written page (owner-approved, from published sources and hand-checked; Nov 2026) stays as it is: a build
     // only moves it to its place in the new order.
-    if (was?.handWritten) {
+    const held = await holdReplacement(db(), live, o.slug, was, built);
+    if (was?.handWritten || held) {
+      if (held) {
+        // Keep the published title and story while the replacement awaits review.
+        order[i] = before.areas?.find((a: any) => a.slug === o.slug) || {slug:o.slug, name:was.name || o.slug};
+        pages.set(o.slug, was);
+      }
       batch.update(ref, { order: i });
       if (++ops >= 400) await flush();
       continue;
@@ -92,7 +100,9 @@ export async function promote(key: string): Promise<{ published: number; retired
     // A page people find in Google isn't retired by a restructure unless the new outline has a page with its name (the
     // redirect would otherwise go to a weakly related page, as Lakay went to Guarma): it stays live, after the new
     // outline's pages.
-    if (d.data().status === 'published' && (d.data().handWritten || keepOnRestructure(String(d.data().name || d.id), impressionsOf(d.id), newNames))) {
+    const locked = d.data().status === 'published' && lockedEdition(live, d.id);
+    if (locked) await hold(db(), {key:live, slug:d.id}, 'restructure', { action:'retire page' });
+    if (d.data().status === 'published' && (locked || d.data().handWritten || keepOnRestructure(String(d.data().name || d.id), impressionsOf(d.id), newNames))) {
       kept.push((Array.isArray(before.areas) ? before.areas : []).find((a: any) => a.slug === d.id) || { slug: d.id, name: d.data().name || d.id });
       batch.update(d.ref, { order: order.length + kept.length - 1 });
       if (++ops >= 400) await flush();
@@ -107,7 +117,7 @@ export async function promote(key: string): Promise<{ published: number; retired
     await notifyOwner([
       `Promote ${live}:`,
       ...carriedOver.map((h) => `- live, with what it would have lost marked not yet confirmed: ${h}`),
-      ...(kept.length ? [`- kept live (Search Console impressions, and no page with its name in the new outline): ${kept.map((k) => k.name || k.slug).join(', ')}`] : []),
+      ...(kept.length ? [`- kept live after restructuring: ${kept.map((k) => k.name || k.slug).join(', ')}`] : []),
     ].join('\n'));
   }
   batch.set(liveRef, {

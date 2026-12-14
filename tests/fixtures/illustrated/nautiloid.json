@@ -1,0 +1,36 @@
+[
+  {
+    "id": "w1",
+    "title": "Break Out in the Nursery",
+    "text": "Climb out of your pod. Leave the tadpole pool in the middle of the room alone: touching it makes it burst and hurt you, and there is nothing to gain from it. Loot the mind flayer body just south of the pool and the two Cartilaginous Chests (one further south, one along the raised path to the east, past a table with an Onyx and a Rune Slate). Then leave through the door on the west side of the room, next to the Restoration device; use the device only if you have lost health.",
+    "tip": "Pick up any purple Nautiloid Tanks you see throughout the ship, as they can be carried in your inventory to set up a massive explosive ambush later on the helm."
+  },
+  {
+    "id": "w2",
+    "title": "Extract Us in the Surgery Room",
+    "text": "Climb the elevated platform via the Neural Apparatus to find a dying elf named Myrnath strapped to a chair, whose exposed brain addresses you telepathically. Inspect the tissue with an Arcana, Perception, or Investigation check, then carefully lever the creature free using a DC 10 Strength or DC 10 Dexterity check so it introduces itself as Us. Once the newborn creature drops to the floor, do not mutilate it unless you intentionally want a weakened pet; instead, let it follow you as a controllable companion for the rest of the ship escape.",
+    "tip": "If you want to weaken Us, a DC 10 Medicine check applies the \"Lobotomised\" condition, reducing its movement speed and hit points permanently, but leaving it intact keeps it stronger for upcoming fights.",
+    "warn": "Failing the extraction checks or selecting the option to crush the brain destroys Us outright, permanently costing you a companion and a summonable ally later in the campaign."
+  },
+  {
+    "id": "w3",
+    "title": "Clear the Balcony with Lae'zel",
+    "text": "As you step out onto the dragon-scorched exterior deck, Lae'zel ambushes you before forming a truce and joining your active party. Immediately target the three Lesser Imps that attack, using ranged attacks and Us to draw aggro while closing the distance. Before heading up the ramp to re-enter the interior hull, use the Restoration device on the upper ledge to top off your spell slots and hit points.",
+    "tip": "If you are playing the Origin Lae'zel path, a githyanki fighter named Losiir will temporarily take her place in this battle instead.",
+    "warn": "Rushing straight ahead without grouping up can leave fragile spellcasters surrounded by the flying imps before Lae'zel gets into melee range."
+  },
+  {
+    "id": "w4",
+    "title": "Free Shadowheart in the Ceremorphosis Chambers",
+    "text": "Enter the ceremorphosis chamber to discover Shadowheart trapped inside a Mind Flayer Pod, which begins the quest \"Rescue the Illithids' Captive\". Ignore the nearby console tied to two unconscious cultists unless you wish to kill them, and instead head east into the adjoining room. The dead thrall near the entrance carries the Gold Key; keep going past the standing pod and search the body at the far east end for the Eldritch Rune. Return to the pod's console, insert the Eldritch Rune, and succeed on the DC 2 Illithid Wisdom check—or bypass the mechanism entirely with a DC 10 Barbarian Strength check or DC 7 spellcaster Arcana check—to pry the pod open and recruit her into your party.",
+    "tip": "The Gold Key from the room east of the pod unlocks the Elaborate Reliquary beside Shadowheart's pod, while the solitary button labeled \"Perfect\" behind the unresponsive captive will instantly transform her into an illithid.",
+    "warn": "Leaving Shadowheart in her pod means you lose an extra party member for the boss fight on the helm, and she will start with a cool, guarded attitude when you meet her again on the beach."
+  },
+  {
+    "id": "w5",
+    "title": "Escape the Nautiloid Helm",
+    "text": "Open the helm doors to trigger a massive brawl between a Mind Flayer and Commander Zhalk, initiating a strict 15-turn countdown to touch the transponder before the ship crashes. Advance down the hall to eliminate the initial Lesser Imps and Hellboars, then send Shadowheart to cast Command: Drop on Commander Zhalk so he drops the Everburn Blade onto the floor for your frontliner to snatch. If you choose to defeat Zhalk for the extra experience, stack your collected purple Nautiloid Tanks around him and blow them up with fire while using the Mind Flayer as a meat shield, but make sure a party member dashes forward to touch the Transponder Apparatus before turn 9 when Cambion reinforcements arrive and before the Mind Flayer turns hostile upon Zhalk's death.",
+    "tip": "Prepare Command on Shadowheart using your spellbook menu before entering the helm so you have two opportunities to force Zhalk to disarm on turn 1.",
+    "warn": "Do not linger after Zhalk falls; the surviving Mind Flayer immediately turns hostile against your party, and the two high-level Cambion reinforcements entering from the entrance corridor can quickly wipe out your squad."
+  }
+]

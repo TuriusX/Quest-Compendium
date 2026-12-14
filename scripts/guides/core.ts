@@ -36,6 +36,7 @@
  */
 import { FieldValue } from 'firebase-admin/firestore';
 import { db, arg, usageScope } from './common';
+import { lockedEdition } from './illustrated/editorial';
 import { acquireGuideLock, isRefusal, lockedLine } from './guideLock';
 import { apiLimits, searchesToday, pipelineRoom, SearchDayWait } from '../../apiLimits';
 import { ProQuotaWait } from './reviewerQuota';
@@ -462,6 +463,7 @@ ${r.stopped}; the next run carries on.`); if (wentLive) await publishSiteForCore
       const failedP = new Set<string>(pg.failedPages.map((f: any) => f.slug));
       const pages = await pagesToBuild(key, failedP, retry, cfg.keep.has(key));
       for (const p of pages) {
+        if (lockedEdition(key, p.slug)) continue;
         const b = await coreBudget();
         if (b.room < PAGE_COST * 1.5) { stopped = stop(b.monthRoom < PAGE_COST * 1.5 ? `This month's $${b.monthly} is used up` : `Today's $${b.daily.toFixed(2)} is used up`); break; }
         if (timeUp()) { stopped = stop('Time limit for this run'); break; }
@@ -572,6 +574,7 @@ export async function retryOnly(items: string[], opts: { publish?: boolean; fres
     const gref = db().collection('guides').doc(key);
     const info: any = (await gref.get()).data();
     if (!info) { out.push({ item, status: 'skipped', dollars: 0, detail: 'no such guide' }); continue; }
+    if (page && lockedEdition(key, page[2])) { out.push({ item, status: 'skipped', dollars: 0, detail: 'illustrated walkthrough' }); continue; }
     const b = await coreBudget();
     if (b.room < (page ? PAGE_COST : ENTITY_COST) * 1.5) { out.push({ item, status: 'stopped', dollars: 0, detail: `no budget left today ($${b.room.toFixed(2)})` }); break; }
     const lk = await acquireGuideLock(key, 'core retry');

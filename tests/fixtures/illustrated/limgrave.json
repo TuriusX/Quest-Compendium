@@ -1,0 +1,44 @@
+[
+  {
+    "id": "w1",
+    "title": "First Steps in West Limgrave",
+    "text": "When you arrive on the surface via the elevator from Stranded Graveyard, speak with White-Faced Varré beside The First Step Site of Grace. Then head north to the Church of Elleh to meet Merchant Kalé and use the nearby Smithing Table to reinforce weapons up to +3, but avoid the mounted Tree Sentinel patrolling the main road for now. Before leaving the area, you can head down to the southwest beach southeast of Coastal Cave to find a Nomadic Merchant by his campfire.",
+    "tip": "Upgrade your armaments up to +3 at the Church of Elleh Smithing Table using gathered materials.",
+    "warn": "The mounted Tree Sentinel on the road by the church hits far harder than anything else nearby; come back for him once you are stronger."
+  },
+  {
+    "id": "w2",
+    "title": "Coastal Cave and the Offshore Path",
+    "text": "Inside Coastal Cave, defeat the two Demi-Human Chiefs at the end to get the Sewing Needle and the Tailoring Tools. Boc waits at the cave entrance only once you have freed him from the talking bush southeast of Agheel Lake North (next step); come back then and give him the needle so he can alter garments for you in future regions.",
+    "tip": "Traverse the rear cavern exit after the boss room to discover the passage to the offshore island.",
+    "warn": "Do not kill Boc or withhold his Sewing Needle at Coastal Cave, or you will permanently lose his questline and free alterations."
+  },
+  {
+    "id": "w3",
+    "title": "Gatefront and Agheel Lake",
+    "text": "Rest at the Gatefront Site of Grace to meet Melina, who grants you the Spectral Steed Whistle for Torrent and unlocks leveling up. With Torrent, return to the Church of Elleh, rest until night and talk to Renna on the crumbling walls for the Spirit Calling Bell and Lone Wolf Ashes. If she has stopped appearing, the Twin Maiden Husks at Roundtable Hold sell both once Melina has taken you there.",
+    "tip": "Striking the talking bush southeast of Agheel Lake North dispels Boc's curse and gives you 10 free Mushrooms.",
+    "warn": "Opening the underground cellar chest inside Dragon-Burnt Ruins unleashes a transporter trap that sends you to Sellia Crystal Tunnel."
+  },
+  {
+    "id": "w4",
+    "title": "Ravines and Southern Waters",
+    "text": "Head into the Murkwater ravine north of Agheel Lake to confront the invader Bloody Finger Nerijus for the Reduvia dagger, then step inside Murkwater Cave to battle Patches. Forgive Patches when he surrenders so he opens a merchant shop and hands over the Grovel for Mercy gesture rather than slaying him.",
+    "tip": "Stop attacking Patches once he begs for his life so he can set up shop in the cavern.",
+    "warn": "Killing Patches closes his questline, depriving you of later encounters, gestures, and the Bull-Goat Armor set contract."
+  },
+  {
+    "id": "w5",
+    "title": "Stormhill Exploration",
+    "text": "Move uphill through the storm gate into Stormhill, chatting with Roderika inside Stormhill Shack and purchasing battle arts from Knight Bernahl at the Warmaster’s Shack. At night, defeat the Deathbird near the shack to gain the Blue-Feathered Branchsword talisman, and head northeast to face the invader Recusant Henricus by the Stormhill Colosseum for the Hammer Talisman.",
+    "tip": "Take out the Deathbird near the Warmaster's Shack at night to secure the Blue-Feathered Branchsword.",
+    "warn": "Defeat Recusant Henricus in front of the Stormhill Colosseum early to avoid missing out on the Hammer Talisman."
+  },
+  {
+    "id": "w6",
+    "title": "The Wilds of East Limgrave",
+    "text": "Push east across the river to find D, Hunter of the Dead resting west of Summonwater Village, then search atop a fallen ruin north of the Mistwood to accept Kenneth Haight's plea to reclaim Fort Haight. Ride south through the Mistwood to grab the Map Fragment: Limgrave, East beside the road, locate the Mistwood Ruins and Siofra River Well, meet Sorceress Sellen in the Waypoint Ruins cellar, and visit the Nomadic Merchant along the path to Fort Haight.",
+    "tip": "Visit the Third Church of Marika along the northern edge of the woods to collect both the Flask of Wondrous Physick and a Sacred Tear.",
+    "warn": "Do not kill Kenneth Haight, as his demise prevents you from concluding his and Nepheli Loux's shared questline in the Stormveil Castle throne room."
+  }
+]

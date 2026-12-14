@@ -11,6 +11,7 @@
  * Then upload Marketing_Website_Files to Netlify as usual. Writes one page per area, a page per game, a guides index,
  * sitemap.xml and robots.txt. Pages that were held back by the checks are never published.
  */
+import { illustratedGuide } from './illustrated';
 import { MINE_HREF_JS } from './continueLink';
 import { recordFits } from './entryIds';
 import fs from 'fs';
@@ -323,7 +324,7 @@ const SCRIPT = `
   // navigation entry; beforematch covers content hidden with hidden="until-found".
   var reveal=function(el){for(var n=el;n&&n!==document.body;n=n.parentElement){if(n.tagName==='DETAILS')n.open=true;}};
   var flash=function(el){el.classList.remove('qc-hit');void el.offsetWidth;el.classList.add('qc-hit');setTimeout(function(){el.classList.remove('qc-hit');},2600);};
-  var land=function(el){reveal(el);flash(el);setTimeout(function(){el.scrollIntoView({block:'center'});},0);};
+  var land=function(el){reveal(el);flash(el);setTimeout(function(){el.scrollIntoView({block:el.matches('.qci.journey,.qci .stop')?'start':'center'});},0);};
   var openAt=function(){var id=location.hash.slice(1);if(!id||id.indexOf(':~:')===0)return;var el=null;try{el=document.getElementById(decodeURIComponent(id));}catch(e){}if(el)land(el);};
   var squash=function(s){return (s||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,' ').trim();};
   var textTarget=function(){var nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||null;var url=(nav&&nav.name)||location.href;var at=url.indexOf(':~:');if(at<0)return;
@@ -1492,7 +1493,8 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
     : '';
   const sidebar = (id: string) => `<nav aria-label="${esc(game)}" class="qc-scroll"><a href="../index.html" class="block px-2.5 pb-2 text-xs font-bold uppercase tracking-wide text-zinc-400 hover:text-white">${esc(game)}</a>${mapLinkHtml(gameKey)}${guideSearchBox(gameKey, `#${id}`, 'mb-2')}<ul id="${id}" class="space-y-0.5">${areaList(areas, a.slug, '../')}</ul></nav>`;
 
-  return `
+  const edition = illustratedGuide(OUT, LANG, gameKey, a.slug, steps, !!checklist);
+  return `${edition}
   <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_15rem] lg:gap-8">
     <aside class="hidden lg:block"><div class="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto qc-scroll pr-1">${sidebar('qc-areas-side')}</div></aside>
     <article class="min-w-0 w-full max-w-3xl mx-auto">
@@ -3560,6 +3562,7 @@ async function main() {
     writeAccountScript();
     await buildSiteCss();
     writeAppFragments(OUT);
+    themeEverywhere(OUT);
     console.log(`Preview: ${OUT}${protos.size ? ` (${protos.size} flagship prototype(s))` : ''}. Nothing published.`);
     process.exit(0);
   }
