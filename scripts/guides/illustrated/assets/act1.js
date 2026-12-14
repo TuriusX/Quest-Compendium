@@ -34,6 +34,50 @@
     });
   }
   tally();
+  const planner=root.querySelector('[data-planner]');
+  if(planner) {
+    const slots=[...planner.querySelectorAll('[data-plan]')];
+    const report=planner.querySelector('[data-report]');
+    const pref=i=>'qc.bg3.grym.plan.'+i;
+    const picked=name=>picks.find(b=>b.dataset.pick.endsWith('-'+name))?.checked;
+    function updatePlan(){
+      const needs=new Set();
+      const choices=slots.map(s=>s.value).filter(Boolean);
+      const ore=['Cliffside','Lava Path'].filter(n=>picked('Mithral Ore ('+n+')')).length;
+      if(choices.length>ore)needs.add((choices.length-ore)+' ore');
+      slots.forEach(slot=>{
+        const name=slot.value, out=slot.closest('div').querySelector('[data-finding]');
+        out.replaceChildren();
+        if(!name)return;
+        const mould=name+' Mould', have=picked(mould);
+        const link=document.createElement('a');
+        link.href=['Shield','Longsword','Scimitar'].includes(name)?'#rails':'#w6';
+        link.textContent=mould+' ↗';
+        if(!have)needs.add(mould);
+        out.append(name==='Splint'?'Heavy armour':name==='Scale Mail'?'Medium armour':'Adamantine '+name,
+          document.createElement('br'),link,document.createElement('br'),have?'✓ Checked':'Not checked yet');
+      });
+      const veins=document.createElement('a');
+      veins.href='#ore';
+      veins.textContent='Find the veins';
+      report.replaceChildren(ore+' / 2 ore pickups checked · ',veins);
+      if(choices.length)report.append(document.createElement('br'),needs.size?'Still unchecked for this plan — '+[...needs].join(', '):'All planned materials checked.');
+      if(choices.length===2&&choices[0]===choices[1])report.append(document.createElement('br'),'Use one mould twice. Eject and reinsert it after the first item.');
+    }
+    slots.forEach((slot,i)=>{
+      try {slot.value=localStorage.getItem(pref(i))||'';}catch{}
+      slot.addEventListener('change',()=>{
+        try {localStorage.setItem(pref(i),slot.value);} catch {}
+        updatePlan();
+      });
+    });
+    planner.querySelector('[data-clear]').addEventListener('click',()=>{
+      slots.forEach((slot,i)=>{slot.value='';try{localStorage.removeItem(pref(i));}catch{}});
+      updatePlan();
+    });
+    picks.forEach(b=>b.addEventListener('change',updatePlan));
+    updatePlan();
+  }
   const moon=root.querySelector('.qci-turns');
   if(!moon)return;
   const turns=['North','North','East','West','South','South','East'];

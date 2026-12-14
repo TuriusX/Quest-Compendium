@@ -45,13 +45,33 @@ const moon=`<div class="qci-turns"><small>Untouched puzzle · Turn tracker</smal
   <p aria-live="polite"></p><button data-turn="-1">Undo</button><button data-turn="1">Turn done</button><button data-turn="0">Reset</button>
   <p class="credit">Mark each turn after you make it in the game. Reset only clears this tracker.</p></div>`;
 
+const verses = `<div class="qc-tool"><h4>Bernard’s replies</h4>
+  <p>Choose the friendly greeting first. Each link takes you back to the page you need to read.</p>
+  ${[['Friendship','The Roads to Darkness','w6','Greeting about a friend'],['Ring','Threadbare Book','w5','Question about trust'],
+    ['Hug','Torn-Out Paper','w6','Verse about loneliness'],['Healing','Patched Parchment','roof','Verse about empty sheets'],
+    ['Combat','Evil’s Ascent','w2','Verse about light in every living thing']].map(([a,b,c,d])=>
+    `<div class="qc-verse"><b>${a}</b><div><a href="#${c}">${b} ↗</a><br>${d}</div></div>`).join('')}
+</div>`;
+const planner = `<div class="qc-tool" data-planner><h4>Plan your two items</h4>
+  <p>Choose in any order. Both slots can use the same mould. The status follows your pickup checks on this page.</p>
+  <div class="qc-plans">${[1,2].map(i=>`<div><label>Item ${i}
+    <select data-plan><option value="">Choose an item</option>
+      ${['Splint','Scale Mail','Shield','Longsword','Scimitar','Mace'].map(name=>
+        `<option value="${name}">${name==='Splint'?'Splint Armour':name}</option>`).join('')}
+    </select></label><div data-finding></div></div>`).join('')}</div>
+  <p aria-live="polite" data-report></p><button data-clear>Reset choices</button>
+</div>`;
+function extraName(c:Chapter,s:Stop) {
+  return c.steps.filter(step=>step.bonus).length>1?'bonus-'+s.anchor:'bonus';
+}
+
 function copyAssets(c:Chapter,out:string) {
   const root='/assets/illustrated/'+game+'/'+c.slug;
   const dest=path.join(out,root);
   fs.mkdirSync(dest,{recursive:true});
   const dir=path.join(base,'assets');
   const local=path.join(dir,'act1',c.slug);
-  const names=['hero','1','2','3',...(c.steps.some(s=>s.bonus)?['bonus']:[])];
+  const names=['hero','1','2','3',...c.steps.filter(s=>s.bonus).map(s=>extraName(c,s))];
   for (const name of names) fs.copyFileSync(path.join(local,name+'.webp'),path.join(dest,name+'.webp'));
   for (const ext of ['js','css']) {
     const parts=['edition','act1'].map(n=>fs.readFileSync(path.join(dir,n+'.'+ext),'utf8'));
@@ -82,12 +102,13 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
     const items=s.stash.map(p=>`<label><input type="checkbox" data-pick="${p==='Ring of Protection'?'grove-ring':s.id+'-'+p}">${p}</label>`).join('');
     return `<section class="stop" data-stop="${s.anchor}">
       <div class="step-title"><b>${i+1}</b><div><small>${s.area}</small><h3>${s.title}</h3></div></div>
+      ${s.id==='grym-w7'?planner:s.id==='tower-w7'?verses:''}
       ${s.image?figure(String(s.image),s,s.caption!):''}
-      <div class="prose">${s.text.map((t,n)=>(s.bonus && n===Math.min(1,s.text.length-1)?figure('bonus',s,s.bonus[1]):'')+'<p>'+bold(t)+'</p>').join('')}</div>
+      <div class="prose">${s.text.map((t,n)=>(s.bonus && n===Math.min(1,s.text.length-1)?figure(extraName(c,s),s,s.bonus[1]):'')+'<p>'+bold(t)+'</p>').join('')}</div>
       ${items?`<details class="qc-picks"><summary>Pickup check · <span></span></summary><p>Some rewards depend on your choices. Checks stay in this browser.</p>${items}</details>`:''}
       ${s.id==='temple-w6'?moon:''}
       <p class="transition-line">${bold(s.exit)}</p><div class="qc-links">${links(s.choices)}
-      ${skip?'':forward?links([forward as Pair]):`<a href="${url('underdark')}">Underdark →</a>`}</div>
+      ${skip?'':forward?links([forward as Pair]):`<a href="${url('risen-road')}">Risen Road →</a>`}</div>
       <p class="credit">Reference · ${wiki(s.source)}</p>
       ${c.reviewed[s.anchor]?notes(s.anchor):''}</section>`;
   };

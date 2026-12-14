@@ -29,6 +29,13 @@
 .qci .qci-turns button{min-height:42px;padding:8px;border-radius:6px;margin:8px 0}
 .qci .qci-turns b.active,.qci .qci-turns button[data-turn="1"]{background:var(--lilac);color:var(--paper,#131118)}
 .qci .qci-turns button:disabled{opacity:.45}
-@media(min-width:1024px){.qci.qc-act select{display:none}}
+@media(min-width:1024px){.qci.qc-act.itinerary select{display:none}}
 @media(max-width:1023px){.qci.qc-act.itinerary a{display:none}}
+.qci .qc-tool{margin:20px 0 28px;padding:clamp(14px,3vw,26px);border:1px solid var(--line);border-radius:12px;font-size:15px;overflow-wrap:anywhere}
+.qci .qc-tool h4{font-weight:bold;font-size:18px;color:var(--lilac)}
+.qci .qc-tool :is(a,button){text-decoration:underline;text-underline-offset:3px}
+.qci .qc-verse,.qci .qc-plans{display:grid;grid-template-columns:clamp(80px,23%,150px) minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.qci .qc-plans{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.qci .qc-plans select{margin:6px 0}
+@media(max-width:575px){.qci .qc-plans{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.qci .qc-coords{grid-template-columns:1fr}.qci.banner h1{font-size:clamp(32px,10vw,43px);overflow-wrap:anywhere}}

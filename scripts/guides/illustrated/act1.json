@@ -3429,6 +3429,1800 @@
         "w6": "0a659ab8a84cee97c1dbfc84e6b1d2b2cbe25a6de63cd6629e7da89735cb7229",
         "w7": "4f15efe09fb29db8dc0089caecabf5e4f0aeb0b884b60ff411ffaa103ee507b5"
       }
+    },
+    {
+      "key": "under",
+      "name": "Underdark",
+      "intro": "Start wherever you landed. Use the colony as your base, rescue the mushroom picker and bring three icy pieces together.",
+      "jump": [
+        [
+          "fort-w3",
+          "From the temple ladder"
+        ],
+        [
+          "under-w3",
+          "Find Thulla"
+        ],
+        [
+          "under-w4",
+          "Save Baelen"
+        ],
+        [
+          "under-w5",
+          "Collect bark"
+        ],
+        [
+          "under-frost",
+          "Finish Mourning Frost"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Four entrances",
+          "title": "Find your landing point before setting out",
+          "text": [
+            "**Down the temple ladder?** You’re already inside the Selûnite Outpost. Pick up the waypoint and search the two storerooms before leaving. Take the main gate for Phalar Aluve, or the western window for the petrified drow.",
+            "**Down the well?** The chasm in the Whispering Depths drops you in the Minotaur Hills. If you came by the Zhentarim lift, you’re in the Storehouse above the same hills. Work towards the myconids to the northwest. You can come back to the outpost later.",
+            "**Through the hag’s mushroom circle?** You’re above the Torchstalk gulch. Start with the nearby Festering Cove if you like, then head north to the colony."
+          ],
+          "exit": "Use the route that matches what you can see. This loop ends at the boat to Grymforge.",
+          "source": "Underdark",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "fort-w3",
+              "I came down the ladder"
+            ],
+            [
+              "under-w3",
+              "Head for the colony"
+            ],
+            [
+              "under-w6",
+              "Start at the mushroom circle"
+            ]
+          ],
+          "id": "under-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Cliff west of the gate",
+          "title": "Look for the sword standing in the stone",
+          "text": [
+            "On the open ground beyond the outpost gate, turn west and climb towards **X 116, Y −192**. Inspect **Phalar Aluve** on the high stone terrace. A DC 15 Strength check frees it. A DC 15 Religion check can reveal the ritual instead. Certain characters get their own choices.",
+            "From the terrace you can head north to the colony. If you turn southwest towards the webbed cliff around **X 84, Y −207**, check the locked chest behind the webs for **Drow Studded Leather Armour**."
+          ],
+          "exit": "Return to the high path and head north. Look for the rocky steps guarded by mushroom folk.",
+          "source": "Phalar_Aluve",
+          "id": "under-w2",
+          "choices": [],
+          "stash": [
+            "Phalar Aluve",
+            "Drow Studded Leather Armour"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Ebonlake Grotto",
+          "title": "Make the colony your base",
+          "text": [
+            "Approach the myconids at **X 113, Y −127** peacefully. Tell them why you’re here. Activate the **Myconid Colony waypoint** near **X 101, Y −101**. Look up for the mushroom platforms and climb to **Sovereign Spaw**. Agree to investigate the duergar on the beach.",
+            "Look near Spaw for **Thulla**, a wounded deep gnome. After you speak to her, leaving her through three long rests can cost her life. Treat her now if you can. **Lesser Restoration** or an **Antitoxin** works. If you need the Duergar Antidote from Gekh Coal, go to the village before taking the northern detours.",
+            "After curing Thulla, ask about her friends in Grymforge and collect the **Boots of Speed**. Keep them with you for the lake crossing."
+          ],
+          "exit": "Before leaving the colony, follow the lower path past the traders.",
+          "source": "Cure_the_Poisoned_Gnome",
+          "image": 1,
+          "caption": "Climb up through the mushroom terraces to meet Spaw, then check on Thulla nearby.",
+          "choices": [
+            [
+              "shore-w2",
+              "Go straight for the antidote"
+            ]
+          ],
+          "id": "under-w3",
+          "stash": [
+            "Boots of Speed"
+          ]
+        },
+        {
+          "anchor": "traders",
+          "area": "Colony traders",
+          "title": "Pick up two errands before heading west",
+          "text": [
+            "Speak to **Blurg** about the parasite if you want to meet Omeluum. Their investigation gives you a reason to visit the Arcane Tower later. Then find **Derryth Bonecloak** by the packs near **X 51, Y −96**. Ask about her missing husband, Baelen.",
+            "**Sovereign Glut** can accompany you against the duergar. If you want to talk to Gekh before choosing sides, leave Glut here. You can come back for him after clearing the village."
+          ],
+          "exit": "Leave through the southwest exit, then take the path north to the green mushroom field.",
+          "source": "Find_the_Mushroom_Picker",
+          "id": "under-traders",
+          "choices": [
+            [
+              "tower-w5",
+              "Find the ingredients for Omeluum"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "Bibberbang field",
+          "title": "Get Baelen clear before crossing the field",
+          "text": [
+            "Stop at the edge of the bulbous green mushrooms near **X 22, Y −82**. Ungroup the party so nobody follows you in. When Baelen calls out, offer him a **Scroll of Misty Step** if you have one. A successful throw lets him escape.",
+            "No spare scroll? Look for **Baelen’s Pack** near the lit torch. Use Mage Hand to throw the pack towards Baelen, or take the ledge on the left to get above the pack. Speak with him once he’s safe for a **Scroll of Invisibility**.",
+            "The pale mushroom at the far wall is easily destroyed. Leave the field intact and deal with the lit torch beside the pack before going after it."
+          ],
+          "exit": "Stay at the edge until Baelen is clear. Look across the field for a pale fan growing against the rock.",
+          "source": "Find_the_Mushroom_Picker",
+          "id": "under-w4",
+          "choices": [],
+          "stash": [
+            "Baelen’s Pack",
+            "Scroll of Invisibility"
+          ]
+        },
+        {
+          "anchor": "stalk",
+          "area": "The far wall",
+          "title": "Bring the Noblestalk back intact",
+          "text": [
+            "Look along the far rock wall near **X −4, Y −62** for the **Noblestalk**. Keep the party split. Use turn-based mode to move one character close enough to pick it up. Don’t throw the mushroom. Even the landing can destroy it.",
+            "Back at the colony, talk to Derryth about Baelen to collect the **Gloves of Uninhibited Kushigo**. You can finish the rescue without handing her the mushroom. Keeping it lets you explore a memory with Shadowheart. Giving it to Derryth changes her shop in Act III. Decide before you part with it."
+          ],
+          "exit": "Take the southwest exit again. This time continue west towards the huge blue tree.",
+          "source": "Noblestalk",
+          "image": 2,
+          "caption": "The pale growth at the stone wall is the prize. The green bulbs around it are Bibberbang.",
+          "id": "under-stalk",
+          "choices": [],
+          "stash": [
+            "Noblestalk",
+            "Gloves of Uninhibited Kushigo"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Dread Hollow",
+          "title": "Take bark for the forge and look for Filro",
+          "text": [
+            "At the giant blue tree, climb out along the thick branch near **X −14, Y −138**. Examine the trunk for **Sussur Tree Bark**. The bright flowers are **Sussur Blooms**. Carrying a fresh one suppresses nearby spellcasting. It’s the bark you need for Highcliff’s forge in the village.",
+            "Look for **Filro the Forgotten** among the hook horrors. If you defeat him, search him for the **Icy Crystal**. Keep it even if you haven’t found the other two pieces yet."
+          ],
+          "exit": "For the shortest route to the boat, return to the colony and head south. The next stop is an optional excursion near the Arcane Tower.",
+          "source": "Underdark",
+          "image": 3,
+          "caption": "Follow the broad branch to where it meets the glowing trunk. The bark and flowers have separate uses.",
+          "choices": [
+            [
+              "village-forge",
+              "Return to the forge"
+            ],
+            [
+              "under-w7",
+              "Continue to the beach"
+            ]
+          ],
+          "id": "under-w5",
+          "stash": [
+            "Sussur Tree Bark",
+            "Sussur Blooms",
+            "Icy Crystal"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Festering Cove · Optional",
+          "title": "Find the hidden descent by the waterfall",
+          "text": [
+            "Near the mushroom circle east of the Arcane Tower, look for a narrow gap partly hidden by falling water. Check the skeleton at **X 82, Y −241** for the **Helmet of Autonomy**. Cross the gap to the Cragged Rock near **X 80, Y −241** and climb down.",
+            "Below, follow the chanting to the kuo-toa and their altar. Decide how to handle BOOOAL before offering anything. Sacrificing a companion is permanent. Once you can explore, look on the cliff above and behind the altar at **X −400, Y 329**. The chest holds the **Slippery Chain Shirt**."
+          ],
+          "exit": "Climb back out the same way. Head northwest towards the wooden buildings on the lakeshore.",
+          "source": "The_Festering_Cove",
+          "id": "under-w6",
+          "choices": [
+            [
+              "tower-w1",
+              "Visit the nearby Arcane Tower"
+            ]
+          ],
+          "stash": [
+            "Helmet of Autonomy",
+            "Slippery Chain Shirt"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "area": "Beach road",
+          "title": "Leave the boat until you’ve reported back",
+          "text": [
+            "The ruined fishing village is the last stop before Grymforge. If you took Spaw’s request, resolve the duergar encounter and go back to the colony before sailing. If Thulla is still waiting, take her the antidote first.",
+            "Already dealt with the duergar? Report to **Spaw**. He can open the Guardian Gate near **X 56, Y −89**. In the treasure cave, collect **Shadow of Menzoberranzan** from the ground at **X 52, Y −70** and search the pale drow, Xargrim, for **Icy Metal** and **Flumph Mating Rituals**. Read the book for a lead on the Adamantine Forge."
+          ],
+          "exit": "If the cave is still sealed, finish the village encounter and come back here.",
+          "source": "Defeat_the_Duergar_Intruders",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "shore-w1",
+              "Go to the village"
+            ],
+            [
+              "under-w3",
+              "Return to Thulla"
+            ]
+          ],
+          "id": "under-w7",
+          "stash": [
+            "Shadow of Menzoberranzan",
+            "Icy Metal",
+            "Flumph Mating Rituals"
+          ]
+        },
+        {
+          "anchor": "frost",
+          "area": "Three icy pieces",
+          "title": "Check which piece you’re missing",
+          "text": [
+            "**Mourning Frost** comes from three drow. **Icy Crystal** is with Filro by the Sussur Tree. **Icy Helve** is carried by Dhourn among the petrified drow west of the outpost. **Icy Metal** is on Xargrim behind the colony’s Guardian Gate.",
+            "Bring all three pieces into one inventory. Select Combine on one piece and add the other two to complete the item."
+          ],
+          "exit": "If you’re ready for Grymforge, go back to the Beach waypoint.",
+          "source": "Mourning_Frost",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "fort-w7",
+              "Find Dhourn"
+            ],
+            [
+              "under-w5",
+              "Find Filro"
+            ],
+            [
+              "under-w7",
+              "Find Xargrim"
+            ],
+            [
+              "shore-w6",
+              "Board the boat"
+            ]
+          ],
+          "id": "under-frost",
+          "stash": [
+            "Mourning Frost"
+          ]
+        }
+      ],
+      "refs": [
+        "Underdark",
+        "Find_the_Mushroom_Picker",
+        "Cure_the_Poisoned_Gnome",
+        "Helmet_of_Autonomy",
+        "Slippery_Chain_Shirt",
+        "Shadow_of_Menzoberranzan",
+        "Mourning_Frost"
+      ],
+      "slug": "underdark",
+      "chart": [
+        "Upper caverns",
+        [
+          176,
+          -235,
+          "Outpost",
+          "fort-w3"
+        ],
+        [
+          116,
+          -192,
+          "Phalar Aluve",
+          "w2"
+        ],
+        [
+          101,
+          -101,
+          "Colony",
+          "w3"
+        ],
+        [
+          22,
+          -82,
+          "Baelen",
+          "w4"
+        ],
+        [
+          -14,
+          -138,
+          "Bark",
+          "w5"
+        ],
+        [
+          82,
+          -241,
+          "Cove",
+          "w6"
+        ],
+        [
+          21,
+          -212,
+          "Beach",
+          "shore-w5"
+        ]
+      ],
+      "reviewed": {
+        "w1": "e0d7d35e1d0f2c6e8fe864418134766bd93c193ac39f4e3dbc8f81bbaecb16d6",
+        "w2": "100f8f0ee0e9a4f7df902a46f0f68c96be0bc19db0678c77d2ee71f3793db003",
+        "w3": "8329a38575dd3107622767f0ea7208bd7f5d07b1569e79f4dd2b4998d07d5f45",
+        "w4": "235bc4d989a937c508a2002b10a5648dbc82a1245f99b200788c0d864bc3483e",
+        "w5": "1ad47d0501280c4a87fa0bc3a28c364042a1807f8bf12160900524a455b6a0d8",
+        "w6": "5127d14f7e5cbca93367fc50802f9228b96b8394a81d549e7ce04272a6b39121",
+        "w7": "3d58c9b679a937efd5c364612036a9354d8a2c3961ec3c7fa5d4bcf593920340"
+      }
+    },
+    {
+      "key": "fort",
+      "name": "Selûnite Outpost",
+      "intro": "Start on either side of the gate. Collect both armour pieces before choosing the main path or the petrified battlefield.",
+      "jump": [
+        [
+          "fort-w3",
+          "Inside already"
+        ],
+        [
+          "fort-w4",
+          "Find the key"
+        ],
+        [
+          "fort-w6",
+          "Missed the wall check"
+        ],
+        [
+          "fort-w7",
+          "Meet the Spectator"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Outside the gate",
+          "title": "Check which side of the bars you’re on",
+          "text": [
+            "**If you just climbed down from the Defiled Temple**, you’re already inside. Start at the waypoint and leave the outside journal until you’ve opened the main gate.",
+            "**Arriving from the caves?** Follow the stone approach to the fort with the blue banners. Look beside the skeleton around **X 166, Y −197** for the **Journal of High Initiate Jarrus**. Read it here to learn what happened to the last defenders."
+          ],
+          "exit": "Pause before walking onto the bridge between the statues.",
+          "source": "Journal_of_High_Initiate_Jarrus",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "fort-w3",
+              "I came down from the moon puzzle"
+            ]
+          ],
+          "id": "fort-w1",
+          "stash": [
+            "Journal of High Initiate Jarrus"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "area": "Main approach",
+          "title": "Take the group across together",
+          "text": [
+            "The light at the gate can deal heavy radiant damage. If you arrive from outside and want the waypoint first, put the whole party in **Hide** before entering the glowing stretch. Check that nobody has stood back up. Use the gate lever beside the portcullis to open the way if needed.",
+            "If you’re inside, the bright **Moonstone** atop Selûne’s staff is visible from the upper platform. Breaking it with a ranged cantrip lets the party walk through normally. You can also leave it intact and take the window route."
+          ],
+          "exit": "Once you’re inside, look east for the waypoint.",
+          "source": "Travel_through_the_Underdark",
+          "image": 1,
+          "caption": "The gate leads to the open cavern. The western window takes you to the petrified drow.",
+          "choices": [
+            [
+              "fort-w4",
+              "Find the platform"
+            ],
+            [
+              "fort-w7",
+              "Take the window instead"
+            ]
+          ],
+          "id": "fort-w2",
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "Main hall",
+          "title": "Unlock the waypoint and read the book at the statue",
+          "text": [
+            "Touch the **Underdark – Selûnite Outpost** waypoint at **X 176, Y −235**. This is your shortcut back to the temple ladder and a useful starting point for the western ledges.",
+            "In the main hall, go to the feet of the tall statue. Pick up and read **In Search of the Nightsong**. This advances your search, even though the Nightsong itself is elsewhere."
+          ],
+          "exit": "Face the statue and take the stairs to its right. Look for a ladder on the left wall at the top.",
+          "source": "Sel%C3%BBnite_Outpost",
+          "id": "fort-w3",
+          "choices": [],
+          "stash": [
+            "In Search of the Nightsong"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Over the gate",
+          "title": "Climb to the skeleton above the portcullis",
+          "text": [
+            "Climb the ladder onto the platform overlooking the main gate. Search the skeleton here for the **Selûnite Key**. This is a different skeleton from the one beside the journal outside.",
+            "You can see the staff’s bright tip from here. If you want to leave by the front gate, this is a convenient place to deal with the Moonstone."
+          ],
+          "exit": "Climb down and follow the inner wall towards the iron gate southwest of the waypoint.",
+          "source": "Sel%C3%BBnite_Key",
+          "id": "fort-w4",
+          "choices": [],
+          "stash": [
+            "Selûnite Key"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Barred room",
+          "title": "Keep a lockpick for the gilded chest",
+          "text": [
+            "Open the iron gate at **X 159, Y −255** with the Selûnite Key. In the room beyond, find the locked gilded chest near **X 163, Y −244**. The chest has its own lock.",
+            "Collect the **Helmet of Smiting**. Its effect rewards characters who inflict conditions with Smite spells. Keep the party nearby for a Perception check along the wall."
+          ],
+          "exit": "Look for the outline of a movable section of stone.",
+          "source": "Helmet_of_Smiting",
+          "id": "fort-w5",
+          "choices": [],
+          "stash": [
+            "Helmet of Smiting"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Hidden room",
+          "title": "Get the armour even if the wall stays hidden",
+          "text": [
+            "A **DC 15 Perception** check reveals the secret wall. Open it and approach the **Opulent Chest** at **X 176, Y −247**. Inspect it for a trap, disarm it, then open the lock to claim **Luminous Armour**. It’s particularly useful on a character who regularly deals radiant damage.",
+            "**Missed the check?** Return to the room with the waypoint. Rotate the camera towards the broken upper wall and look for a landing spot in the room beyond. Jump through the breach to reach the same chest."
+          ],
+          "exit": "Return to the hall. Decide between the wide path through the main gate and the narrow western ledges.",
+          "source": "Luminous_Armour",
+          "image": 2,
+          "caption": "The armour is in a second chest beyond the wall. Finding the helmet only clears the first room.",
+          "choices": [
+            [
+              "fort-w2",
+              "Open the main gate"
+            ],
+            [
+              "under-w2",
+              "I’m already outside"
+            ]
+          ],
+          "id": "fort-w6",
+          "stash": [
+            "Luminous Armour"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "area": "Broken window · Optional",
+          "title": "Find the petrified drow beyond the western wall",
+          "text": [
+            "Climb through the broken window on the west side. Look down before jumping to the ledge. Regroup before approaching the stone figures. The **Spectator** encounter can start as you approach, and the drow can wake during it.",
+            "After the encounter, search the Spectator for **The Spectator Eyes**. Find **Dhourn** among the drow. He carries the **Icy Helve** for Mourning Frost and a **Memory Shard** with a lead on the Adamantine Forge. If he survives, speak to him about his research. Getting the shard through dialogue doesn’t guarantee you the helve.",
+            "If Dhourn dies, check his inventory for both items. Once back at the outpost, leave by the main gate to reach the sword terrace and the path north."
+          ],
+          "exit": "Check the ground for Jarrus’s journal on the way out if you arrived by ladder.",
+          "source": "Dhourn",
+          "image": 3,
+          "caption": "Treat the stone figures as the start of an encounter. Bring the whole party across before moving closer.",
+          "choices": [
+            [
+              "fort-w1",
+              "Find the journal"
+            ],
+            [
+              "under-w2",
+              "Look for Phalar Aluve"
+            ],
+            [
+              "under-frost",
+              "Check the other icy pieces"
+            ]
+          ],
+          "id": "fort-w7",
+          "stash": [
+            "The Spectator Eyes",
+            "Icy Helve",
+            "Memory Shard"
+          ]
+        }
+      ],
+      "refs": [
+        "Sel%C3%BBnite_Outpost",
+        "Luminous_Armour",
+        "Helmet_of_Smiting",
+        "Sel%C3%BBnite_Key",
+        "Icy_Helve",
+        "The_Spectator_Eyes"
+      ],
+      "slug": "sel-nite-outpost",
+      "chart": [
+        "Outpost and approach",
+        [
+          166,
+          -197,
+          "Journal",
+          "w1"
+        ],
+        [
+          176,
+          -235,
+          "Waypoint",
+          "w3"
+        ],
+        [
+          159,
+          -255,
+          "Iron gate",
+          "w5"
+        ],
+        [
+          163,
+          -244,
+          "Helmet",
+          "w5"
+        ],
+        [
+          176,
+          -247,
+          "Armour",
+          "w6"
+        ]
+      ],
+      "reviewed": {
+        "w1": "f3b9880f7c0987eb3a0014601f6e6cbd070ea65b26277da2e17a111e8dac4dee",
+        "w2": "22904913fe222ee47ba6fd7648c1324fb527044fcb0ebcf8b78d2b5d9a96fb72",
+        "w3": "418b2ad0ad07551fec6ecc20b388d02073a4ab3e1f76f2a4eb4eaf1cad6363b0",
+        "w4": "abe9f970c6ff29bf892f218a8a820543b9770fdf666247d9fb7cbf9751e58daf",
+        "w5": "d063dba34c85934309e020548428985866aa445673a45b19a07b6cf77b2c58e0",
+        "w6": "7f3c14230fc33bfa72c4c8d51ea37785d73696c4a5f0f404cfddc9737c9a19ae",
+        "w7": "d6bb61954582d08dba47c3d16f758a14846abe3faa53117a0f931beb7fc190c4"
+      }
+    },
+    {
+      "key": "shore",
+      "name": "Decrepit Village",
+      "intro": "Resolve the dispute between the sovereigns and collect your rewards before sailing to Grymforge.",
+      "jump": [
+        [
+          "shore-w2",
+          "Find the antidote"
+        ],
+        [
+          "shore-w3",
+          "Glut wants my help"
+        ],
+        [
+          "shore-w5",
+          "Find the diary"
+        ],
+        [
+          "shore-w6",
+          "Cross the lake"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Eastern approach",
+          "title": "Search the ledge before descending to the huts",
+          "text": [
+            "From the open ground west of the Selûnite Outpost, follow the path towards the lakeshore. Before dropping to the wooden buildings, check the executed deep gnome at **X 73, Y −187** for the **Shortsword of First Blood**.",
+            "If you came south from the colony and can already see the docks, this body is back east of you. Look for the high approach and return the same way."
+          ],
+          "exit": "Before entering the upper huts, decide whether to bring Sovereign Glut along.",
+          "source": "Decrepit_Village",
+          "id": "shore-w1",
+          "choices": [],
+          "stash": [
+            "Shortsword of First Blood"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "area": "Upper village",
+          "title": "Choose how to approach Gekh Coal",
+          "text": [
+            "The duergar are waiting near **X 11, Y −195**. A **DC 20 Perception** check can reveal the ambush. With Glut in the party, Gekh can turn hostile immediately. If you want to hear him out, leave Glut at the colony.",
+            "Gekh is looking for the missing boots. Showing him what you know can get you access to the boat. If you’re here for Spaw, simply talking your way past won’t complete his request. Resolve the duergar encounter before reporting back.",
+            "If Gekh falls, check him for **Exterminator’s Axe** and the **Duergar Antidote**. If Thulla is still sick, go straight back to her with it. If you already cured her, keep the Boots of Speed handy."
+          ],
+          "exit": "If Glut came along, speak to him here once the fighting ends. Otherwise head for the shoreline.",
+          "source": "Defeat_the_Duergar_Intruders",
+          "image": 1,
+          "caption": "Gekh’s conversation depends on who you bring down from the colony.",
+          "choices": [
+            [
+              "under-w3",
+              "Take the antidote to Thulla"
+            ],
+            [
+              "shore-w5",
+              "Search the shore"
+            ]
+          ],
+          "id": "shore-w2",
+          "stash": [
+            "Exterminator’s Axe",
+            "Duergar Antidote"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Glut’s decision",
+          "title": "Resolve the dispute before returning to Spaw",
+          "text": [
+            "Once Glut sees the defeated duergar, he asks for your help replacing Spaw. Refusing him here can start a fight. If you agree to go back with him, you can still take Spaw’s side when Glut makes his move.",
+            "If you want Spaw to remain in charge, support him. Report the duergar’s defeat before discussing Glut’s betrayal if you want the **Bliss Spores** reward. Then listen for your invitation to the treasure cave and ask about Nere."
+          ],
+          "exit": "Take the colony waypoint, visit the Guardian Gate, then return to the village for the boat.",
+          "source": "Avenge_Glut%27s_Circle",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "under-w7",
+              "Open the colony treasure cave"
+            ]
+          ],
+          "id": "shore-w3",
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "area": "Beach waypoint",
+          "title": "Read the diary and search the shoreline",
+          "text": [
+            "Activate **Underdark – Beach** near **X 21, Y −212**. Go to the southwest building and look on the table at **X 32, Y −215** for the **Spattered Diary**. Read it for a glimpse of life here before you arrived.",
+            "On the upper side of the waypoint, look near **X 20, Y −197** for a **Well-Stitched Satchel**. If you miss the Perception check, try Speak with Dead on the nearby Shattered Duergar and ask about valuables.",
+            "Walk along the southern edge. Look over the makeshift roof near **X 6, Y −236** for a **Gold Necklace**, then check the ground a little farther west at **X −3, Y −238** for a buried chest."
+          ],
+          "exit": "Use the Beach waypoint for your return if you still have errands on this side of the lake.",
+          "source": "Decrepit_Village",
+          "image": 2,
+          "caption": "Search the tabletop inside the hut before walking down to the boats.",
+          "choices": [
+            [
+              "under-w7",
+              "Report to the colony first"
+            ],
+            [
+              "under-w6",
+              "Visit the hidden cove"
+            ]
+          ],
+          "id": "shore-w5",
+          "stash": [
+            "Spattered Diary",
+            "Well-Stitched Satchel",
+            "Gold Necklace"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Duergar skiff",
+          "title": "Make the crossing when you’re ready for Grymforge",
+          "text": [
+            "Before boarding, finish any urgent business with Thulla and verify you’ve collected the colony reward. If you plan to visit the Arcane Tower, this is a good time to make that detour. The skiff takes you to **Grymforge**.",
+            "Midway across, **Corsair Greymon** recognizes Gekh’s vessel. If you have the **Boots of Speed** or learned about them from Gekh or Thulla, look for that dialogue option. It can get you through without a roll. Otherwise you’ll need to talk your way past or fight."
+          ],
+          "exit": "Once you dock, look for the Grymforge waypoint before going deeper into the ruins.",
+          "source": "Decrepit_Village",
+          "image": 3,
+          "caption": "The encounter on the lake comes before you reach the far dock.",
+          "id": "shore-w6",
+          "choices": [
+            [
+              "grym-w1",
+              "I took the boat to Grymforge"
+            ],
+            [
+              "tower-w1",
+              "Visit the Arcane Tower first"
+            ]
+          ],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Decrepit_Village",
+        "Spattered_Diary",
+        "Avenge_Glut%27s_Circle",
+        "Defeat_the_Duergar_Intruders"
+      ],
+      "slug": "decrepit-village",
+      "chart": [
+        "Lakeside ruins",
+        [
+          73,
+          -187,
+          "Eastern ledge",
+          "w1"
+        ],
+        [
+          11,
+          -195,
+          "Gekh",
+          "w2"
+        ],
+        [
+          21,
+          -212,
+          "Waypoint",
+          "w5"
+        ],
+        [
+          32,
+          -215,
+          "Diary",
+          "w5"
+        ],
+        [
+          -3,
+          -238,
+          "Buried chest",
+          "w5"
+        ]
+      ],
+      "reviewed": {
+        "w1": "b9d09163a8c5d48b913d4afc88037ee4b4a49d47449813969b6e518ddf8f7f67",
+        "w2": "451f9d9e652da22487f436ad5d63c0be7c921ad14752631c5582aad12d072f10",
+        "w3": "0340e4f9d0a1d2dd28e3a3b4c1c4afcb77c3295b04b5b27555a2dafa7a876890",
+        "w5": "74baf3600197fd6d6c83db5deab4ae7f2d80a0b344d180aebde22e55198770bd",
+        "w6": "20727e9ba861fe1a90c2d72ff01fdb163e6af24f83611f228267a9e2a0a5fdb8"
+      }
+    },
+    {
+      "key": "tower",
+      "name": "Arcane Tower",
+      "intro": "Descend the mushroom ledges, bring the lift back to life and find the verses that win Bernard’s trust.",
+      "jump": [
+        [
+          "tower-w3",
+          "Find the garden"
+        ],
+        [
+          "tower-w5",
+          "Only here for Omeluum"
+        ],
+        [
+          "tower-w6",
+          "Read the play"
+        ],
+        [
+          "tower-w7",
+          "I’m talking to Bernard"
+        ],
+        [
+          "tower-w8",
+          "Reach the basement"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Courtyard",
+          "title": "Send one traveller down to the garden",
+          "text": [
+            "From the Beach waypoint, head south towards the tower in the southwest corner of the Underdark. Coming from the Festering Cove? Climb back out and head west past the red mushrooms. At the first stone steps, ungroup the party. Choose someone who can jump well and pick a lock.",
+            "**For the full tower**, switch to turn-based mode and cross the courtyard one move at a time, stopping behind the stonework. Head for the mushrooms along the south wall. Turning on the power below makes it safe to bring everyone else inside.",
+            "**Only here for Omeluum?** The greenhouse is one level below the front door. You can reach it from the mushroom ledges, take both ingredients and leave without visiting the roof.",
+            "Look for a locked heavy chest out front near **X 27, Y −298**. It contains **Skybreaker**. Come back for it once the courtyard is quiet if you can’t stop here safely."
+          ],
+          "exit": "Look left as you face the tower from the courtyard. If you already have Feather Fall, head straight for the mushroom ledges.",
+          "source": "Arcane_Tower",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "tower-w3",
+              "Descend outside"
+            ],
+            [
+              "tower-w2",
+              "Find Feather Fall first"
+            ],
+            [
+              "tower-w4",
+              "I’m in the garden"
+            ]
+          ],
+          "id": "tower-w1",
+          "stash": [
+            "Skybreaker"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "area": "Front door · Optional",
+          "title": "Take the ordinary-looking clutter off the balcony",
+          "text": [
+            "The front door opens onto the middle of the tower. If the power is still off, there are two more Arcane Turrets inside. For a quieter search, use the garden route first and return by lift. If you’re already inside, stay in turn-based mode and make for the **north balcony**.",
+            "Open the **Chest of the Mundane** and transfer its contents to your inventory, even if everything looks worthless. The illusion falls away outside the chest. Among the real items are scrolls and **Mystra’s Grace**. Equip the boots to cast Feather Fall for the descent.",
+            "Inside this room the **Dusty Book** becomes **Evil’s Ascent** when read. Keep its verse in mind. Quoting it on the roof starts a fight."
+          ],
+          "exit": "Go to the opposite balcony on the south side and look over the edge.",
+          "source": "Arcane_Tower",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "tower-w6",
+              "The lift already works. Go to the bedroom"
+            ]
+          ],
+          "id": "tower-w2",
+          "stash": [
+            "Mystra’s Grace",
+            "Evil’s Ascent"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "South wall",
+          "title": "Stop one balcony below the entrance",
+          "text": [
+            "Rotate the camera down the outer wall. The broad purple caps form steps. Move one character at a time, checking the landing preview for fall damage. Cast **Feather Fall** before a long drop. If you have flight, aim directly for the garden by the blue tree.",
+            "At the first lower balcony, look through the doorway for shelves and planters. **This is the greenhouse.** If you only need the two mushrooms, go in here. For the full route, keep descending. You’ll ride back up to this room once the power is on."
+          ],
+          "exit": "At the bottom, walk towards the blue blossoms outside the back door.",
+          "source": "Arcane_Tower",
+          "image": 1,
+          "caption": "The doorway halfway down leads to the greenhouse. The blue tree marks the garden at the bottom.",
+          "choices": [
+            [
+              "tower-w5",
+              "Step into the greenhouse"
+            ],
+            [
+              "tower-w4",
+              "Continue down to the tree"
+            ]
+          ],
+          "id": "tower-w3",
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "Garden and generator",
+          "title": "Open the back door before picking the flower",
+          "text": [
+            "Try the back door with **DC 15 Sleight of Hand**. No lockpicker? Check the wall at **X −50, Y −304**. A DC 5 Perception check reveals a hole. Send **Mage Hand** through to use the lever inside. Cast it before picking the flower, since carrying one can stop you casting spells.",
+            "Collect a fresh **Sussur Bloom** beneath the tree outside. Inside, follow the blue petals to the **Power Generator**. Open its Combine panel, insert the bloom and confirm. The lights should come on and the lift should respond. If you brought Sussur Tree Bark from the village quest, keep it for the smithy.",
+            "Climb towards the lift. Open the gilded chest on the way up at **X −53, Y −284** for **Uncovered Mysteries**. Your companions can now enter through the front door. If they’re waiting there, ride up to collect them, then come down one level."
+          ],
+          "exit": "From the generator, ride up one stop to the greenhouse.",
+          "source": "Arcane_Tower",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "tower-w2",
+              "Return for the balcony chest"
+            ]
+          ],
+          "id": "tower-w4",
+          "stash": [
+            "Sussur Bloom",
+            "Uncovered Mysteries"
+          ],
+          "bonus": [
+            0,
+            "Insert a fresh bloom at the generator. The lights coming on confirm the lift is ready."
+          ],
+          "bonusSheet": "relics"
+        },
+        {
+          "anchor": "w5",
+          "area": "Greenhouse",
+          "title": "Collect two ingredients and read the book on the shelf",
+          "text": [
+            "Search the small garden bed in the southeast corner for **Tongue of Madness**. Cross to the shelves on the northwest side for **Timmask Spores**. Check that you have both names in your inventory. Keep them intact for Omeluum. If you used them in alchemy, there’s another set in the basement.",
+            "Before leaving, read the **Threadbare Book** on the shelf at **X −52, Y −288**. This unlocks the question about trust that earns you Bernard’s ring. You’ll need a different book to make him friendly.",
+            "If you came in from the ledges and the lift is dark, return to the balcony and continue down to the garden. If you just needed the ingredients, return to the colony."
+          ],
+          "exit": "With the lift running, ride up to the front door level. Check the north balcony if you missed it, then go up one more floor to the bed.",
+          "source": "Threadbare_Book",
+          "image": 2,
+          "caption": "Check the planters, then the shelves. Read the Threadbare Book even if both ingredients are already in your bag.",
+          "choices": [
+            [
+              "tower-w4",
+              "The lift is dark"
+            ],
+            [
+              "tower-return",
+              "Return to Omeluum"
+            ],
+            [
+              "tower-w6",
+              "Go to the bedroom"
+            ]
+          ],
+          "id": "tower-w5",
+          "stash": [
+            "Tongue of Madness",
+            "Timmask Spores",
+            "Threadbare Book"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Lenore’s bedroom",
+          "title": "Read the play before riding to the roof",
+          "text": [
+            "**Stop on the floor with the bed.** Read **The Roads to Darkness** on the desk in the southeast corner. This gives you a peaceful reply as soon as you meet Bernard. Read the **Torn-Out Paper** near the lift at **X −35, Y −286** for another, more personal response.",
+            "Open the wooden chest by the bed at **X −29, Y −273** for **Mage’s Friend**. Then check the top of the bookshelf near **X −31, Y −296** for **Orpheus, Prince of the Comet, Part One: Betrayal**. Lae’zel can translate the disc. Without her, look on the table near the lift for **The Careful Art of Tir’su Ciphers**.",
+            "Wondering about the button in the northeast corner? Equip the **Dog Collar** from Myrna’s grave in Dread Hollow near **X −41, Y −212**, then press it. It dispenses food. You can leave it alone if you haven’t visited the grave."
+          ],
+          "exit": "Before going up again, check that you read the play here and the Threadbare Book downstairs. The conversation starts as you arrive.",
+          "source": "Arcane_Tower",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "tower-w5",
+              "I missed the Threadbare Book"
+            ],
+            [
+              "tower-w7",
+              "Meet Bernard"
+            ]
+          ],
+          "id": "tower-w6",
+          "stash": [
+            "The Roads to Darkness",
+            "Torn-Out Paper",
+            "Mage’s Friend",
+            "Orpheus, Prince of the Comet, Part One: Betrayal",
+            "The Careful Art of Tir’su Ciphers"
+          ],
+          "bonus": [
+            1,
+            "Read the play on the desk before taking the lift up to Bernard."
+          ],
+          "bonusSheet": "relics"
+        },
+        {
+          "anchor": "w7",
+          "area": "Bernard",
+          "title": "Answer the greeting, then ask for the ring",
+          "text": [
+            "**First reply.** Choose the line beginning **“Or art thou friend”** from the bedroom play. Bernard recognises you and the Animated Armours stand down. If the line is missing, a bard may remember it with a passive DC 18 History check. If you’re still downstairs, read the play before coming up.",
+            "**For the ring**, choose the question beginning **“How can I trust?”** from the Threadbare Book. Look on the table beside Bernard for **Guiding Light**. Make sure it’s in your inventory. If you’re already on friendly terms and only that question is missing, ride down, read the book and return.",
+            "**Avoid the line about a light in every living thing** if you want to stay friendly. It comes from Evil’s Ascent and makes Bernard and the armour hostile. If you’re already in combat, the friendly route isn’t required for the basement. Defeating Bernard lets you collect the ring and **Light of Creation**."
+          ],
+          "exit": "Before riding down, check the table and the corner behind the armour.",
+          "source": "Arcane_Tower#Bernard%27s_commands",
+          "image": 3,
+          "caption": "Bernard responds to specific verses. The greeting from the play and the question from the greenhouse serve different purposes.",
+          "choices": [
+            [
+              "tower-w6",
+              "Find the friendly reply"
+            ],
+            [
+              "tower-w5",
+              "Find the ring dialogue"
+            ],
+            [
+              "tower-w8",
+              "I already have the ring"
+            ],
+            [
+              "tower-roof",
+              "Search the roof before leaving"
+            ]
+          ],
+          "id": "tower-w7",
+          "stash": [
+            "Guiding Light",
+            "Light of Creation"
+          ]
+        },
+        {
+          "anchor": "roof",
+          "area": "Rooftop corners",
+          "title": "Check the stool behind the armour",
+          "text": [
+            "If Bernard is friendly, read the **Patched Parchment** on the nearby table. Speak to him again and choose the verse about empty sheets to receive a **Potion of Greater Healing**. The lonely verse from the Torn-Out Paper asks for a hug.",
+            "Behind one of the Animated Armours at **X −26, Y −272**, sit on the **Stool of Hill Giant Strength**. The boost disappears as you stand. Break the stool and inspect the debris to find the **Club of Hill Giant Strength**.",
+            "Missing the ring? Search beside the bookshelf at **X −40, Y −296**. A **DC 18 Perception** check can reveal a lever that opens a hidden wall downstairs."
+          ],
+          "exit": "Return to the lift on the roof. Equip the ring before inspecting its controls.",
+          "source": "Arcane_Tower",
+          "id": "tower-roof",
+          "choices": [],
+          "stash": [
+            "Patched Parchment",
+            "Potion of Greater Healing",
+            "Club of Hill Giant Strength"
+          ]
+        },
+        {
+          "anchor": "w8",
+          "area": "Secret basement",
+          "title": "Reveal the extra lift button",
+          "text": [
+            "Equip **Guiding Light** on the character using the lift. Inspect the controls on the roof or at the bottom of the tower for the new basement button. If it’s missing, check the ring slot on the selected character and try the panel again.",
+            "**Without the ring**, use the rooftop lever, or look through the gap from the greenhouse for a landing spot for Misty Step or flight. Leave any spare Sussur Blooms away from your caster.",
+            "In the laboratory, check beside the table for the **Staff of Arcane Blessing**. Go up to the gilded chest on the upper level at **X 163, Y −432** for **The Sparkswall**. This is a separate map. Search for replacement mushrooms before leaving."
+          ],
+          "exit": "With both ingredients in your bag, travel to the Myconid Colony.",
+          "source": "The_Sparkswall",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "tower-roof",
+              "Find the alternative lever"
+            ],
+            [
+              "shore-w6",
+              "Skip the quest and take the boat"
+            ]
+          ],
+          "id": "tower-w8",
+          "stash": [
+            "Staff of Arcane Blessing",
+            "The Sparkswall"
+          ]
+        },
+        {
+          "anchor": "return",
+          "area": "Back to the colony",
+          "title": "Choose who drinks Omeluum’s potion",
+          "text": [
+            "Find **Blurg** in the colony and ask to speak with **Omeluum**. If you haven’t met yet, discuss your parasite with Blurg first. Give Omeluum both mushrooms.",
+            "The character who drinks the potion gains **Survival Instinct** after the examination. It won’t remove the parasite. Afterwards, ask about the **Ring of Mind-Shielding**. It’s a separate trade or negotiation."
+          ],
+          "exit": "If you’ve cleared the lakeside village, the Beach waypoint takes you back to the boat. Finish any surface errands before committing to the rescue across the lake.",
+          "source": "Help_Omeluum_Investigate_the_Parasite",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "under-w3",
+              "Find the colony"
+            ],
+            [
+              "shore-w1",
+              "I haven’t cleared the village"
+            ],
+            [
+              "shore-w6",
+              "Take the boat"
+            ],
+            [
+              "grym-w1",
+              "I’ve arrived at Grymforge"
+            ]
+          ],
+          "id": "tower-return",
+          "stash": [
+            "Ring of Mind-Shielding"
+          ]
+        }
+      ],
+      "refs": [
+        "Arcane_Tower",
+        "Threadbare_Book",
+        "The_Roads_to_Darkness",
+        "Guiding_Light",
+        "Skybreaker",
+        "Club_of_Hill_Giant_Strength",
+        "Help_Omeluum_Investigate_the_Parasite"
+      ],
+      "slug": "arcane-tower",
+      "chart": [
+        "Inside and around the tower",
+        [
+          27,
+          -298,
+          "Courtyard chest",
+          "w1"
+        ],
+        [
+          -50,
+          -304,
+          "Garden door",
+          "w4"
+        ],
+        [
+          -52,
+          -288,
+          "Greenhouse book",
+          "w5"
+        ],
+        [
+          -26,
+          -297,
+          "Bedroom desk",
+          "w6"
+        ],
+        [
+          -26,
+          -272,
+          "Rooftop stool",
+          "roof"
+        ]
+      ],
+      "reviewed": {
+        "w1": "a3967c0d4e12b06935a4ebfc4f8ee66757c81f11c7f7baf2f3e1c940877bf21e",
+        "w2": "ecc3190d4bf39572c49d4c00785fc4f83a461c3ffbb5a637b10c1ec3a4e1af67",
+        "w3": "dc61c307ff24a39e1b653eb0acbc714d1a9a32c5b694fa919685f99f457398d7",
+        "w4": "cd315bf79f7be0a7c75d9ba1e3007dc5c681e2bdfd5079539db792aa47879227",
+        "w5": "2c156a89dc7f07a6ab3d0b01ef41f6347eaa1b33d772ecab89d86835e1bce8d2",
+        "w6": "d7a3a8f445a3d6c5a23230e2f31f261a06558ee2126f3215795a3cf70b5a0962",
+        "w7": "cb6d2de5cb9878ef0ec935efb915f024c00e2fc634ec0b0e2692c1372e11812e",
+        "w8": "13c683c7b6122c5b6adc78adfb4898748f38054885012e928b0bab1c0f51f9d3"
+      }
+    },
+    {
+      "key": "grym",
+      "name": "Grymforge",
+      "intro": "Free the gnomes before time runs out, then follow the catwalks to the forge and decide how to spend your two pieces of ore.",
+      "jump": [
+        [
+          "grym-w4",
+          "Nere just warned me"
+        ],
+        [
+          "grym-w3",
+          "Find Philomeen"
+        ],
+        [
+          "grym-free",
+          "Free the survivors"
+        ],
+        [
+          "grym-w6",
+          "Reach the forge"
+        ],
+        [
+          "grym-w7",
+          "Plan two items"
+        ],
+        [
+          "grym-grym",
+          "Grym takes no damage"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Docks",
+          "title": "Do the shopping before you approach the cave-in",
+          "text": [
+            "At the landing, **Morghal** asks for money. Refuse to pay and she’ll back down. Follow the dock to the **Grymforge waypoint** at **X −647, Y 382**. If Greymon survived the crossing, you can trade with him here.",
+            "**Before you head south**, get your party ready. Once you hear from Nere through the rubble, a long rest or leaving Grymforge can advance the rescue timer. If you’ve already seen his warning, go straight to the rescue. Save the forge and the lift to the Shadow-Cursed Lands for afterwards.",
+            "Take the short path southwest to **Stonemason Kith** at **X −660, Y 375**. Ask about the ruins. Pass all three checks in History, Investigation and Perception for **Infernal Alloy**. Miss one? Trade with him and buy it while he’s here. Keep it for Dammon."
+          ],
+          "exit": "From the waypoint follow the main path south. Stop when you see two duergar talking before the dig site.",
+          "source": "Stonemason_Kith",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-w2",
+              "Arrange help before the rescue"
+            ],
+            [
+              "grym-w4",
+              "I already heard Nere"
+            ],
+            [
+              "grym-late",
+              "The dig site is empty"
+            ],
+            [
+              "grym-w5",
+              "The rescue is over"
+            ]
+          ],
+          "id": "grym-w1",
+          "stash": [
+            "Infernal Alloy"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "area": "Brithvar and Kur",
+          "title": "Choose your allies while you still can",
+          "text": [
+            "Find **Elder Brithvar** talking to Kur near **X −626, Y 354**. If you want help against Nere, deny serving the Absolute. The Deception option about refusing to bow to the cult is **DC 10**. Admitting you’re a True Soul can turn both duergar against you.",
+            "Agree to his offer and finish **Blind the Absolute** before opening the cave-in. The floating Scrying Eye patrols the stairs between the dig and the docks. Follow the quest marker, deal with the Eye and return to Brithvar. Confirm his support before going back to the miners.",
+            "If Brithvar refuses to cooperate, you can still free the gnomes. Expect to face more of the duergar if you oppose Nere without an agreement."
+          ],
+          "exit": "Continue towards the workers. Talk to the sergeant and the gnomes before touching the rubble.",
+          "source": "Blind_the_Absolute",
+          "id": "grym-w2",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "miners",
+          "area": "Dig site",
+          "title": "Ask the miners about Philomeen",
+          "text": [
+            "Find **Sergeant Thrinn** near **X −626, Y 331**. If you brought the Boots of Speed from Thulla, you can keep them or hand them back for a choice of **Bracing Band** or **Armour of Uninhibited Kushigo**. Returning the boots gives them up. If Thrinn later falls in the fight, you can recover them from her.",
+            "Look for **Barcus Wroot** if you rescued him at the windmill. Listen to Lunkbug and Laridda. Ask about the missing deep gnome and offer to help. Learning Laridda’s name gives you an easier way to calm Philomeen.",
+            "If you want to meet Philomeen, go now. She can leave once the cave-in is cleared. If you already have a way through the rubble and the rescue is urgent, you can skip the detour."
+          ],
+          "exit": "Retrace your steps to the dock waypoint. Stay within Grymforge.",
+          "source": "Save_the_Grymforge_Gnomes",
+          "image": 1,
+          "caption": "The gnomes at the dig can tell you where Philomeen went. Speak to them before opening the tunnel.",
+          "choices": [
+            [
+              "grym-w3",
+              "Find Philomeen"
+            ],
+            [
+              "grym-w4",
+              "Return to the cave-in"
+            ]
+          ],
+          "id": "grym-miners",
+          "stash": [
+            "Bracing Band",
+            "Armour of Uninhibited Kushigo"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Hidden passage",
+          "title": "Follow the old feast hall to Philomeen",
+          "text": [
+            "Cross east from the docks, then turn north towards the water where two duergar are disposing of bodies. Pick the doors at **X −603, Y 409**. Pass the long tables and bring the party to the northern wall at **X −584, Y 416**. A Perception check reveals the button for the hidden passage.",
+            "Watch for the acid puddles on the stairs. Three Ochre Jellies cling to the ceiling. Sneak around the pools or deal with them before climbing. Head east to the broken path at **X −562, Y 427**. Jump across the rocks. Pick the door with **DC 10 Sleight of Hand** or follow the western wall to a gap.",
+            "If nobody spots the button and Nere is waiting, return to the dock stairs. There’s another way to finish the rescue."
+          ],
+          "exit": "Stop before rushing into the next room. Put your best speaker in front.",
+          "source": "Find_Explosives",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-reserve",
+              "I missed the hidden button"
+            ]
+          ],
+          "id": "grym-w3",
+          "stash": []
+        },
+        {
+          "anchor": "phil",
+          "area": "Philomeen’s hideout",
+          "title": "Mention Laridda before Philomeen panics",
+          "text": [
+            "**Don’t dare Philomeen to go through with it.** She believes you work for Nere and can destroy the **Runepowder Barrel** with herself and the party beside it. Mention Laridda and the trapped gnomes if available (**Persuasion 10**). Otherwise, try the open-handed reassurance (**Persuasion 15**).",
+            "Explain you’re trying to free the gnomes and accept the **Runepowder Vial**. On this route she leaves with the barrel. You don’t need to collect it to finish the rescue.",
+            "Before leaving, look in the backpack by the campfire near **X −539, Y 464**. Read the **Hand-Drawn Map** for a marker back by the docks. Look behind Philomeen’s position for a **Sharran’s Journal**."
+          ],
+          "exit": "Backtrack through the hall. If you accepted the vial, you can head directly to the dig.",
+          "source": "Find_Explosives",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-w4",
+              "Return to the gnomes"
+            ],
+            [
+              "grym-reserve",
+              "Look for the map marker"
+            ]
+          ],
+          "id": "grym-phil",
+          "stash": [
+            "Runepowder Vial",
+            "Hand-Drawn Map",
+            "Sharran’s Journal"
+          ],
+          "bonus": [
+            2,
+            "Philomeen is frightened. Knowing who sent you can make the conversation easier."
+          ],
+          "bonusSheet": "relics"
+        },
+        {
+          "anchor": "reserve",
+          "area": "Dock storeroom · Alternate",
+          "title": "Find the reserve if Philomeen is gone",
+          "text": [
+            "Return to the dock stairs where two duergar are bothering a gnome. Look just below and to the left of the stairs for a room near **X −600, Y 393**. At the dead end, have everyone approach the wall to try the Perception check. The button opens a hidden room with **two Smokepowder Satchels** and a heavy chest.",
+            "If neither hidden passage opens, you can still clear the quest obstacle with a strong enough force spell. Check the damage requirement at the dig before spending spell slots."
+          ],
+          "exit": "Go south to the cave-in. If you’ve heard Nere’s plea, don’t travel out of Grymforge for supplies.",
+          "source": "Find_Explosives",
+          "id": "grym-reserve",
+          "choices": [],
+          "stash": [
+            "two Smokepowder Satchels"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Nere’s cave-in",
+          "title": "Finish the rescue before leaving the area",
+          "text": [
+            "When Nere contacts you through the rubble at **X −635, Y 311**, treat the rescue as urgent. A long rest or leaving Grymforge advances the timer. The first warning is your cue to finish now. Another long rest or trip out of the area can leave Nere dead and the gnomes gone.",
+            "**Before clearing the rocks**, confirm Brithvar is ready if you made a deal. Check that the workers have moved clear. Use the quest item from Philomeen to complete the cave-in objective, or inspect the rubble’s **Medium Toughness**. A force spell needs to deal at least **22 damage in a single hit** to make progress. Small hits won’t add up.",
+            "**As soon as Nere emerges**, intervene when he threatens the gnomes. Staying silent can cost the entire group. Meerna’s fate in the opening scene is scripted. You can still save the others.",
+            "If you made the deal, support Brithvar when he intervenes. If you want the myconid reward, keep Nere’s body out of the lava so you can return the proof."
+          ],
+          "exit": "After combat, stay in the room. The survivors still need to be released.",
+          "source": "Free_True_Soul_Nere",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-w2",
+              "Check Brithvar’s agreement"
+            ],
+            [
+              "grym-reserve",
+              "I need another route through the rubble"
+            ],
+            [
+              "grym-free",
+              "The fight is over"
+            ],
+            [
+              "grym-late",
+              "I returned too late"
+            ]
+          ],
+          "id": "grym-w4",
+          "stash": []
+        },
+        {
+          "anchor": "free",
+          "area": "Surviving gnomes",
+          "title": "Ask explicitly for the gnomes’ freedom",
+          "text": [
+            "**If Brithvar won**, ask him what will happen to the enslaved gnomes. Pass **DC 10 Persuasion or Intimidation** to secure their release. Don’t walk away after settling the gold.",
+            "**If you sided with Nere and the gnomes survived**, look for the option to enter his mind and insist that he set them free (**Wisdom 15**). If neither leader is left, go straight to the survivors.",
+            "Talk to **Beldron** about Wulbren and Moonrise Towers. Then speak to **Barcus** separately and invite him to camp if he’s here. Do this before resting or leaving."
+          ],
+          "exit": "Now search the dig site and settle any unfinished business with the myconids.",
+          "source": "Save_the_Grymforge_Gnomes",
+          "id": "grym-free",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "late",
+          "area": "Nere’s remains",
+          "title": "Collect the proof even if the rescue timed out",
+          "text": [
+            "If the dig is empty and the rocks are gone when you arrive, look for Nere’s body. Once the prisoners have been taken away, the rescue here is over. You can still collect what remains and visit the forge.",
+            "If Nere died, check for **Disintegrating Night Walkers** and the **Sword of Screams**. Surviving duergar may object to looting in plain sight. If Thrinn fell, check her for the **Ring of Absolute Force** and any boots you returned.",
+            "**True Soul Nere’s Head** is available only with the myconid quest active and an intact body. If the option is missing, get the quest from the reigning sovereign and come back. Deliver it to Spaw for **Envoy’s Amulet** or to Glut for **Champion’s Chain**, depending on who rules. If Nere survived, continue to the forge."
+          ],
+          "exit": "For the forge, choose your route before going back to the waypoint. The long route passes the moulds and Shar’s idol.",
+          "source": "Deliver_Nere%27s_Head",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "under-w7",
+              "Find the colony reward cave"
+            ],
+            [
+              "grym-w5",
+              "Explore the upper ruins"
+            ],
+            [
+              "grym-w6",
+              "Take the shortcut from the dig"
+            ],
+            [
+              "grym-harper",
+              "Search the Harper stash first"
+            ]
+          ],
+          "id": "grym-late",
+          "stash": [
+            "Disintegrating Night Walkers",
+            "Sword of Screams",
+            "Ring of Absolute Force",
+            "True Soul Nere’s Head",
+            "Envoy’s Amulet",
+            "Champion’s Chain"
+          ]
+        },
+        {
+          "anchor": "harper",
+          "area": "Harper stash · Optional",
+          "title": "Look past the three tempting chests",
+          "text": [
+            "From Kith’s corner of the docks, follow the western edge to the cragged rock at **X −677, Y 356**. Climb down to the large Harper symbol. **The three wooden chests are Mimics.** Keep your distance if you only want the hidden cache.",
+            "Move along the cliff until a **DC 15 Perception** check reveals a **Toy Chest**. Interact with it to reveal the Harper Stash. Inspect the stash for a trap before opening it. You can cast **Light** on it to disarm it. Check inside for the **Scroll of Evidence**.",
+            "If you want the **Wondrous Gloves**, you’ll have to face the Mimics. Check their remains near **X −691, Y 374**. Farther north, another climb down near **X −696, Y 400** leads towards a locked and trapped chest with **The Real Sparky Sparkswall**. The similarly named robe is on the upper gallery."
+          ],
+          "exit": "Climb back to the western gallery and head north towards the deep rothé.",
+          "source": "Grymforge",
+          "choices": [
+            [
+              "grym-w5",
+              "Go to the rothé"
+            ],
+            [
+              "grym-w6",
+              "Skip the gallery and cross from the dig"
+            ]
+          ],
+          "id": "grym-harper",
+          "stash": [
+            "Scroll of Evidence",
+            "Wondrous Gloves",
+            "The Real Sparky Sparkswall"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Upper ruins",
+          "title": "Open the second rubble pile with the deep rothé",
+          "text": [
+            "From the docks follow the western gallery north. At **X −654, Y 424**, search the skeleton for the **Dark Justiciar’s Journal**. Read it for a lead on a cursed amulet near the forge.",
+            "Keep going to Herdmaster Skarjall at **X −668, Y 442**. This is a separate blockage from Nere’s cave-in. Use **Speak with Animals** to ask the deep rothé to clear it. You can side with them against their handlers first, then ask a surviving rothé for help.",
+            "If the rothé are gone or you just want to reach the forge, you can cross from the dig site with a mobile party member. The shortcut skips the upper gallery loot."
+          ],
+          "exit": "Beyond the rubble, take the stairs up. Look for the skeleton with a key before you descend any ladders.",
+          "source": "Get_Past_the_Rubble",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-w6",
+              "Skip to the Ancient Forge waypoint"
+            ]
+          ],
+          "id": "grym-w5",
+          "stash": [
+            "Dark Justiciar’s Journal"
+          ]
+        },
+        {
+          "anchor": "gallery",
+          "area": "Gargoyle gallery",
+          "title": "Collect the key and the idol before crossing",
+          "text": [
+            "Near the Orb of Darkvision at **X −642, Y 425**, collect a **Scroll of Invisibility**. Search the skeleton at **X −649, Y 396** for the **Iron Key**. Follow the upper gallery towards the wrought-iron gate. The walkway is trapped. Keep the party split and stop when the scout spots a floor plate.",
+            "A character with Misty Step or flight can approach from below near **X −650, Y 353**, reach the broken perch beyond the gate and use the lever to make the return easier. Otherwise, proceed carefully along the gallery and pick the gate.",
+            "Collect the **Idol of Shar** from the pedestal at **X −644, Y 366**. It can be offered to Shadowheart. Continue to the gilded chest at **X −645, Y 360** for **The Protecty Sparkswall**."
+          ],
+          "exit": "Backtrack to the northern pair of ladders around **X −648, Y 409**. The single southern ladder leads to supplies.",
+          "source": "Grymforge",
+          "image": 2,
+          "caption": "The upper gallery and the suspended walkway run at different heights. The northern ladders connect them.",
+          "id": "grym-gallery",
+          "choices": [],
+          "stash": [
+            "Scroll of Invisibility",
+            "Iron Key",
+            "Idol of Shar",
+            "The Protecty Sparkswall"
+          ]
+        },
+        {
+          "anchor": "rails",
+          "area": "Suspended walkways",
+          "title": "Send a rider across and leave someone at the controls",
+          "text": [
+            "Climb down to the moving platform around **X −639, Y 408**. Ungroup the party. Leave someone beside the controls and send a rider across. One lever changes height and the other moves the platform horizontally.",
+            "**For the Shield Mould**, cross to the double doors. Use the Iron Key or pick the lock. Climb to the skeleton at **X −558, Y 409**. Return to the suspended crossing. Pick up the **Longsword Mould** on the central metal walkway at **X −625, Y 404**.",
+            "Follow the gratings south to the broken statue. Cross the statue remains near **X −624, Y 344** to reach the second set of controls. Check the skeleton beside the levers at **X −604, Y 323** for the **Scimitar Mould**.",
+            "Keep one person at the controls while the other rides the platform at the south end of the walkway towards the ledge by the huge cogwheel. Jump down when it’s in reach."
+          ],
+          "exit": "Leave anyone stranded at the controls in place. The waypoint ahead lets you bring them over.",
+          "source": "The_Adamantine_Forge",
+          "id": "grym-rails",
+          "choices": [],
+          "stash": [
+            "Shield Mould",
+            "Longsword Mould",
+            "Scimitar Mould"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Ancient Forge waypoint",
+          "title": "Bring everyone to the far side",
+          "text": [
+            "**Shortcut from Nere’s dig.** Head east of the cave-in to the platform near **X −607, Y 314**. Across the gap, look for the broken stone ledge leading towards the huge cogwheel. Use Fly, Misty Step or a strong jumper to get one character across. If you can’t find a valid landing, take the catwalk route.",
+            "**From either crossing**, touch **Underdark – Ancient Forge** near **X −612, Y 294**. Select the companions you left behind and travel here with them.",
+            "Check the table just south at **X −614, Y 283** for the **Mace Mould**. Head east for the **Splint Mould** beside a skeleton at **X −594, Y 310**. Go southwest for the **Scale Mail Mould** at **X −616, Y 264**. Expect Animated Armours near that last one."
+          ],
+          "exit": "From the Scale Mail Mould, follow the rocks southwest for the first ore deposit. If you already have the materials, pick your items at the forge.",
+          "source": "The_Adamantine_Forge",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-rails",
+              "Find the three catwalk moulds"
+            ],
+            [
+              "grym-ore",
+              "Collect both pieces of ore"
+            ],
+            [
+              "grym-w7",
+              "I already have ore and a mould"
+            ]
+          ],
+          "id": "grym-w6",
+          "stash": [
+            "Mace Mould",
+            "Splint Mould",
+            "Scale Mail Mould"
+          ]
+        },
+        {
+          "anchor": "ore",
+          "area": "Two ore veins",
+          "title": "Pick up the small piece left by each vein",
+          "text": [
+            "**Mithral Ore (Cliffside)** · From the animated armour encounter southwest of the waypoint, jump across the broken rocks towards the cliff near **X −645, Y 255**. Break the vein with a force spell such as Eldritch Blast. Pick up the small ore piece from the ground.",
+            "**Mithral Ore (Lava Path)** · Return to the waypoint and descend the main stairs towards the forge. Before reaching the round platform, turn east along the rocks around **X −556, Y 277**. Deal with the Magma Mephits, then look against the cavern wall for the other vein.",
+            "You get one piece per vein. Confirm both pieces in your inventory before heading down. Two pieces make two items, even if you found all six moulds."
+          ],
+          "exit": "Return to the main stairs. If you want the amulet, the side cave is easiest to reach while the platform is raised.",
+          "source": "Mithral_Ore",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-w8",
+              "Visit the lava island first"
+            ],
+            [
+              "grym-w7",
+              "Go directly to the forge"
+            ]
+          ],
+          "id": "grym-ore",
+          "stash": [
+            "Mithral Ore (Cliffside)",
+            "Mithral Ore (Lava Path)"
+          ]
+        },
+        {
+          "anchor": "w8",
+          "area": "Lava lake · Optional",
+          "title": "Find the monk’s chest while the platform is high",
+          "text": [
+            "From the raised forge, take the side route towards the lava cave near **X −570, Y 229**. If the platform is already down, use the button behind the Forge Lever to raise it once the fight is over.",
+            "The **Lava Elemental** heals while standing in lava. Bone Chill can interrupt its healing. If you defeat it, the pools stop erupting, making the crossing easier. Look along the shore near **X −619, Y 244** for the skeleton carrying the **Adamantine Key**.",
+            "Jump between safe rocks to the ruined building on the island. Use the key on the locked Adamantine Chest, or pass **DC 20 Sleight of Hand**. Take the **Sentient Amulet**. Speak with the spirit to learn why it wants to go to the Open Hand Temple in Rivington."
+          ],
+          "exit": "Return to the circular platform. If you’ve finished crafting, you can leave by waypoint.",
+          "source": "Help_the_Cursed_Monk",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-w7",
+              "Start the forge"
+            ],
+            [
+              "grym-leave",
+              "I’ve already finished crafting"
+            ]
+          ],
+          "id": "grym-w8",
+          "stash": [
+            "Adamantine Key",
+            "Sentient Amulet"
+          ],
+          "bonus": [
+            3,
+            "Look for the ruined building on the island. The chest is inside it."
+          ],
+          "bonusSheet": "relics"
+        },
+        {
+          "anchor": "w7",
+          "area": "Adamantine Forge",
+          "title": "Choose two items before lowering the platform",
+          "text": [
+            "There are only **two pieces of Mithral Ore** in Grymforge. Check armour proficiency before committing. Splint is heavy armour and Scale Mail is medium. The Shield is useful if your chosen character already has armour you want to keep. You can make the same item twice.",
+            "Put one ore in the central **Crucible** and your chosen mould in the **Mould Chamber** beside it. Get everyone onto the platform and clear of the centre, then pull the **Forge Lever** on the south side to descend.",
+            "**Opening the Lava Valve for the first time summons Grym.** Before you turn it, spread out on the raised platforms. Leave one character near the valve and another by the Forge Lever."
+          ],
+          "exit": "If the platform moves but nothing has been crafted yet, that’s expected. The first lever pull brought you down.",
+          "source": "Adamantine_Forge",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-ore",
+              "Find the other ore"
+            ],
+            [
+              "grym-grym",
+              "Face Grym"
+            ],
+            [
+              "grym-second",
+              "I defeated Grym"
+            ]
+          ],
+          "id": "grym-w7",
+          "stash": []
+        },
+        {
+          "anchor": "grym",
+          "area": "Forge guardian",
+          "title": "Check Grym’s status before spending a turn",
+          "text": [
+            "Open the **Lava Valve**. When Grym steps into the lava, check for **Superheated**. Without it, Grym is immune to damage. If the lava recedes, reopen the valve and draw Grym across it again.",
+            "Watch **Prime Target**. Grym generally pursues the last character who hit it. Have a character on the opposite side of the central platform draw its attention. Once Grym is over the middle and still Superheated, get everyone clear of the centre and pull the Forge Lever. Check its position and status again before repeating.",
+            "If you want the achievement **A Grym Fate**, defeat Grym without using the forge hammer against it. You still need Superheated. Keep everyone on the raised areas and watch for Magma Mephits."
+          ],
+          "exit": "Once the encounter ends, check Grym for the **Grymskull Helm** and the mould chamber for your first item.",
+          "source": "Grym",
+          "image": 3,
+          "caption": "The first turn of the valve brings Grym out. The raised platforms remain above the lava.",
+          "id": "grym-grym",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "second",
+          "area": "Second item",
+          "title": "Empty the chamber before starting another cycle",
+          "text": [
+            "Loot the **Grymskull Helm** from Grym. If the first item is missing, check that the ore and mould are loaded, the platform is down and the lava is flowing. Pull the Forge Lever to complete the cycle. Collect the finished item from the mould chamber.",
+            "For a second item, use the **Mould Ejection Lever**. Pick up the old mould and insert your next choice. Even for a duplicate, eject and reinsert the mould. Add the second ore, refill the lava when needed and pull the Forge Lever again.",
+            "If you raised the platform to visit the island, use the platform control button to lower it again. If the crucible won’t accept more ore, check whether you’ve already taken the finished item."
+          ],
+          "exit": "Pick up the second item. The button behind the Forge Lever takes the platform back up.",
+          "source": "Adamantine_Forge",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-w8",
+              "Get the Sentient Amulet"
+            ],
+            [
+              "grym-leave",
+              "Return to the docks"
+            ]
+          ],
+          "id": "grym-second",
+          "stash": [
+            "Grymskull Helm"
+          ]
+        },
+        {
+          "anchor": "leave",
+          "area": "Return to the docks",
+          "title": "Decide what to finish before taking the lift",
+          "text": [
+            "Check that you’ve spoken to Barcus, collected both crafted items and returned Nere’s proof if you accepted that quest. If the Arcane Tower is still on your list, you can travel back to the Underdark now.",
+            "The guarded lift by **X −606, Y 384** heads towards the Shadow-Cursed Lands. If you want to finish the surface route, leave the lift alone for now. Travel back to the Blighted Village and take the north road towards the broken bridge."
+          ],
+          "exit": "The next chapter follows the Risen Road towards Karlach and the tollhouse.",
+          "source": "Grymforge",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-free",
+              "Check on the gnomes"
+            ],
+            [
+              "tower-w1",
+              "Explore the Arcane Tower"
+            ],
+            [
+              "village-w6",
+              "Return to the windmill"
+            ]
+          ],
+          "id": "grym-leave",
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Grymforge",
+        "Blind_the_Absolute",
+        "Find_the_Missing_Boots",
+        "Find_Explosives",
+        "Free_True_Soul_Nere",
+        "Save_the_Grymforge_Gnomes",
+        "Deliver_Nere%27s_Head",
+        "The_Adamantine_Forge",
+        "Mithral_Ore",
+        "Grym",
+        "Help_the_Cursed_Monk"
+      ],
+      "slug": "grymforge",
+      "chart": [
+        "Docks, catwalks and forge",
+        [
+          -647,
+          382,
+          "Docks",
+          "w1"
+        ],
+        [
+          -584,
+          416,
+          "Secret button",
+          "w3"
+        ],
+        [
+          -635,
+          311,
+          "Cave-in",
+          "w4"
+        ],
+        [
+          -668,
+          442,
+          "Deep rothé",
+          "w5"
+        ],
+        [
+          -558,
+          409,
+          "Shield Mould",
+          "rails"
+        ],
+        [
+          -612,
+          294,
+          "Waypoint",
+          "w6"
+        ],
+        [
+          -645,
+          255,
+          "Cliffside ore",
+          "ore"
+        ],
+        [
+          -556,
+          277,
+          "Lava path",
+          "ore"
+        ]
+      ],
+      "reviewed": {
+        "w1": "f45bc0fa77581c7129907c418cc18d56296a8c7a22c63b997ce375c7cd69533c",
+        "w2": "b1d4e067a5aa120d565f2e7c1091035abbf0b2ddd83923a17571a3339480eac6",
+        "w3": "bf72eb803696230bc8edf150aa7dbb711231f538db44e25c5bb097c3b786db74",
+        "w4": "3278b03717f2e0b99968535c01d7abf748af192794c8e74b7e392efd1780f673",
+        "w5": "68c80a65657ea70a5d0efc4170adc4c5d4980a666dc4cc5bb6e66462b5784f6e",
+        "w6": "e0bcdaa739b2e332f9a47aa0de3fcc2365d6646ecfb283663af7741f2ea1c28a",
+        "w7": "d39c0ff22316793976f4d462a0be28ae19019621ed3f2b099ecdf517918cd6e5",
+        "w8": "6f35d0243473aea53b22a3f858dde045128adb5a90a4e6fe9528ebbe4d215417"
+      }
     }
   ],
   "aliases": {

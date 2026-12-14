@@ -156,7 +156,8 @@ try {
     delete process.env.QC_BG3_ACT1;
     assert(!activeChapter(game,'ravaged-beach'));
     process.env.QC_BG3_ACT1='1';
-    assert(!lockedEdition(game,'underdark'));
+    assert(!lockedEdition(game,'risen-road'));
+    for(const slug of ['underdark','sel-nite-outpost','decrepit-village','arcane-tower','grymforge']) assert(lockedEdition(game,slug));
     assert(!lockedEdition('other','ravaged-beach'));
     // The player can start from either guide. The risk must be visible before the shortcut.
     const stops = new Map(routes.book.flatMap(c=>c.steps.map(s=>[s.id,s] as const)));
@@ -183,6 +184,15 @@ try {
         assert(!matches(c,sample.slice(1)));
         assert(!matches(c,sample.slice().reverse()));
         const html=actOneGuide(out,c,sample,true);
+        if(c.key==='tower') assert(html.includes('Bernard’s replies'));
+        if(c.key==='grym') {
+          assert.equal(html.match(/<select data-plan>/g)?.length,2);
+          assert(html.includes('/risen-road/'));
+        }
+        for (const stop of c.steps.filter(s=>s.bonus)) {
+          const file=c.steps.filter(s=>s.bonus).length>1?'bonus-'+stop.anchor:'bonus';
+          assert(html.includes('/'+file+'.webp'));
+        }
         for (const id of Object.keys(reviewed)) assert(html.includes('data-stop="'+id+'"'));
         assert.equal((html.match(/data-notes/g)||[]).length,sample.length);
         const dir=path.join(out,'assets/illustrated',game,c.slug);
