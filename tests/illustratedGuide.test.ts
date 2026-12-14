@@ -113,6 +113,13 @@ try {
   assert.ok(fs.existsSync(path.join(erDir,'detours.webp')));
   assert.ok(fs.readdirSync(erDir).reduce((n,f)=>n+fs.statSync(path.join(erDir,f)).size,0)<1024*1024);
   assert.doesNotMatch(fs.readFileSync(path.join(folder,'edition.css'),'utf8'),/detours.webp/);
+  for (const dir of [folder,erDir]) {
+    const css=fs.readFileSync(path.join(dir,'edition.css'),'utf8');
+    // The site's .qc-light .text-white changes the moved title and the sidebar uses site colors.
+    assert.doesNotMatch(css,/\bbody[^{}]*\{[^}]*(?:background|color)\s*:/);
+    assert.match(css,/html \.qci\.banner>h1\{color:#fff9ef/);
+    assert.match(css,/html\.qc-light \.qci:is\(\.journey,\.itinerary\)/);
+  }
   console.log('PASS  Illustrated guide scope, fallback, translations, anchors, diagrams and assets');
 } finally {
   fs.rmSync(out, {recursive:true, force:true});

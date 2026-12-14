@@ -1,5 +1,4 @@
 
-body:has(.qci.banner){background:#101517}
 .qci{--lilac:#eed393;--gold:#dfbf7d;--line:#d2d8bb29}
 .qci .person{background-size:301% 301%}
 .qci .object{background-size:300% 400%}
@@ -21,7 +20,16 @@ body:has(.qci.banner){background:#101517}
 .qci .fork{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:15px 0}
 .qci .fork a{padding:8px;background:#d8d8aa0b;border-radius:8px}
 .qci [data-jump]{display:none}
+html.qc-light .qci:is(.journey,.itinerary){
+ --lilac:#14584d;--soft:#e0efea;--muted:#344945;--line:#14382f38
+}
+html.qc-light .qci.journey .trips a{background:var(--paper);color:#183b34}
+html.qc-light .qci.journey .trips a:hover,html.qc-light .qci.journey .fork a{background:var(--soft)}
+html.qc-light .qci.journey .trips em{color:var(--muted)}
+html.qc-light .qci.journey [data-view=diagram]{--lilac:#eed393;--gold:#dfbf7d;--muted:#d4e6dc;--soft:#36524c}
 @media(max-width:1023px){
+ html.qc-light .qci.itinerary{background:#f6f5fa}
+ html.qc-light .qci.itinerary [data-jump]{background:white;color:var(--lilac);border-color:var(--line)}
  .qci.itinerary{position:sticky;top:64px;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:#101517;margin:12px 0 0;padding:8px 0}
  .qci.itinerary a,.qci.itinerary small{display:none}
  .qci.itinerary label{width:auto;max-width:126px;margin:0;line-height:1.35;font-size:12px}

@@ -1,5 +1,4 @@
 :root{--qci-ready:1}
-body:has(.qci.banner){background:#100f18;color:#eee9f5}
 main:has(.qci.banner){padding-top:0}
 body:has(.qci.reader[open]){overflow:hidden}
 .qci{--lilac:#cbb1ff;--gold:#e9c289;--line:#ffffff21;color:#ece8f4;line-height:1.68;font-size:16px}
@@ -11,6 +10,8 @@ body:has(.qci.reader[open]){overflow:hidden}
 .qci small,.qci h2{display:block;text-transform:uppercase;color:var(--gold);letter-spacing:.135em;font-weight:700;font-size:11px}
 .qci :is(h1,h3,h4){font:600 34px/1.18 Georgia,serif;color:#fff9ef;letter-spacing:-.025em;text-wrap:balance}
 .qci.banner{position:relative;background:linear-gradient(90deg,#110e19 2%,#120d19eb 22%,#120d1922 63%,transparent),linear-gradient(0deg,#110e19c9,transparent 53%),url(hero.webp) center/cover;border-bottom:1px solid var(--line);padding:34px 5%;margin:0 -24px 32px}
+/* The publisher moves the original h1 here. Its .text-white utility changes in light mode. */
+html .qci.banner>h1{color:#fff9ef;text-shadow:0 2px 10px #100e16a6}
 .qci.banner h1{font-size:clamp(43px,6vw,78px);font-variant:small-caps;letter-spacing:.01em;margin:12px 0}
 .qci.banner p{max-width:440px;font-size:17px}
 .qci.banner>span{position:absolute;right:14px;bottom:10px;font-size:11px;color:#e6dbe6;text-shadow:0 1px 4px black}
@@ -85,6 +86,28 @@ body:has(.qci.reader[open]){overflow:hidden}
 .qci [data-page] .scene{max-width:78vh}
 .qci.reader h3{margin:5px 0}
 .qci.reader p{margin:9px 0}
+/* The site owns the background and both rails. Keep the illustrated banner, gallery
+   and diagrams dark; switch the reading surface with the site's theme button. */
+html.qc-light .qci:is(.journey,.itinerary){
+  --lilac:#562aa8;--gold:#774412;--line:#28203f2e;
+  --paper:#fff;--soft:#ece7f8;--muted:#494257;
+  color:#262133
+}
+html.qc-light .qci.itinerary :is(a,label,small){color:var(--muted)}
+html.qc-light .qci.itinerary b{border-color:var(--line)}
+html.qc-light .qci.itinerary a[aria-current]{color:var(--lilac);background:var(--soft)}
+html.qc-light .qci.itinerary [aria-current] b{color:white;background:var(--lilac)}
+html.qc-light .qci.journey :is(h3,h4,strong,summary){color:#211c2c}
+html.qc-light .qci.journey :is(h2+p,.profile p,details>p,.credit){color:var(--muted)}
+html.qc-light .qci.journey .credit a{color:var(--lilac)}
+html.qc-light .qci.journey :is(.step-title b,.modes){background:var(--soft);border-color:var(--line)}
+html.qc-light .qci.journey .modes [aria-pressed=true]{color:#fff;background:var(--lilac)}
+html.qc-light .qci.journey .profile{background:var(--paper);border-color:var(--line)}
+html.qc-light .qci.journey .transition-line{color:var(--gold)}
+html.qc-light .qci:is(.journey,.itinerary) :is(a,summary,button[data-album],button[data-mode][aria-pressed=false]):hover{background:var(--soft);color:var(--lilac)}
+html.qc-light .qci.journey [data-view=diagram]{
+  --lilac:#ddc9ff;--gold:#e9c289;--muted:#cfc4df;--soft:#403151;color:#f5efff
+}
 @media(max-width:1023px){
  .qci.itinerary{display:flex;flex-wrap:wrap;gap:5px;margin:18px 0 0;padding-bottom:14px}
  .qci.itinerary small{display:none}
