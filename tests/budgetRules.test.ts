@@ -1,6 +1,6 @@
 // Run: npm run test:sync   (or: npx tsx tests/budgetRules.test.ts)
 import assert from "node:assert/strict";
-import { afterFailedTry, stopPage, worstCost, startNeed, rollingDayCap, coreDayCap, upkeepRoom, guideWalkCheck, BIG_STEP_MIN, RETRY_DAYS, TRANSLATE_SHARE, WALK_START, WALK_FAIL_STOP } from "../scripts/pipeline/budgetRules";
+import { stepCost, afterFailedTry, stopPage, worstCost, startNeed, rollingDayCap, coreDayCap, upkeepRoom, guideWalkCheck, BIG_STEP_MIN, RETRY_DAYS, TRANSLATE_SHARE, WALK_START, WALK_FAIL_STOP } from "../scripts/pipeline/budgetRules";
 import { parseSteamAchievements } from "../scripts/guides/steamAchievements";
 import { languageWeights, rankTranslations } from "../scripts/guides/translateBackfill";
 import { namesToLookUp } from "../scripts/guides/officialNames";
@@ -114,6 +114,22 @@ test("the core programme keeps its fixed cap through November, then rolls with u
   assert.equal(coreDayCap({ ...c, month: "2026-12", spentMonth: 5, dayOfMonth: 16, daysInMonth: 31 }), 25 / 16);
   assert.equal(coreDayCap({ ...c, month: "2026-12", spentMonth: 5, spentToday: 1, dayOfMonth: 16, daysInMonth: 31 }), 26 / 16);
   assert.equal(coreDayCap({ ...c, month: "2026-12", spentMonth: 30, dayOfMonth: 20, daysInMonth: 31 }), 0);
+});
+
+test("A2: a step stopped before its Usage line counts at the limit it was handed", () => {
+  const base = { reportedSearches: 4, tokenGuess: 0.05, searchPrice: 0.014, limit: 2.5 };
+  // Its own Usage line: what it says, stopped or not.
+  assert.deepEqual(stepCost({ ...base, usage: { searches: 7, dollars: 0.42 }, stopped: true }), { searches: 7, dollars: 0.42, unknown: false });
+  // Ended normally without one: its own estimate, as before.
+  const est = stepCost({ ...base, usage: null, stopped: false });
+  assert.equal(est.unknown, false);
+  assert.ok(Math.abs(est.dollars - (0.05 + 4 * 0.014)) < 1e-9);
+  // Stopped (45 minutes, or killed) without one: the whole limit, so the next step can't be handed the same room.
+  assert.deepEqual(stepCost({ ...base, usage: null, stopped: true }), { searches: 4, dollars: 2.5, unknown: true });
+  // No limit was set (no cap): its estimate, still marked unknown.
+  const open = stepCost({ ...base, usage: null, stopped: true, limit: null });
+  assert.equal(open.unknown, true);
+  assert.ok(Math.abs(open.dollars - (0.05 + 4 * 0.014)) < 1e-9);
 });
 
 console.log(`\n${passed} tests passed`);

@@ -64,7 +64,7 @@
  */
 import { worthSummaryLine } from '../../worthOnDemand';
 import { achievementHelpSummaryLine } from '../../achievementHelp';
-import { TRANSLATE_SHARE, STEP_MARGIN, BIG_STEP_MIN, WALK_START, RETRY_DAYS, MAX_TRIES, afterFailedTry, rollingDayCap, upkeepRoom } from './budgetRules';
+import { stepCost, TRANSLATE_SHARE, STEP_MARGIN, BIG_STEP_MIN, WALK_START, RETRY_DAYS, MAX_TRIES, afterFailedTry, rollingDayCap, upkeepRoom } from './budgetRules';
 import { spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
@@ -184,7 +184,8 @@ const searchDayHit = (r: { out: string }) => /search day limit/.test(r.out);
 function runScript(args: string[]): { ok: boolean; searches: number; dollars: number; summary: string; out: string } {
   console.log(`$ npx tsx ${args.join(' ')}`);
   const limit = spendLeft();
-  const env = { ...process.env, ...(Number.isFinite(limit) ? { PIPELINE_STEP_DOLLARS: Math.max(0.01, limit - STEP_MARGIN).toFixed(2) } : {}) };
+  const handed = Number.isFinite(limit) ? Math.max(0.01, limit - STEP_MARGIN) : null;
+  const env = { ...process.env, ...(handed !== null ? { PIPELINE_STEP_DOLLARS: handed.toFixed(2) } : {}) };
   const r = spawnSync('npx', ['tsx', ...args], { encoding: 'utf8', timeout: 45 * 60_000, maxBuffer: 64 * 1024 * 1024, shell: process.platform === 'win32', env });
   const out = `${r.stdout || ''}\n${r.stderr || ''}`;
   process.stdout.write(out.slice(-4000));
@@ -192,14 +193,15 @@ function runScript(args: string[]): { ok: boolean; searches: number; dollars: nu
   const reported = Number((out.match(/(\d+) searches used/) || [])[1] || 0);
   // The number ends at its last digit ("≈ $0.178." must not read as "0.178.", which would make the total NaN).
   const tokenGuess = Number((out.match(/cost ≈ \$(\d+(?:\.\d+)?)/i) || [])[1] || 0);
-  // A script without a Usage line (no AI calls, or an older one): its token estimate plus its searches, priced.
-  const searches = usage ? Number(usage[1]) : reported;
-  const dollars = usage ? Number(usage[2]) : tokenGuess + reported * SEARCH_PRICE;
+  // A script without a Usage line (no AI calls, or an older one): its token estimate plus its searches, priced; one
+  // stopped before printing it: the limit it was handed (budgetRules.ts stepCost, audit A2).
+  const timedOut = (r.error as any)?.code === 'ETIMEDOUT';
+  const cost = stepCost({ usage: usage ? { searches: Number(usage[1]), dollars: Number(usage[2]) } : null, reportedSearches: reported, tokenGuess, searchPrice: SEARCH_PRICE, stopped: timedOut || !!r.signal, limit: handed });
+  const { searches, dollars } = cost;
   // The script's "Done" line, without the "Done." prefix and its "Next: …" hint.
   for (const m of out.matchAll(/Skipped \(locked\): ([^\n]*)/g)) LOCKED.add(m[1].replace(/\s*\(lock until[^)]*\)/, '').replace(/;\s*tried again next run\.?\s*$/, '').trim());
-  const timedOut = (r.error as any)?.code === 'ETIMEDOUT';
-  if (timedOut) console.warn(`${args[0]} was stopped at its 45 minutes; what it spent isn't counted (no Usage line).`);
-  const summary = (out.match(/^Done[^\n]*$/m) || [timedOut ? `${args[0].split('/').pop()} ran past its 45 minutes and was stopped; what it spent isn't counted` : ''])[0].replace(/^Done[.:]?\s*/, '').replace(/\s*Next:.*$/, '').slice(0, 300);
+  if (cost.unknown) console.warn(`${args[0]} was stopped before it said what it spent; counted at the $${dollars.toFixed(2)} it was allowed.`);
+  const summary = (out.match(/^Done[^\n]*$/m) || [cost.unknown ? `${args[0].split('/').pop()} was stopped before it finished; counted at the $${dollars.toFixed(2)} it was allowed` : ''])[0].replace(/^Done[.:]?\s*/, '').replace(/\s*Next:.*$/, '').slice(0, 300);
   return { ok: r.status === 0, searches, dollars, summary, out };
 }
 

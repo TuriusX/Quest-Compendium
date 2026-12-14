@@ -74,3 +74,17 @@ export function afterFailedTry<T extends { tries?: number; [k: string]: any }>(i
   const tries = (item.tries || 0) + 1;
   return { stopped: tries >= MAX_TRIES, item: { ...item, tries, retryAfter: now + RETRY_DAYS * 86_400_000 } };
 }
+
+/**
+ * What a step cost, from its output (audit A2, Dec 14 2026). A step that prints its Usage line is counted from it. One
+ * that was stopped (its 45 minutes, or killed) before printing it spent an unknown amount, up to the limit it was
+ * handed (PIPELINE_STEP_DOLLARS): it's counted at that limit, so the run's and the day's room go down by it and the next
+ * step can't be handed the same room again. One that ended normally without a Usage line (no AI calls, or an older
+ * script) is counted from its own estimate as before.
+ */
+export function stepCost(o: { usage: { searches: number; dollars: number } | null; reportedSearches: number; tokenGuess: number; searchPrice: number; stopped: boolean; limit: number | null }): { searches: number; dollars: number; unknown: boolean } {
+  if (o.usage) return { searches: o.usage.searches, dollars: o.usage.dollars, unknown: false };
+  const estimate = o.tokenGuess + o.reportedSearches * o.searchPrice;
+  if (!o.stopped) return { searches: o.reportedSearches, dollars: estimate, unknown: false };
+  return { searches: o.reportedSearches, dollars: Math.max(estimate, o.limit !== null && Number.isFinite(o.limit) ? o.limit : 0), unknown: true };
+}
