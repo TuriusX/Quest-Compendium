@@ -1,0 +1,14 @@
+{
+  "key": "elden-ring",
+  "slug": "stormveil-castle",
+  "route": "Start at Gostoc’s choice. Follow the cliff path to the Rampart Tower. Separate rooftop loot and the underground crypt from the route to Godrick. Give both detours a clear return point.",
+  "shots": {
+    "w1": {"scene":"A small gatekeeper in a dark side room framed by the monumental gates", "capture":"Show the entrance to Gostoc’s side room from the main gate grace. Mark the two choices on a separate diagram."},
+    "w2": {"scene":"Cold coastal wind outside a candlelit wine cellar", "capture":"Show the locked door and the route back from the Rusty Key. Confirm which item belongs to fl2 before labelling the shot."},
+    "w3": {"scene":"Slate roofs and a chapel beneath towering battlements", "capture":"Take a player-eye view just before the first rooftop jump. Include the landing and a second view of the return route."},
+    "w4": {"scene":"An abandoned banquet hall with torn tapestries and long shafts of light", "capture":"Show the dining hall exit and the entrance to the side room. Confirm the location of Mimic’s Veil independently."},
+    "w5": {"scene":"A weathered lift cage beside an overgrown castle courtyard", "capture":"Show the landmark that leads from the courtyard to Liftside Chamber and verify the shortcut endpoint."},
+    "w6": {"scene":"A vast root-filled burial vault deep below the castle", "capture":"Show the first safe ledge from above, the next landing and the route back. An illustration cannot confirm a safe drop."},
+    "w7": {"scene":"A storm gathering over a ruined courtyard beyond a narrow stone arch", "capture":"Show the approach to Nepheli’s room and the path to Secluded Cell before the boss entrance."}
+  }
+}

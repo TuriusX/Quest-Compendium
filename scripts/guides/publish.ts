@@ -11,6 +11,7 @@
  * Then upload Marketing_Website_Files to Netlify as usual. Writes one page per area, a page per game, a guides index,
  * sitemap.xml and robots.txt. Pages that were held back by the checks are never published.
  */
+import { illustratedGuide } from './illustrated';
 import { MINE_HREF_JS } from './continueLink';
 import { recordFits } from './entryIds';
 import fs from 'fs';
@@ -1492,7 +1493,8 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
     : '';
   const sidebar = (id: string) => `<nav aria-label="${esc(game)}" class="qc-scroll"><a href="../index.html" class="block px-2.5 pb-2 text-xs font-bold uppercase tracking-wide text-zinc-400 hover:text-white">${esc(game)}</a>${mapLinkHtml(gameKey)}${guideSearchBox(gameKey, `#${id}`, 'mb-2')}<ul id="${id}" class="space-y-0.5">${areaList(areas, a.slug, '../')}</ul></nav>`;
 
-  return `
+  const edition = illustratedGuide(OUT, LANG, gameKey, a.slug, steps, !!checklist);
+  return `${edition}
   <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_15rem] lg:gap-8">
     <aside class="hidden lg:block"><div class="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto qc-scroll pr-1">${sidebar('qc-areas-side')}</div></aside>
     <article class="min-w-0 w-full max-w-3xl mx-auto">

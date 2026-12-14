@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { illustratedGuide } from '../scripts/guides/illustrated';
+import { catalog, checkEdition, sourceIssues, type Step } from '../scripts/guides/illustrated/catalog';
+import { controls } from '../scripts/guides/illustrated/labels';
+import { limgrave } from '../scripts/guides/illustrated/limgrave';
+import { planArea, budget, type Area } from '../scripts/guides/illustrated/planning';
+import { renderDesk } from '../scripts/guides/illustrated/desk';
+
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'qc-edition-'));
+try {
+  const fixture=(slug:string):Step[]=>JSON.parse(fs.readFileSync('tests/fixtures/illustrated/'+slug+'.json','utf8'));
+  const [linear,branched]=catalog;
+  const {book:nautiloid}=linear;
+  const steps=fixture('nautiloid');
+  for(const e of catalog) {
+    assert.deepEqual(checkEdition(e).errors,[]);
+    assert.deepEqual(sourceIssues(e,fixture(e.book.slug)),[]);
+  }
+  const bad=structuredClone(branched);
+  bad.book.stops[1].scene=0;
+  bad.book.stops[2].pins[0].x=-1;
+  bad.book.branches![0].id='lost';
+  bad.book.art[0].tile=99;
+  assert.ok(checkEdition(bad).errors.length>=4);
+  const area:Area={kind:'area',key:'sample',slug:'new-area',name:'A <test> area',
+    walkthrough:Array.from({length:7},(_,i)=>({id:'step-'+i,title:'Stop '+i,text:'Follow the path',entries:['x']})),
+    items:[{id:'x',name:'One'},{id:'x',name:'Two'}]};
+  const plan=planArea(area);
+  assert.equal(plan.jobs.length,3); // Hero and two sheets
+  assert.equal(plan.conflicts.length,1);
+  assert.deepEqual(plan.stops[0].items,[]);
+  assert.ok(renderDesk([plan]).includes('A &lt;test&gt; area'));
+  assert.throws(()=>planArea({...area,walkthrough:[area.walkthrough[0],area.walkthrough[0]]}));
+  assert.throws(()=>planArea(area,{key:area.key,slug:area.slug,route:'',shots:{}}));
+  area.picture={};
+  area.walkthrough[0].picture={};
+  assert.equal(planArea(area).jobs.length,1);
+  assert.deepEqual(budget(2,65,130),{cents:130,over:false});
+  assert.ok(budget(2,65,129).over);
+  assert.throws(()=>budget(2,-1,100));
+  assert.throws(()=>budget(2,0.1,100));
+  const pilot=planArea({kind:'area',key:nautiloid.key,slug:nautiloid.slug,name:nautiloid.title,walkthrough:steps});
+  assert.equal(pilot.jobs.length,0);
+  assert.deepEqual(pilot.issues,[]);
+  const render = (list = steps, lang = 'en', key = nautiloid.key, slug = nautiloid.slug, on = true) =>
+    illustratedGuide(out, lang, key, slug, list, true, on);
+  assert.equal(render(steps, 'en', nautiloid.key, nautiloid.slug, false), '');
+  assert.equal(render(steps, 'en', 'other'), '');
+  assert.equal(render(steps, 'en', nautiloid.key, 'other'), '');
+  for (const lang of ['en','es','pt','de','fr','ru','ja','ko','zh']) {
+    assert.ok(Object.values(controls(lang)).every(s => s.trim()));
+    if (lang !== 'en') assert.equal(render(steps,lang), '');
+  }
+  for(const field of ['text','tip','warn']) assert.equal(render(steps.map(s=>({...s,[field]:'edited'}))), '');
+  assert.equal(render(steps.slice(1)), '');
+  assert.equal(render([...steps].reverse()), '');
+  assert.equal(render(steps.map(s=>({...s,title:'new'}))), '');
+  assert.equal(render(steps.map(s=>({...s,id:'new'}))), '');
+  assert.deepEqual(fs.readdirSync(out), []);
+  const html = render();
+  assert.equal((html.match(/data-stop=/g)||[]).length, 5);
+  assert.equal((html.match(/data-page=/g)||[]).length, 19);
+  assert.equal((html.match(/data-hint=/g)||[]).length, 15);
+  assert.doesNotMatch(html, /<article|<\/article|undefined|NaN/);
+  assert.match(html, /Prologue-08.jpg/);
+  assert.match(html, /href="#checklist"/);
+  assert.doesNotMatch(illustratedGuide(out,'en',nautiloid.key,nautiloid.slug,steps,false,true), /href="#checklist"/);
+  const folder = path.join(out, 'assets/illustrated/baldur-s-gate-3/nautiloid');
+  const files = fs.readdirSync(folder);
+  assert.deepEqual(files.sort(), ['edition.css','edition.js','hero.webp','items.webp','portraits.webp','scenes.webp']);
+  assert.ok(files.reduce((n,f)=> n + fs.statSync(path.join(folder,f)).size,0) < 1024*1024);
+  const geographic = fixture('limgrave');
+  const region = (list=geographic, lang='en', enabled=true) =>
+    illustratedGuide(out,lang,'elden-ring','limgrave',list,true,enabled);
+  assert.equal(region(geographic,'en',false),'');
+  assert.equal(region(geographic,'es'),'');
+  assert.equal(region(geographic.slice(0,5)),'');
+  assert.equal(region([...geographic].reverse()),'');
+  assert.equal(region(geographic.map(s=>({...s,title:'changed'}))),'');
+  const er=region();
+  assert.match(er,/data-order="w1 w2 w3 w4 w5 w6"/);
+  assert.deepEqual([...er.matchAll(/data-stop="([^"]+)"/g)].map(m=>m[1]),
+    ['w1','w3','night','w5','margit','boc','w2','w6','w4']);
+  assert.equal((er.match(/data-notes/g)||[]).length,6);
+  assert.equal((er.match(/data-page=/g)||[]).length,28);
+  assert.equal((er.match(/data-hint=/g)||[]).length,27);
+  assert.match(er, /href="\.\.\/stormveil-castle\/"/);
+  assert.match(er, /<b>B<\/b>/);
+  assert.match(er, /<select data-jump/);
+  assert.doesNotMatch(html, /data-jump|side-trips/);
+  assert.doesNotMatch(er,/undefined|NaN|bg3\.wiki|<article/);
+  for (const [,target] of er.matchAll(/href="#([^"]+)"/g)) {
+    assert.ok(['side-trips','checklist',...limgrave.stops.map(s=>s.id)].includes(target));
+  }
+  const erDir=path.join(out,'assets/illustrated/elden-ring/limgrave');
+  assert.ok(fs.existsSync(path.join(erDir,'detours.webp')));
+  assert.ok(fs.readdirSync(erDir).reduce((n,f)=>n+fs.statSync(path.join(erDir,f)).size,0)<1024*1024);
+  assert.doesNotMatch(fs.readFileSync(path.join(folder,'edition.css'),'utf8'),/detours.webp/);
+  console.log('PASS  Illustrated guide scope, fallback, translations, anchors, diagrams and assets');
+} finally {
+  fs.rmSync(out, {recursive:true, force:true});
+}

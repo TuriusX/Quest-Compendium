@@ -1,0 +1,52 @@
+# Illustrated guides
+
+Approved design direction, December 14, 2026. Two English fact pages are available as independent pilots. Other pages and the apps keep their existing layouts. Both switches default to off.
+
+## Production workflow
+
+Use the English `page.json` files written by a guide build. For example, a public snapshot is available at [Stormveil Castle](https://questcompendium.com/guides/elden-ring/stormveil-castle/page.json). Keep source snapshots and exported reports outside the public repository. Run the workflow from the repository root. It reads local files only, with no database, model clients, external fetches or publishing.
+
+1. **Make a plan.** Run `npm run guides:illustrate -- plan ../stormveil-castle.json --brief scripts/guides/illustrated/stormveil-brief.json --out ../art-review`. Supply more local area files before the options for a batch. Omit the brief for a new area. Use a fresh output folder on each run.
+2. **Read the report.** Open `review.html`. Inspect the route, existing art, new scene briefs, game captures and conflicting IDs. `plan.json` contains the machine-readable plan and candidate source fingerprints. For each new area, edit `briefs/<game>/<area>.json` and pass it back through `--brief` to refine the plan. One optional brief per run. Shared IDs are left out of item assignments pending owner review.
+3. **Estimate costs.** The calculator starts blank. It counts one proposed hero when the source has none, plus one image per group of up to six missing scenes. Registered pilots reuse existing files. Portraits, object sheets, retries, labor, licensed captures and hosting are extra. Supply both `--unit-cents` and `--budget-cents` to stop plan export when the proposed sheets exceed your estimate. This only checks a hypothetical plan. No spending path or production budget changed.
+4. **Edit and verify.** Write the instructions and return points first. Confirm each drop, ledge, menu, gate and prerequisite in game. Identify which moments need a credited screenshot. Confirm rights to any reused image. Review source changes and resolve ID conflicts before assigning art. Author a trusted TypeScript book using the existing examples. Never turn unreviewed JSON into HTML or SVG.
+5. **Register an edition.** Add a unique game/area pair, flag, local asset folder, sheet geometry and book to `catalog.ts`. Include a hero, the sheets used by the book and any CSS needed for different grids. Keep the complete edition under the current 1 MiB pilot budget. The reviewed fingerprints must follow source order even when the illustrated stops take a different route. Review text, tips and warnings before accepting new values. Add a matching walkthrough fixture in `tests/fixtures/illustrated`. An enabled edition with source drift or an invalid layout falls back to the standard page. Entry ID conflicts need a separate source check.
+6. **Run checks.** `npm run guides:illustrate -- check` checks registered routes and decodes the local WebPs. Add local area filenames to check against current data. It exits unsuccessfully for unresolved conflicts, source changes or unregistered pages. A plan can still be created for those pages. Run the normal repository checks and inspect the generated preview at phone and desktop sizes.
+7. **Release separately.** Review a full site preview, including owner editing, navigation, Ask and app fragments. Set only the approved edition’s build flag at release. Remove that flag and regenerate to roll back. An approved code change alone does not publish a guide.
+
+### Current review baseline
+
+The walkthrough fixtures are the December 14 public guide snapshots with the six walkthrough replacements from `scripts/guides/fixFacts-2026-12-14.ts` simulated locally. No database edits are included. Until those corrections are present the source check will deliberately keep the standard layout. Check the separate Everburn Blade record and shared entry IDs through the existing owner workflow before release. The review tool never applies repairs.
+
+## Limgrave
+
+Set `QC_ILLUSTRATED_LIMGRAVE=1` only for a build that should include this edition. The original `QC_ILLUSTRATED_GUIDES` switch still controls Nautiloid alone. A disabled edition emits no template and needs no assets. To revert a published page, omit its flag and regenerate that page through the normal release process.
+
+The Limgrave source has six geographic steps. Its illustrated reading order is the First Step (w1), Gatefront (w3), Elleh at night (night), Stormhill (w5) and the castle approach (margit). Boc (boc) leads to Coastal Cave (w2). The eastern church (w6) and Murkwater (w4) are independent trips. New IDs have no source note. Keep the six source IDs and titles in sync with the owner-edited guide. The renderer checks the original order and attaches notes and player contributions by ID. Paragraph changes require another review.
+
+Review the written directions, diagram pins, captions and links in `scripts/guides/illustrated/limgrave.ts` together. The five images in `assets/limgrave` are AI illustrations for this edition. The PC Gamer links for Gatefront and Boc lead to credited reference material. The guide does not redistribute those captures. Test the day and night sequence, entering #w2 before finding Boc, the return to Margit from #w4, and changing branches with the phone selector. Check the route labels and link to Stormveil Castle before publication. The standalone preview omits live services. Verify the final page with production scripts in an authorized staging build.
+
+## What the player sees
+
+Lead with a clear goal, then one action per stop. Show the room, give directions, offer help for common mistakes, and finish with the cue for moving on. Introduce portraits at the point of meeting someone. Put easy-to-confuse items side by side. Keep the full reference sections, item anchors and original step notes available.
+
+- Use labelled AI illustrations for atmosphere, portraits and item comparisons. Keep them distinct from game evidence. Never infer a location, path, exact visual match or control from generated art.
+- Use a credited capture for exact UI, subtle landmarks, precise positioning or puzzle states. Link to the original file page if republication rights are unclear. The pilot links to BG3 Wiki room references. It does not download them.
+- Check each schematic against the actual route. State that it is not to scale. Repeat navigation cues in text so the player can proceed without images.
+- Keep artwork out of the question and guide-generation jobs. Review and compress it once per edition. This pilot uses four WebP files under 1 MiB combined and adds no model calls. Web traffic still counts toward hosting usage.
+
+## Where to review
+
+- `scripts/guides/publish.ts` calls `illustratedGuide` only in the fact-page renderer. The build environment variable `QC_ILLUSTRATED_GUIDES=1` enables the pilot on a normal authorized build. Omit it to generate the standard layout. Changing a variable alone does not change already published HTML.
+- `scripts/guides/illustrated/nautiloid.ts` contains reviewed English copy, room cues, diagrams, references and artwork positions. The four WebP files are original AI artwork for this guide. The hero is a separate banner. The scene sheet is 2 by 3, the portrait sheet 2 by 2 and the item sheet 3 by 3. The other eight languages have control labels only. Review guide translations separately before adding them to the allowlist.
+- Only trusted file content may supply template markup or SVG. Do not feed remote guide fields directly into this template. The existing renderer still owns dynamic content and owner edits. Check the source paragraphs for drift before publishing. Steps must match the reviewed IDs, titles, paragraphs, tips and warnings.
+- The template lives outside the article used by `writeAppFragments`. The script moves original step notes into disclosure panels on the website. It skips pages loading the owner editor to preserve editing targets. Test the illustrated view in a regular reader session. The guide remembers the directions preference locally. It does not add account progress or collection checkboxes.
+- Run `npm run lint`, `node --import tsx tests/illustratedGuide.test.ts` and `npm run test:sync` from the repository root. These checks need no publish job. For browser review check links to `#w4`, `#checklist`, reload with Directions first, modal keyboard controls and the standard layout with scripting disabled.
+
+## Before enabling Nautiloid
+
+Review the existing step w4 through the normal owner-edit workflow. The current paragraph can be read as putting both quest objects on one body. The illustrated edition distinguishes two bodies. Suggested replacement for the relevant sentence follows.
+
+> Head east into the adjoining chamber. The body near the entrance has the Gold Key for the Elaborate Reliquary. Keep going past the standing pod and search the body at the far end for the Eldritch Rune. Take the rune back to Shadowheart’s console.
+
+Check the [Gold Key](https://bg3.wiki/wiki/Gold_Key_(Elaborate_Reliquary)), [Eldritch Rune](https://bg3.wiki/wiki/Eldritch_Rune) and [room reference](https://bg3.wiki/wiki/File:Prologue-08.jpg) together. Confirm the published reference text, owner edits and illustrated directions agree. Review once in the actual site preview with normal site scripts enabled before rollout. No live publication or database edits are part of the local pilot.
