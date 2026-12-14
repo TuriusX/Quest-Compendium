@@ -36,9 +36,13 @@ Use the existing authenticated project environment. The following commands acces
 2. If declining the suggestion, run `npm run guides:review -- dismissed ID`. For an accepted correction use the existing owner-edit workflow, update the illustrated copy and reviewed snapshot together, and verify the real build in both themes. Stage any related item or cross-page edits together.
 3. After confirming the reviewed change is live, run `npm run guides:review -- applied ID`. Both decision commands update review status and the matching input, when still current. Neither command publishes or inserts generated text. Keep proposals open until the decision is complete.
 
+### Keeping the site in sync
+
+The nightly pipeline and the separate flagship job can each publish the entire site. When updating the publisher, build from the reviewed source and update both `guide-pipeline` and `guide-flagship`. Preserve their separate arguments and existing settings. Keep `QC_ILLUSTRATED_GUIDES=1` and `QC_ILLUSTRATED_LIMGRAVE=1` on both jobs for these pilots. Check for an older job still running before the final website-only publish. A running execution retains its original code even when the job is updated.
+
 ### Current review baseline
 
-The walkthrough fixtures are the December 14 public guide snapshots with the six walkthrough replacements from `scripts/guides/fixFacts-2026-12-14.ts` simulated locally. No database edits are included. Until those corrections are present the source check will deliberately keep the standard layout. Check the separate Everburn Blade record and shared entry IDs through the existing owner workflow before release. The review tool never applies repairs.
+On December 14 the six walkthrough replacements in `scripts/guides/fixFacts-2026-12-14.ts` were applied through owner edits. Both Everburn Blade records were corrected. The publisher's owner-edited steps matched all 11 reviewed step fingerprints. Both pilot pages passed the shared entry ID check. The review tool never applies repairs.
 
 After owner edits have been applied, generate a fresh plan from the post-edit English page JSON. It writes one plain-text walkthrough snapshot per page at `source/<game>/<area>.json` inside the new output folder. Compare that snapshot to `tests/fixtures/illustrated/<area>.json` before merge. Check the title, text, tip and warning for each ID. Reconcile any differences with the illustrated instructions before accepting fingerprints. Run the source check on both fresh page files. Keep the build flags off until this passes.
 
@@ -73,9 +77,9 @@ Check publisher terms and image permissions before commercial rollout. See [bg3.
 - The template lives outside the article used by `writeAppFragments`. The script moves original step notes into disclosure panels on the website. It skips pages loading the owner editor to preserve editing targets. Test the illustrated view in a regular reader session. The guide remembers the directions preference locally. It does not add account progress or collection checkboxes.
 - Run `npm run lint`, `node --import tsx tests/illustratedGuide.test.ts` and `npm run test:sync` from the repository root. These checks need no publish job. For browser review check links to `#w4`, `#checklist`, reload with Directions first, modal keyboard controls and the standard layout with scripting disabled.
 
-## Before enabling Nautiloid
+## Nautiloid verification reference
 
-Review the existing step w4 through the normal owner-edit workflow. The current paragraph can be read as putting both quest objects on one body. The illustrated edition distinguishes two bodies. Suggested replacement for the relevant sentence follows.
+Keep the two bodies in step w4 distinct when editing the route. The landmarks to retain are described below.
 
 > Head east into the adjoining chamber. The body near the entrance has the Gold Key for the Elaborate Reliquary. Keep going past the standing pod and search the body at the far end for the Eldritch Rune. Take the rune back to Shadowheart’s console.
 

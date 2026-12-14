@@ -19,6 +19,10 @@ export function renderDesk(plans:Plan[]) {
       <div class="inner"><p class="intro">${esc(p.route)}</p>
       <aside>Hero &nbsp; · &nbsp; ${esc(p.hero)} &nbsp; / &nbsp; <a href="https://questcompendium.com/guides/${p.key}/${p.slug}/" target="_blank" rel="noopener">Open published guide ↗</a></aside>
       ${p.issues.length?`<div class="alert"><small>Resolve before release</small>${p.issues.map(s=>`<p>${esc(s)}</p>`).join('')}</div>`:''}
+      <h3>Important pickups</h3>
+      <p>Check unlocks, permanent upgrades, keys, unique rewards and quest items against an independent source. Include each pickup in the instructions before the player leaves its location.</p>
+      ${p.pickups.map(x=>`<p><strong>${esc(x.id)}</strong> · ${esc(x.names.join(' · '))}</p>`).join('')}
+      ${p.unlinked.length?`<aside><strong>Items without a step link</strong><p>Check the prose before adding a second mention.</p>${p.unlinked.map(x=>esc(x.name)+(x.id?' ('+esc(x.id)+')':'')).join(' · ')}</aside>`:''}
       <h3>Shot list</h3>
       ${p.stops.map(s=>`<div class="stop"><strong>${esc(s.id)}</strong><div><h4>${esc(s.title)}</h4><small>${esc(s.action)}</small><p>${esc(s.scene)}</p>${s.items.length?`<aside>${esc(s.items.join(' · '))}</aside>`:''}</div><div><small>In-game check</small><p>${esc(s.capture)}</p></div></div>`).join('')}
       ${p.jobs.length?'<h3>Draft art briefs</h3><p>Review these before generating. Your cost estimate counts one image per brief.</p>':''}

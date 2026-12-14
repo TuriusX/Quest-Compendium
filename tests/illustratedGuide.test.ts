@@ -50,6 +50,10 @@ try {
   assert.equal(plan.jobs.length,3); // Hero and two sheets
   assert.equal(plan.conflicts.length,1);
   assert.deepEqual(plan.stops[0].items,[]);
+  const unlinked=planArea({...area,items:[{id:'x',name:'Assigned'},{id:'y',name:'<Hidden chest>'}]});
+  assert.deepEqual(unlinked.unlinked,[{id:'y',name:'<Hidden chest>'}]);
+  assert.match(renderDesk([unlinked]), /&lt;Hidden chest&gt; \(y\)/);
+  assert.deepEqual(unlinked.issues,[]);
   assert.ok(renderDesk([plan]).includes('A &lt;test&gt; area'));
   assert.throws(()=>planArea({...area,walkthrough:[area.walkthrough[0],area.walkthrough[0]]}));
   assert.throws(()=>planArea(area,{key:area.key,slug:area.slug,route:'',shots:{}}));
@@ -62,6 +66,7 @@ try {
   assert.throws(()=>budget(2,0.1,100));
   const pilot=planArea({kind:'area',key:nautiloid.key,slug:nautiloid.slug,name:nautiloid.title,walkthrough:steps});
   assert.equal(pilot.jobs.length,0);
+  assert.match(renderDesk([pilot]), /Gold Key · Eldritch Rune/);
   assert.deepEqual(pilot.issues,[]);
   const render = (list = steps, lang = 'en', key = nautiloid.key, slug = nautiloid.slug, on = true) =>
     illustratedGuide(out, lang, key, slug, list, true, on);

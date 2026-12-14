@@ -25,6 +25,11 @@ export function planArea(page:Area, brief?:Brief) {
     if(entry.id) entries.set(entry.id,[...entries.get(entry.id)||[],entry.name || 'Unnamed entry']);
   }
   const conflicts=[...entries].filter(([,names])=>names.length>1).map(([id,names])=>({id,names}));
+  // A missing step link is a review lead, not proof that the prose missed the item.
+  const assigned=new Set(steps.flatMap(s=>s.entries||[]));
+  const unlinked=(page.items||[]).filter(e=>!e.id || !assigned.has(e.id))
+    .map(e=>({id:e.id||'',name:e.name||'Unnamed item'}));
+  const pickups=Object.entries(edition?.pickups||{}).map(([id,names])=>({id,names}));
   const issues=edition ? [...checkEdition(edition).errors,...sourceIssues(edition,steps)] : [];
   for(const c of conflicts) issues.push(`${c.id} is shared by ${c.names.join(' and ')}. Confirm the correct ID before attaching art.`);
   const stops=steps.map(s=>{
@@ -51,7 +56,7 @@ export function planArea(page:Area, brief?:Brief) {
   return {key:page.key,slug:page.slug,name:page.name,route:brief?.route || edition?.book.intro || 'Review prerequisites, decisions and ways back before drafting.',
     hero:edition?'On file':page.picture?'Inspect existing image':'Plan illustration',
     registered:!!edition,art:edition?.book.art.length||0,bytes:edition?checkEdition(edition).bytes:0,
-    stops,issues,conflicts,jobs,reviewedCandidate:Object.fromEntries(stops.map(s=>[s.id,s.revision]))};
+    stops,issues,conflicts,unlinked,pickups,jobs,reviewedCandidate:Object.fromEntries(stops.map(s=>[s.id,s.revision]))};
 }
 export type Plan=ReturnType<typeof planArea>;
 
