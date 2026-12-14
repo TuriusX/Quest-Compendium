@@ -206,3 +206,44 @@ export function logTranscribe(feature: string, model: string, seconds: number): 
 export function logBanner(ok: boolean): void {
   console.log(`[usage] banner gemini-3.1-flash-lite-image ${ok ? `1 image ≈ $${BANNER_IMAGE_COST.toFixed(4)}` : 'failed (not billed)'}`);
 }
+
+/**
+ * A streamed model call, capped and counted like a plain one (audit A1 and A3, Dec 14 2026): it gets the same output cap
+ * (the stream had none, so a runaway reply was billed up to the model's ceiling), and it's counted from the last chunk's
+ * usage. A stream that fails to open after it may have run, or ends without its usage (dropped, or stopped early), is
+ * counted at its worst case plus the searches seen, so the spending record doesn't undercount; a complete stream is
+ * counted once, from its own usage.
+ */
+export function countedStream(
+  open: (request: any) => Promise<AsyncIterable<any>>,
+  counter: () => (model: string, dollars: number, searches: number) => void,
+) {
+  return async (request: any): Promise<AsyncGenerator<any>> => {
+    const capped = withOutputCap(request);
+    const model = String(capped?.model || '');
+    const count = counter();
+    let it: AsyncIterable<any>;
+    try {
+      it = await open(capped);
+    } catch (e) {
+      if (maybeBilledFailure(e)) count(model, worstCaseDollars(capped), 0);
+      throw e;
+    }
+    return (async function* () {
+      let usageMetadata: any = null;
+      const queries = new Set<string>();
+      try {
+        for await (const ch of it) {
+          if (ch?.usageMetadata) usageMetadata = ch.usageMetadata;
+          for (const q of ch?.candidates?.[0]?.groundingMetadata?.webSearchQueries || []) queries.add(String(q));
+          yield ch;
+        }
+      } finally {
+        try {
+          const u = billedUsage(model, { usageMetadata: usageMetadata || {}, candidates: [{ groundingMetadata: { webSearchQueries: [...queries] } }] });
+          count(model, (usageMetadata ? u.tokenDollars : worstCaseDollars(capped)) + u.searchDollars, u.searches);
+        } catch { /* not counted */ }
+      }
+    })();
+  };
+}

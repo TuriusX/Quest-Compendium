@@ -92,3 +92,14 @@ export async function collectStream(stream: AsyncIterable<any>, onText: (all: st
   }
   return { text, usageMetadata, candidates: [{ finishReason, ...(grounded ? { groundingMetadata: grounding } : {}) }] };
 }
+
+/**
+ * Whether the app has stopped waiting for this answer (audit A4, Dec 14 2026): the connection closed before the reply
+ * was finished. Then the question isn't charged and no fallback answer is started: the app has already shown "timed
+ * out", so charging for an answer nobody gets would cost the player a question.
+ */
+export function watchClient(res: { on: (ev: 'close', fn: () => void) => unknown; writableEnded?: boolean }): () => boolean {
+  let gone = false;
+  res.on('close', () => { if (!res.writableEnded) gone = true; });
+  return () => gone;
+}

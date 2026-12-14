@@ -5,7 +5,7 @@ import express from 'express';
 
 const logDebug = (...args: any[]) => {};
 import { GoogleGenAI, Modality, HarmCategory, HarmBlockThreshold, ThinkingLevel } from '@google/genai';
-import { logBanner, logUsage, withOutputCap, maybeBilledFailure, worstCaseDollars, requestCost, billedUsage, estimateCost } from './usage';
+import { logBanner, logUsage, withOutputCap, maybeBilledFailure, worstCaseDollars, requestCost, billedUsage, estimateCost, countedStream } from './usage';
 import { emptyPlaythrough, mergePlaythrough, playKey } from './src/utils/playthrough';
 import { recordSpend, spendArea, spendAreaMiddleware, setSpendArea, inSpendArea } from './spendLedger';
 import dotenv from 'dotenv';
@@ -64,7 +64,7 @@ import { registerContributions } from './contributions';
 import { registerAnswerReports } from './answerReports';
 import { registerAnswerFeedback, recordMarkerCheck } from './answerFeedback';
 import { registerDiscord } from './discord';
-import { collectStream, limitUnlessWriting, nextPiece, SEARCH_NUMBERS, thoughtHeadline, visiblePart } from './answerStream';
+import { collectStream, limitUnlessWriting, nextPiece, SEARCH_NUMBERS, thoughtHeadline, visiblePart, watchClient } from './answerStream';
 import { CHAT_MAX_TOKENS, CHAT_MODEL_LABEL, CHAT_RULE, chatOnlyBody, chatPlain, chatRuleFor, faceTalkRule, extractDeeper, extractHeard, extractHere, wantsChat } from './chatMode';
 import { MARKERS_ON } from './src/utils/markersOn';
 import { smallTalk, type SmallTalk } from './src/utils/smallTalk';
@@ -314,30 +314,13 @@ function getGeminiClient(): GoogleGenAI {
         throw e;
       }
     };
-    // Streamed answers: counted from the last chunk's usage once the stream ends (searches from any chunk).
+    // Streamed answers: capped and counted like the calls above (usage.ts countedStream; audit A1 and A3, Dec 14 2026).
+    // The spending area is taken when the call starts (the stream ends outside the request's context).
     const stream = client.models.generateContentStream.bind(client.models);
-    (client.models as any).generateContentStream = async (request: any) => {
-      const capped = request;
-      const model = String(capped?.model || '');
-      const it = await stream(capped);
-      const store = spendArea.getStore();
-      return (async function* () {
-        let usageMetadata: any = null;
-        const queries = new Set<string>();
-        try {
-          for await (const ch of it as any) {
-            if (ch?.usageMetadata) usageMetadata = ch.usageMetadata;
-            for (const q of ch?.candidates?.[0]?.groundingMetadata?.webSearchQueries || []) queries.add(String(q));
-            yield ch;
-          }
-        } finally {
-          try {
-            const u = billedUsage(model, { usageMetadata: usageMetadata || {}, candidates: [{ groundingMetadata: { webSearchQueries: [...queries] } }] });
-            void recordSpend({ source: 'server', area: store?.area || 'background', model, dollars: u.tokenDollars + u.searchDollars, searches: u.searches, buffered: true });
-          } catch { /* not counted */ }
-        }
-      })();
-    };
+    (client.models as any).generateContentStream = countedStream((r) => stream(r) as any, () => {
+      const area = spendArea.getStore()?.area || 'background';
+      return (model, dollars, searches) => void recordSpend({ source: 'server', area, model, dollars, searches, buffered: true });
+    });
     return client;
   }
   
@@ -2105,7 +2088,10 @@ percentages:
       // Which balance pays for the answer: the model that answered (a Pro question answered by Flash, because Pro was
       // slow or unavailable, uses a Fast question when there's one left).
       let chargedBucket: Bucket | null = null;
+      // The app stopped waiting (it showed "timed out"): an answer finished after that isn't charged (audit A4, Dec 14 2026).
+      const clientGone: () => boolean = typeof (req as any).clientGone === 'function' ? (req as any).clientGone : () => false;
       const charge = (answeredByPro: boolean) => {
+        if (clientGone()) { console.log('[chat] the app stopped waiting before the answer was done: not charged'); return; }
         // A Talk reply uses one of today's Talk replies, not a question.
         if (chatMode) {
           if (talkBal) talkBal = spendTalk(talkBal);
@@ -2449,7 +2435,10 @@ percentages:
         // chatRouting proFallback answers it with the whole conversation, as a question (owner, Nov 22 2026: 3.1 Pro).
         let proFallbackDone = false;
         const pf = routingCfg.proFallback || '';
-        if (usePro && pf && pf !== (routingCfg.geminiPro || PRO_CHAT_MODEL) && !/timed out/i.test(String(primaryErr?.message))) {
+        // (No fallback for an app that has stopped waiting: nobody would get it.)
+        const nobodyWaiting = clientGone();
+        if (nobodyWaiting) console.log('[chat] the app stopped waiting: no fallback answer');
+        if (!nobodyWaiting && usePro && pf && pf !== (routingCfg.geminiPro || PRO_CHAT_MODEL) && !/timed out/i.test(String(primaryErr?.message))) {
           try {
             const pr: any = await withTimeout(ai.models.generateContent({
               model: pf,
@@ -2483,7 +2472,7 @@ percentages:
           }
         }
 
-        if (!proFallbackDone) try {
+        if (!proFallbackDone && !nobodyWaiting) try {
           // Fallback retry
           const retryPromise = ai.models.generateContent({
             model: 'gemini-3.8-flash',
@@ -2907,6 +2896,8 @@ percentages:
    * don't, and are answered as before.
    */
   const chatRoute = (req: express.Request, res: express.Response) => {
+    // Whether the app has stopped waiting (answerStream.ts watchClient; audit A4): then nothing is charged.
+    (req as any).clientGone = watchClient(res);
     if (req.body?.stream !== true) return chatHandler(req, res);
     const asked = wantsChat(req.body, false);
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
