@@ -69,6 +69,7 @@ import { AnswerSearch } from './components/AnswerSearch';
 import { buildRecap, recapCard, RECAP_GAP_MS } from './utils/recap';
 import { readCloud, writeCloud } from './utils/playthroughCloud';
 import { makePlaySaver, playTarget, unsavedHere } from './utils/playSave';
+import { askLinkText } from './web/askLink';
 import { PlaythroughPanel } from './components/PlaythroughPanel';
 import { PreviouslyOn } from './components/PreviouslyOn';
 import { previouslyOn as storyPreviously, type PreviouslyResult } from './utils/previously';
@@ -1846,9 +1847,12 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       const q = new URLSearchParams(window.location.search);
       const asked = q.get('ask');
       if (asked) {
-        text = asked.slice(0, 500);
+        // (The game and page are their own parameters in new links: web/askLink.ts.)
+        text = askLinkText(q);
         sessionStorage.setItem('qc-ask-pending', text);
         q.delete('ask');
+        q.delete('game');
+        q.delete('page');
         const rest = q.toString();
         window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
       } else text = sessionStorage.getItem('qc-ask-pending') || '';

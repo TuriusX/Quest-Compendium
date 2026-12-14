@@ -48,6 +48,7 @@ import { isPhone } from '../utils/source';
 import { markAsked } from '../utils/newVersionReload';
 import { funnelOpened, funnelStep } from '../utils/funnel';
 import { mergeTurns } from './mergeTurns';
+import { parseAskLink } from './askLink';
 import { makeTurnSync, releaseRecording, retryOf } from './turnSync';
 
 const SITE = 'https://questcompendium.com';
@@ -1037,22 +1038,18 @@ export default function WebApp() {
   const [status, setStatus] = useState<Status | null>(null);
   const [paywall, setPaywall] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
-  // Links into the app: a guide page's "Ask in the app" (?ask=Game (Page): question), Premium (?premium=1, &plan=year),
+  // Links into the app: a guide page's "Ask in the app" (?game=…&page=…&ask=question; older links ?ask=Game (Page):
+  // question, askLink.ts), Premium (?premium=1, &plan=year),
   // and the way back from checkout or the billing portal (?upgrade=success, ?portal=done).
   const [link] = useState(() => {
     const out: { ask?: { game: string; question: string }; premium?: 'month' | 'year'; plan?: boolean } = {};
     try {
       const q = new URLSearchParams(location.search);
-      const a = q.get('ask');
-      if (a) {
-        const i = a.indexOf(': ');
-        const gameName = i > 0 ? a.slice(0, i).replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
-        const question = (i > 0 ? a.slice(i + 2) : a).trim().slice(0, 500);
-        if (gameName && question) out.ask = { game: gameName.slice(0, 120), question };
-      }
+      const a = parseAskLink(q);
+      if (a) out.ask = { game: a.game, question: a.question };
       if (q.get('premium') === '1') out.premium = q.get('plan') === 'year' ? 'year' : 'month';
       if (q.get('upgrade') === 'success' || q.get('portal') === 'done') out.plan = true;
-      const had = ['ask', 'premium', 'plan', 'upgrade', 'portal', 'downgrade'].filter((k) => q.has(k));
+      const had = ['ask', 'game', 'page', 'premium', 'plan', 'upgrade', 'portal', 'downgrade'].filter((k) => q.has(k));
       if (had.length) {
         had.forEach((k) => q.delete(k));
         const rest = q.toString();

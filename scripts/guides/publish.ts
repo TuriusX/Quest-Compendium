@@ -2476,8 +2476,9 @@ const ASK_JS = String.raw`// "Stuck? Ask about this" (scripts/guides/publish.ts 
   function tpl(name){return box.querySelector('template[data-ask-'+name+']').content.firstElementChild.cloneNode(true);}
   function link(text,href){var a=tpl('link');a.textContent=text;a.href=href;return a;}
   function msg(text,links){var p=tpl('msg');p.textContent=text;(links||[]).forEach(function(l,i){p.appendChild(document.createTextNode(i?' · ':' '));p.appendChild(l);});out.replaceChildren(p);}
-  // "Sign in for more": the web app, with the question (and where it was asked) in the box.
-  function signInHref(q){var t=d.game+(d.page&&d.page!==d.game?' ('+d.page+')':'')+': '+q;return d.app+'&ask='+encodeURIComponent(t);}
+  // "Sign in for more": the web app, with the question (and where it was asked) in the box. The game, the page and the
+  // question each its own parameter (src/web/askLink.ts; one text split at ": " broke names like "Batman: Arkham Knight").
+  function signInHref(q){var e=encodeURIComponent;return d.app+'&game='+e(d.game)+(d.page&&d.page!==d.game?'&page='+e(d.page):'')+'&ask='+e(q);}
   // "Sign in and ask": signing in right there (assets/account.js), then the question is asked.
   function signInFor(q){
     if(!window.QC_AUTH) return link(T.signIn,signInHref(q));
