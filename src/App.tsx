@@ -4013,9 +4013,13 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       // A screenshot or voice message with no typed question gets one too (owner, Nov 14 2026): its question is the app's
       // stand-in text, so the server takes the topic from what the answer is about.
       if (text && aiMessage.text && !limitText) {
-        const shotOnly = !!audioBase64 || (!!imageBase64 && (text === tr('chat.defaultShotQ') || text === tr('chat.defaultQ')));
-        void fetchVisual(aiMessage.id, text, aiMessage.text, aside ? aside.name : activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly);
-        if (!aside) void fetchDrawn(aiMessage.id, text, aiMessage.text, activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly, imageBase64 || undefined, (MARKERS_ON && settings.showPointersOnScreen !== false), (aiMessage.points || []).map((p) => p.label || ''));
+        // A spoken question the server wrote out (one question tab): its words are the question, so the video or picture
+        // is picked for what was asked, not guessed from the answer (Dec 13 2026: five voice questions got none).
+        const said = audioBase64 && typeof data?.heard === 'string' ? data.heard.trim().slice(0, 1500) : '';
+        const asked = said || text;
+        const shotOnly = (!!audioBase64 && !said) || (!!imageBase64 && (text === tr('chat.defaultShotQ') || text === tr('chat.defaultQ')));
+        void fetchVisual(aiMessage.id, asked, aiMessage.text, aside ? aside.name : activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly);
+        if (!aside) void fetchDrawn(aiMessage.id, asked, aiMessage.text, activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly, imageBase64 || undefined, (MARKERS_ON && settings.showPointersOnScreen !== false), (aiMessage.points || []).map((p) => p.label || ''));
       }
 
       const readArea: string = data.placeRead && typeof data.placeRead.area === 'string' ? data.placeRead.area.trim().slice(0, 80) : '';

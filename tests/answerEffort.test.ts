@@ -35,3 +35,11 @@ test('what next, puzzles, builds, screen details, long questions and voice get t
 test('a map or menu word without a screenshot is just a question', () => {
   assert.equal(needsMedium('Where is the map of Limgrave?'), null);
 });
+
+test('walkthroughs and gear for a class get the medium answer (Dec 13 2026: two of the owner\'s went light)', () => {
+  for (const q of ["Okay, I'm in Emerald Grove. I need you to tell me everything I need to do here right now.", 'Okay, can you take a look at the rest of the episode and summarize what else I need to do from here?', 'im in the opera house. walk me through this', 'Is there anything else to do here?', 'Give me a step by step for this dungeon'])
+    assert.equal(needsMedium(q), 'walkthrough', q);
+  assert.equal(needsMedium('Anything I should buy here from Dammon, like a weapon for my Gloom Stalker?'), 'build');
+  for (const q of ['What happens if I push Astarion off this ledge?', 'Is that a spell?', 'Should I use it for now?', 'Can I get it for free?', 'Where can I easily find a somber smith stone 7?'])
+    assert.equal(needsMedium(q), null, q);
+});

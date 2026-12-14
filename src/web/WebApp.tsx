@@ -635,7 +635,8 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     // Your playthrough: what the answer noted, then the save record from this answer (its own small call).
     if (r.remember?.length) changePlay((p) => addEntries(p, r.remember!.map((x) => ({ kind: x.kind, text: x.text, source: 'answer' as const, msgId: turn.id }))));
     const [found, saved] = await Promise.all([
-      fetchVisual(who, { game, question, answer: r.answer || '', shotOnly: !typed }),
+      // (A spoken question: its written-out words, so the video is picked for what was asked; Dec 13 2026.)
+      fetchVisual(who, { game, question: typed ? question : words || r.heard || question, answer: r.answer || '', shotOnly: !typed && !(words || r.heard) }),
       (r.answer || '').trim().length >= 40
         ? fetchSaveState(who, { game: game.name, question, answer: r.answer || '', image, place: String(place?.name || ''), story: String(place?.story || ''), done: state.done || [], play: playRef.current, guideKey: guide?.key })
         : Promise.resolve(null),

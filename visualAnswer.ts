@@ -98,6 +98,12 @@ export async function choose(ai: Gen, cost: Cost, game: string, question: string
     'should I grab in X", "walk me through X", "what\'s in X"): a walkthrough video of X shows the route and where each ' +
     'thing is (owner, Dec 1 2026: "What items should I be getting in the Abandoned Cave" got nothing, while Gemini ' +
     'found the cave\'s walkthrough). The subject is the place; the search is the game name, the place and "walkthrough".\n' +
+    '  Also "everything I need to do here", "what else do I need to do", "walk me through this" or "summarize the rest" ' +
+    'when the answer is about one named area, quest or stretch of the game: its walkthrough video.\n' +
+    '  Also when the question or the answer names a YouTube video, episode or walkthrough part the player is following ' +
+    '("Fightin Cowboy\'s walkthrough episode 33", "Part 33 (Starscourge Radahn)"): that video itself is the best visual ' +
+    '(owner, Dec 13 2026: a question summarizing the rest of such an episode got none). The subject is the episode\'s ' +
+    'title; the search is the creator if named, the game name, "walkthrough part" and its number and title.\n' +
     '- "picture": the player asks what something LOOKS LIKE, or WHERE EXACTLY a thing is (an item, a character, an ' +
     'enemy, a chest, lever or door, a place), and "how do I get X" only when X is simply picked up or bought at one spot.\n' +
     '- "thing": the player asks ABOUT one specific NAMED thing: an item, weapon, armor, spell, NPC, enemy, boss or place, ' +
@@ -581,7 +587,7 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
  * named place gets its walkthrough video; 6: Dec 1 2026, a place's walkthrough counts for what's in it, a better second
  * search, and a where-picture that finds nothing tries a video of the spot, then the place's wiki page; 7: the same day,
  * else the guide page the where-search found). */
-export const RULES_V = 'r7';
+export const RULES_V = 'r8'; // 8: Dec 13 2026, walkthrough asks and a YouTube episode the player follows get the video
 /** Two names for the same game ("ELDEN RING" / "Elden Ring", "The Witcher 3: Wild Hunt" / "Witcher 3")? */
 export function sameGameName(a: string, b: string): boolean {
   const n = (s: string) => s.toLowerCase().replace(/[™®©]/g, '').replace(/\b(the|game of the year|goty|complete|definitive|remastered|special|enhanced|edition)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
