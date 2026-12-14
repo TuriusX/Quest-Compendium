@@ -52,6 +52,12 @@ const verses = `<div class="qc-tool"><h4>Bernard’s replies</h4>
     ['Combat','Evil’s Ascent','w2','Verse about light in every living thing']].map(([a,b,c,d])=>
     `<div class="qc-verse"><b>${a}</b><div><a href="#${c}">${b} ↗</a><br>${d}</div></div>`).join('')}
 </div>`;
+const pedestals = `<div class="qc-tool" data-dawn><h4>Four pedestals</h4>
+  <p>Ordinary versions work. Tick a name when its pedestal glows. Saved on this device.</p>
+  ${[['Welkinglory','Longsword',''],['Stockhold','Mace','cellar'],['Vaseid','Battleaxe','w2'],['Seed','Warhammer','w3']].map(([name,item,spot])=>
+    `<div class="qc-ped"><label><input type="checkbox" data-plaque="${name}"> ${name}</label>
+     ${spot?`<a href="#${spot}">${item} ↗</a>`:'<span>Longsword · in place</span>'}</div>`).join('')}
+  <p data-glow aria-live="polite"></p><button type="button" data-reset-dawn>Reset pedestals</button></div>`;
 const planner = `<div class="qc-tool" data-planner><h4>Plan your two items</h4>
   <p>Choose in any order. Both slots can use the same mould. The status follows your pickup checks on this page.</p>
   <div class="qc-plans">${[1,2].map(i=>`<div><label>Item ${i}
@@ -102,13 +108,13 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
     const items=s.stash.map(p=>`<label><input type="checkbox" data-pick="${p==='Ring of Protection'?'grove-ring':s.id+'-'+p}">${p}</label>`).join('');
     return `<section class="stop" data-stop="${s.anchor}">
       <div class="step-title"><b>${i+1}</b><div><small>${s.area}</small><h3>${s.title}</h3></div></div>
-      ${s.id==='grym-w7'?planner:s.id==='tower-w7'?verses:''}
+      ${s.id==='ros-w4'?pedestals:s.id==='grym-w7'?planner:s.id==='tower-w7'?verses:''}
       ${s.image?figure(String(s.image),s,s.caption!):''}
       <div class="prose">${s.text.map((t,n)=>(s.bonus && n===Math.min(1,s.text.length-1)?figure(extraName(c,s),s,s.bonus[1]):'')+'<p>'+bold(t)+'</p>').join('')}</div>
       ${items?`<details class="qc-picks"><summary>Pickup check · <span></span></summary><p>Some rewards depend on your choices. Checks stay in this browser.</p>${items}</details>`:''}
       ${s.id==='temple-w6'?moon:''}
       <p class="transition-line">${bold(s.exit)}</p><div class="qc-links">${links(s.choices)}
-      ${skip?'':forward?links([forward as Pair]):`<a href="${url('mountain-pass')}">Mountain Pass →</a>`}</div>
+      ${skip?'':forward?links([forward as Pair]):`<a href="${url('shadow-cursed-lands')}">Shadow-Cursed Lands →</a>`}</div>
       <p class="credit">Reference · ${wiki(s.source)}</p>
       ${c.reviewed[s.anchor]?notes(s.anchor):''}</section>`;
   };

@@ -156,7 +156,8 @@ try {
     delete process.env.QC_BG3_ACT1;
     assert(!activeChapter(game,'ravaged-beach'));
     process.env.QC_BG3_ACT1='1';
-    assert(!lockedEdition(game,'mountain-pass'));
+    assert(!lockedEdition(game,'shadow-cursed-lands'));
+    for(const slug of ['mountain-pass','rosymorn-monastery'])assert(lockedEdition(game,slug));
     for(const slug of ['risen-road','tollhouse','waukeens-rest'])assert(lockedEdition(game,slug));
     for(const slug of ['underdark','sel-nite-outpost','decrepit-village','arcane-tower','grymforge']) assert(lockedEdition(game,slug));
     assert(!lockedEdition('other','ravaged-beach'));
@@ -187,6 +188,14 @@ try {
         const html=actOneGuide(out,c,sample,true);
         if(c.key==='tower') assert(html.includes('Bernard’s replies'));
         if(c.key==='rest') assert(html.includes('/mountain-pass/'));
+        if(c.key==='ros'){
+          assert(html.includes('/shadow-cursed-lands/'));
+          assert.equal(html.match(/data-plaque=/g)?.length,4);
+          for(const [name,item,anchor] of [['Stockhold','Mace','cellar'],['Vaseid','Battleaxe','w2'],['Seed','Warhammer','w3']]){
+            assert(html.includes('data-plaque="'+name+'"'));
+            assert(html.includes('href="#'+anchor+'">'+item+' ↗'));
+          }
+        }
         if(c.key==='grym') {
           const fight=c.steps.findIndex(s=>s.anchor==='nere');
           assert.equal(c.steps[fight-1]?.anchor,'w4');

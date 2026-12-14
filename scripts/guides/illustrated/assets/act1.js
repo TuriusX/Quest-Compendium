@@ -34,6 +34,29 @@
     });
   }
   tally();
+  const dawn=root.querySelector('[data-dawn]');
+  if(dawn) {
+    const plaques=[...dawn.querySelectorAll('[data-plaque]')];
+    const slot=box=>'qc.bg3.rosymorn.plaque.'+box.dataset.plaque;
+    function glow(){
+      const n=plaques.filter(box=>box.checked).length;
+      dawn.querySelector('[data-glow]').textContent=n===plaques.length
+        ?'All four glowing. Open the pouch inside the hidden wall panel for the crest.'
+        :n+' of '+plaques.length+' checked';
+    }
+    for(const box of plaques){
+      try{box.checked=localStorage.getItem(slot(box))==='1';}catch{}
+      box.addEventListener('change',()=>{
+        try{if(box.checked)localStorage.setItem(slot(box),'1');else localStorage.removeItem(slot(box));}catch{}
+        glow();
+      });
+    }
+    dawn.querySelector('[data-reset-dawn]').addEventListener('click',()=>{
+      for(const box of plaques){box.checked=false;try{localStorage.removeItem(slot(box));}catch{}}
+      glow();
+    });
+    glow();
+  }
   const planner=root.querySelector('[data-planner]');
   if(planner) {
     const slots=[...planner.querySelectorAll('[data-plan]')];

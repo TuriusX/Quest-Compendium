@@ -6157,6 +6157,1070 @@
         "w5": "807e41335a7128f9aef51d7fc72cb30b209bb3576e64ebc91c15ae098e52776a",
         "w6": "0b2acd2d0f27a9ca2218b257cd8c8dc5f9578cba1e87c6bfc1ad2b8204dd85f8"
       }
+    },
+    {
+      "key": "pass",
+      "name": "Mountain Pass",
+      "intro": "Get past the dragon patrol, find the path to Rosymorn and learn how to stop the Death Shepherds reviving each other.",
+      "jump": [
+        [
+          "pass-patrol",
+          "Talk to Voss"
+        ],
+        [
+          "pass-w1",
+          "I crossed the boundary"
+        ],
+        [
+          "pass-w2",
+          "Trade with Esther"
+        ],
+        [
+          "pass-w3",
+          "The wheel is stuck"
+        ],
+        [
+          "pass-w5",
+          "Fight the Death Shepherds"
+        ],
+        [
+          "ros-w5",
+          "I’m in the crèche"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "patrol",
+          "area": "Risen Road approach",
+          "title": "Follow Lae’zel when the dragon lands",
+          "source": "Find_the_Githyanki_Cr%C3%A8che",
+          "text": [
+            "Before heading west from Waukeen’s Rest, finish the inn rescue. **Before you accept the region warning**, settle the Grove conflict, speak to the refugees and finish any rescue already underway in Grymforge. You can come back to these maps, but crossing the boundary can advance their stories.",
+            "At the broken bridge near **X −101, Y 555**, Lae’zel can run ahead. Follow her down to Voss immediately. Let her speak and signal her to play along (**Persuasion 10**). There’s a second, hidden Deception roll, so passing the visible check alone doesn’t guarantee peace.",
+            "**Without Lae’zel**, tell Voss you pose no threat, resist his attempt to read your thoughts, then offer to help with the search. Keep the artefact to yourself. If you’d prefer to avoid this encounter entirely, approach the pass from the west side of the Goblin Camp before getting near the dragon."
+          ],
+          "exit": "Once Voss leaves, check whether the patrol is still there before walking down the road.",
+          "choices": [
+            [
+              "pass-w1",
+              "The patrol let me through"
+            ],
+            [
+              "pass-baretha",
+              "The patrol attacked"
+            ],
+            [
+              "rest-w1",
+              "Finish the fire rescue"
+            ],
+            [
+              "sanctum-return",
+              "Go back to the Grove"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "pass-patrol",
+          "stash": []
+        },
+        {
+          "anchor": "baretha",
+          "area": "Patrol fight",
+          "title": "Keep Baretha away from your back line",
+          "source": "Sarth_Baretha",
+          "text": [
+            "If you’re still on the overlook, leave your ranged companions there. Make the patrol climb towards you. If everyone is below, move your spellcasters away from the group before the patrol can surround them.",
+            "**Sarth Baretha** can use Action Surge to attack repeatedly. Try Hold Person before her turn. If she resists, keep your toughest companion between her and the others. Move anyone badly hurt behind the rocks and focus damage on Baretha before switching targets.",
+            "If the fight is overwhelming you, retreat up the slope and regroup. You can reach the monastery by the other entrance once everyone is safe."
+          ],
+          "exit": "Follow the road beyond the patrol to the region prompt.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "pass-baretha",
+          "stash": []
+        },
+        {
+          "anchor": "w1",
+          "area": "Trielta Crags",
+          "title": "Pick the monastery road at the statue",
+          "source": "Rosymorn_Monastery_Trail",
+          "text": [
+            "The Risen Road and Goblin Camp entrances bring you to different ends of the same trail. Follow the path north until you unlock **Trielta Crags** at **X −62, Y −146**. Find the stone figure with its hands raised just across the path.",
+            "**For Lae’zel and the crèche**, go down the east side to the merchant, then follow the high trail to the cable car. **For Moonrise**, take the western road past the undead. You can visit the monastery and come back to this fork by waypoint.",
+            "Already at the monastery waypoint? Start with the broken window. If you entered the pass from Act II and see undead ahead, start with the two shepherds."
+          ],
+          "exit": "Take the short downhill path east to the tent before committing to either road.",
+          "choices": [
+            [
+              "pass-w3",
+              "Go straight to the cable car"
+            ],
+            [
+              "pass-w5",
+              "Fight the undead"
+            ],
+            [
+              "ros-w1",
+              "I’m at the monastery"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "pass-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Lady Esther",
+          "title": "Trade before deciding what to do with the egg",
+          "source": "Lady_Esther",
+          "text": [
+            "Look for **Lady Esther** near **X −43, Y −129**. You can refuse her request and still trade. Check **The Graceful Cloth** for a Dexterity character and the **Periapt of Wound Closure** for someone you often have to revive. She also sells **Cacophony** and **Winter’s Clutches**.",
+            "**Before promising her the real egg**, consider who raises the child. Giving it to Esther can lead to the deaths of Society of Brilliance members, including Omeluum. Keeping the egg with Lae’zel gives her the chance to raise the child herself.",
+            "If you kept the **Owlbear Egg** from the cave, you can try to convince Esther to accept that instead. Expect a difficult check. You can also walk away without taking either egg."
+          ],
+          "exit": "Return to the statue and follow the path towards the lookout above the valley.",
+          "choices": [
+            [
+              "camp-mother",
+              "Check the owlbear nest"
+            ],
+            [
+              "ros-egg",
+              "I’m in the hatchery"
+            ]
+          ],
+          "image": 1,
+          "caption": "Open trade even if you have no intention of bringing her the egg.",
+          "id": "pass-w2",
+          "stash": [
+            "The Graceful Cloth",
+            "Periapt of Wound Closure",
+            "Cacophony",
+            "Winter’s Clutches"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Cable car",
+          "title": "Bring the platform up before boarding",
+          "source": "Rosymorn_Monastery_Trail",
+          "text": [
+            "Take the path to the east at the junction north of the statue. Watch the ground for Repulsion Mines as you approach. Send one character ahead and keep everyone away from the cliff edge.",
+            "At **X −47, Y −74**, use the **Cable Car Wheel**. The platform starts down in the valley. Have your strongest character try the **Strength 15** check, then switch characters if it sticks. Everyone gets one attempt.",
+            "When it arrives, check that all four party members are actually on the platform before using the wheel aboard it. At the bottom, look by the broken statue near **X −17, Y 23** for a **Greater Elixir of Arcane Cultivation**.",
+            "**If everyone failed**, take the steps west of the wheel. Check the abandoned camp beside them for a **Potion of Greater Healing**. Walk down in single file, stopping when the scout spots another mine. The lower path passes the blue jay."
+          ],
+          "exit": "From the lower landing, head east to the monastery waypoint or turn southwest to visit the bird.",
+          "choices": [
+            [
+              "ros-w1",
+              "Go to the broken window"
+            ],
+            [
+              "pass-w4",
+              "Find the blue jay"
+            ]
+          ],
+          "image": 2,
+          "caption": "The cliff wheel calls the platform. Use the wheel on board for the crossing.",
+          "id": "pass-w3",
+          "stash": [
+            "Greater Elixir of Arcane Cultivation",
+            "Potion of Greater Healing"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Blue jay’s nest",
+          "title": "Decide whether the rooftop detour is worth it",
+          "source": "Reclaim_the_Blue_Jay%27s_Nest",
+          "text": [
+            "Find the bird by the nest at **X −59, Y −19** and use **Speak with Animals** before visiting the eagles. The jay wants their nest. If you agree, the quest takes you to the highest roof of Rosymorn.",
+            "**Prefer to leave the eagles alone?** You can still solve the stained-glass puzzle with an ordinary warhammer. The buried **Wooden Chest** near **X −6, Y −29** can be found with **Survival 25** even without the jay’s directions. The jay can show you the spot after the quest."
+          ],
+          "exit": "Go east to the Rosymorn Monastery waypoint at X 18, Y 22. The remaining stops on the pass lead away from the monastery.",
+          "choices": [
+            [
+              "ros-w1",
+              "Enter the monastery"
+            ],
+            [
+              "ros-w3",
+              "I’m already on the roof"
+            ],
+            [
+              "pass-w5",
+              "Continue towards Moonrise"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "pass-w4",
+          "stash": [
+            "Wooden Chest"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Death Shepherds",
+          "title": "Bring both shepherds down before either gets another turn",
+          "source": "Death_Shepherd",
+          "text": [
+            "From Trielta Crags, take the western road to the bodies around **X −91, Y −119**. Stop at the bend. Find **both Death Shepherds** in the turn order. Each can revive the other. Finishing one while the other is healthy can keep the fight going indefinitely.",
+            "**First round.** Hold the narrow approach with a sturdy companion. Keep your caster uphill and out of the ghast’s reach. Use Turn Undead if the ghouls break through. Remove the shepherds’ temporary hit points, then spread your damage between the pair.",
+            "**When both are low**, check who goes next. Finish them in the gap between their turns, ideally with one spell that catches both. If one falls too early, keep a reaction available for **Counterspell** when the other uses No Rest for the Wicked. On Tactician and Honour, a revived target returns at full health.",
+            "Afterwards, take the **Missive From Moonrise** from the dead zealot near **X −92, Y −117**. Search the cart and check the dirt mound near **X −119, Y −138**."
+          ],
+          "exit": "Continue west past the cart. Stop if you see a weary old man on the road.",
+          "choices": [],
+          "image": 3,
+          "caption": "Track both armoured figures in the turn order. The ghouls can distract you from the second shepherd.",
+          "id": "pass-w5",
+          "stash": [
+            "Missive From Moonrise"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Weary Traveller",
+          "title": "Bring Elminster to Gale",
+          "source": "Elminster",
+          "text": [
+            "Follow the trail to **X −133, Y −161**. The **Weary Traveller** is Elminster. If Gale is in camp, invite the traveller there and listen to their conversation before heading on.",
+            "The enchantment stabilises Gale’s orb so he no longer needs to consume equipment. It also adds a very different ability to his bar. **Netherese Orb Blast** can end the game. Keep it away from actions you use in ordinary fights.",
+            "**Nobody here?** Elminster appears after Gale has consumed a magical item. If you already met him near the Grymforge elevator, check Gale’s journal instead of retracing the road."
+          ],
+          "exit": "Before crossing, decide whether Lae’zel still needs her visit to the crèche.",
+          "choices": [
+            [
+              "ros-w5",
+              "Go to the crèche"
+            ],
+            [
+              "pass-w7",
+              "Prepare for Act II"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "pass-w6",
+          "stash": []
+        },
+        {
+          "anchor": "w7",
+          "area": "Edge of the shadow",
+          "title": "Prepare a light before crossing",
+          "source": "Shadow-Cursed_Lands",
+          "text": [
+            "At the western transition around **X −142, Y −127**, equip a torch or cast **Light**. Keep your companions close to the light source on the other side. Ordinary light gets you through the lighter curse. You’ll need stronger protection before the deeper shadows.",
+            "If you have a **Spider’s Lyre** from Minthara or Nere, bring it along. The Absolute’s convoy can provide a way through. Arriving by the Grymforge elevator instead puts you on a different approach."
+          ],
+          "exit": "If you still want the Blood of Lathander, return to the monastery before continuing.",
+          "choices": [
+            [
+              "ros-w4",
+              "Find the Dawnmaster’s Crest"
+            ],
+            [
+              "ros-w8",
+              "I have the crest"
+            ],
+            [
+              "grym-leave",
+              "Use the Grymforge approach"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "pass-w7",
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Travel_through_the_Mountain_Pass",
+        "Find_the_Githyanki_Cr%C3%A8che",
+        "Rosymorn_Monastery_Trail",
+        "Lady_Esther",
+        "Steal_a_Githyanki_Egg",
+        "Reclaim_the_Blue_Jay%27s_Nest",
+        "Death_Shepherd",
+        "Elminster",
+        "Spider%27s_Lyre"
+      ],
+      "slug": "mountain-pass",
+      "chart": [
+        "The two roads from Trielta Crags",
+        [
+          -62,
+          -146,
+          "Waypoint",
+          "w1"
+        ],
+        [
+          -43,
+          -129,
+          "Esther",
+          "w2"
+        ],
+        [
+          -47,
+          -74,
+          "Cable car",
+          "w3"
+        ],
+        [
+          -59,
+          -19,
+          "Blue jay",
+          "w4"
+        ],
+        [
+          18,
+          22,
+          "Monastery",
+          "ros-w1"
+        ],
+        [
+          -91,
+          -119,
+          "Shepherds",
+          "w5"
+        ],
+        [
+          -133,
+          -161,
+          "Traveller",
+          "w6"
+        ]
+      ],
+      "reviewed": {
+        "w1": "cd79027e9f6ba31be24da47dd59a0bb3d4d005d2636d31fe1fffa95c07f53802",
+        "w2": "7625dd30a062c28b2eb649e6d2abc3548d18e7572b7d1dd8170b01f7a1f4f3ca",
+        "w3": "2632c9574ba5291dc0385872f1e9e11bebe36dd04055d5500830d0db9b6da0db",
+        "w4": "2abf001e0f7dec18be66a20d4498d1cdf1d31671ddb4e0e07d3bb088cbed1bef",
+        "w5": "20b3d24d106f6e33a377dc0fa053eb42adced67082a42a580791060d78d4fe2a",
+        "w6": "4b84d0f8d3c322828d2b7624f25b6bfec729c46a7d94548b65725899f410101d",
+        "w7": "ac83da94c41dd6352a2a01174a87ee398d1e9ee959c1aca4eed532d85abcc5d6"
+      }
+    },
+    {
+      "key": "ros",
+      "name": "Rosymorn Monastery",
+      "intro": "Follow the stained glass to the Dawnmaster’s Crest, visit Crèche Y’llek and leave with the Blood of Lathander.",
+      "jump": [
+        [
+          "ros-w1",
+          "Find an entrance"
+        ],
+        [
+          "ros-w4",
+          "Solve the stained glass"
+        ],
+        [
+          "ros-w5",
+          "Enter Crèche Y’llek"
+        ],
+        [
+          "ros-chair",
+          "Use the zaith’isk"
+        ],
+        [
+          "ros-egg",
+          "Get the egg"
+        ],
+        [
+          "ros-w6",
+          "Open the barrier"
+        ],
+        [
+          "ros-w7",
+          "Speak to Vlaakith"
+        ],
+        [
+          "ros-war",
+          "Fight W’wargaz"
+        ],
+        [
+          "ros-w8",
+          "Turn the statues"
+        ],
+        [
+          "ros-timer",
+          "Stop the countdown"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Monastery entrance",
+          "title": "Slip through the broken window west of the doors",
+          "source": "Rosymorn_Monastery",
+          "text": [
+            "From the Rosymorn Monastery waypoint, follow the path east to the sealed double doors. Facing the entrance, turn left along the wall. Climb through the broken window near **X 64, Y 31**. The room beyond is the wine store.",
+            "**Going for the Blood of Lathander?** Check your bags for a mace, battleaxe and warhammer. Ordinary examples of those three types fit the chapel puzzle. Having them lets you leave the eagles and the guardian alone. You can still visit the roof for a helmet.",
+            "**Just here for the crèche?** From the waypoint, descend the rubble near **X 51, Y 6**. Jump east along the ledges and climb the roots at **X 106, Y −4**. Enter the breach at **X 115, Y 22** and take the broken stairs down."
+          ],
+          "exit": "If you came through the window, pause on the sill and check what’s on the floor.",
+          "choices": [
+            [
+              "ros-cellar",
+              "Search the wine store"
+            ],
+            [
+              "ros-w4",
+              "I have the three pieces"
+            ],
+            [
+              "ros-stairs",
+              "Take the short route to the crèche"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-w1",
+          "stash": []
+        },
+        {
+          "anchor": "cellar",
+          "area": "Firewine cellar",
+          "title": "Find the kobold carrying the Ceremonial Mace",
+          "source": "Kobold_Looter",
+          "text": [
+            "Stop the party on dry stone near the window. The floor is slick with wine and the kobolds have been drinking it. Avoid fire damage here. A single flame can spread through the room, including where your party is standing.",
+            "Let the awake kobolds come towards the window. Slow them with **Ray of Frost** while someone holds the doorway. Watch for more coming out of the casks. Search the **Kobold Looters** near **X 40, Y 28** for the **Ceremonial Mace**.",
+            "**Missed the mace?** Any ordinary mace will do. Another lies in Dawnmaster Stockhold’s grave on the high southeastern ledge near **X 127, Y −5**, above the eastern roots."
+          ],
+          "exit": "Head through the wide crack in the north wall. Jump up the rocks, then back across to the upper floor of the monastery.",
+          "choices": [
+            [
+              "ros-w2",
+              "Look for the battleaxe"
+            ],
+            [
+              "ros-w4",
+              "Go to the stained glass"
+            ]
+          ],
+          "image": 1,
+          "caption": "Look for the Kobold Looter among the barrels before you leave the cellar.",
+          "id": "ros-cellar",
+          "stash": [
+            "Ceremonial Mace"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "area": "Guardian’s chamber",
+          "title": "Get the battleaxe without fighting in the circle",
+          "source": "Find_the_Blood_of_Lathander",
+          "text": [
+            "On the upper floor head southeast. At **X 95, Y 46**, pick the enchanted door (**Sleight of Hand 15**) and jump the barricade. If the lock defeats you, go around the south side and look for a cracked wall near **X 106, Y 38**.",
+            "The glowing **Guardian of Faith** stands over the **Ceremonial Battleaxe**. Taking it turns the guardian hostile. If you already have a battleaxe, skip this room. Otherwise, ungroup one sturdy character to take it while the others wait outside the circle with a clear view through the door.",
+            "Once the guardian reacts, move the collector back out. It can’t follow. Finish from outside its reach. If the first character is badly hurt, heal them from the doorway instead of sending someone else into the circle."
+          ],
+          "exit": "Back in the corridor, look for the roots leading up to the roof. The stained-glass chamber is on your current floor.",
+          "choices": [
+            [
+              "ros-w3",
+              "Climb to the nest"
+            ],
+            [
+              "ros-w4",
+              "Use an ordinary warhammer"
+            ],
+            [
+              "ros-den",
+              "Investigate the cries"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-w2",
+          "stash": [
+            "Ceremonial Battleaxe"
+          ]
+        },
+        {
+          "anchor": "den",
+          "area": "Optional · Gremishkas",
+          "title": "Leave the crying room closed unless you want the clue",
+          "source": "Gremishka_(creature)",
+          "text": [
+            "The cries behind the doors around **X 54, Y 41** come from gremishkas. You can leave them alone and still open the hidden compartment. If you entered through the barricade above the waypoint, you may already be in their den.",
+            "**If the fight starts**, keep the party on one side of the doorway so only a few can reach you. Use ordinary attacks and healing potions. Nearby spells and even cantrips can trigger **Magic Allergy**. If you need a spell, retreat well away from the creatures before casting.",
+            "Open the gate in the southwest corner for **The Parables of Dawnmaster Vaseid**. The picture gives away the answer for Vaseid’s missing panel."
+          ],
+          "exit": "Return to the upper corridor. If you already have the right pieces, go straight to the chapel.",
+          "choices": [
+            [
+              "ros-w4",
+              "Match the four plaques"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-den",
+          "stash": [
+            "The Parables of Dawnmaster Vaseid"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Eagles’ nest",
+          "title": "Reach the painted chest beyond the eagles",
+          "source": "Rosymorn_Monastery",
+          "text": [
+            "Take the roots around **X 54, Y 55** for room to look around. The other roots near **X 89, Y 41** bring you up close to the nest. Look behind the enormous device on the roof near **X 79, Y 39**.",
+            "**To keep the birds alive**, use Speak with Animals and back away when warned. Permission to look around won’t let you take the **Ceremonial Warhammer** from their nest. Give them space and use an ordinary warhammer in the chapel.",
+            "**If the eagles attack**, move off the rim and spread out across the broad roof. Focus on the Ancient Giant Eagle, which can call three more birds. If reinforcements arrive, move back towards the roots and finish one bird at a time. After the fight, check the bottom of the nest.",
+            "**Before descending**, jump east across the broken roof to the Painted Chest around **X 120, Y 35** for the **Holy Lance Helm**. If you helped the jay, its buried **Wooden Chest** is back on the trail at **X −6, Y −29**."
+          ],
+          "exit": "Climb back down one level and walk north to the circular stained glass set into the floor.",
+          "choices": [
+            [
+              "ros-w4",
+              "Solve the stained glass"
+            ],
+            [
+              "pass-w4",
+              "Return to the blue jay"
+            ]
+          ],
+          "image": 2,
+          "caption": "The nest is behind the rooftop mechanism. The helmet is farther east in a painted chest.",
+          "id": "ros-w3",
+          "stash": [
+            "Ceremonial Warhammer",
+            "Holy Lance Helm"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Stained-glass puzzle",
+          "title": "Read the plaques and match the four Dawnmasters",
+          "source": "Find_the_Blood_of_Lathander",
+          "text": [
+            "Find the circular window underfoot at **X 74, Y 68**. Leave the **Ceremonial Longsword** on **Welkinglory’s** pedestal. Place a **mace on Stockhold**, a **battleaxe on Vaseid** and a **warhammer on Seed**. Read each plaque from up close so you don’t have to turn the camera to match a diagram.",
+            "**One won’t glow?** Check the exact item type. A handaxe doesn’t count as a battleaxe and a light hammer doesn’t count as a warhammer. Drag each piece from inventory onto the flat top of the matching pedestal. On a controller, use the item’s Throw action and aim at the empty surface.",
+            "When all four glow, look for the newly opened wall panel. Open the pouch inside and take the **Dawnmaster’s Crest** and **Note to the Next Dawnmaster**. Check that the crest is in an active companion’s inventory before leaving. The puzzle also grants Morninglord’s Radiance.",
+            "**Short on pieces?** A successful passive Perception 10 check can reveal the panel. Picking it requires Sleight of Hand 30. That gets you the crest but skips the blessing."
+          ],
+          "exit": "The crest travels with you through the crèche. You’ll need it at the final pedestal, well beyond the Inquisitor.",
+          "choices": [
+            [
+              "ros-cellar",
+              "Missing the mace"
+            ],
+            [
+              "ros-w2",
+              "Missing the battleaxe"
+            ],
+            [
+              "ros-w3",
+              "Missing the warhammer"
+            ],
+            [
+              "ros-stairs",
+              "I have the crest"
+            ],
+            [
+              "ros-w8",
+              "I’m already past the Inquisitor"
+            ]
+          ],
+          "image": 3,
+          "caption": "Match the names on the plaques. The long sword already in place is your reference.",
+          "id": "ros-w4",
+          "stash": [
+            "Dawnmaster’s Crest",
+            "Note to the Next Dawnmaster"
+          ]
+        },
+        {
+          "anchor": "stairs",
+          "area": "Cloister",
+          "title": "Follow the broken stairs down to Lathander’s statue",
+          "source": "Rosymorn_Monastery",
+          "text": [
+            "From the stained glass, head back to the corridor by the guardian’s room. Find the broken staircase near the eastern breach at **X 115, Y 22**. Take the lower flight past the shouting bust. Clear the barricade near **X 97, Y 46**, then follow the corridor through the oak door.",
+            "Read the plaque at the base of the large statue in the courtyard. Pick up the **Grease Bottle** nearby. It can save you a return trip if one of the statues in the crèche won’t turn.",
+            "Go west around the statue, then follow the steps north to the **Monastery Basement** near **X 74, Y 80**. If you want the relic and don’t have the crest, this is a good place to turn back."
+          ],
+          "exit": "Bring Lae’zel to the front before you speak to the guards.",
+          "choices": [
+            [
+              "ros-w4",
+              "Backtrack for the crest"
+            ],
+            [
+              "ros-w5",
+              "Enter Crèche Y’llek"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-stairs",
+          "stash": [
+            "Grease Bottle"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Crèche Y’llek",
+          "title": "Unlock the waypoint and shop before seeing the captain",
+          "source": "Cr%C3%A8che_Y%27llek",
+          "text": [
+            "Let Lae’zel speak at the checkpoint. A githyanki character or disguise also helps. Without one, try persuading the guards that you have business inside. Follow the central corridor to the **Crèche Y’llek waypoint** near **X 1382, Y −795**.",
+            "**Shop now.** Find **A’jak’nir Jeera** in the trading area. Check her stock for **Gloves of Dexterity**, **Knife of the Undermountain King**, **Unseen Menace** and **Daredevil Gloves**. The end of the Inquisitor’s audience can turn the whole crèche hostile.",
+            "If you end up fighting your way back out, the entrance guard **Gish Far’aag** carries the **Ring of Arcane Synergy**. South of the waypoint near **X 1396, Y −839**, **Raider G’r’ath** carries the **Crossbow of Arcane Force**. Neither is in the merchant’s inventory."
+          ],
+          "exit": "Visit the classroom and hatchery first if you want the peaceful outcomes. Even the visit to the doctor can end in a fight.",
+          "choices": [
+            [
+              "ros-class",
+              "Help the student"
+            ],
+            [
+              "ros-egg",
+              "Find the egg"
+            ],
+            [
+              "ros-chair",
+              "Try the cure"
+            ],
+            [
+              "ros-w6",
+              "Go to the captain"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-w5",
+          "stash": [
+            "Gloves of Dexterity",
+            "Knife of the Undermountain King",
+            "Unseen Menace",
+            "Daredevil Gloves",
+            "Ring of Arcane Synergy",
+            "Crossbow of Arcane Force"
+          ]
+        },
+        {
+          "anchor": "class",
+          "area": "Classroom",
+          "title": "Speak up for Varrl while the lesson is happening",
+          "source": "Varrl",
+          "text": [
+            "Enter the classroom near **X 1357, Y −781**. Instructor Kethk is pressing a young student to fight. **Intervene now** and try to convince Kethk to spare him. If you let the lesson play out, Varrl can die.",
+            "Speak with **Youth Varrl** afterwards. Ask who you remind him of and follow the conversation about Orpheus. Show the first part of the story from the Arcane Tower or persuade him to share **Orpheus, Prince of the Comet, Part Two: Sacrifice**. Keep his confidence when talking to the instructor."
+          ],
+          "exit": "Walk west to the hatchery entrance. Stop on the dry walkways above the pool.",
+          "choices": [
+            [
+              "tower-w6",
+              "Where the first volume was"
+            ],
+            [
+              "ros-egg",
+              "Meet the keeper"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-class",
+          "stash": [
+            "Orpheus, Prince of the Comet, Part Two: Sacrifice"
+          ]
+        },
+        {
+          "anchor": "egg",
+          "area": "Hatchery",
+          "title": "Ask the keeper before crossing the acid",
+          "source": "Steal_a_Githyanki_Egg",
+          "text": [
+            "Enter near **X 1320, Y −781**. Look up to the central rock for **Varsh Ko’kuu**. Ask why he’s so determined to give the last egg time to hatch. Offer to take it somewhere safe (**Persuasion 16**). Tell him you’ll raise it yourself or find a more patient crèche. Mentioning a sale can start a fight.",
+            "If he agrees, put on **Varsh Ko’kuu’s Boots** before heading down. Follow the exposed rocks, watch for the newly revealed traps and choose to pick up the **Githyanki Egg**. You can also leave it with him.",
+            "**If you want Lae’zel to raise the child**, keep the egg with her. Delivering it to Esther puts it in the Society’s hands instead and can cost Omeluum his life. You don’t need to resolve Esther’s request to finish the crèche."
+          ],
+          "exit": "Return to the central hall. The infirmary entrance is a little south of the hatchery.",
+          "choices": [
+            [
+              "ros-chair",
+              "Find the doctor"
+            ],
+            [
+              "ros-w6",
+              "Skip the procedure"
+            ],
+            [
+              "pass-w2",
+              "Review Esther’s offer"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-egg",
+          "stash": [
+            "Varsh Ko’kuu’s Boots",
+            "Githyanki Egg"
+          ],
+          "bonus": [
+            0,
+            "Talk to Ko’kuu before crossing the acid. He can give you the boots and reveal the traps."
+          ],
+          "bonusSheet": "faith"
+        },
+        {
+          "anchor": "chair",
+          "area": "Infirmary · Zaith’isk",
+          "title": "Choose who takes the chair before agreeing to the cure",
+          "source": "Zaith%27isk",
+          "text": [
+            "Enter at **X 1319, Y −806** and continue west to the doctor’s office. Speak to **Ghustil Stornugoss**. The zaith’isk won’t remove the parasite. You can skip it entirely. If you want the **Awakened** benefit on your own character, insist on going first.",
+            "**Taking the chair yourself.** Equip saving throw bonuses before sitting. The usual sequence is **Intelligence 12**, **Wisdom 15**, then **Constitution 18**. Some characters get alternatives. Passing all three lets you use illithid powers as bonus actions.",
+            "**Letting Lae’zel go first.** If you let the whole sequence play out, she can take all three penalties. Trying to talk her out once she’s seated requires difficult checks. A failed stage costs 2 points in the corresponding ability. Consuming a parasite with the affected character removes these penalties if you’re willing to use one.",
+            "When the machine breaks, try to convince the doctor that the parasite is gone. If she leaves and locks you in, pick the door (**Sleight of Hand 10**) before help arrives. If fighting starts, stay inside the office, cover the doorway and interrupt anyone concentrating on a spell."
+          ],
+          "exit": "Check the worktables before leaving the office. The little containers are easy to overlook beside the machine.",
+          "choices": [
+            [
+              "ros-lab",
+              "Check the specimens"
+            ],
+            [
+              "ros-w6",
+              "Go to the barrier"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-chair",
+          "stash": [],
+          "bonus": [
+            1,
+            "The machine only works once. Choose who takes the seat before talking to the doctor."
+          ],
+          "bonusSheet": "faith"
+        },
+        {
+          "anchor": "lab",
+          "area": "Doctor’s office",
+          "title": "Check the tables and the two different carriers",
+          "source": "Cr%C3%A8che_Y%27llek",
+          "text": [
+            "Search the work surfaces beside the chair around **X 1293, Y −812**. Look for **Mind Flayer Parasite Specimen (x3)**. Check each jar before leaving. Taking owned items while the staff can see you may turn the room hostile.",
+            "If the room turned hostile, check **Ghustil Stornugoss** for the **Aberration Hunters’ Amulet**. In the southern infirmary near **X 1303, Y −798**, **Gish Umr’a’ac** carries the **Ring of Elemental Infusion**. Neither piece is required to reach the Inquisitor."
+          ],
+          "exit": "Finish shopping, heal and regroup at the waypoint. Follow the northeast corridor to the Captain’s Quarters.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "ros-lab",
+          "stash": [
+            "Mind Flayer Parasite Specimen (x3)",
+            "Aberration Hunters’ Amulet",
+            "Ring of Elemental Infusion"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Captain’s Quarters",
+          "title": "Open the barrier with or without cooperation",
+          "source": "Discover_the_Artefact%27s_Secrets",
+          "text": [
+            "Find **Kith’rak Therezzyn** near **X 1409, Y −765**. If you’re willing to show the artefact, take the dialogue route and let her open the passage. If the barrier is still active, look for the **Gith Shard** on the captain.",
+            "**Keeping the artefact private?** You can pickpocket the shard or take it if you defeat her. If she turns hostile, spread to either side of the door. Her **Fear** spell can make several companions drop their equipment at once. Keep someone outside the cone who can break her concentration. Check the floor afterwards and look for **Soulbreaker Greatsword** on the captain.",
+            "Insert the shard into the **Githyanki Barrier Disruptor** beside the field at **X 1390, Y −757**. Once the barrier falls, cross the bridge. Pause on the threshold of the large chamber."
+          ],
+          "exit": "For the relic alone, you can head west to the statues before speaking to the Inquisitor. For Lae’zel’s story, speak to him first and finish the audience before leaving.",
+          "choices": [
+            [
+              "ros-w7",
+              "Speak to W’wargaz"
+            ],
+            [
+              "ros-w8",
+              "Go straight to the statues"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-w6",
+          "stash": [
+            "Gith Shard",
+            "Soulbreaker Greatsword"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "area": "Vlaakith and the Prism",
+          "title": "Know when it’s safe to leave the chamber",
+          "source": "Discover_the_Artefact%27s_Secrets",
+          "text": [
+            "**Before talking to W’wargaz**, finish anything you want to do peacefully. If you agree to show him the artefact, you’ll meet Vlaakith before fighting him. If you refuse, expect the fight immediately. Either route can lead to the audience.",
+            "**When Vlaakith appears**, take the request seriously. Repeatedly challenging her to deal with the problem herself can end the game immediately. Agreeing to enter the Prism still leaves the decision inside to you.",
+            "If Lae’zel demands that you enter, use the **Planecaster** in this room now. Walking off towards the statues at this point can turn her against you. Inside, have your leader enter the cave alone. Sparing the Dream Visitor keeps their trust. Trying to kill them fails and damages that relationship.",
+            "Talk to Lae’zel about what you saw and take the portal back. If the Inquisitor is still alive, the fight begins on your return."
+          ],
+          "exit": "If you already defeated him before the audience, go straight to the two chests.",
+          "choices": [
+            [
+              "ros-war",
+              "Fight the Inquisitor"
+            ],
+            [
+              "ros-loot",
+              "The Inquisitor is dead"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-w7",
+          "stash": []
+        },
+        {
+          "anchor": "war",
+          "area": "Inquisitor fight",
+          "title": "Break Mindsteal Link with the character it caught",
+          "source": "Ch%27r%27ai_W%27wargaz",
+          "text": [
+            "**On the first turn**, spread out. Keep the party off the narrow bridge and away from the edges. Send a tough companion to occupy W’wargaz and move anyone badly hurt behind a pillar. If you can stop him acting with Hold Person, do it early. On Tactician and Honour his Legendary Resistance makes an opening disable much less reliable.",
+            "**If someone has Mindsteal Link**, select that character and deal damage directly to W’wargaz. Each link makes him harder to hit and the linked character more vulnerable to psychic damage. A linked caster can use Magic Missile to get through a high Armour Class. Hitting him with someone else doesn’t clear your companion’s link.",
+            "**If control fails**, focus on W’wargaz with the rest of the party. Use the pillars to cut off attacks from his guards. If you can’t reach him, finish a nearby guard rather than leaving several wounded enemies with full turns.",
+            "**Honour Mode.** Striking him or his allies can summon up to two Mind-Claws each round. Don’t spend every turn clearing them. Defeating W’wargaz outright removes the summons. Knocking him unconscious leaves them active."
+          ],
+          "exit": "If Vlaakith appears now, finish the Prism sequence before moving towards the west alcove.",
+          "choices": [
+            [
+              "ros-w7",
+              "Vlaakith just appeared"
+            ],
+            [
+              "ros-loot",
+              "Search the chamber"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-war",
+          "stash": [],
+          "bonus": [
+            2,
+            "A companion caught in Mindsteal Link can break it by damaging W’wargaz."
+          ],
+          "bonusSheet": "faith"
+        },
+        {
+          "anchor": "loot",
+          "area": "Inquisitor’s spoils",
+          "title": "Check both chests before turning the statues",
+          "source": "Gloves_of_Belligerent_Skies",
+          "text": [
+            "Look along the southern wall towards the west side of the room. The **Gloves of Belligerent Skies** are in the Elegant Chest near **X 1348, Y −677**. The other Elegant Chest near **X 1360, Y −657** contains the **Strange Conduit Ring**.",
+            "Check **Ardent Jhe’rezath** for the **Diadem of Arcane Synergy**. The similarly named ring was on the guard at the entrance. If the rest of the crèche is hostile, the western passage lets you continue without retracing the entire route through the barracks."
+          ],
+          "exit": "Turn west and walk into the alcove at X 1330, Y −660. You should see two statues facing different directions.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "ros-loot",
+          "stash": [
+            "Gloves of Belligerent Skies",
+            "Strange Conduit Ring",
+            "Diadem of Arcane Synergy"
+          ]
+        },
+        {
+          "anchor": "w8",
+          "area": "Sunrise and sunset",
+          "title": "Turn the north statue east and the south statue west",
+          "source": "Find_the_Blood_of_Lathander",
+          "text": [
+            "Use the compass. The **north statue faces east**, towards sunrise. The **south statue faces west**, towards sunset. Rotate each until its face points the right way. Counting clicks only works if you haven’t moved either one yet.",
+            "**South statue stuck?** The first attempt can require **Athletics 25**. Use Grease at the base and interact again. If you left the bottle behind, try another strong companion or strike the base once to loosen it. Stop as soon as it moves.",
+            "When the wall opens, pass the barrels and descend the secret staircase. Leave the group on the wide landing and send a single scout ahead."
+          ],
+          "exit": "Check your inventory for the Dawnmaster’s Crest now. It goes into the final pedestal, not either statue.",
+          "choices": [
+            [
+              "ros-w4",
+              "I left the crest upstairs"
+            ],
+            [
+              "ros-wards",
+              "Pass the barriers"
+            ],
+            [
+              "ros-relic",
+              "I’m at the pedestal"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-w8",
+          "stash": []
+        },
+        {
+          "anchor": "wards",
+          "area": "Secret passage",
+          "title": "Find the crystal hidden behind the rocks",
+          "source": "Find_the_Blood_of_Lathander",
+          "text": [
+            "At the first glowing barrier, look south for a crystal labelled **Energy Source**. Break it from the landing. Beyond it, use turn-based mode. Wait for the pulse from the Dawnbreaker, approach from the side and disarm it with **Sleight of Hand 14**.",
+            "**Stuck at the second barrier?** Turn away from the light and climb the rocks around the side. Follow the ledge behind the obstruction to the source near **X 1118, Y −790**. If your scout can see the crystal but can’t reach it, try Magic Missile.",
+            "At the last field, swing the camera towards the rocks to the north and look down for the final crystal. Keep the others back until the route is clear, then regroup before approaching the shining pedestal."
+          ],
+          "exit": "Pause here. Decide whether to use the crest before touching the relic.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "ros-wards",
+          "stash": []
+        },
+        {
+          "anchor": "relic",
+          "area": "The Blood of Lathander",
+          "title": "Use the crest before taking the relic",
+          "source": "Find_the_Blood_of_Lathander",
+          "text": [
+            "Approach the base of the altar around **X 1068, Y −779**. Select the **crest slot**, insert the **Dawnmaster’s Crest** and confirm. Once the mechanism releases the relic, collect **The Blood of Lathander**.",
+            "**No crest?** If the monastery is still intact, you can leave the relic in place and backtrack to the stained glass. Taking it by force starts a four-turn countdown and puts everyone in the monastery and crèche at risk.",
+            "Once you have it safely, leave the restricted area and check whether fast travel is available. Return to Trielta Crags if you still need to make the western crossing."
+          ],
+          "exit": "The road past the Death Shepherds leads to the Shadow-Cursed Lands. If the countdown has already started, stay in turn-based mode.",
+          "choices": [
+            [
+              "pass-w5",
+              "Take the western road"
+            ],
+            [
+              "pass-w7",
+              "I cleared the road"
+            ],
+            [
+              "ros-timer",
+              "The countdown is running"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-relic",
+          "stash": [
+            "The Blood of Lathander"
+          ],
+          "bonus": [
+            3,
+            "Select the socket on the front of the pedestal before you take the relic."
+          ],
+          "bonusSheet": "faith"
+        },
+        {
+          "anchor": "timer",
+          "area": "Four-turn countdown",
+          "title": "Stop the countdown or escape the blast",
+          "source": "Find_the_Blood_of_Lathander",
+          "text": [
+            "**If you have the crest**, use the pedestal slot immediately. It can still stop the countdown after you’ve taken the relic. Check that the timer actually disappears before ending another turn.",
+            "**Without it**, split the remaining party’s actions between the four glowing **Lathander Solar Machines**. All four must go down to save the monastery. Misty Step can get the trapped character out. Breaking the Energy Source below the platform at **X 1063, Y −788** frees them too, but that alone won’t stop the timer.",
+            "**If time is running out**, send everyone through the portal to the roof and get clear of the building. Use Feather Fall before jumping to safety. Reaching the roof alone won’t save you. Letting the countdown finish destroys the monastery and closes the remaining quests inside."
+          ],
+          "exit": "Once everyone is safe, regroup on the trail. Finish any business with Esther and meet the traveller on the western road.",
+          "choices": [
+            [
+              "pass-w2",
+              "Return to Esther"
+            ],
+            [
+              "pass-w5",
+              "Fight the shepherds"
+            ],
+            [
+              "pass-w6",
+              "Look for Elminster"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "ros-timer",
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Rosymorn_Monastery",
+        "Kobold_Looter",
+        "Guardian_of_Faith_(creature)",
+        "Gremishka_(creature)",
+        "Holy_Lance_Helm",
+        "Find_the_Blood_of_Lathander",
+        "Cr%C3%A8che_Y%27llek",
+        "A%27jak%27nir_Jeera",
+        "Varrl",
+        "Zaith%27isk",
+        "Steal_a_Githyanki_Egg",
+        "Discover_the_Artefact%27s_Secrets",
+        "Ch%27r%27ai_W%27wargaz",
+        "Mindsteal_Link",
+        "Diadem_of_Arcane_Synergy",
+        "Strange_Conduit_Ring"
+      ],
+      "slug": "rosymorn-monastery",
+      "chart": [
+        "Monastery exterior and upper floors",
+        [
+          18,
+          22,
+          "Waypoint",
+          "w1"
+        ],
+        [
+          40,
+          28,
+          "Mace",
+          "cellar"
+        ],
+        [
+          95,
+          46,
+          "Guardian",
+          "w2"
+        ],
+        [
+          79,
+          39,
+          "Nest",
+          "w3"
+        ],
+        [
+          120,
+          35,
+          "Helmet",
+          "w3"
+        ],
+        [
+          74,
+          68,
+          "Glass",
+          "w4"
+        ],
+        [
+          115,
+          22,
+          "Stairs",
+          "stairs"
+        ]
+      ],
+      "reviewed": {
+        "w1": "b381459579c9232d6ddf8ef6cb4622a3f29e90835268c44d8ade88909320a3cb",
+        "w2": "b6f56b0bbfbc2ecdf148810c5cc3e2dabbe066974f7d3c83b4fd81a37d1eb1e0",
+        "w3": "99cf00f680c288b22c25eace1ee5bb2458e615537ec36abb6fe8366679b26b68",
+        "w4": "497b9cc1983fb411260835d666a4d3bd55d66769d3f5f5b850d533f360e8a8fe",
+        "w5": "4302199c32c2f7277d96c2ca8fc1fe7ad2a2aff45d228e731cebfd8e6c713264",
+        "w6": "d53d6648c60e39ff269ed279215c346dbd36712d0987356ef81bfcc0ef5c5b66",
+        "w7": "2bb2c1370e9ba1fc3fab140e880518d8537864cf41165eb07527b3928271bf0c",
+        "w8": "4aadd9961e9ddb1cf6688d075d04469a30b3f90feda9a47055e1edaeb283c07e"
+      }
     }
   ],
   "aliases": {

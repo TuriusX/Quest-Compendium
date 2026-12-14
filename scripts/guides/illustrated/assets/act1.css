@@ -9,6 +9,10 @@
 .qci .qc-links a{padding-block:6px}
 .qci .qc-picks label{display:flex;gap:12px;align-items:center;padding:9px 0;cursor:pointer}
 .qci .qc-picks input{flex:none}
+.qci .qc-ped{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px;border-top:1px solid var(--line);padding:9px 0}
+.qci .qc-ped label{cursor:pointer;padding:5px 0}
+.qci .qc-ped input{width:17px;height:17px;vertical-align:middle;margin-right:5px}
+.qci .qc-ped:has(:checked) label{color:var(--lilac)}
 #qc-find{scroll-margin-top:90px;margin-bottom:14px}
 #qc-find input,.qci.qc-act select{width:100%;display:block;border:1px solid var(--line);background:var(--paper,#1c1824);color:inherit;border-radius:9px;height:44px;padding:8px 12px;font-size:16px}
 #qc-find div{max-height:285px;overflow:auto}
