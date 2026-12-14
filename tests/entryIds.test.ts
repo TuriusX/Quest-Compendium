@@ -22,3 +22,34 @@ test("an item only shows its own record (Limgrave: Erdtree's Favor and the Spiri
   assert.equal(recordFits("Erdtree’s Favor", "Erdtree's Favor"), true, 'quote marks aside');
   assert.equal(recordFits('Altar Hidden Pouch', undefined), true, 'an entry without a name (a secret) keeps its record');
 });
+
+// The repair of pages that already share ids (owner, Dec 14 2026: "repair the shared ids on those 30 pages").
+test('repair: the first entry keeps its id, later ones get new ids past the page, mentions and translations follow', async () => {
+  const { planRenames, renameNth, renameInSteps } = await import('../scripts/guides/repairSharedIds');
+  const page = {
+    items: [{ id: 'x2', name: 'Map' }, { id: 'fl1', name: 'Spirit Calling Bell' }, { id: 'fl4', name: 'Sewing Needle' }, { id: 'fl1', name: "Erdtree's Favor" }, { id: 'fl4', name: "Bloodhound's Fang" }],
+    secrets: [{ id: 'fl2', text: 'A ledge' }],
+    walkthrough: [{ id: 'w1', entries: ['fl1'] }, { id: 'w3', entries: ['x2', 'fl1'] }],
+  };
+  const plan = planRenames(page);
+  assert.deepEqual(plan.map((r) => `${r.name}:${r.from}->${r.to}`), ["Erdtree's Favor:fl1->fl5", "Bloodhound's Fang:fl4->fl6"]);
+  assert.deepEqual(planRenames({ items: [{ id: 'fl1' }], secrets: [{ id: 'fl1' }] }).map((r) => `${r.section}:${r.to}`), ['secrets:fl2'], 'across lists too');
+  assert.deepEqual(planRenames({ items: [{ id: 'x1' }, { id: 'fl1' }] }), [], 'nothing shared, nothing renamed');
+  // The second "fl1" in the list, not the first.
+  assert.deepEqual(renameNth(page.items, 'fl1', 1, 'fl5')!.map((e) => e.id), ['x2', 'fl1', 'fl4', 'fl5', 'fl4']);
+  // Walkthrough: the first mention stays with the entry that keeps the id, the second goes to the renamed one.
+  assert.deepEqual(renameInSteps(page.walkthrough, 'fl1', 'fl5', 1)!.map((s: any) => s.entries), [['fl1'], ['x2', 'fl5']]);
+  assert.deepEqual(renameInSteps([{ entries: ['fl4'] }], 'fl4', 'fl6', 1)!.map((s: any) => s.entries), [['fl4']], 'one mention: left with the first');
+});
+
+test("repair: a walkthrough mention goes to the entry the step's words name", async () => {
+  const { renameInSteps } = await import('../scripts/guides/repairSharedIds');
+  const steps = [
+    { id: 'w1', text: 'Grab the Crusade Insignia from the knight.', entries: ['fl1'] },
+    { id: 'w4', text: 'The ash of war Shriek of Sorrow lies by the tree.', entries: ['fl1'] },
+  ];
+  // The renamed entry (Crusade Insignia) is named in the first step, so that mention moves, not the second.
+  assert.deepEqual(renameInSteps(steps, 'fl1', 'fl7', 1, 'Crusade Insignia', 'Ash of War: Shriek of Sorrow')!.map((s: any) => s.entries), [['fl7'], ['fl1']]);
+  // Words that don't settle it: by order.
+  assert.deepEqual(renameInSteps(steps, 'fl1', 'fl7', 1, 'Golden Seed', 'Rune Arc')!.map((s: any) => s.entries), [['fl1'], ['fl7']]);
+});
