@@ -46,41 +46,13 @@ export function recentGames(): Game[] {
 }
 
 /**
- * A history saved under an old shared key (B1) moves to its own game's key only when it's sure whose it is: the one
- * game with that old key on this device's list before the new keys (the list kept one game per key, the last one
- * picked, which is the game the player last saw that history under). Otherwise it stays where it was, untouched. It's
- * copied, never deleted.
+ * A history saved under an old shared key (B1) is left where it is, untouched, and given to no game: the old app kept
+ * one game per key on its list and showed the same history for every game under that key, so nothing on this device
+ * says whose it was (Codex's review, Dec 14 2026: guessing from the list gave one game's history to another). Signed in,
+ * each game's answers come back from the account, which never shared keys.
  */
-const KEYS_V2 = 'qcw_keys_v2';
-/** Taken once, the first time this version runs: for each old shared key, the game the list had under it. */
-function legacyOwners(): Record<string, string> {
-  const v = read<{ owners?: Record<string, string> } | null>(KEYS_V2, null);
-  if (v && v.owners) return v.owners;
-  const owners: Record<string, string> = {};
-  for (const x of recentGames()) if (!x.appId && gameId(x) !== legacyGameId(x) && !owners[legacyGameId(x)]) owners[legacyGameId(x)] = gameId(x);
-  write(KEYS_V2, { at: Date.now(), owners });
-  return owners;
-}
-function adoptLegacy(g: Pick<Game, 'name' | 'appId'>, key: (id: string) => string): void {
-  const id = gameId(g), old = legacyGameId(g);
-  if (id === old) return;
-  try {
-    // Once only (a game deleted here later doesn't get the old history back).
-    const done = `${key(old)}>${id}`;
-    if (localStorage.getItem(key(id)) !== null || read<number>(`qcw_adopted_${done}`, 0)) return;
-    const saved = localStorage.getItem(key(old));
-    if (saved === null) return;
-    if (legacyOwners()[old] !== id) return;
-    localStorage.setItem(key(id), saved);
-    write(`qcw_adopted_${done}`, Date.now());
-  } catch {
-    /* storage blocked: nothing moves */
-  }
-}
-
 /** seenAt: when it was picked here (a game deleted on another device after that leaves the list: WebApp's Start). */
 export function rememberGame(g: Game): void {
-  legacyOwners();
   const list = recentGames().filter((x) => gameId(x) !== gameId(g));
   write(GAMES, [{ ...g, seenAt: Date.now() }, ...list].slice(0, 12));
 }
@@ -98,7 +70,6 @@ export function forgetGame(g: Pick<Game, 'name' | 'appId'>): void {
 
 /** This game's Talk conversation on this device (the newest 40; the account has the same when signed in). */
 export function loadTalk(g: Game): ChatMessage[] {
-  adoptLegacy(g, TALK);
   const v = read<ChatMessage[]>(TALK(gameId(g)), []);
   return Array.isArray(v) ? v : [];
 }
@@ -113,7 +84,6 @@ export function saveTalk(g: Game, msgs: ChatMessage[]): void {
 export type GameState = { place: Place | null; turns: Turn[]; done?: string[]; now?: { id: string; at: number }; clearedAt?: number };
 
 export function loadGame(g: Game): GameState {
-  adoptLegacy(g, GAME);
   const s = read<GameState>(GAME(gameId(g)), { place: null, turns: [] });
   return { place: s.place || null, turns: Array.isArray(s.turns) ? s.turns : [], done: Array.isArray(s.done) ? s.done : [], ...(s.now?.id ? { now: s.now } : {}), ...(s.clearedAt ? { clearedAt: s.clearedAt } : {}) };
 }
