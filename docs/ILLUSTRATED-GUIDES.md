@@ -1,5 +1,11 @@
 # Illustrated guides
 
+## Baldur’s Gate 3 Act I
+
+The English chapters from Ravaged Beach through Defiled Temple use `QC_BG3_ACT1=1` on both guide jobs. Keep the independent Nautiloid and Limgrave switches on. The same walkthrough review hold and post-edit source checks apply. To roll back the batch, remove only `QC_BG3_ACT1` from both jobs and republish the site.
+
+The approved directions, reference links, chart points and reviewed step fingerprints live in `scripts/guides/illustrated/act1.json`. Use `actOne.ts` for this layout. The earlier pilot catalog and planning CLI only check the original two pilots. Run `node --import tsx tests/illustratedGuide.test.ts` for the additional chapters. Test publication against the current English page data after owner edits. Inspect both themes, deep links, local pickup checks, the temple tracker, owner editing and the unchanged app article. Coordinate charts scale each axis independently. Illustrations are interpretive. In-game playtesting remains outstanding.
+
 Approved design direction, December 14, 2026. Two English fact pages are available as independent pilots. Other pages and the apps keep their existing layouts. Both switches default to off.
 
 ## Production workflow

@@ -8,6 +8,9 @@ import { controls } from '../scripts/guides/illustrated/labels';
 import { limgrave } from '../scripts/guides/illustrated/limgrave';
 import { planArea, budget, type Area } from '../scripts/guides/illustrated/planning';
 import { renderDesk } from '../scripts/guides/illustrated/desk';
+import { activeChapter, actOneGuide, matches, routes } from '../scripts/guides/illustrated/actOne';
+import { fingerprint } from '../scripts/guides/illustrated/catalog';
+import { lockedEdition } from '../scripts/guides/illustrated/editorial';
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'qc-edition-'));
 try {
@@ -146,6 +149,36 @@ try {
     assert.doesNotMatch(css,/\bbody[^{}]*\{[^}]*(?:background|color)\s*:/);
     assert.match(css,/html \.qci\.banner>h1\{color:#fff9ef/);
     assert.match(css,/html\.qc-light \.qci:is\(\.journey,\.itinerary\)/);
+  }
+  const originalFlag = process.env.QC_BG3_ACT1;
+  const game='baldur-s-gate-3';
+  try {
+    delete process.env.QC_BG3_ACT1;
+    assert(!activeChapter(game,'ravaged-beach'));
+    process.env.QC_BG3_ACT1='1';
+    assert(!lockedEdition(game,'underdark'));
+    assert(!lockedEdition('other','ravaged-beach'));
+    for (const c of routes.book) {
+      assert.equal(lockedEdition(game,c.slug),c);
+      assert.equal(illustratedGuide(out,'es',game,c.slug,[],true),'');
+      const reviewed=c.reviewed;
+      const sample=Object.keys(reviewed).map(id=>({id,title:id,text:'text',tip:'tip',warn:'warning'}));
+      for (const s of c.steps) for(const item of s.stash) assert(s.text.join(' ').includes(item),s.id+' '+item);
+      try {
+        c.reviewed=Object.fromEntries(sample.map(s=>[s.id,fingerprint(s)]));
+        for(const field of ['title','text','tip','warn']) assert(!matches(c,[{...sample[0],[field]:'edited'},...sample.slice(1)]));
+        assert(!matches(c,sample.slice(1)));
+        assert(!matches(c,sample.slice().reverse()));
+        const html=actOneGuide(out,c,sample,true);
+        for (const id of Object.keys(reviewed)) assert(html.includes('data-stop="'+id+'"'));
+        assert.equal((html.match(/data-notes/g)||[]).length,sample.length);
+        const dir=path.join(out,'assets/illustrated',game,c.slug);
+        assert(fs.readdirSync(dir).reduce((n,f)=>n+fs.statSync(path.join(dir,f)).size,0)<1024*1024);
+      } finally {c.reviewed=reviewed;}
+    }
+  } finally {
+    if(originalFlag===undefined) delete process.env.QC_BG3_ACT1;
+    else process.env.QC_BG3_ACT1=originalFlag;
   }
   console.log('PASS  Illustrated guide scope, fallback, translations, anchors, diagrams and assets');
 } finally {

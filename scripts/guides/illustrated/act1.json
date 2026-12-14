@@ -1,0 +1,3367 @@
+{
+  "book": [
+    {
+      "key": "beach",
+      "name": "Ravaged Beach",
+      "intro": "Get above the wreck, find your companions and follow a hidden map to a pendant that grants Guidance.",
+      "jump": [
+        [
+          "beach-w7",
+          "By the ancient door"
+        ],
+        [
+          "beach-w6",
+          "Find the cache"
+        ],
+        [
+          "beach-outpost",
+          "Follow the map"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "The shoreline",
+          "title": "Find Shadowheart before entering the wreck",
+          "image": 0,
+          "caption": "A sheltered strip of sand runs beside the broken hull.",
+          "text": [
+            "Start with the water beside you and follow the sand toward the wreck. If you opened **Shadowheart’s pod**, wake her on the beach near **X 273, Y 223**. Speak with her and invite her to join you.",
+            "If the sand is empty, follow the coast east to the stone **Ancient Door** beside the Overgrown Ruins waypoint. If she was left in the pod, this is where she tries to get inside. If you’ve already rested or moved on, continue toward the grove."
+          ],
+          "exit": "Activate the Overgrown Ruins waypoint. Save your lockpicks for now. You can reach the crypt through the chapel later.",
+          "source": "Ravaged_Beach",
+          "id": "beach-w1",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w7",
+          "area": "Above the Ancient Door",
+          "title": "Use the arch to get above the fight",
+          "text": [
+            "Turn away from the Ancient Door toward the wreck. Look along the cliff on your right for a climbable section near **X 260, Y 285**. Jump up the ledges one at a time. If a companion stays on the sand, select them and jump manually.",
+            "At the top, look back over the door. Follow the natural arch to the **Cartilaginous Chest** at **X 272, Y 277**. Take the **Elixir of Fire Resistance** and the **Caustic Bulb**."
+          ],
+          "exit": "Return along the arch and stay on the high ground. The three creatures inside the wreck can wait until you have a larger party.",
+          "source": "Ravaged_Beach#Nautiloid_Wreck",
+          "id": "beach-w7",
+          "choices": [],
+          "stash": [
+            "Cartilaginous Chest",
+            "Elixir of Fire Resistance",
+            "Caustic Bulb"
+          ]
+        },
+        {
+          "anchor": "w8",
+          "area": "Roadside Cliffs",
+          "title": "Pull Gale out of the sigil",
+          "image": 1,
+          "caption": "The unstable sigil on the cliff marks Gale’s location.",
+          "text": [
+            "Head northwest along the upper path to the swirling purple mark on the rock at **X 222, Y 326**. Interact with it, take the hand and use the dialogue check your character is best equipped to pass. When **Gale** is free, invite him along.",
+            "The sigil becomes the **Roadside Cliffs** waypoint. You can use it to return after searching the shore."
+          ],
+          "exit": "Go east from the waypoint, then north toward the voices under a hanging cage.",
+          "source": "Ravaged_Beach#Roadside_Cliffs",
+          "id": "beach-w8",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "cage",
+          "area": "The hanging cage",
+          "title": "Get Lae’zel down safely",
+          "text": [
+            "At **X 242, Y 370**, talk to the two tieflings below **Lae’zel**. Try to convince them to leave before touching the trap. Your options depend on who starts the conversation.",
+            "Once they’re gone, target the **bottom of the cage** with a ranged attack. Speak with Lae’zel on the ground. If your active party is full, invite her to camp."
+          ],
+          "exit": "Return to the Roadside Cliffs waypoint. From here you can head east to the chapel, or loop back through the wreck for Astarion and the hidden cache.",
+          "source": "Free_Lae%27zel",
+          "id": "beach-cage",
+          "choices": [
+            [
+              "beach-w4",
+              "Loop back to Astarion"
+            ],
+            [
+              "beach-chapel",
+              "Go straight to the chapel"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "The wreck",
+          "title": "Clear a path to the western shore",
+          "text": [
+            "With your companions gathered, use the **Overgrown Ruins** waypoint to return to the beach. Walk west toward the opening in the hull. Three injured **Intellect Devourers** wait inside near **X 230, Y 274**.",
+            "Start from the edge of the wreck and concentrate the party’s attacks on one creature at a time. Use the broken hull for cover and keep your party spread out."
+          ],
+          "exit": "When the fight ends, look for the way through the broken hull to the west.",
+          "source": "Ravaged_Beach#Nautiloid_Wreck",
+          "id": "beach-w4",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "area": "Northern wreckage",
+          "title": "Give the trapped mind flayer space",
+          "text": [
+            "If you explore the northern part of the wreck, you’ll find a **dying mind flayer** pinned under debris near **X 180, Y 320**. You can leave it alone. Getting close and surrendering to its influence can kill the character who approaches."
+          ],
+          "exit": "Leave through the western side of the wreck. Look downhill for the fishing dock.",
+          "source": "Ravaged_Beach#Nautiloid_Wreck",
+          "id": "beach-w5",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "The western dock",
+          "title": "Pick up a set of Thieves’ Tools",
+          "text": [
+            "Search the wooden crates beside the broken dock for **Thieves’ Tools**. If you want to try them out, the nearby locked wooden trunk has a low difficulty check and contains a leather helmet and gold.",
+            "If you’d like a better lockpicker first, leave the trunk, walk up the slope and come back with Astarion."
+          ],
+          "exit": "Climb the path leading away from the dock until you hear someone calling for help.",
+          "source": "Ravaged_Beach#Western_Beach",
+          "id": "beach-w2",
+          "choices": [],
+          "stash": [
+            "Thieves’ Tools"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "West of the hull",
+          "title": "Recruit Astarion on the slope",
+          "text": [
+            "Approach the white-haired elf by the bushes. Let the encounter play out and ask **Astarion** to travel with you. If you already have four people in the active party, you can send him to camp.",
+            "If you left the trunk locked, return to the dock with him. The hidden cache is also on this side of the wreck."
+          ],
+          "exit": "Before leaving the western shore, look down at the narrow ledges along the water.",
+          "source": "Ravaged_Beach#Western_Beach",
+          "id": "beach-w3",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "area": "The lower ledge",
+          "title": "Move the Scuffed Rock and read the map",
+          "image": 2,
+          "caption": "Look for grooves in the sand under the boulder at the waterline.",
+          "text": [
+            "Walk south of Astarion’s meeting place and jump down toward the water at **X 145, Y 280**. The **Scuffed Rock** sits on a low shelf. A Nature check can reveal the drag marks.",
+            "Select a strong companion such as Lae’zel. Move the rock onto clear ground beside it, then open the **Ornate Chest** underneath. If you can’t move it, switch characters and try a shorter move.",
+            "Take the **Potions of Speed**, **Ruby**, **Harper’s Notebook** and **Harper’s Map**. Open the map in your inventory and read it to mark a second stash."
+          ],
+          "exit": "Fast travel to Roadside Cliffs. You can visit the chapel now or follow the map on the way beyond the grove.",
+          "source": "Harper%27s_Map",
+          "id": "beach-w6",
+          "choices": [
+            [
+              "beach-chapel",
+              "Save the lookout for later"
+            ]
+          ],
+          "stash": [
+            "Potions of Speed",
+            "Harper’s Map",
+            "Harper’s Notebook",
+            "Ruby"
+          ]
+        },
+        {
+          "anchor": "outpost",
+          "area": "Optional trip · Beyond the grove entrance",
+          "title": "Look beside the campfire for a Silver Pendant",
+          "text": [
+            "Follow the path west from the Emerald Grove entrance toward the forest. Near the marker from **Harper’s Map**, jump onto the steep rock, climb the cragged rock face and take the wooden ladder up to the lookout.",
+            "The map points to a heavy chest under the watchtower. Walk over to the **skeleton by the campfire** as well. It holds the **Silver Pendant**. Equip it to let the wearer cast **Guidance**, which adds 1d4 to ability checks. It’s particularly useful if Shadowheart stays at camp."
+          ],
+          "exit": "If the chapel is still on your list, return to Roadside Cliffs and take the eastern path.",
+          "source": "Silver_Pendant",
+          "id": "beach-outpost",
+          "choices": [
+            [
+              "wetlands-scratch",
+              "Already visited the grove? Meet Scratch"
+            ]
+          ],
+          "stash": [
+            "Silver Pendant"
+          ],
+          "bonus": [
+            0,
+            "The second find at the lookout is on the skeleton by the campfire."
+          ],
+          "bonusSheet": "detours"
+        },
+        {
+          "anchor": "chapel",
+          "area": "Overgrown Ruins",
+          "title": "Enter from the chapel terrace",
+          "image": 3,
+          "caption": "The ruined chapel and suspended block mark the upper entrance.",
+          "text": [
+            "From the cliffs, walk east toward the ruined stonework above the beach. Look for a large stone block hanging over cracked paving. Approach the people on the terrace and decide how to get past them.",
+            "For the route through the Refectory, leave the block hanging. Walk down the courtyard steps to the **Ornate Door**. If you already picked the Ancient Door on the beach, you entered the Dank Crypt directly and can skip the Refectory."
+          ],
+          "exit": "Next up is the chapel interior, the trapped sarcophagus and the search for Withers.",
+          "source": "Overgrown_Ruins",
+          "id": "beach-chapel",
+          "choices": [],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Silver_Pendant",
+        "Harper%27s_Map",
+        "Ravaged_Beach",
+        "Free_Lae%27zel"
+      ],
+      "slug": "ravaged-beach",
+      "chart": [
+        "Ravaged Beach and cliffs",
+        [
+          273,
+          223,
+          "Shore",
+          "w1"
+        ],
+        [
+          260,
+          285,
+          "Climb",
+          "w7"
+        ],
+        [
+          222,
+          326,
+          "Gale",
+          "w8"
+        ],
+        [
+          242,
+          370,
+          "Lae’zel",
+          "cage"
+        ],
+        [
+          180,
+          320,
+          "Wreck",
+          "w5"
+        ],
+        [
+          145,
+          280,
+          "Scuffed Rock",
+          "w6"
+        ]
+      ],
+      "reviewed": {
+        "w1": "3c6bdb319e4ff8c3758ea3d990fc8bf85958a45dd8f35eca206d1eae7ed2c971",
+        "w2": "ef04c6c7728be603693e4fc39fdb81b0b6d978cec137d7fe02d57592b1f99ecd",
+        "w3": "669eb17cff12d822551f8064e4592066c8693f8639ebc84b21786bd941f4c0dd",
+        "w4": "27d463e3db7f58001b90937d320055c207b376d5a4e119b0efadca9c6e46ca2c",
+        "w5": "494668c798ac988f29d84da9aff5ff699502fb1bdd366c06f361615c842c0fda",
+        "w6": "1c87c44092486d79a734babf644251a10e63d18371a5c8cf8531aa715137c36e",
+        "w7": "5b39579e5191e30eb080c8589ad288dbcb8b7944ef3cd93aa84ebb2e8b84cf3f",
+        "w8": "d22abfc7fb413f6753c069d6261e9153a356ab677b73107368e168cf6f51d366"
+      }
+    },
+    {
+      "key": "ruins",
+      "name": "Overgrown Ruins",
+      "intro": "Reach Withers from any entrance and collect all three Soul Coins before leaving the crypt.",
+      "jump": [
+        [
+          "ruins-w2",
+          "Fell through the floor"
+        ],
+        [
+          "ruins-w4",
+          "Beach entrance"
+        ],
+        [
+          "ruins-w6",
+          "Cliff hatch"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Chapel Entrance",
+          "title": "Keep the floor intact",
+          "text": [
+            "Coming from Lae’zel’s cage? Go east through the broken arches. At the courtyard statue, walk up to **Gimblebock**. Try to talk his crew into leaving. If that fails, clear the terrace before heading down.",
+            "Leave the suspended stone alone for now. Dropping it opens a shortcut, but the crash draws the looters below to your landing spot. The stairs let you approach the rooms one at a time."
+          ],
+          "exit": "Follow the stairs down to the door at X 285, Y 375.",
+          "source": "Overgrown_Ruins#Chapel_Entrance",
+          "id": "ruins-w1",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Refectory",
+          "title": "Let Andorn open the door",
+          "text": [
+            "Speak through the door and try to bluff **Andorn**. If he sees through it, watch for a trap just inside. You can still pick the lock with a DC 7 Sleight of Hand check.",
+            "Once inside, use the lever beside the locked inner door. Clear the adjoining rooms. **Dropped through the courtyard floor?** You’re already in the bedroom. Come out into the hall and head for the library."
+          ],
+          "exit": "Find the statue at the south end of the library.",
+          "source": "Overgrown_Ruins#Refectory",
+          "id": "ruins-w2",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "Library",
+          "title": "Walk behind the statue",
+          "image": 1,
+          "caption": "The library statue hides the way into the crypt.",
+          "text": [
+            "The lock on the crypt door has no use for your tools. Circle behind the statue near **X −174, Y −362**. Let your party approach so each companion gets a chance to spot the switch. Activate it, then double back to the door in the hall.",
+            "If everyone misses the switch, leave the ruins and head to the **hatch on the cliff** at X 317, Y 363. Pick the lock and follow the cave into the shrine. You can explore the crypt from that side."
+          ],
+          "exit": "Through the library route, turn south into the tombs.",
+          "source": "Overgrown_Ruins#Interior",
+          "id": "ruins-w3",
+          "choices": [
+            [
+              "ruins-w6",
+              "Entered through the cliff hatch"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "Southern tomb",
+          "title": "Disarm the lid before you lift it",
+          "image": 2,
+          "caption": "The middle tomb controls the room. The western tomb holds a separate prize.",
+          "text": [
+            "Stop at the entrance and ungroup your party. Send your best lockpicker to examine the **central sarcophagus**. Disarm it with a Trap Disarm Toolkit. If you set it off, switch to turn-based mode and press the button on the middle pillar at **X −288, Y −327**. Pressing it beforehand won’t prevent the trap.",
+            "Take **The Watcher’s Guide** and the **Engraved Key** from the middle sarcophagus. Then walk west to **X −304, Y −323** and check the side sarcophagus for **Soul Coin 1 of 3**. Keep these for Karlach."
+          ],
+          "exit": "Use the Engraved Key on the heavy oak doors to the north.",
+          "source": "Overgrown_Ruins#Trapped_sarcophagus",
+          "id": "ruins-w4",
+          "choices": [],
+          "stash": [
+            "The Watcher’s Guide",
+            "Engraved Key",
+            "Soul Coin 1"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Shrine of Jergal",
+          "title": "Find the key back to the beach",
+          "text": [
+            "Look for the towering statue and five motionless skeletons. If you entered through the cliff hatch, you’ll reach this room first.",
+            "Search the **Entombed Scribe** at **X −311, Y −252** for the **Heavy Key**. This one opens the Ancient Door to the beach. You can search the bodies, but trying to carry one away wakes the guardians. Leave the wall button alone until you’re ready to fight."
+          ],
+          "exit": "Slip into the side room west of the shrine.",
+          "source": "Overgrown_Ruins",
+          "id": "ruins-w6",
+          "choices": [
+            [
+              "ruins-w4",
+              "I missed the southern tomb"
+            ],
+            [
+              "ruins-button",
+              "Skip the book"
+            ]
+          ],
+          "stash": [
+            "Heavy Key"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "West study · Optional",
+          "title": "Read the book and check the tomb beside it",
+          "text": [
+            "Look around **X −321, Y −269** for the **Book of Dead Gods**. Try opening the clasp with a character skilled in Arcana. Once inside, attempt the Religion check. Even a failed reading can yield a **Scroll of Ray of Enfeeblement**.",
+            "Check the nearby sarcophagus at **X −324, Y −274** for **Soul Coin 2 of 3**. You can take it even if you leave the book closed."
+          ],
+          "exit": "Return to the statue. Heal up before looking behind it.",
+          "source": "Book_of_Dead_Gods",
+          "id": "ruins-w5",
+          "choices": [],
+          "stash": [
+            "Book of Dead Gods",
+            "Scroll of Ray of Enfeeblement",
+            "Soul Coin 2"
+          ]
+        },
+        {
+          "anchor": "button",
+          "area": "Hidden door",
+          "title": "Get everyone in place before pressing the button",
+          "text": [
+            "Look behind the statue for a **wall button** near X −300, Y −235. Spread your companions around the room close to the fallen scribes so they can reach them immediately.",
+            "Press the button. A hidden door slides open and the dead rise. Deal with the four scribes first to cut down on incoming spells, then finish off the warrior."
+          ],
+          "exit": "Go through the new opening behind the statue.",
+          "source": "Explore_the_Ruins",
+          "id": "ruins-button",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w7",
+          "area": "Inner chamber",
+          "title": "Search the chest, then search the tomb twice",
+          "image": 3,
+          "caption": "Two containers, three things to do before leaving.",
+          "text": [
+            "Open the **heavy chest** in the corner opposite the ornate sarcophagus. Take **The Amulet of Lost Voices**. Its wearer can cast **Speak with Dead** once per long rest, so keep it handy when you find a body you’d like to question.",
+            "Now open the ornate sarcophagus and speak with **Withers**. After he steps out, **interact with the same sarcophagus again** at X −290, Y −235. That’s where you’ll find **Soul Coin 3 of 3**.",
+            "Withers will offer respecs and resurrection at camp. If you arrived through the hatch and skipped the southern tomb, <a href=\"#w4\">collect the first coin and the spear</a> before leaving."
+          ],
+          "exit": "Use the east cave ladder and its lever to reach the cliffs, then follow the road toward the grove.",
+          "source": "Overgrown_Ruins",
+          "id": "ruins-w7",
+          "choices": [],
+          "stash": [
+            "The Amulet of Lost Voices",
+            "Soul Coin 3"
+          ],
+          "bonus": [
+            1,
+            "Check the sarcophagus again after Withers steps out."
+          ],
+          "bonusSheet": "detours"
+        }
+      ],
+      "refs": [
+        "Overgrown_Ruins",
+        "Book_of_Dead_Gods",
+        "Soul_Coin",
+        "The_Amulet_of_Lost_Voices"
+      ],
+      "slug": "overgrown-ruins",
+      "chart": [
+        "Inside the Dank Crypt",
+        [
+          -304,
+          -323,
+          "Western tomb",
+          "w4"
+        ],
+        [
+          -288,
+          -327,
+          "Trap button",
+          "w4"
+        ],
+        [
+          -311,
+          -252,
+          "Heavy Key",
+          "w6"
+        ],
+        [
+          -321,
+          -269,
+          "Book",
+          "w5"
+        ],
+        [
+          -300,
+          -235,
+          "Hidden door",
+          "button"
+        ],
+        [
+          -290,
+          -235,
+          "Withers",
+          "w7"
+        ]
+      ],
+      "reviewed": {
+        "w1": "31c0150fdbadc59c83c4809c708e90b01359a08c1fe9072317c2014f4d00832b",
+        "w2": "4de4aab0f7ebf8337643070fc275390fee54e167be42736fc7f76d177b351c3e",
+        "w3": "b5dcd1fb42429377677ce5f08fe196f94459c64dbcc9aa425acbde34c5f29773",
+        "w4": "595c4fc856bad84bd64c8a43e297f0f7b57feeb50fdd734429a8ca228d1f5b19",
+        "w5": "a0c2f0edd58ead70ec27b6b55b5364eaf83a542507086fb824084d1bb5fa9406",
+        "w6": "3370b83e1de5ab99f441cf5e0eebb58ae9489316582e4779b89131fb5fbe3ee1",
+        "w7": "3cc45ccb6286e34c2e861ac7059316807d033eb53afe6b8ba7401b56ea0b6365"
+      }
+    },
+    {
+      "key": "grove",
+      "name": "Emerald Grove",
+      "intro": "Help Arabella, follow the song to the cove and time your return for the vault.",
+      "jump": [
+        [
+          "grove-w6",
+          "Find Arabella"
+        ],
+        [
+          "grove-cove",
+          "I hear singing"
+        ],
+        [
+          "grove-return",
+          "I have the letter"
+        ],
+        [
+          "grove-w7",
+          "Open the vault"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Outer gate",
+          "title": "Get inside and keep the peace",
+          "text": [
+            "Follow the road west from the ruins until you see people pounding on a wooden gate. Help Wyll and the defenders repel the raiders. Once the gate rises, follow the survivors through.",
+            "If Aradin and Zevlor start arguing, step in. Speak to **Zevlor** about the refugees and the ritual. The path beyond the gate opens into the Hollow."
+          ],
+          "exit": "Stop by the first trader before heading downhill.",
+          "source": "Emerald_Grove",
+          "id": "grove-w1",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "The Hollow",
+          "title": "Find Wyll before you leave the square",
+          "text": [
+            "At the stone monument near **X 205, Y 516**, check Arron’s wares for the **Ring of Flinging** and **Gloves of Missile Snaring**. Buy the ring if someone in your party relies on throws.",
+            "Follow the voices east to **Rolan, Cal and Lia**. Encourage them to stay to help the refugees. Then look for **Wyll** teaching children by the training dummies and invite him along.",
+            "If you brought Lae’zel, look for Zorru near the storehouse. For Dammon, Auntie Ethel, the Strange Ox and the other stalls, use <a href=\"https://questcompendium.com/guides/baldur-s-gate-3/hollow/\">the Hollow route</a>."
+          ],
+          "exit": "Visit the prison if you want to meet Sazza, or go <a href=\"#w6\">straight to Arabella</a>.",
+          "source": "The_Hollow",
+          "id": "grove-w2",
+          "choices": [
+            [
+              "hollow-w1",
+              "Explore the Hollow in detail"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "Prison · Optional",
+          "title": "Decide what to do about Sazza",
+          "text": [
+            "Walk to the makeshift prison on the west side of the Hollow. When Arka confronts the caged goblin, step between them and talk her down if you want **Sazza** to live.",
+            "Sparing her leaves the choice of freeing her in your hands. If you decide to open the cage, first scout the ledge behind it. The <a href=\"https://questcompendium.com/guides/baldur-s-gate-3/druid-grove-underground-passage/\">Underground Passage</a> offers a route out without crossing the crowded square."
+          ],
+          "exit": "Return to the Hollow and take the stairs down at X 251, Y 547.",
+          "source": "Save_the_Goblin_Sazza",
+          "id": "grove-w3",
+          "choices": [
+            [
+              "passage-w1",
+              "Clear the tunnel before freeing Sazza"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "area": "Inner Sanctum",
+          "title": "Bring Arabella back to her parents",
+          "text": [
+            "At the foot of the stairs, talk to **Komira and Locke**. Ask the druids to let you through and head for the stone door at **X 223, Y 525**.",
+            "Inside, Kagha is questioning Arabella beside a viper. Intervene and persuade Kagha to release her. If you save Arabella, step outside again and speak to her parents at **X 262, Y 542**. They give you **Komira’s Locket**, which lets you cast Dancing Lights."
+          ],
+          "exit": "Go back inside and look northwest of the central chamber.",
+          "source": "Save_Arabella",
+          "id": "grove-w6",
+          "choices": [],
+          "stash": [
+            "Komira’s Locket"
+          ]
+        },
+        {
+          "anchor": "library",
+          "area": "Library",
+          "title": "Find the clue behind the bookcase",
+          "text": [
+            "If you want to investigate Kagha, walk behind the stone bookcase in the **Servants’ Quarters**. Her locked chest is tucked away at **X −487, Y −7**. Check for witnesses before opening it. Read the note and save the swamp trip for after you’ve spoken to Mol.",
+            "Now go to the Druids’ Chambers and tell **Nettie** about the parasite. Follow her through the hidden door. Ask about Halsin. If the doorway stays shut and you already have the **Key of the Ancients**, equip it and interact with the door.",
+            "Look on Halsin’s desk near **X −444, Y 15** for a **Mind Flayer Parasite Specimen**. Check ownership before taking anything. The wolf in the middle of the room is missing a rune. You can return for the vault after helping Halsin."
+          ],
+          "exit": "Head back outside to the Sacred Pool.",
+          "source": "Inner_Sanctum",
+          "id": "grove-library",
+          "choices": [],
+          "stash": [
+            "Key of the Ancients",
+            "Mind Flayer Parasite Specimen"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Sacred Pool",
+          "title": "Move the rock by the fishing bear",
+          "text": [
+            "Find Ormn fishing at the water’s edge near **X 262, Y 481**. Drag the flat rock aside, then pick up the **Amulet of Silvanus** underneath it. Keep it for a free cast of Lesser Restoration each short rest.",
+            "Follow the path east to the fork at **X 275, Y 523**. Take the uphill branch south to Alfira’s overlook and offer to help with her song. Look behind the pillar at **X 289, Y 488**. The locked gilded chest holds the **Cap of Curing**, which lets a bard heal an ally when giving Bardic Inspiration."
+          ],
+          "exit": "Rest if you need to, then return to the fork and take the path to the cove.",
+          "source": "Amulet_of_Silvanus",
+          "image": 1,
+          "caption": "The bear marks the shore. Look for the flat rock right beside the water.",
+          "id": "grove-w4",
+          "choices": [],
+          "stash": [
+            "Amulet of Silvanus",
+            "Cap of Curing"
+          ],
+          "bonus": [
+            2,
+            "Take the uphill path for Alfira. Look behind the pillar nearby."
+          ],
+          "bonusSheet": "detours"
+        },
+        {
+          "anchor": "cove",
+          "area": "Secluded Cove",
+          "title": "Answer the song, then climb to the nest",
+          "text": [
+            "Once you hear singing, **stay until the child is safe**. A long rest can cost Mirkon his life. Go down to the water and talk to him. Calm Emotions can protect the group from the song. Interrupt the singing harpy and keep the others away from Mirkon.",
+            "Talk to Mirkon after the fight to learn about the Dragon’s Lair. Then send a strong jumper up the rocky island. Cross the gap near **X 328, Y 504** and climb to the **harpies’ nest at X 325, Y 491**. Collect the **Ring of Colour Spray** and a Supply Pack."
+          ],
+          "exit": "Retrace the shore to the pool and climb back toward the oxen.",
+          "source": "Secluded_Cove",
+          "image": 2,
+          "caption": "Leave the shore after the rescue and look above the water for the nest.",
+          "id": "grove-cove",
+          "choices": [],
+          "stash": [
+            "Ring of Colour Spray",
+            "Supply Pack"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Tiefling Hideout",
+          "title": "Speak to Mol while the rite is active",
+          "text": [
+            "Find **Doni** near the oxen at **X 230, Y 550**. Ask to see the Dragon’s Lair and follow the hidden entrance to Mol. If you want the **Ring of Protection**, accept her request to steal the Idol of Silvanus while the ritual is still happening.",
+            "**Leave the idol in place for now.** Taking it mid-ritual can turn the druids against the refugees. You’ll have a better chance to take it quietly once you’ve stopped the rite."
+          ],
+          "exit": "If you’re investigating Kagha, do that before rescuing Halsin.",
+          "source": "Steal_the_Sacred_Idol",
+          "id": "grove-w5",
+          "choices": [
+            [
+              "wetlands-w4",
+              "Go to the sanctuary for the letter"
+            ],
+            [
+              "grove-w7",
+              "Already rescued Halsin?"
+            ]
+          ],
+          "stash": [
+            "Ring of Protection"
+          ]
+        },
+        {
+          "anchor": "return",
+          "area": "Swamp return · Optional",
+          "title": "Bring the letter back before rescuing Halsin",
+          "text": [
+            "If you haven’t collected the letter, follow the <a href=\"/guides/baldur-s-gate-3/sunlit-wetlands/#w4\">route across the wetlands</a>. At the large tree on the island, examine the crevice for the **Letter to Kagha**. Read it, then bring it back to the Inner Sanctum to confront her.",
+            "Try to turn Kagha against the Shadow Druids. After the fight, let a **druid** speak first to Kagha if she sided with you, or to Rath if she died, to receive **Pale Oak**. If Kagha died, check her for **Broodmother’s Revenge**.",
+            "If you accepted Mol’s job, confirm the rite has stopped. Taking the idol is still theft. If you choose to risk it, stay out of sight and bring it to Mol for the **Ring of Protection** before the refugees depart."
+          ],
+          "exit": "The remaining room can wait until your return from the goblin camp.",
+          "source": "Investigate_Kagha",
+          "id": "grove-return",
+          "choices": [
+            [
+              "hollow-w7",
+              "Speak to Zevlor before the refugees leave"
+            ]
+          ],
+          "stash": [
+            "Pale Oak",
+            "Broodmother’s Revenge",
+            "Ring of Protection"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "area": "Hidden Vault · Return",
+          "title": "Finish the wolf puzzle",
+          "text": [
+            "After rescuing Halsin, find **Rath** in the Inner Sanctum and collect the **Rune of the Wolf**. Return to Nettie’s library. Insert the rune into the empty socket beside the wolf, then activate all four pedestals.",
+            "Descend the spiral staircase. At the wolf altar, take **Sorrow** from the stone slab. Check the crates in the same room for the **Robe of Summer** before heading back up."
+          ],
+          "exit": "If you’ve finished in the Hollow, return to the forest and head south.",
+          "source": "Inner_Sanctum#Hidden_Vault",
+          "image": 3,
+          "caption": "All four pedestals need to be active to reveal the stairs.",
+          "id": "grove-w7",
+          "choices": [
+            [
+              "wetlands-w1",
+              "Already explored the Hollow? Find Ethel"
+            ]
+          ],
+          "stash": [
+            "Rune of the Wolf",
+            "Sorrow",
+            "Robe of Summer"
+          ]
+        }
+      ],
+      "refs": [
+        "Secluded_Cove",
+        "Cap_of_Curing",
+        "Amulet_of_Silvanus",
+        "Ring_of_Protection",
+        "Pale_Oak",
+        "Inner_Sanctum",
+        "Sorrow",
+        "Robe_of_Summer"
+      ],
+      "slug": "emerald-grove",
+      "chart": [
+        "Outside the sanctum",
+        [
+          223,
+          525,
+          "Stone door",
+          "w6"
+        ],
+        [
+          262,
+          542,
+          "Parents",
+          "w6"
+        ],
+        [
+          262,
+          481,
+          "Ormn",
+          "w4"
+        ],
+        [
+          289,
+          488,
+          "Cap of Curing",
+          "w4"
+        ],
+        [
+          275,
+          523,
+          "Path fork",
+          "w4"
+        ],
+        [
+          327,
+          549,
+          "Mirkon",
+          "cove"
+        ],
+        [
+          325,
+          491,
+          "Nest",
+          "cove"
+        ]
+      ],
+      "reviewed": {
+        "w1": "4a3f9f1a58797eae7da389aa4108995fc7afd8a1671fdc808ecb427b63a564b6",
+        "w2": "1607c1ee7134a9a77d2fdd296c12845752419f3f11d38bf4a8ca289d9f06bd7d",
+        "w3": "e9ff37f77072a0913e48ae3ce61cd7e57119d6ff28131b45d9f812560ba24e66",
+        "w4": "5a62f5c77a4a7102e861d729c369a20d7d0af504a62bc775ba70e891438f43d1",
+        "w5": "78cb76d54fe3174d64a18a9c6ab592da75e6cc1836b1d6edd3ff78b56aadeba2",
+        "w6": "0528700d192d0f54690daf4f2d9968f9384acf925316274b6dc91ccab8b3b713",
+        "w7": "fc2ff0720db5c8d43fcd23f30086ad09ee2abcffa0d534af29eec424296048bf"
+      }
+    },
+    {
+      "key": "hollow",
+      "name": "The Hollow",
+      "intro": "Make one loop through the market, meet Wyll and find the way out behind Sazza’s cage.",
+      "jump": [
+        [
+          "hollow-w2",
+          "Shop with Dammon"
+        ],
+        [
+          "hollow-w5",
+          "Help Pandirna"
+        ],
+        [
+          "hollow-w6",
+          "Find Sazza"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Trading post",
+          "title": "Start at the obelisk",
+          "text": [
+            "If Aradin and Zevlor are still arguing at the gate, step in before anyone throws a punch. Follow the ramp through the arch. The obelisk on the round stone plaza is your landmark for the whole market.",
+            "Look for **Arron** at **X 205, Y 516**. For a throwing build, start with the **Ring of Flinging**. Also check his stock for **Gloves of Missile Snaring**, **Dragon’s Grasp** and **Rain Dancer**. You can bring water to Ethel’s lair later by packing a plain bottle of water, too.",
+            "Listen for the argument just east of the stall at **X 207, Y 531**. Encourage **Rolan** to stay with Cal and Lia. His decision matters again when the refugees travel on."
+          ],
+          "exit": "Take the western path down to the stalls across from the forge.",
+          "source": "The_Hollow",
+          "id": "hollow-w1",
+          "choices": [],
+          "stash": [
+            "Ring of Flinging",
+            "Gloves of Missile Snaring",
+            "Dragon’s Grasp",
+            "Rain Dancer"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "area": "Smithy",
+          "title": "Visit Ethel while she’s still in camp",
+          "text": [
+            "Look for the old woman selling potions near **X 192, Y 546**. Let Auntie Ethel fuss over you for a free **Potion of Greater Healing**. Check her shop for **Corellon’s Grace** before she leaves the grove. Ask about the parasite to learn about her teahouse.",
+            "Cross to **Dammon** at **X 177, Y 562**. He sells the **Safeguard Shield**. If you’ve already recruited Karlach, bring her here with a piece of Infernal Iron to ask him about her engine. Stop by Okta’s cooking pot for a meal."
+          ],
+          "exit": "Listen for an argument by the adventurers’ table west of the market.",
+          "source": "The_Hollow",
+          "image": 1,
+          "caption": "Dammon’s forge is across from Ethel’s stall.",
+          "id": "hollow-w2",
+          "choices": [],
+          "stash": [
+            "Potion of Greater Healing",
+            "Corellon’s Grace",
+            "Safeguard Shield"
+          ]
+        },
+        {
+          "anchor": "locket",
+          "area": "Scaffolding · Optional",
+          "title": "Follow the locket up the boards",
+          "text": [
+            "If Barth is here with Aradin’s group, approach their table at **X 171, Y 540**. Watch for Meli running off with a **Brass Locket**. Follow them onto the scaffolding and intervene if you want to hear Meli’s side.",
+            "If the adventurers have left, continue to the stone door. This locket is separate from the one Arabella’s parents give you."
+          ],
+          "exit": "Look for a door in the west wall near the table.",
+          "source": "The_Hollow",
+          "id": "hollow-locket",
+          "choices": [],
+          "stash": [
+            "Brass Locket"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "area": "Secluded Chamber",
+          "title": "Get Zevlor’s side of the story",
+          "text": [
+            "Enter the **stone door at X 166, Y 539**. If Zevlor is here, hear him out about Kagha and the refugees. The ladder leads to Lakrissa’s lookout. Climb the crag on the north side of the ledge for a heavy chest near **X 136, Y 519**.",
+            "**Return after Investigate Kagha.** Once you have stopped the ritual, speak to Zevlor again before the refugees leave. This is your chance to collect **Hellrider’s Pride**. You can earn the gloves even if Kagha survives."
+          ],
+          "exit": "Come back through the chamber and head east toward the training dummies.",
+          "source": "Hellrider%27s_Pride",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grove-return",
+              "Back from the swamp? Resolve Kagha’s quest first"
+            ]
+          ],
+          "id": "hollow-w7",
+          "stash": [
+            "Hellrider’s Pride"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Training yard",
+          "title": "Recruit Wyll and check the paddock",
+          "text": [
+            "At **X 207, Y 544**, speak to **Wyll** while he’s teaching the children. Invite him along or send him to camp. Talk to Guex at the dummies if you want to help with his training.",
+            "Walk over to the oxen. Cast **Speak with Animals** or drink a potion, then talk to the **Strange Ox**. If you want to meet it again later, leave it alive."
+          ],
+          "exit": "Find Doni near the cart beyond the oxen.",
+          "source": "The_Hollow",
+          "image": 2,
+          "caption": "The paddock is a useful landmark on the way to Doni.",
+          "id": "hollow-w3",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "Doni and Mattis",
+          "title": "Find the children’s hideout",
+          "text": [
+            "If you rescued Mirkon at the cove, ask **Doni** at **X 230, Y 550** to show you the Dragon’s Lair. If you lost something while trading with Mattis, ask **Mol** about your belongings inside.",
+            "No invitation? Check down the ladder behind Mattis at **X 244, Y 563**. A gnome, halfling or a druid in cat form can fit through the opening. If the children want you to leave, come back after helping Mirkon."
+          ],
+          "exit": "Return to the oxen and take the path north toward the locked hut.",
+          "source": "Find_Your_Belongings",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grove-cove",
+              "Help Mirkon at the cove"
+            ],
+            [
+              "grove-w5",
+              "Check the timing for Mol’s ring"
+            ]
+          ],
+          "id": "hollow-w4",
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "area": "Storehouse",
+          "title": "Bring the amulet from the pool",
+          "text": [
+            "The padlock at **X 200, Y 574** belongs to the refugees. Picking it in sight of a guard can get you in trouble. An alternative is to work around the rocky shelves behind the prison. Watch for exploding mushrooms.",
+            "Once inside, calm **Pandirna** and cast **Lesser Restoration** on her. The **Amulet of Silvanus** from the fishing bear gives you the spell. Helping her doesn’t give you permission to take the supplies.",
+            "Outside, take Lae’zel to **Zorru** near the forge at **X 186, Y 570**. Ask about the patrol to get a lead on the crèche. If he has moved, check back by the storehouse."
+          ],
+          "exit": "Go north through the wooden barricade to the prison.",
+          "source": "The_Hollow",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grove-w4",
+              "Find the amulet by the fishing bear"
+            ]
+          ],
+          "id": "hollow-w5",
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "area": "Makeshift Prison",
+          "title": "Spare Sazza without opening the cage yet",
+          "text": [
+            "At **X 189, Y 587**, get between Arka and **Sazza** if you want the prisoner to live. Talk Arka down. Speak to Sazza about the goblin camp and leave her in the cage for the moment.",
+            "To help **Findal** as well, clear the passage first. He can turn hostile if he wakes up and spots Sazza escaping. Jump onto the rocks behind her cage and look for a stone door at **X 204, Y 604**."
+          ],
+          "exit": "Go through without Sazza. If the tunnel is already clear, open the cage and lead Sazza along the same ledge.",
+          "source": "Save_the_Goblin_Sazza",
+          "image": 3,
+          "caption": "Look past the cage to find the ledge leading to the passage.",
+          "choices": [
+            [
+              "passage-w1",
+              "Clear the passage first"
+            ],
+            [
+              "passage-escort",
+              "The tunnel is clear. Escort Sazza"
+            ],
+            [
+              "grove-w6",
+              "Skip the escape and head to Arabella"
+            ]
+          ],
+          "id": "hollow-w6",
+          "stash": []
+        }
+      ],
+      "refs": [
+        "The_Hollow",
+        "Dragon%27s_Grasp",
+        "Safeguard_Shield",
+        "Rain_Dancer",
+        "Ring_of_Flinging",
+        "Gloves_of_Missile_Snaring",
+        "Corellon%27s_Grace",
+        "Pandirna",
+        "Hellrider%27s_Pride"
+      ],
+      "slug": "hollow",
+      "chart": [
+        "The Hollow and prison",
+        [
+          205,
+          516,
+          "Arron",
+          "w1"
+        ],
+        [
+          192,
+          546,
+          "Ethel",
+          "w2"
+        ],
+        [
+          177,
+          562,
+          "Dammon",
+          "w2"
+        ],
+        [
+          166,
+          539,
+          "Zevlor’s door",
+          "w7"
+        ],
+        [
+          207,
+          544,
+          "Wyll",
+          "w3"
+        ],
+        [
+          230,
+          550,
+          "Doni",
+          "w4"
+        ],
+        [
+          200,
+          574,
+          "Storehouse",
+          "w5"
+        ],
+        [
+          189,
+          587,
+          "Sazza",
+          "w6"
+        ],
+        [
+          204,
+          604,
+          "Prison ledge",
+          "w6"
+        ]
+      ],
+      "reviewed": {
+        "w1": "a53f74a6cece14bdf9cda8006c175ea3eded0cb325ceb0d2848ea6121548a4e2",
+        "w2": "f7164bfca7bbb126b9a9909b2fa12259c865288ba1296d8fdf26a87c1d5988c8",
+        "w3": "ae5b504cb77b5b2a7fbbcad4f4bc2bd5ebe3d1f67e838c892def0c6129765935",
+        "w4": "289cd5fda5c29bc2cdb6c575dee861c82d0db2d2aa0586a3432101e41e31d190",
+        "w5": "300addf375cf8dd4c64f1124208e526b76d73b21e263b342c3f6273df333662b",
+        "w6": "14f7839bbf0adbb41eca5d746fa6bf4ee361414a35f7fd44a2622826ca2c1740",
+        "w7": "c80f20805e9d0d7f50eb5f807d948a88dc0793c78907a59032a25abe4177b1ce"
+      }
+    },
+    {
+      "key": "passage",
+      "name": "Underground Passage",
+      "intro": "Rescue Findal, collect the key on the island and clear an escape route for Sazza.",
+      "jump": [
+        [
+          "passage-runes",
+          "Find a rune"
+        ],
+        [
+          "passage-w3",
+          "Find the key"
+        ],
+        [
+          "passage-escort",
+          "Escort Sazza"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Stone doors",
+          "title": "Pick your entrance before taking the first step",
+          "text": [
+            "**From the prison**, jump to the ledge behind Sazza’s cage at **X 204, Y 604**. Bring companions close to spot the hidden door. If you want to save Findal, leave Sazza at the prison for the first trip.",
+            "**From outside**, look west of the grove gate for a fallen tree and a mossy boulder at **X 172, Y 423**. Check the log for a backpack at **X 167, Y 418** with **Thieves’ Tools**, a healing potion and a grease bottle. You’ll start at the opposite end of the cave.",
+            "Ungroup and send one scout in. Match each glowing rune to the animal on the hostile statue. You can interact with the rune directly or use **Mage Hand**. If a statue starts firing, switch to turn-based mode."
+          ],
+          "exit": "Use the nearer wall rune before walking the whole party into the open.",
+          "source": "Underground_Passage",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "passage-runes",
+              "Look up the three runes"
+            ],
+            [
+              "passage-escort",
+              "Taking Sazza out on a second visit"
+            ]
+          ],
+          "id": "passage-w1",
+          "stash": [
+            "Thieves’ Tools"
+          ]
+        },
+        {
+          "anchor": "runes",
+          "area": "Wall runes",
+          "title": "Match the bear, eagle and wolf",
+          "text": [
+            "Along the main path, find the **Rune of the Bear** at **X −432, Y −173** on the prison side and the **Rune of the Eagle** at **X −434, Y −203** on the forest side. You can start with either, depending on your entrance.",
+            "The **Rune of the Wolf** is across the water at **X −456, Y −183**. Leave that jump until you’ve checked on the druid below. If you entered through the forest and see a heavy chest by two barrels, leave the lid shut for now."
+          ],
+          "exit": "Look down into the central cavern for a fallen halfling.",
+          "source": "Underground_Passage",
+          "id": "passage-runes",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Central cavern",
+          "title": "Help Findal before the goblin camp falls",
+          "text": [
+            "Clear the goblin scouts surrounding **Findal**. Keep area effects away from the unconscious druid. If you came after defeating the goblin camp, you may already be too late to save him.",
+            "If you want the **Key of the Ancients**, this is the time to decide. Findal carries it, but healing him won’t put it in your inventory. You can pickpocket it while he’s unconscious, or leave it with him and let Nettie open her library later.",
+            "Heal him with **Healing Word** or another healing spell. Speak to him before he heads home. If Sazza is with you, he may turn hostile when he wakes."
+          ],
+          "exit": "Look across the water for a rocky outcrop separate from the path.",
+          "source": "Underground_Passage",
+          "image": 1,
+          "caption": "The fallen druid is the reason to clear the route before returning for Sazza.",
+          "id": "passage-w2",
+          "choices": [],
+          "stash": [
+            "Key of the Ancients"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Wolf ledge",
+          "title": "Jump for the key and check the soil",
+          "text": [
+            "Send your best jumper across. Touch the **Rune of the Wolf** on the rock face. Search the body beside it at **X −455, Y −183** for the **Charred Key** and a **Potion of Healing**.",
+            "On the same detour, look for disturbed soil at **X −450, Y −180**. Dig with a shovel for the **Elixir of Fire Resistance**. This buried chest is separate from the locked one near the forest exit."
+          ],
+          "exit": "Jump back to the path and head toward the eagle rune.",
+          "source": "Underground_Passage",
+          "image": 2,
+          "caption": "Use the glowing rune to orient yourself on the rocky island.",
+          "id": "passage-w3",
+          "choices": [],
+          "stash": [
+            "Charred Key",
+            "Potion of Healing",
+            "Elixir of Fire Resistance"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Barrel alcove",
+          "title": "Disarm the chest before using the key",
+          "text": [
+            "Check the **Rune of the Eagle** before climbing to the heavy chest at **X −425, Y −200**. Look through the nearby supplies for **Trap Disarm Toolkits**. Move the two oil barrels away from the chest.",
+            "Examine the lid and **disarm the trap** before using the Charred Key. If you missed the key, the lock itself takes a DC 15 Sleight of Hand check. Open the chest and collect **Nature’s Snare**."
+          ],
+          "exit": "Before leaving, decide whether to look for the library or return for Sazza.",
+          "source": "Nature%27s_Snare",
+          "image": 3,
+          "caption": "The barrels mark the alcove. Check the trap even if you have the key.",
+          "choices": [
+            [
+              "passage-escort",
+              "Return for Sazza"
+            ],
+            [
+              "grove-w6",
+              "Return to the Sacred Pool"
+            ]
+          ],
+          "id": "passage-w4",
+          "stash": [
+            "Nature’s Snare"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Library · Optional",
+          "title": "Use the third door only if you need it",
+          "text": [
+            "If you picked up the **Key of the Ancients**, equip it on the character opening the hidden stone door to the Enclave Library. Watch for poison vents in the antechamber. From the library side, look opposite the other doorway at **X −446, Y −30**.",
+            "If you came to escort Sazza, skip this detour. The library leads deeper into the grove. The forest door is your way out."
+          ],
+          "exit": "For the rescue, retrace the passage to the prison ledge.",
+          "source": "Underground_Passage",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grove-library",
+              "Continue in the library"
+            ]
+          ],
+          "id": "passage-w5",
+          "stash": []
+        },
+        {
+          "anchor": "escort",
+          "area": "Forest exit",
+          "title": "Bring Sazza back through the cleared tunnel",
+          "text": [
+            "Return to the cage and release **Sazza** if you’ve agreed to help. Jump to the ledge behind the cage, check that she follows, then lead her through the same stone door.",
+            "Follow the cleared path past the eagle rune to the **forest door at X −422, Y −236**. Continue outside with Sazza until she speaks to you. She’ll meet you again at the goblin camp."
+          ],
+          "exit": "If the grove is unfinished, go back through its main gate. Otherwise follow the forest road toward the Blighted Village.",
+          "source": "Save_the_Goblin_Sazza",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grove-w6",
+              "Head back to help Arabella"
+            ],
+            [
+              "wetlands-w1",
+              "Take the southern path toward Ethel"
+            ]
+          ],
+          "id": "passage-escort",
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Underground_Passage",
+        "Charred_Key",
+        "Key_of_the_Ancients",
+        "Nature%27s_Snare",
+        "Save_the_Goblin_Sazza"
+      ],
+      "slug": "druid-grove-underground-passage",
+      "chart": [
+        "Inside the passage",
+        [
+          -432,
+          -173,
+          "Bear rune",
+          "runes"
+        ],
+        [
+          -455,
+          -183,
+          "Key by wolf",
+          "w3"
+        ],
+        [
+          -434,
+          -203,
+          "Eagle rune",
+          "runes"
+        ],
+        [
+          -425,
+          -200,
+          "Heavy chest",
+          "w4"
+        ],
+        [
+          -422,
+          -236,
+          "Forest exit",
+          "escort"
+        ]
+      ],
+      "reviewed": {
+        "w1": "e1980918aada467f2474a0d9b0100c51f277633bb13f062c76accbea37269461",
+        "w2": "a309b96977f806e85dd5b3db3b485b3c055bc562cc157bda03497eec5f0ceb46",
+        "w3": "76edf34ab99d8bc2e377bf5185b51a017b27f252d5a1fb76e9c8219b35f8a0ca",
+        "w4": "c71eb9c9d3e153c66017c2d53a4d7973c3034c5034e131559fd336cc8290988b",
+        "w5": "3a14bff331b4d0ea9f0a7b584507399e7d19c75c3a23dfc55758d6329dc727b5"
+      }
+    },
+    {
+      "key": "wetlands",
+      "name": "Sunlit Wetlands",
+      "intro": "Follow Mayrina’s trail and find the island that holds the evidence against Kagha.",
+      "jump": [
+        [
+          "wetlands-w1",
+          "Meet the brothers"
+        ],
+        [
+          "wetlands-w4",
+          "Find the island"
+        ],
+        [
+          "bog-w1",
+          "The illusion broke"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "scratch",
+          "area": "Forest · Optional",
+          "title": "Find Scratch before turning south",
+          "text": [
+            "If you’re coming from the grove, make a short detour to **X 69, Y 476**, above and west of the Owlbear Nest. **Scratch** is guarding his owner. Reassure him, then offer your scent so he can find camp. Don’t shout at the body. It’s fine if he stays behind when you leave.",
+            "Check camp after a long rest. When he eventually brings you **Scratch’s Ball**, take it and keep it in the inventory of the character who should be able to summon him. His nose can help you find buried loot."
+          ],
+          "exit": "From the forest, head south to the fork below the Blighted Village.",
+          "source": "Scratch",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "wetlands-w1",
+              "Go straight to the brothers"
+            ]
+          ],
+          "id": "wetlands-scratch",
+          "stash": [
+            "Scratch’s Ball"
+          ],
+          "bonus": [
+            3,
+            "Let Scratch pick up your scent and find his own way to camp."
+          ],
+          "bonusSheet": "detours"
+        },
+        {
+          "anchor": "w1",
+          "area": "Forest fork",
+          "title": "Ask the brothers about Mayrina",
+          "text": [
+            "Take the path at **X 47, Y 315**, where the forest road meets the one from the Blighted Village. You’ll recognize **Auntie Ethel** if you spoke to her in the Hollow. Demir and Johl are demanding to know where she’s taken their sister.",
+            "Hear them out if you want to follow Mayrina’s trail. If you end up fighting the brothers and want to spare them, use the game’s Non-Lethal Attacks option with a melee finishing blow. Letting them search the swamp alone can still end badly."
+          ],
+          "exit": "Continue down the path even if Ethel disappears.",
+          "source": "Save_Mayrina",
+          "image": 1,
+          "caption": "The argument is the first lead on Mayrina.",
+          "id": "wetlands-w1",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Sunlit path",
+          "title": "Check what the scenery is hiding",
+          "text": [
+            "When the game asks why the countryside feels wrong, try your class option or the **Investigation** check. Success changes the name on your map to **Putrid Bog**. You haven’t moved. The sanctuary is still east and the teahouse is west.",
+            "If you fail, the hazards are still there. Move one character ahead rather than sending everyone across the shallow water together. Leave the apples in the wicker baskets. Even the ones labelled **Juicy Apple** can poison you. Once the illusion lifts, these become **Poisoned Apple** pickups. Avoid touching barbed bulrushes as well."
+          ],
+          "exit": "You can head straight to the sanctuary if Kagha’s letter is your priority.",
+          "source": "Sunlit_Wetlands",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "wetlands-w4",
+              "Find the dock for Kagha’s island"
+            ],
+            [
+              "bog-w1",
+              "My map already says Putrid Bog"
+            ]
+          ],
+          "id": "wetlands-w2",
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "Pasture",
+          "title": "Take a closer look at the sheep",
+          "text": [
+            "Look around the small islands at **X 0, Y 253**. If you still see sheep, try speaking to one and passing the **Animal Handling** check. Once the illusion breaks, the bleating makes a lot less sense. The Redcaps can be left alone for now.",
+            "If Demir and Johl came this way, check the pasture for them. Look for the **Letter from Mayrina** on Johl if you find him dead. Remember their fate when you talk to Mayrina."
+          ],
+          "exit": "Take the east bank for the sanctuary or head west toward the teahouse.",
+          "source": "Sunlit_Wetlands",
+          "image": 2,
+          "caption": "The sheep give you a second chance to see through the illusion.",
+          "choices": [
+            [
+              "bog-w5",
+              "Skip the island and go to the teahouse"
+            ]
+          ],
+          "id": "wetlands-w3",
+          "stash": [
+            "Letter from Mayrina"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Eastern shore",
+          "title": "Use the dock to cross to the sanctuary",
+          "text": [
+            "Follow the river east to the abandoned campsite at **X 85, Y 273**. Check the far end for a buried chest, then walk down to the wooden dock. Look south across the smaller islands toward the ruined stone arches and the enormous tree.",
+            "Jump from the dock across the rocks. Check that everyone has made it before getting close to the tree. The **Druid Sanctuary** and **Decrepit Sanctuary** are two names for this island."
+          ],
+          "exit": "Regroup on the last safe stretch before the ruins.",
+          "source": "Sunlit_Wetlands",
+          "image": 3,
+          "caption": "Head for the ruined arches across the water. Follow the jump points from the dock.",
+          "id": "wetlands-w4",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "area": "Sanctuary",
+          "title": "Keep the mephits away from the group",
+          "text": [
+            "Two Wood Woads and a group of Ancient Mud Mephits guard the island. Take the older mephits first so they can’t keep summoning more. Leave space around them as they fall. Fire stops the woads regenerating.",
+            "Check the fallen guardians for the **Wood Woad Shield**. The island still has two easy-to-miss finds, the chest with **The Sparkle Hands** and the **Letter to Kagha** hidden in the tree."
+          ],
+          "exit": "Use the island search below even if the map still says Sunlit Wetlands.",
+          "source": "Investigate_Kagha",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "bog-w6",
+              "Search the chest and tree"
+            ]
+          ],
+          "id": "wetlands-w5",
+          "stash": [
+            "Wood Woad Shield"
+          ]
+        }
+      ],
+      "refs": [
+        "Scratch",
+        "Sunlit_Wetlands",
+        "Save_Mayrina",
+        "Investigate_Kagha"
+      ],
+      "slug": "sunlit-wetlands",
+      "chart": [
+        "Wetlands and bog",
+        [
+          47,
+          315,
+          "Forest fork",
+          "wetlands-w1"
+        ],
+        [
+          0,
+          253,
+          "Pasture",
+          "wetlands-w3"
+        ],
+        [
+          85,
+          273,
+          "Dock camp",
+          "wetlands-w4"
+        ],
+        [
+          95,
+          210,
+          "Sanctuary",
+          "bog-w6"
+        ],
+        [
+          -27,
+          304,
+          "Frog",
+          "bog-w3"
+        ],
+        [
+          7,
+          294,
+          "Hidden pouch",
+          "bog-w3"
+        ],
+        [
+          -25,
+          241,
+          "Gandrel",
+          "bog-w4"
+        ],
+        [
+          -40,
+          270,
+          "Teahouse",
+          "bog-w5"
+        ]
+      ],
+      "reviewed": {
+        "w1": "bd8eb249cc81d5f9db8b6f743c05d199e72012ba9e122702c98730e4c3c49977",
+        "w2": "0677a83e78e70696ca88f5bc482c742cb2da6ec448b315dfdfa0a1e2fd23c03e",
+        "w3": "3174ad7b9a38c4957b009fcc28b6fc30e96cb541c600ede88402fcd058091cb2",
+        "w4": "dedb211ccb176ec70fb795e1f09b5a579fec8982b03c14ba9ddc3b048c602267",
+        "w5": "8d936e420855467e82a569fd04f998a19c11c8d7f03c99f2b6f0bb3b13088fb2",
+        "w6": "753db933dba754bcef056e31f79aff96355bf04c618599a9acbb50c8b64a7d5d",
+        "w7": "6ad2fd26881f5292180f639b0b2af29e3dd17dc3cbd5243f163614b8c815ae90"
+      }
+    },
+    {
+      "key": "bog",
+      "name": "Putrid Bog",
+      "intro": "Search the sanctuary, decide when to return to the grove and find the way under the teahouse.",
+      "jump": [
+        [
+          "bog-w6",
+          "Search the island"
+        ],
+        [
+          "bog-w3",
+          "Find the frog"
+        ],
+        [
+          "bog-w5",
+          "Enter the cottage"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Bog entrance",
+          "title": "Pick up where the illusion broke",
+          "text": [
+            "**Sunlit Wetlands and Putrid Bog share the same paths.** If you’ve already spoken to the brothers and seen through Ethel’s magic, leave the northern road behind. The Redcaps in the pasture can stay where they are unless provoked.",
+            "Avoid the **Poisoned Apple** pickups in the baskets. Stock up on water before the teahouse. If you already searched the island, head straight to the western hill."
+          ],
+          "exit": "Pick the landmark you can see or continue below for the sanctuary.",
+          "source": "Sunlit_Wetlands",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "wetlands-w1",
+              "At the fork with the brothers"
+            ],
+            [
+              "wetlands-w4",
+              "At the riverside camp without a way across"
+            ],
+            [
+              "bog-w6",
+              "At the tree in the sanctuary"
+            ],
+            [
+              "bog-w5",
+              "At the teahouse"
+            ]
+          ],
+          "id": "bog-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "area": "Sanctuary tree",
+          "title": "Search the chest and the tree separately",
+          "text": [
+            "After the island fight, check the Wood Woads for the **Wood Woad Shield**. At the base of the great stump, open the **wooden chest near X 95, Y 210** for **The Sparkle Hands**. This chest won’t advance Kagha’s quest.",
+            "Walk around the trunk to the **wooden crevice**. Bring the whole party close for Perception checks. Search the notch for the **Letter to Kagha** and **read it**. If you want the buried bonus chest too, check the ground to the west near **X 66, Y 223**."
+          ],
+          "exit": "The letter gives you a reason to go back to the grove now.",
+          "source": "Sunlit_Wetlands",
+          "image": 1,
+          "caption": "Search both the chest by the stump and the crevice in the bark.",
+          "id": "bog-w6",
+          "choices": [],
+          "stash": [
+            "The Sparkle Hands",
+            "Letter to Kagha"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "area": "Grove return · Optional",
+          "title": "Make the trip back count",
+          "text": [
+            "For Mol’s **Ring of Protection**, accept her request while the ritual is still going. Leave the idol alone until the ritual stops. Take the **Letter to Kagha** to the Inner Sanctum before rescuing Halsin if you want to expose the Shadow Druids.",
+            "After that confrontation, see Zevlor in his chamber for **Hellrider’s Pride**. When you’re ready to find Ethel, come back to the pasture and take the path west."
+          ],
+          "exit": "If you’re staying in the bog, continue along the north bank.",
+          "source": "Investigate_Kagha",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grove-w5",
+              "See Mol before the confrontation"
+            ],
+            [
+              "grove-return",
+              "Confront Kagha with the letter"
+            ],
+            [
+              "hollow-w7",
+              "Collect Zevlor’s reward"
+            ]
+          ],
+          "id": "bog-w7",
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "Waterside hollow",
+          "title": "Leave the Addled Frog for the return trip",
+          "text": [
+            "Near **X −27, Y 304**, listen for the **Addled Frog** at the water’s edge. Leave her in peace while Ethel is here. Repeated questions can start a fight.",
+            "**After Ethel dies or leaves the area**, use **Speak with Animals** and follow the frog to a **hidden pouch at X 7, Y 294**. A sharp-eyed party can also spot the pouch independently with a DC 20 Perception check."
+          ],
+          "exit": "Follow the western bank south toward the cottage.",
+          "source": "Addled_Frog",
+          "image": 2,
+          "caption": "Come back to this pool once the hag’s influence has lifted.",
+          "id": "bog-w3",
+          "choices": [],
+          "stash": [
+            "hidden pouch"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Hunter’s hill · Optional",
+          "title": "Decide who should meet Gandrel",
+          "text": [
+            "On the hill just south of the cottage at **X −25, Y 241**, **Gandrel** is hunting a vampire spawn. If you want to keep both him and Astarion alive, leaving Astarion at camp and keeping your camp’s location private is the simpler route.",
+            "With Astarion present, the conversation can turn deadly. If Gandrel dies, check him for **Gandrel’s Aspiration**. You can leave him alive and continue to Mayrina without that item."
+          ],
+          "exit": "Head north to the front of the cottage.",
+          "source": "Sunlit_Wetlands",
+          "id": "bog-w4",
+          "choices": [],
+          "stash": [
+            "Gandrel’s Aspiration"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Gnarled Teahouse",
+          "title": "Prepare for the cage before going downstairs",
+          "text": [
+            "Walk up to the cottage near **X −40, Y 270**. Before entering, pack a **bottle of water** or prepare **Create Water**. You’ll need a way to put out a fire in the lair. Rest here if you need to replenish spells.",
+            "When you see Mayrina, tell her what happened to her brothers if you found them. Decline Ethel’s offer to take an eye if you want to avoid a lasting penalty to Perception. It won’t cure the parasite.",
+            "When Ethel retreats, deal with any Redcaps that follow you inside. Turn off the **fireplace** and walk through the false back wall. Move the camera behind the hearth if clicking the bricks keeps selecting it."
+          ],
+          "exit": "Descend into the Overgrown Tunnel. You can take short rests down here.",
+          "source": "Save_Mayrina",
+          "image": 3,
+          "caption": "The way down is behind the hearth.",
+          "id": "bog-w5",
+          "choices": [
+            [
+              "abode-door",
+              "Go through the fireplace"
+            ]
+          ],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Sunlit_Wetlands",
+        "The_Sparkle_Hands",
+        "Wood_Woad_Shield",
+        "Investigate_Kagha",
+        "Addled_Frog",
+        "Gandrel%27s_Aspiration",
+        "Get_Help_from_Auntie_Ethel"
+      ],
+      "slug": "putrid-bog",
+      "chart": [
+        "Wetlands and bog",
+        [
+          47,
+          315,
+          "Forest fork",
+          "wetlands-w1"
+        ],
+        [
+          0,
+          253,
+          "Pasture",
+          "wetlands-w3"
+        ],
+        [
+          85,
+          273,
+          "Dock camp",
+          "wetlands-w4"
+        ],
+        [
+          95,
+          210,
+          "Sanctuary",
+          "bog-w6"
+        ],
+        [
+          -27,
+          304,
+          "Frog",
+          "bog-w3"
+        ],
+        [
+          7,
+          294,
+          "Hidden pouch",
+          "bog-w3"
+        ],
+        [
+          -25,
+          241,
+          "Gandrel",
+          "bog-w4"
+        ],
+        [
+          -40,
+          270,
+          "Teahouse",
+          "bog-w5"
+        ]
+      ],
+      "reviewed": {
+        "w1": "4d4d5c8da2a93540089ee9ff8fcf1dbdaf9792304a0bd393a6001a29f091e22b",
+        "w2": "d7502fc1e5799dcab24d968461142bb36dc71bf7cc5044a527c06573f853fef3",
+        "w3": "919ef8134fab0e7bcf296f0e5249c2639ffa0fa56c776fcd35c5170672772903",
+        "w4": "956f211608d525bdcdf324048b7b6d4226966d14668736390d05d92178f16794",
+        "w5": "7c4921ab264365ca536b49c4463044adbd7bbfa88482b47b8d64405c2c796849",
+        "w6": "3a62db56c863881a44f8bd3aef0d0f3fe8c2cdf73a515314e3cbaceff781b33c",
+        "w7": "76666c95ed13913eaa930a10a00655c8d2447b8c80aae91c8210741b2d5568a8"
+      }
+    },
+    {
+      "key": "abode",
+      "name": "Ancient Abode",
+      "intro": "Cross the Overgrown Tunnel, save Mayrina and decide whether to bargain with the hag.",
+      "jump": [
+        [
+          "abode-vents",
+          "Pass the fumes"
+        ],
+        [
+          "abode-w2",
+          "The cage is on fire"
+        ],
+        [
+          "abode-w4",
+          "Get the hair"
+        ],
+        [
+          "abode-w5",
+          "Find the wand"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "door",
+          "area": "Overgrown Tunnel",
+          "title": "Talk to the door before touching the masks",
+          "text": [
+            "Follow the gallery below the fireplace until you reach a face carved into twisted roots. Speak to the **Gnarled Door**. A successful Arcana, Persuasion or Intimidation check reveals that the barrier is an illusion. Rotate the camera and click on clear ground beyond it.",
+            "There are **Whispering Masks** on the table. Picking one up is fine. Wearing one risks losing control of the character. If you take that route, cast **Protection from Evil and Good** on the wearer first and keep concentration until the mask is off."
+          ],
+          "exit": "Beyond the door are four people under Ethel’s control.",
+          "source": "Overgrown_Tunnel",
+          "image": 1,
+          "caption": "Turn the camera past the face to select the path on the other side.",
+          "id": "abode-door",
+          "choices": [],
+          "stash": [
+            "Whispering Masks"
+          ]
+        },
+        {
+          "anchor": "waterfall",
+          "area": "Waterfall",
+          "title": "Check the wicker chest before you jump",
+          "text": [
+            "The masked victims can join Ethel later if you sneak past them. To give the **Mask of Regret** a chance to recover, knock her out with a non-lethal melee finish. Leave the mask on. You’ll need to kill Ethel and return after a long rest to speak to her.",
+            "Before you move on, look for the **wicker chest at X −324, Y 567**. Take the **Potion of Speed** and healing potions. Jump through the waterfall at **X −338, Y 563**."
+          ],
+          "exit": "Ungroup at the first patch of fumes and look for the vent.",
+          "source": "Overgrown_Tunnel",
+          "id": "abode-waterfall",
+          "choices": [],
+          "stash": [
+            "Potion of Speed"
+          ]
+        },
+        {
+          "anchor": "vents",
+          "area": "Root path",
+          "title": "Send one person down the roots",
+          "text": [
+            "Cover a **Ruptured Stone** vent with a spare object to clear the fumes. A mask from the table works without anyone wearing it. Check the cleared ground for **Peculiar Flowers** before moving the others down. Jump over a bad stretch or use Misty Step to reach a safe landing.",
+            "A second gnarled door high on the cliff near **X −353, Y 578** leads toward the Underdark. Leave that detour for later. The path to Mayrina continues **down** the roots and ladders."
+          ],
+          "exit": "Regroup and take a short rest before approaching the pit.",
+          "source": "Overgrown_Tunnel",
+          "id": "abode-vents",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w1",
+          "area": "Ancient Abode",
+          "title": "Decide what you want from Ethel",
+          "text": [
+            "Once you see the hanging cage, stop. Put water on a character who can act early. If you want **Auntie Ethel’s Hair**, read the bargain step now. Finishing her off in a single round skips the offer.",
+            "If your priority is freeing the masked victims, plan to defeat Ethel outright. A bargain lets her leave and the surviving thralls can stay hostile."
+          ],
+          "exit": "Approach the pit when everyone is ready.",
+          "source": "Save_Mayrina",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "abode-w4",
+              "Check the conditions for the hair"
+            ]
+          ],
+          "id": "abode-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Hanging cage",
+          "title": "Put out the fire first",
+          "text": [
+            "As soon as Ethel sets the cage alight, **throw a bottle of water at the burning cage** or cover it with **Create Water**. If you came unprepared, **Ray of Frost** can also extinguish the flames. Check that the fire is out before turning back to Ethel.",
+            "If Mayrina is still suspended after the fight, use the glowing **Control Orb** by the pit to lower the cage."
+          ],
+          "exit": "Watch the initiative bar as Ethel starts making copies.",
+          "source": "Save_Mayrina",
+          "id": "abode-w2",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "Illusions",
+          "title": "Keep track of the original turn",
+          "text": [
+            "When several hags appear, look for Ethel’s original position in the initiative order. Her copies disappear after taking damage. If you have Magic Missile, you can spread the darts across different copies.",
+            "If **two Mayrinas** appear, pause. Examine them and check the turn order. The real Mayrina is pregnant. Keep wide-area spells away from both until you’re sure which is which."
+          ],
+          "exit": "If you want the bargain, ease off before the next blow could finish Ethel.",
+          "source": "Save_Mayrina",
+          "id": "abode-w3",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "The bargain",
+          "title": "Give Ethel a turn below 20% health",
+          "text": [
+            "For **Auntie Ethel’s Hair**, bring her below **20% health** here in the Ancient Abode. Leave her alive, conscious and able to speak. End Silence and check for lingering damage before passing turns until she acts.",
+            "To keep **both Mayrina and the hair**, insist she give you both. The usual check is **DC 20 Deception or Intimidation**. Some classes get easier options. If the roll fails, read the remaining choices carefully. Trading Mayrina away is a different outcome.",
+            "If you take the deal, select the ability you want at the reward screen. Give the hair to the intended character and **consume it** for a permanent +1 to that ability. Accepting a deal can break a paladin oath.",
+            "If you killed Ethel, the hair won’t be on her body. You can still help Mayrina and search the workshop."
+          ],
+          "exit": "Talk to Mayrina if she’s free. Take the wooden door beyond the pit.",
+          "source": "Auntie_Ethel%27s_Hair",
+          "image": 2,
+          "caption": "The offer happens during the encounter, before the final blow.",
+          "id": "abode-w4",
+          "choices": [],
+          "stash": [
+            "Auntie Ethel’s Hair"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Acrid Workshop",
+          "title": "Take the wand before using the mushroom circle",
+          "text": [
+            "Go through the door at **X −419, Y 585**. On and around the desk, collect **Bitter Divorce**, **The Ever-Seeing Eye** and a **Potion of Speed**. The wand is easy to walk past, and you’ll need it for the choice at Connor’s coffin.",
+            "Look on the floor near **X −416, Y 599** for the **Staff of Crones**. Sweep the rest of the room before leaving. Treat **Auntie Ethel’s Experimental Potions** on the shelves with care. **Broken Promises** gives a short Strength boost followed by a lasting penalty after resting. Leave it alone if you’re unsure."
+          ],
+          "exit": "With the wand in your inventory, step into the Mushroom Circle at the far end.",
+          "source": "Overgrown_Tunnel",
+          "image": 3,
+          "caption": "Check the desk and the far end of the room before stepping into the circle.",
+          "id": "abode-w5",
+          "choices": [],
+          "stash": [
+            "Bitter Divorce",
+            "The Ever-Seeing Eye",
+            "Staff of Crones",
+            "Auntie Ethel’s Experimental Potions",
+            "Broken Promises"
+          ]
+        },
+        {
+          "anchor": "connor",
+          "area": "Behind the teahouse",
+          "title": "Choose what to do at Connor’s coffin",
+          "text": [
+            "If Mayrina is free, look for her at **Connor’s coffin near X −69, Y 224**. Tell her about **Bitter Divorce**. The wand brings Connor back as a zombie. You can choose to leave him dead instead.",
+            "If you raise him with Mayrina there, give her the wand to let them leave together. Keeping it for yourself turns it into **Second Marriage** and lets you summon Connor.",
+            "Before you leave the swamp, return to the **Addled Frog** with Speak with Animals for her hidden pouch. If you killed Ethel and spared the Mask of Regret, remember to check the tunnel after a long rest."
+          ],
+          "exit": "When you’re finished, take the road north to the Blighted Village.",
+          "source": "Save_Mayrina",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "bog-w3",
+              "Collect the frog’s reward"
+            ],
+            [
+              "bog-w6",
+              "Check the sanctuary for Kagha’s letter"
+            ]
+          ],
+          "id": "abode-connor",
+          "stash": [
+            "Second Marriage"
+          ]
+        }
+      ],
+      "refs": [
+        "Overgrown_Tunnel",
+        "Save_Mayrina",
+        "Auntie_Ethel%27s_Hair",
+        "Bitter_Divorce",
+        "The_Ever-Seeing_Eye",
+        "Staff_of_Crones",
+        "Broken_Promises"
+      ],
+      "slug": "ancient-abode",
+      "chart": [
+        "Beneath the fireplace",
+        [
+          -324,
+          567,
+          "Wicker chest",
+          "waterfall"
+        ],
+        [
+          -338,
+          563,
+          "Waterfall",
+          "waterfall"
+        ],
+        [
+          -353,
+          578,
+          "Side door",
+          "vents"
+        ],
+        [
+          -405,
+          554,
+          "Pit",
+          "w1"
+        ],
+        [
+          -419,
+          585,
+          "Workshop",
+          "w5"
+        ],
+        [
+          -416,
+          599,
+          "Staff area",
+          "w5"
+        ]
+      ],
+      "reviewed": {
+        "w1": "806c15d2fc11a5edc77fb92676a8cf0d3d7e5caa5cf2b63ff020533710ee0104",
+        "w2": "73543b615363941dea3c2735db0dabf22dfb557eacf8a4dacbcd39f7211d1303",
+        "w3": "1a08cc60496303366fc2ef2d1843f38ec18b49532cf520b2e294d067a7e7dba5",
+        "w4": "67e38a80ef667244d0d511145b948554f89c95256dbacf378a1a2499a723c56c",
+        "w5": "bd63b1a6619f1f40cd24bd08eb90a7994dcd8af509150cc414d5734edc42f853"
+      }
+    },
+    {
+      "key": "village",
+      "name": "Blighted Village",
+      "intro": "Find the hidden lab beneath the apothecary, recover the smith’s plans and rescue Barcus at the windmill.",
+      "jump": [
+        [
+          "village-cellar",
+          "Find the cellar"
+        ],
+        [
+          "village-mirror",
+          "Answer the mirror"
+        ],
+        [
+          "village-forge",
+          "Check the forge"
+        ],
+        [
+          "village-w6",
+          "Stop the windmill"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Village gates",
+          "title": "Start with the well as your landmark",
+          "text": [
+            "From the wetlands, follow the road north. From the grove, take the west road across the river. Let your best speaker lead through the arch. The goblins watching from the roofs will give you a chance to talk your way in.",
+            "Before heading on to the Goblin Camp, consider visiting the **Owlbear Nest** east of the village. If you want the cub to join you, it helps to meet him before the party in the goblin courtyard turns hostile."
+          ],
+          "exit": "Find the stone with the glowing sigil near the apothecary.",
+          "source": "Blighted_Village",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "camp-nest",
+              "Meet the cub and open the shrine chest"
+            ],
+            [
+              "wetlands-scratch",
+              "Find Scratch above the cave"
+            ]
+          ],
+          "id": "village-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Village square",
+          "title": "Open the chest across from the waypoint",
+          "text": [
+            "Activate **Blighted Village at X 34, Y 394**. Turn toward the wagon opposite the waypoint. Open the **Moss-Covered Chest** beside it for the **Haste Helm**. The Goblin Booyahg on the apothecary roof carries the Moss-Covered Key. If the goblins are friendly, you can leave him alone and pick the lock out of sight.",
+            "The old well west of the square leads down to the spiders. Visit the apothecary before descending so you know what to look for below."
+          ],
+          "exit": "Look for the shop just south of the waypoint.",
+          "source": "Blighted_Village",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "depths-w1",
+              "Already have the book? Go down the well"
+            ]
+          ],
+          "id": "village-w2",
+          "stash": [
+            "Haste Helm"
+          ]
+        },
+        {
+          "anchor": "cellar",
+          "area": "Apothecary",
+          "title": "Move the crates beside the bookcase",
+          "text": [
+            "Inside the shop at **X 32, Y 379**, read the **Apothecary’s Ledger** on the counter to start Search the Cellar. Look behind the counter for a wooden hatch partly obscured by a broken cupboard.",
+            "Downstairs, read the **Healer’s Log** by the chest at the north wall. Remember what it says about balsam. Move the crates at **X −704, Y −353** and pull the lever behind them. The bookcase slides aside."
+          ],
+          "exit": "Step through the opening and stop at the first coffin.",
+          "source": "Apothecary%27s_Cellar",
+          "id": "village-cellar",
+          "choices": [],
+          "stash": [
+            "Apothecary’s Ledger",
+            "Healer’s Log"
+          ]
+        },
+        {
+          "anchor": "shovel",
+          "area": "Hidden cavern",
+          "title": "Open the first casket for Shovel",
+          "text": [
+            "Check the mouldering casket closest to the entrance, around **X −667, Y −330**. Take the **Scroll of Summon Quasit**. It summons Shovel. If you want a wizard to learn the spell, have them transcribe the scroll before anyone casts it from the item.",
+            "Other caskets can wake the undead. If you’re searching them, the one near **X −664, Y −315** holds the **Dark Journal**, which tells you more about the man behind the lab."
+          ],
+          "exit": "Walk to the wooden platform at the south end.",
+          "source": "Apothecary%27s_Cellar",
+          "id": "village-shovel",
+          "choices": [],
+          "stash": [
+            "Scroll of Summon Quasit",
+            "Dark Journal"
+          ]
+        },
+        {
+          "anchor": "mirror",
+          "area": "Ornate Mirror",
+          "title": "Answer the mirror as an ally of its master",
+          "text": [
+            "Talk to the **Ornate Mirror**. Introduce yourself and say you’re an ally of Ilyn Toth. When it asks about **Szass Tam**, pick the answer that condemns him. For the ointment, say **balsam cleans wounds**.",
+            "For a custom adventurer, tell the mirror you want a spell to remove the parasite. Origin characters can have different answers. If a fiery sphere comes out, move clear of its path and wait for it to retreat before trying again."
+          ],
+          "exit": "When the mirror opens, go through and check the little library before approaching the barred gate.",
+          "source": "Search_the_Cellar",
+          "image": 1,
+          "caption": "The Healer’s Log upstairs in the cellar gives you the answer about balsam.",
+          "id": "village-mirror",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "book",
+          "area": "Necromancer’s lab",
+          "title": "Take the bracers and the book",
+          "text": [
+            "Open the gilded chest near **X −656, Y −369** for the **Bracers of Defence**. Search the storeroom shelves opposite the entrance for the **Rusted Key**. The lever there opens a shortcut back to the main cellar.",
+            "Check for traps in front of the barred gate and around the pedestal. Use the key on the gate, then take the **Necromancy of Thay**. Leave the book closed until you have the **Dark Amethyst** from the Whispering Depths."
+          ],
+          "exit": "Use the storeroom shortcut to return to the hatch. Back in the square, head north to the smithy.",
+          "source": "Apothecary%27s_Cellar",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "depths-w5",
+              "Find the gemstone below the village"
+            ],
+            [
+              "depths-read",
+              "I already have the gemstone"
+            ]
+          ],
+          "id": "village-book",
+          "stash": [
+            "Bracers of Defence",
+            "Rusted Key",
+            "Necromancy of Thay"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Blacksmith’s house",
+          "title": "Pick up both keys before going downstairs",
+          "text": [
+            "Look on the ground outside the forge at **X 58, Y 429** for the **Heavy Key**. Inside, check the table at **X 37, Y 431** for a **Selûnite Necklace**. Beside the hole covered in calcified web, the crate at **X 50, Y 420** holds the **Old Key**.",
+            "Use the Old Key to open the shabby wooden doors leading to the basement. If you came up from the spider cave, you can go straight to the wooden platform."
+          ],
+          "exit": "Check the ground floor under the platform first.",
+          "source": "Blighted_Village",
+          "id": "village-w4",
+          "choices": [],
+          "stash": [
+            "Heavy Key",
+            "Selûnite Necklace",
+            "Old Key"
+          ]
+        },
+        {
+          "anchor": "forge",
+          "area": "Basement forge",
+          "title": "Save the iron for Karlach",
+          "text": [
+            "Check the wooden chest below the mezzanine for a trap. Once it’s safe, take and read **Highcliff’s Blueprints**. Keep the quest for your trip to the Underdark, where you can find Sussur Tree Bark.",
+            "Climb onto the wooden mezzanine. Use the **Heavy Key** on the chest near **X −435, Y −374** for the **Steelforged Sword** and **Infernal Iron**. If you’re helping Karlach, bring her and the iron to Dammon before the tieflings move on."
+          ],
+          "exit": "Go back to the square and follow the lane southwest.",
+          "source": "Blighted_Village",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "hollow-w2",
+              "Find Dammon at the forge"
+            ],
+            [
+              "depths-w1",
+              "Use the cracked cellar wall instead of the well"
+            ]
+          ],
+          "id": "village-forge",
+          "stash": [
+            "Highcliff’s Blueprints",
+            "Steelforged Sword",
+            "Infernal Iron"
+          ],
+          "bonus": [
+            0,
+            "Look above the forge for the chest with Infernal Iron."
+          ],
+          "bonusSheet": "secrets"
+        },
+        {
+          "anchor": "w5",
+          "area": "Old schoolhouse",
+          "title": "Choose between a deal and the headband",
+          "text": [
+            "At the ruined schoolhouse, speak to **Lump the Enlightened**. Hire the ogres if you want **Lump’s War Horn**. If you fight instead and Lump dies, check his body for the **Warped Headband of Intellect**. Avoid calling the ogres into a fight near anyone you’re trying to rescue, especially the owlbear cub.",
+            "Read the **Old Schoolbook** on the bookshelf with Shadowheart nearby. In the attic, inspect loose boards at **X 15, Y 360** for a drawing and note. On the roof above Lump, look for the **Portrait of Ifan ben-Mezd** at **X 19, Y 362**. Check behind the school near **X −4, Y 371** for a buried chest."
+          ],
+          "exit": "Take the village road northwest to the windmill.",
+          "source": "Blighted_Village",
+          "image": 2,
+          "caption": "Lump is the ogre who will negotiate with you.",
+          "id": "village-w5",
+          "choices": [],
+          "stash": [
+            "Lump’s War Horn",
+            "Warped Headband of Intellect",
+            "Old Schoolbook",
+            "Portrait of Ifan ben-Mezd"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Windmill",
+          "title": "Read the lever labels before pulling either",
+          "text": [
+            "Approach Fezzerk from the village road so you can ask the goblins to leave. If you end up fighting and he dies, check him for the **Very Heavy Greataxe**. You can free Barcus without fighting.",
+            "Inside the windmill, pull **Brake**. The similarly named **Release Brake** speeds up the sails and flings Barcus off. Once the sails stop, go back outside, untie **Barcus Wroot** and ask about his pack.",
+            "Go around back to the hatch at **X −11, Y 436**. The heavy chest downstairs contains **The Speedy Lightfeet**. Check the separate **Heavy Backpack** for a **Smokepowder Satchel**."
+          ],
+          "exit": "Return to the village waypoint. Take the well west of the square or continue west on the road to the goblins.",
+          "source": "Blighted_Village",
+          "image": 3,
+          "caption": "Stop the sails, free Barcus and check the cellar behind the windmill.",
+          "choices": [
+            [
+              "depths-w1",
+              "Descend the well"
+            ],
+            [
+              "camp-w1",
+              "Go straight to the outpost"
+            ]
+          ],
+          "id": "village-w6",
+          "stash": [
+            "Very Heavy Greataxe",
+            "The Speedy Lightfeet",
+            "Heavy Backpack",
+            "Smokepowder Satchel"
+          ]
+        }
+      ],
+      "refs": [
+        "Blighted_Village",
+        "Search_the_Cellar",
+        "Necromancy_of_Thay",
+        "Finish_the_Masterwork_Weapon",
+        "Rescue_the_Gnome",
+        "Portrait_of_Ifan_ben-Mezd"
+      ],
+      "slug": "blighted-village",
+      "chart": [
+        "Village streets",
+        [
+          34,
+          394,
+          "Waypoint",
+          "w2"
+        ],
+        [
+          32,
+          379,
+          "Apothecary",
+          "cellar"
+        ],
+        [
+          58,
+          429,
+          "Heavy Key",
+          "w4"
+        ],
+        [
+          15,
+          360,
+          "Schoolhouse",
+          "w5"
+        ],
+        [
+          -11,
+          436,
+          "Windmill hatch",
+          "w6"
+        ]
+      ],
+      "reviewed": {
+        "w1": "aeb4bafbe35cc45831bf63c439b84c320dc0cbc7a20692329a36630b8c841a11",
+        "w2": "6b1d6f52e7c277366b6fb43537bcb1e25eaea2a83f87e79d52ec96d1c5ded286",
+        "w4": "93e73b084f62622ffad2f18684df82ceb59ef33f9375628f8e4c756859478a4e",
+        "w5": "72b2b930c6b01a03c3fed8d401c9d271d8c77243cceb1c2347d67908e26d68e6",
+        "w6": "05ec6e83ffc91232f0531c93af04e42667e263ece8ab3e5c64472183c9d9ceec"
+      }
+    },
+    {
+      "key": "depths",
+      "name": "Whispering Depths",
+      "intro": "Follow the missing apprentice’s trail, recover the Dark Amethyst and decide who should read the book.",
+      "jump": [
+        [
+          "depths-w2",
+          "Get the boots"
+        ],
+        [
+          "depths-w4",
+          "Find the nest"
+        ],
+        [
+          "depths-w5",
+          "Take the gem"
+        ],
+        [
+          "depths-read",
+          "Open the book"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Well or forge",
+          "title": "Get your bearings below the village",
+          "text": [
+            "From the village square, examine the **well west of the waypoint** and pass the Investigation check to descend. If you miss it, take the basement route from the smithy. Look for a cracked wall along the forge cellar and come in on the eastern upper path.",
+            "At the bottom of the well, keep to the rock. Disturbing the webbing can draw spiders. If you entered through the forge, climb down toward the well before searching the side tunnel."
+          ],
+          "exit": "Look for the side tunnel at **X −505, Y −402** near the well.",
+          "source": "Whispering_Depths",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "village-forge",
+              "Find the basement entrance"
+            ],
+            [
+              "village-cellar",
+              "Pick up the book before exploring"
+            ]
+          ],
+          "id": "depths-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Eliette’s workshop",
+          "title": "Find the boots beside the desk",
+          "text": [
+            "Follow the side tunnel to **X −514, Y −411**. Look for the chest against the rock by the writing desk. Equip the **Spiderstep Boots** on your scout. They prevent Enwebbed and keep webs from slowing the wearer. Stay alert for spiders even while wearing them.",
+            "Check the **wicker chest** nearby for **scrolls**. The contents vary. Look out for Eliette’s four journals throughout the caves if you have a Sage in the party."
+          ],
+          "exit": "Double back to the well, then follow the rocky path north.",
+          "source": "Spiderstep_Boots",
+          "image": 1,
+          "caption": "The chest beside the desk has the boots. Check the other container for scrolls.",
+          "id": "depths-w2",
+          "choices": [],
+          "stash": [
+            "Spiderstep Boots",
+            "wicker chest"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Apprentice’s ledge",
+          "title": "Check both the skeleton and the pack",
+          "text": [
+            "Watch for the two ettercaps and phase spiders ahead. Leave the silk cocoons alone until the cave is quiet. Opening them while the spiders are alive can draw them over.",
+            "Climb to the eastern ledge around **X −495, Y −365**. Search the skeleton for the **Spurred Band**. Open the **Apprentice’s Pack** alongside it and read the **Apprentice’s Journal** for a clue about the gem that fits the book."
+          ],
+          "exit": "Turn west into the open cavern. Choose whether to fight before crossing the silk.",
+          "source": "Spurred_Band",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "depths-w5",
+              "Slip past for the gem without fighting"
+            ]
+          ],
+          "id": "depths-w3",
+          "stash": [
+            "Spurred Band",
+            "Apprentice’s Journal"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Matriarch’s nest",
+          "title": "Look below the two upper nests",
+          "text": [
+            "If you want the **Poisoner’s Robe**, plan to reach the Matriarch’s body after the fight. Sending her into the bottomless chasm can cost you the robe.",
+            "Watch her patrol from solid rock. Two egg clusters sit high on the ridges at **X −569, Y −355** and **X −557, Y −337**. The third is below at **X −549, Y −375**. Clear them before she can hatch them if you can stay out of sight.",
+            "Keep your own party off the bridges. If she moves onto a web above a solid landing, burning it can drop her and knock her prone. Search her for the robe before moving on."
+          ],
+          "exit": "Look down toward the base of the ridge by the pit.",
+          "source": "Whispering_Depths",
+          "image": 2,
+          "caption": "The lower egg cluster is easy to miss while watching the bridges.",
+          "id": "depths-w4",
+          "choices": [],
+          "stash": [
+            "Poisoner’s Robe"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Gem and waypoint",
+          "title": "Pick up the purple glow on the ground",
+          "text": [
+            "Look at the foot of the rocky ridge near **X −565, Y −355**. The **Dark Amethyst** is lying loose by the chasm. You can take it without killing the Matriarch. Ungroup, watch the patrol and send a single hidden or invisible character if you’re avoiding the fight.",
+            "Once clear, activate the **Whispering Depths waypoint** on the western side at **X −584, Y −384**. You can now return to the surface without retracing the nest."
+          ],
+          "exit": "If the book is still beneath the apothecary, fast travel back to the village.",
+          "source": "Dark_Amethyst",
+          "image": 3,
+          "caption": "Look on the ground at the base of the ridge, away from the upper web paths.",
+          "choices": [
+            [
+              "village-cellar",
+              "I missed the book. Start at the hatch"
+            ],
+            [
+              "depths-read",
+              "I have both the book and the gem"
+            ]
+          ],
+          "id": "depths-w5",
+          "stash": [
+            "Dark Amethyst"
+          ]
+        },
+        {
+          "anchor": "read",
+          "area": "Necromancy of Thay",
+          "title": "Choose a reader before inserting the stone",
+          "text": [
+            "Give the **Necromancy of Thay** and the **Dark Amethyst** to the character you want to read it. You can put this off. If you decide to proceed, read the book and insert the gemstone into its cover.",
+            "The usual Wisdom saves rise from **10 to 15 to 20**. Some readers get different options. Turning the first page grants **Speak with Dead**. Turn all three for **Forbidden Knowledge**. Failing saves can leave a curse, so consider waiting until you have access to Remove Curse.",
+            "The book closing itself after three pages is expected. Keep it for the **Tharchiate Codex** in Act III."
+          ],
+          "exit": "For the grove rescue route, return to the village waypoint and take the west road.",
+          "source": "Necromancy_of_Thay",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "camp-nest",
+              "First visit the Owlbear Nest"
+            ],
+            [
+              "camp-w1",
+              "Head west to the goblins"
+            ]
+          ],
+          "id": "depths-read",
+          "stash": [],
+          "bonus": [
+            1,
+            "Once you have the gem, choose who gets to read the book."
+          ],
+          "bonusSheet": "secrets"
+        },
+        {
+          "anchor": "w6",
+          "area": "Chasm · Optional",
+          "title": "Use the descent only if you’re ready",
+          "text": [
+            "The glowing pit is another route to the **Underdark**. You can leave it for later and use the temple passage instead.",
+            "If you choose the drop, gather everyone, cast **Feather Fall** and check that every portrait has the effect before jumping into the central opening. A character who jumps without it can die."
+          ],
+          "exit": "To finish the grove storyline first, use the waypoint and return to the village.",
+          "source": "Whispering_Depths",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "camp-w1",
+              "Continue toward the camp"
+            ],
+            [
+              "temple-w6",
+              "See the alternate way through the temple"
+            ]
+          ],
+          "id": "depths-w6",
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Whispering_Depths",
+        "Spiderstep_Boots",
+        "Dark_Amethyst",
+        "Necromancy_of_Thay"
+      ],
+      "slug": "whispering-depths",
+      "chart": [
+        "Beneath the village",
+        [
+          -514,
+          -411,
+          "Workshop",
+          "w2"
+        ],
+        [
+          -495,
+          -365,
+          "Apprentice",
+          "w3"
+        ],
+        [
+          -565,
+          -355,
+          "Dark Amethyst",
+          "w5"
+        ],
+        [
+          -584,
+          -384,
+          "Waypoint",
+          "w5"
+        ]
+      ],
+      "reviewed": {
+        "w1": "518273bce2ebcdfdc2a5942b12173f4f3a2069d4da646711b4280bf8451e4574",
+        "w2": "2ddc669b5b027b0d8f3be64e4c61157c8b9636bc81a9a55fdd0c1ba372917de6",
+        "w3": "55f4e6a267ba3eb90242c379b32d54f03ae2de0ee5f01f32fecc66b719094fac",
+        "w4": "161ae797c7f9319188b5ce5d8c6ddba1cb924874782041ee4fc2c89f53c8832c",
+        "w5": "03b8888df23ad1d9a09b6d13b2ef62c1fe2f8e68f30c332808f21567e6be1f28",
+        "w6": "f276da99d8b5f76bde3cdcd7fbe8be73ef52f7e79599876d37ef59c5cdc65b20"
+      }
+    },
+    {
+      "key": "camp",
+      "name": "Goblin Camp",
+      "intro": "Start at the Owlbear Nest or head straight to the outpost. Finish the courtyard errands while the camp is friendly.",
+      "jump": [
+        [
+          "camp-nest",
+          "Meet the cub"
+        ],
+        [
+          "camp-w1",
+          "At the outpost"
+        ],
+        [
+          "camp-w3",
+          "Find the trader"
+        ],
+        [
+          "camp-w6",
+          "Free the cub"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "nest",
+          "area": "Owlbear Nest · Before the camp",
+          "title": "Visit the cave east of the village",
+          "text": [
+            "If you want the owlbear cub at camp, take the forest detour before crossing the western bridge. Look by the water at **X 82, Y 450** for tracks and feathers. The cave splits just inside. Go southwest and climb down to Selûne’s shrine first.",
+            "Leave the glowing chest shut. Jump behind the statue and look for a **Selûnite Prayer Sheet**. If your first character misses it, send another. Take the sheet back and have someone other than Shadowheart read it aloud beside the chest. Check that the glow is gone before taking the **Moondrop Pendant**."
+          ],
+          "exit": "Look among the offerings for a Potion of Animal Speaking, then take the northwest path across the stream.",
+          "source": "Owlbear_Nest",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "camp-w1",
+              "I already visited the cave"
+            ],
+            [
+              "wetlands-scratch",
+              "Meet Scratch on the way"
+            ]
+          ],
+          "id": "camp-nest",
+          "stash": [
+            "Selûnite Prayer Sheet",
+            "Moondrop Pendant"
+          ],
+          "bonus": [
+            2,
+            "The prayer sheet is across the water behind the statue."
+          ],
+          "bonusSheet": "secrets"
+        },
+        {
+          "anchor": "mother",
+          "area": "Owlbear den",
+          "title": "Leave room for the cub to escape",
+          "text": [
+            "Speak with Animals makes it easier to calm the mother. If she lets you back away, do so. You can leave her alive and still meet the cub later. After a long rest, check the cave again. If the goblins came through, the cub may already be on his way to the camp. If you fought the mother, spare the cub.",
+            "Once the den is safe to approach, check the headless skeleton at **X −354, Y −111** for **The Oak Father’s Embrace**. The **Owlbear Egg** is in the nest. Keep an eye on your camp supplies when resting if you want to save the egg for later."
+          ],
+          "exit": "Go back to the village and follow the road west across the wooden bridge.",
+          "source": "Owlbear_Nest",
+          "id": "camp-mother",
+          "choices": [],
+          "stash": [
+            "The Oak Father’s Embrace",
+            "Owlbear Egg"
+          ]
+        },
+        {
+          "anchor": "w1",
+          "area": "Forest outpost",
+          "title": "Let Sazza introduce you",
+          "text": [
+            "At the bridge near **X −50, Y 369**, look for **Sazza** if you helped her out of the grove. She can vouch for you with Sentinel Olak. Without her, let your best speaker take the lead. Drow have an easier time here, and you may be able to use your illithid authority.",
+            "Keep the camp friendly for the first visit. You’ll have several people to speak to before going inside."
+          ],
+          "exit": "Follow the road to the larger stone bridge.",
+          "source": "Goblin_Camp",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "passage-escort",
+              "Finish Sazza’s escape"
+            ]
+          ],
+          "id": "camp-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Stone bridge",
+          "title": "Unlock the waypoint before exploring",
+          "text": [
+            "Cross the bridge and let the artefact scene finish. Inside the courtyard, move to the east side and activate the **Goblin Camp waypoint at X −75, Y 445**. If you want to avoid Crusher’s audience for now, give the crowd by the broken statue some space.",
+            "The cache under the bridge is easier to approach from inside the camp. Save it for the loop back from the eastern ledges."
+          ],
+          "exit": "Head south into the courtyard and look for the trader.",
+          "source": "Goblin_Camp",
+          "id": "camp-w2",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "Trader and stage",
+          "title": "Shop before interrupting the performance",
+          "text": [
+            "At **X −99, Y 424**, check **Grat the Trader** for the **Returning Pike**, **Gloves of Archery**, **Boots of Aid and Comfort** and **Doom Hammer**. If you bought the Ring of Flinging in the Hollow, the pike is worth a look.",
+            "Ask **Tracker Klagga** near the feast about the adventurers. Get the **Dwarf’s Poem** through dialogue and read it for a clue to the moon puzzle beneath the temple.",
+            "Now talk to **Volo** onstage. Gribbo takes him inside. You’ll find him in a cage in the eastern wing, and Krolla can start her game once the performance ends."
+          ],
+          "exit": "Turn west to the pens before doing anything that could alarm the courtyard.",
+          "source": "Goblin_Camp",
+          "image": 1,
+          "caption": "Speak to the bard even though Gribbo will take him away.",
+          "choices": [
+            [
+              "sanctum-volo",
+              "Already inside? Find Volo’s cage"
+            ]
+          ],
+          "id": "camp-w3",
+          "stash": [
+            "Returning Pike",
+            "Gloves of Archery",
+            "Boots of Aid and Comfort",
+            "Doom Hammer",
+            "Dwarf’s Poem"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Western pens",
+          "title": "Give the owlbear cub your scent",
+          "text": [
+            "Look for **Krolla** and the **Owlbear Cub**. If there’s still a chicken, make sure you visited the nest and gave the cub time to arrive. Leave the goblins friendly while you check.",
+            "You can decline the game. If you play, guide the cub toward the finish without turning him against the goblins. Speak with Animals helps. Offer him your scent and invite him to camp, then convince Krolla to let him go. Avoid summoning Lump’s ogres anywhere near him.",
+            "Later, when the cub visits your campsite, offer food and give him space. He can leave and come back on a different night with an injured paw. Help him then."
+          ],
+          "exit": "Walk east past the central stage to the crowd by the waypoint.",
+          "source": "Owlbear_Cub",
+          "image": 2,
+          "caption": "The cub may take several nights to settle in.",
+          "choices": [
+            [
+              "camp-nest",
+              "I only see a chicken"
+            ]
+          ],
+          "id": "camp-w6",
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "area": "Eastern courtyard",
+          "title": "Look for Crusher by the broken statue",
+          "text": [
+            "Speak to **Crusher** near **X −70, Y 439**. If your lead character is a drow or disguised as one, try someone else to get the usual encounter.",
+            "If you want **Crusher’s Ring** without a fight, play along when he asks you to kiss his foot and use the Sleight of Hand option during the conversation. A normal pickpocket attempt won’t reach the ring. If you brawl, letting him yield keeps the situation from escalating."
+          ],
+          "exit": "Check the route behind the stage and the roots on the north side.",
+          "source": "Crusher%27s_Ring",
+          "id": "camp-w5",
+          "choices": [],
+          "stash": [
+            "Crusher’s Ring"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "area": "Ridge and waterfall",
+          "title": "Find the shield on the path behind camp",
+          "text": [
+            "Climb the knotted roots above the waypoint or use the ladder behind the stage to reach the upper wall. Take the path under the stone bridge behind camp. Watch for traps as you approach the locked chest at **X −53, Y 461**. Take the **Glowing Shield**.",
+            "For the separate waterfall cache, return to the eastern courtyard and go through the breach on the southeast side. Take the ladder down the cliff. Check the approach to the shrine for a tripwire. Search the crude chest and look nearby for Klagga’s drafts of a letter to Minthara."
+          ],
+          "exit": "Climb back up and return to the feast.",
+          "source": "Goblin_Camp",
+          "image": 3,
+          "caption": "The shield is on the high path. The waterfall shrine is a separate detour.",
+          "id": "camp-w7",
+          "choices": [],
+          "stash": [
+            "Glowing Shield"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Before the oak doors",
+          "title": "Finish the outdoor errands while everyone is friendly",
+          "text": [
+            "Check on the cub, finish trading and get the poem before changing the mood of the camp. The **Booze Tub** is an optional encounter that can put the courtyard on alert and close Grat’s shop. You can leave it alone for the grove rescue route.",
+            "Head to the **Heavy Oak Door** at the north end of the courtyard. If you rescued Sazza, be careful about following her straight to Minthara. That conversation can reveal the grove’s location."
+          ],
+          "exit": "Go inside and find the central altar.",
+          "source": "Goblin_Camp",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "sanctum-w1",
+              "Enter the Shattered Sanctum"
+            ],
+            [
+              "sanctum-w6",
+              "Check what happens if Sazza reaches Minthara"
+            ]
+          ],
+          "id": "camp-w4",
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Owlbear_Nest",
+        "Owlbear_Cub",
+        "Goblin_Camp",
+        "Grat_the_Trader",
+        "Glowing_Shield"
+      ],
+      "slug": "goblin-camp",
+      "chart": [
+        "Outside the temple",
+        [
+          -50,
+          369,
+          "Outpost",
+          "w1"
+        ],
+        [
+          -75,
+          445,
+          "Waypoint",
+          "w2"
+        ],
+        [
+          -99,
+          424,
+          "Grat",
+          "w3"
+        ],
+        [
+          -53,
+          461,
+          "Shield",
+          "w7"
+        ]
+      ],
+      "reviewed": {
+        "w1": "2fc83ed6d4064552436d497acb9e9c930c9954d1f5823070fd3c599d75a59199",
+        "w2": "15ff562808102e77127f1bf173ce992cac5a3a1270592a22fb4410e140e3ac3f",
+        "w3": "4c4e22dddfc25e76116f3a4192ebf2c80a104b4baa8e3e77bcc2f3611cad4f36",
+        "w4": "cc54f468f66794506cf8e746e843a78f7aa5179231d4f14d9328fb715d33f9de",
+        "w5": "5124ae548e99b3d513ad66c0ef933375011d9eb856268b9559d7005e3593dac5",
+        "w6": "c40c320249b58b66d5b7020e79263d50c13fcbdf98967616fb3cd7b66f1b5de8",
+        "w7": "84b4aedfe4733f7114740e7232e7db6f4ec0a5983c66aae51ef11831e67d06ab"
+      }
+    },
+    {
+      "key": "sanctum",
+      "name": "Shattered Sanctum",
+      "intro": "Get the prisoners out, find Halsin and save the grove while keeping a future meeting with Minthara possible.",
+      "jump": [
+        [
+          "sanctum-volo",
+          "Free Volo"
+        ],
+        [
+          "sanctum-w4",
+          "Visit Gut"
+        ],
+        [
+          "sanctum-pens",
+          "Rescue Halsin"
+        ],
+        [
+          "sanctum-w6",
+          "Decide Minthara’s fate"
+        ],
+        [
+          "sanctum-w7",
+          "Finish the leaders"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Central aisle",
+          "title": "Keep the hall open while you find the prisoners",
+          "text": [
+            "Beyond the oak doors, talk your way past the guards and walk towards the altar. Stop where you can see Priestess Gut. Facing north, turn right into the side rooms. This loop assumes you want to save the grove and can still move freely.",
+            "**Leave Dror Ragzlin until last.** His death turns the camp hostile, including the courtyard around the waypoint. If you’re working on Kagha’s investigation, finish it before rescuing Halsin. If Sazza came with you, read the Minthara stop before approaching her desk."
+          ],
+          "exit": "In the eastern aisle, start in the southernmost room. Look for a prisoner on a rack.",
+          "source": "Shattered_Sanctum",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grove-return",
+              "Finish the investigation"
+            ],
+            [
+              "sanctum-w6",
+              "Sazza came with me"
+            ],
+            [
+              "sanctum-pens",
+              "Find Halsin now"
+            ]
+          ],
+          "id": "sanctum-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Liam’s room",
+          "title": "Clear the room and give Liam a way out",
+          "text": [
+            "Convince **Torturer Spike** and **Lookout Grush** to take a break. Once they’ve left, talk to Liam and release him from his restraints. Check beside the rack at **X 336, Y −34** for the upright **Jagged Spear**.",
+            "Watch where Liam goes. The opening behind the room at **X 343, Y −62** connects to the ledge under the courtyard bridge. You can open this shortcut from inside. If you follow him outdoors, come back through the same opening."
+          ],
+          "exit": "Return to the aisle. The next room north belongs to Abdirak.",
+          "source": "Shattered_Sanctum",
+          "id": "sanctum-w2",
+          "choices": [],
+          "stash": [
+            "Jagged Spear"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Abdirak · Optional",
+          "title": "Decide whether to stay for the blessing",
+          "text": [
+            "Speak with **Abdirak** if you want the optional **Loviatar’s Love** blessing. Choose the character you want to receive it before starting the conversation. Performance or Intimidation responses let you play along with his ritual. You can decline and continue straight to Volo.",
+            "The **Ritual Dagger** and **Ritual Axe** are together on the table beside him at **X 337, Y −26**. Check for a red ownership outline before taking either."
+          ],
+          "exit": "Listen for Gribbo talking to her “pigeon” farther up the aisle.",
+          "source": "Abdirak",
+          "id": "sanctum-w3",
+          "choices": [],
+          "stash": [
+            "Ritual Dagger",
+            "Ritual Axe"
+          ]
+        },
+        {
+          "anchor": "volo",
+          "area": "Gribbo’s cage",
+          "title": "Get Volo out before the hall turns hostile",
+          "text": [
+            "If Volo was still performing outside, speak to him in the courtyard first. Inside, find his cage at **X 332, Y −9**. Talk to Gribbo about taking him off her hands. A successful conversation can get you the key.",
+            "Open the cage and speak to **Volo**. He can turn invisible and get himself out. Look for him later at your camp."
+          ],
+          "exit": "Cross the central aisle to the opposite side of the altar.",
+          "source": "Rescue_Volo",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "camp-w3",
+              "Volo is still on stage"
+            ]
+          ],
+          "id": "sanctum-volo",
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "area": "Zhentarim traders",
+          "title": "Make your last purchases with Roah",
+          "text": [
+            "On the western side of the hall, look for **Roah Moonglow** and her two guards near the storeroom. Sell spare gear and top up supplies while she’s willing to trade. Roah can side with the goblins if fighting reaches her.",
+            "The locked storeroom behind her is guarded. The entrance you’ll need later is in Gut’s private chapel, farther north on this side of the hall."
+          ],
+          "exit": "Return to the altar to speak with the priestess.",
+          "source": "Roah_Moonglow",
+          "id": "sanctum-w5",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "Gut’s chapel",
+          "title": "Follow Gut into the chapel and choose whether to drink",
+          "text": [
+            "Ask **Priestess Gut** about a cure. Follow her from the altar to her private room. She wants a private audience. If you plan to confront her here, keep the rest of the party close enough to rejoin you. She can call for help.",
+            "Her potion causes sleep. A character who can fall asleep may wake up alone in a cell. Anyone immune to magical sleep risks a fight right here. You can refuse the drink. If you wake up in chains, use the cell route below, then return to this hall.",
+            "When Gut is defeated, check her for the **Priestess’ Key**, **Absolute’s Talisman** and **Absolute’s Warboard**. The key opens the door to the Defiled Temple. Remember this room for the return trip."
+          ],
+          "exit": "Cross back to Volo’s side. Continue north past his cage to an open sarcophagus.",
+          "source": "Ask_the_Goblin_Priestess_for_Help",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "temple-w4",
+              "I woke up in chains"
+            ],
+            [
+              "temple-w1",
+              "Take the temple route now"
+            ]
+          ],
+          "id": "sanctum-w4",
+          "stash": [
+            "Priestess’ Key",
+            "Absolute’s Talisman",
+            "Absolute’s Warboard"
+          ],
+          "bonus": [
+            3,
+            "Gut’s offer can send one character to the private cell."
+          ],
+          "bonusSheet": "secrets"
+        },
+        {
+          "anchor": "pens",
+          "area": "Worg Pens",
+          "title": "Pause at the open tomb before you go through",
+          "text": [
+            "Search the skeleton in the lidless sarcophagus at **X 338, Y 15** for the **Ring of Poison Resistance**. Walk north to the ornate door at **X 342, Y 32**. Through it, look for the bear in the cell at **X 393, Y −60**. You’re on a separate map now.",
+            "Protect the bear from the goblins and help him through the fight. It’s **Halsin**. Once he changes back, ask him to **wait here** if you want to move through the rest of the camp peacefully. Taking him with you turns the camp hostile.",
+            "Before leaving, open the wooden chest by the butcher’s block at **X 378, Y −44** for **Beastmaster’s Chain**. Check Zurk for **Linebreaker Boots**. Then go inside the worgs’ cage and select the pile of bones at **X 386, Y −15** directly. It holds **Worgfang** and can be invisible to item highlighting."
+          ],
+          "exit": "Back through the ornate door, follow the northeastern path towards the map table.",
+          "source": "Worg_Pens",
+          "image": 1,
+          "caption": "The bear behind the bars is the druid you came to find. Ask him to wait if you still have business in the hall.",
+          "id": "sanctum-pens",
+          "choices": [],
+          "stash": [
+            "Ring of Poison Resistance",
+            "Beastmaster’s Chain",
+            "Linebreaker Boots",
+            "Worgfang"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Minthara’s study",
+          "title": "Protect the grove and keep Minthara’s story open",
+          "text": [
+            "At **X 333, Y 42**, pause before you approach the desk. Keep the grove’s location to yourself to resolve this here. If Sazza is present, she can reveal it herself. Speak up for her if you want her spared and check for **Assassin’s Touch** from her escort quest.",
+            "**If Minthara has already left for the grove**, stop this loop. Speak to Halsin before resting. The raid advances after a long rest. Go back to the grove gate to defend the refugees. An empty desk doesn’t mean you’ve defeated her.",
+            "If Minthara is still here and you want the chance to recruit her at Moonrise Towers, use the game’s **Non-Lethal Attacks** passive for the final melee hit. Check that her status reads **Knocked Out**. Spells and ranged damage can still kill her. Avoid further damage and turn the passive off afterwards.",
+            "Her equipment includes **Spidersilk Armour**, **Boots of Striding** and **Xyanyde**. Check the locked gilded chest behind her study for **The Watersparkers**. Read the **War Map** on the table. It points to a buried cache containing **Fleetfingers** in the forest at **X 79, Y 347**."
+          ],
+          "exit": "If you resolved the confrontation here, head west across the north end of the sanctum.",
+          "source": "Defeat_the_Goblins",
+          "image": 2,
+          "caption": "The map on the desk and the chest behind the study lead to two separate rewards.",
+          "choices": [
+            [
+              "sanctum-pens",
+              "Speak to Halsin first"
+            ],
+            [
+              "grove-w1",
+              "Return to the grove gate"
+            ]
+          ],
+          "id": "sanctum-w6",
+          "stash": [
+            "Assassin’s Touch",
+            "Spidersilk Armour",
+            "Boots of Striding",
+            "Xyanyde",
+            "The Watersparkers",
+            "War Map",
+            "Fleetfingers"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "area": "Dror Ragzlin",
+          "title": "Finish at the throne and search beyond it",
+          "text": [
+            "Before entering the northern throne room, check that the prisoners are out, the traders are finished and you’ve dealt with Gut and Minthara. If Ragzlin is questioning the dead mind flayer, you can guide his questions with a **DC 10 Wisdom** check. Asking about the Nautiloid’s journey can keep the conversation going.",
+            "After defeating **Dror Ragzlin**, collect **Faithbreaker** and **Dror Ragzlin’s Key**. Head past the throne to the locked treasure gate. At **X 297, Y 68**, inspect the crates behind it individually for **Gloves of the Growling Underdog**, **Amulet of Selûne’s Chosen**, **Springstep Boots** and another piece of **Infernal Iron**.",
+            "The goblins outside are hostile now. Avoid travelling to the Goblin Camp waypoint expecting a quiet return."
+          ],
+          "exit": "Double back east to the Worg Pens if Halsin stayed behind.",
+          "source": "Shattered_Sanctum",
+          "image": 3,
+          "caption": "Go past the throne. Several valuables sit in the crates beyond the gate.",
+          "id": "sanctum-w7",
+          "choices": [],
+          "stash": [
+            "Faithbreaker",
+            "Dror Ragzlin’s Key",
+            "Gloves of the Growling Underdog",
+            "Amulet of Selûne’s Chosen",
+            "Springstep Boots",
+            "Infernal Iron"
+          ]
+        },
+        {
+          "anchor": "return",
+          "area": "Back to the grove",
+          "title": "Collect the rewards you left behind",
+          "text": [
+            "With the three leaders dealt with, report to Halsin in the pens if he’s still there. If he’s already gone, meet him at the Emerald Grove. Use the grove’s nearby waypoint once you’re clear of combat.",
+            "Speak to Zevlor about the refugees. Before moving on, visit Rath in the Inner Sanctum for the **Rune of the Wolf** if you haven’t opened the vault. Finish any business with the tieflings before agreeing to the celebration.",
+            "For the Underdark, find your way back to Gut’s chapel on the west side of the altar. If you’re still in the sanctum, you can open the temple shortcut before leaving for the grove."
+          ],
+          "exit": "At the back of the chapel, look for a locked door near **X 253, Y −7**.",
+          "source": "Rescue_the_Druid_Halsin",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grove-w7",
+              "Open Rath’s vault"
+            ],
+            [
+              "temple-w1",
+              "Go to the Defiled Temple"
+            ]
+          ],
+          "id": "sanctum-return",
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Shattered_Sanctum",
+        "Rescue_the_Druid_Halsin",
+        "Worg_Pens",
+        "Save_the_Goblin_Sazza",
+        "Defeat_the_Goblins",
+        "Non-Lethal_Attacks"
+      ],
+      "slug": "shattered-sanctum",
+      "chart": [
+        "Main hall and side rooms",
+        [
+          336,
+          -34,
+          "Liam",
+          "w2"
+        ],
+        [
+          332,
+          -9,
+          "Volo",
+          "volo"
+        ],
+        [
+          253,
+          -7,
+          "Chapel door",
+          "w4"
+        ],
+        [
+          338,
+          15,
+          "Ring",
+          "pens"
+        ],
+        [
+          333,
+          42,
+          "Minthara",
+          "w6"
+        ],
+        [
+          296,
+          40,
+          "Ragzlin",
+          "w7"
+        ],
+        [
+          297,
+          68,
+          "Treasure",
+          "w7"
+        ]
+      ],
+      "reviewed": {
+        "w1": "47654f93ef0a36f985a121c49e0d7cedec274ec16240f0ec2163b2790f94f629",
+        "w2": "42381929cc216858680840fa3ab66d2cc836f2fa2cc264c4f05102dd2067a861",
+        "w3": "991aa049ff135892f221780d1f0ae6eb51a4609bb441bd028eb360bf11fed298",
+        "w4": "1f4fefabd783eb6619be4c6be95409883d19201a762117f9fd9812029a1b6d28",
+        "w5": "5d30b8701165b03ac28fbd669e660825d77df8b4dab696799fcdfa8bb84f67a8",
+        "w6": "1f4e6051553648d64cd6e7028b02dfd49ba3f242754db7118e7efcc59e28bc51",
+        "w7": "370a6c36aecbf50eca82207eb6707dba0411db6a580a29cd3dd14c146c3ad319"
+      }
+    },
+    {
+      "key": "temple",
+      "name": "Defiled Temple",
+      "intro": "Find the teleport amulet, solve the moon puzzle one turn at a time and open a route to the Underdark.",
+      "jump": [
+        [
+          "temple-w4",
+          "I’m in chains"
+        ],
+        [
+          "temple-w3",
+          "Find the amulet"
+        ],
+        [
+          "temple-w6",
+          "Solve the puzzle"
+        ],
+        [
+          "temple-w7",
+          "Go down the ladder"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Chapel door",
+          "title": "Enter through the back of Gut’s chapel",
+          "text": [
+            "Stand at the altar in the Shattered Sanctum and head west into Gut’s private room. Try the locked door at **X 253, Y −7**. The **Priestess’ Key** opens it, or pick the lock with a **DC 10 Sleight of Hand** check. The coordinates change as you step through.",
+            "If you arrived after drinking Gut’s potion, you’re already on the other side. Start in the private cell and come back for the bedroom once you’re free."
+          ],
+          "exit": "Beyond the door, stop when you see the ogre near the bed.",
+          "source": "Defiled_Temple",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "sanctum-w4",
+              "Find Gut and the key"
+            ],
+            [
+              "temple-w4",
+              "I’m in the cell"
+            ]
+          ],
+          "id": "temple-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Polma’s patrol",
+          "title": "Pick a route past the bedroom",
+          "text": [
+            "**Polma** guards the room. If she challenges you, try talking your way past her. If you only want the passage down, look for the wooden ladder at **X 396, Y 28**. You can sneak along the upper route to reach the puzzle hall.",
+            "Check where the rest of the party is before moving on. If you bypass the bedroom, you’ll miss a necklace that gives its wearer a short teleport. You can double back for it."
+          ],
+          "exit": "To get the necklace, stay on the bedroom level and move towards the bed.",
+          "source": "Defiled_Temple",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "temple-w6",
+              "I took the ladder to the puzzle"
+            ]
+          ],
+          "id": "temple-w2",
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "Gut’s bedroom",
+          "title": "Collect the teleport amulet and the moon clue",
+          "text": [
+            "Open the gilded chest at **X 386, Y 8** for the **Amulet of Misty Step**. Equip it on someone who struggles to reach high ledges or cross gaps. It can help with the return jump from the broken perch ahead.",
+            "Check the cabinet beside the bed and read the **Selûnite Journal**. Its clue will make sense when you see the light on the floor of the next hall. If you avoided Gut’s trap, look on the bed itself for the **Padlock Key**."
+          ],
+          "exit": "Turn towards the altar and the barred half of the room.",
+          "source": "Amulet_of_Misty_Step",
+          "image": 1,
+          "caption": "Make three separate checks around the bed for the chest, cabinet and key.",
+          "id": "temple-w3",
+          "choices": [],
+          "stash": [
+            "Amulet of Misty Step",
+            "Selûnite Journal",
+            "Padlock Key"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Private cell",
+          "title": "Get out of the chains and check the altar",
+          "text": [
+            "**If you woke up chained**, you can try to break free during the conversation. Conserving your strength and staying chained through the encounter can bring Korrilla to your rescue. If you free yourself, the iron gate is unlocked, but Gut and Polma can still notice you. The cracked floor at **X 389, Y 44** drops towards the spider pit and can cause fall damage.",
+            "Inside the cell, pick up the **Scroll of Hold Person** and **Basic Poison**. Check the altar nearby. A **DC 13 Perception** check reveals a **hidden pouch**. Search the stone table for a scroll and the cabinet by the Rosewood Desk for two more. The spells you find can vary.",
+            "If you arrived alone, regroup with your companions. If Gut fell here, check her for the key and both pieces of equipment before you leave."
+          ],
+          "exit": "Take the passage east out of the bedroom and watch for a broken ledge.",
+          "source": "Defiled_Temple",
+          "image": 2,
+          "caption": "Check the altar and the nearby furniture separately. The scrolls in the cabinet can vary.",
+          "choices": [
+            [
+              "temple-w3",
+              "Backtrack for the amulet"
+            ],
+            [
+              "sanctum-w4",
+              "Rejoin the grove rescue route"
+            ]
+          ],
+          "id": "temple-w4",
+          "stash": [
+            "Scroll of Hold Person",
+            "Basic Poison",
+            "hidden pouch"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Crumbling perch · Optional",
+          "title": "Check your return jump before dropping down",
+          "text": [
+            "At **X 441, Y 20**, angle the camera down over the broken stone. You’ll see a skeleton on a lower perch. Split one party member off and check that they can get back up, using Misty Step if needed.",
+            "The **skeleton’s stash** can include gold, potions or other valuables. If you’re short on movement options, you can leave this detour for later."
+          ],
+          "exit": "Regroup on the main floor and follow the passage north to the four stone discs.",
+          "source": "Defiled_Temple",
+          "id": "temple-w5",
+          "choices": [],
+          "stash": [
+            "skeleton’s stash"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Moon puzzle",
+          "title": "Bring all four dark moons into the light",
+          "text": [
+            "Use the minimap to face north. The disc in the shaft of light is **south**. Rotate the overlapping discs until all four dark moons sit on that one illuminated disc. This is the clue from the **Selûnite Journal** or the **Dwarf’s Poem**.",
+            "**Untouched puzzle** · Turn one disc at a time in this order. North, north, east, west, south, south, east. Use the tracker below to keep your place between turns.",
+            "**Already turned a disc?** You can keep working towards the same pattern. For a shortcut, search the wall at **X 442, Y 64**. Pass **DC 15 Perception** to reveal the hidden lever, then **DC 15 Sleight of Hand** to unlock it. Use it to open the passage."
+          ],
+          "exit": "When the stone doorway slides open, walk through and find the long ladder.",
+          "source": "Defiled_Temple",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "camp-w3",
+              "Find the poem"
+            ],
+            [
+              "temple-w3",
+              "Find the journal"
+            ]
+          ],
+          "id": "temple-w6",
+          "stash": []
+        },
+        {
+          "anchor": "w7",
+          "area": "Selûnite Outpost",
+          "title": "Secure a way back to the surface",
+          "text": [
+            "Take the long ladder down to the **Selûnite Outpost**. You’ve reached the Underdark. Before heading outside, explore inside the outpost until you’ve unlocked the **Underdark – Selûnite Outpost** waypoint. The Defiled Temple itself has no waypoint.",
+            "If you still need to finish the grove rescue or return to the village forge, this gives you a place to travel back to afterwards."
+          ],
+          "exit": "Continue into the Underdark or return to an unfinished errand.",
+          "source": "Sel%C3%BBnite_Outpost",
+          "image": 3,
+          "caption": "The long descent ends inside the outpost. Find the waypoint before heading out.",
+          "choices": [
+            [
+              "sanctum-return",
+              "Report back to Halsin"
+            ],
+            [
+              "village-forge",
+              "Check the forge plans"
+            ]
+          ],
+          "id": "temple-w7",
+          "stash": []
+        }
+      ],
+      "refs": [
+        "Defiled_Temple",
+        "Ask_the_Goblin_Priestess_for_Help",
+        "Sel%C3%BBnite_Journal",
+        "Sel%C3%BBnite_Outpost"
+      ],
+      "slug": "defiled-temple",
+      "chart": [
+        "Between chapel and outpost",
+        [
+          386,
+          8,
+          "Amulet",
+          "w3"
+        ],
+        [
+          396,
+          28,
+          "Wooden ladder",
+          "w2"
+        ],
+        [
+          389,
+          44,
+          "Cell floor",
+          "w4"
+        ],
+        [
+          441,
+          20,
+          "Perch",
+          "w5"
+        ],
+        [
+          442,
+          64,
+          "Lever",
+          "w6"
+        ]
+      ],
+      "reviewed": {
+        "w1": "0a7935dcd717390ffb723ce8a4b2739164de244d99b9e2b220aa98464f03db96",
+        "w2": "87e81e6c4ace3556758265a9712504099e6e8686d2111ae235f45bf0827734a9",
+        "w3": "cb0ff767dc8934c346c8ddc9fec5df838987b1f009cb2c831d61ce5e82062411",
+        "w4": "c1ad62cc280ed6424385e83c5e47a0043704e33ca4880587f8730bb62e5d5e37",
+        "w5": "3eaf3729201a57c37dd2fa3eb371fb549e6dace6ec3463ef0758f0aacc2df499",
+        "w6": "0a659ab8a84cee97c1dbfc84e6b1d2b2cbe25a6de63cd6629e7da89735cb7229",
+        "w7": "4f15efe09fb29db8dc0089caecabf5e4f0aeb0b884b60ff411ffaa103ee507b5"
+      }
+    }
+  ],
+  "aliases": {
+    "wetlands-w6": "bog-w3",
+    "wetlands-w7": "bog-w4",
+    "bog-w2": "wetlands-w2"
+  }
+}

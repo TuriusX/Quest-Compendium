@@ -2,9 +2,10 @@
  * Only live English sources are locked. A --next draft is still free to gather evidence. */
 import { createHash } from 'node:crypto';
 import { catalog, type Step } from './catalog';
+import { activeChapter } from './actOne';
 
 export function lockedEdition(key: string, slug: string) {
-  return catalog.find(e => e.book.key === key && e.book.slug === slug && process.env[e.flag] === '1');
+  return catalog.find(e => e.book.key === key && e.book.slug === slug && process.env[e.flag] === '1') ?? activeChapter(key, slug);
 }
 
 type Edit = { key: string; slug: string; page: string; path: string };

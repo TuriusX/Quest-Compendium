@@ -36,11 +36,11 @@
   }
   const key = 'qc.illustrated.directions';
   try { preference.checked = localStorage.getItem(key) === '1'; } catch { /* private browsing */ }
-  preference.addEventListener('change', () => {
+  preference?.addEventListener('change', () => {
     applyPreference();
     try { localStorage.setItem(key, preference.checked ? '1' : '0'); } catch { /* session only */ }
   });
-  applyPreference();
+  if (preference) applyPreference();
 
   const pages = [...dialog.querySelectorAll('[data-page]')];
   let page = null;

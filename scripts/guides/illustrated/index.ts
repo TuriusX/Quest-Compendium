@@ -2,11 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { assets, catalog, checkEdition, sourceIssues, type Step, type Stop } from './catalog';
 import { controls } from './labels';
+import { actOneGuide, activeChapter } from './actOne';
 
 // Keep this outside <article>. The apps consume the unchanged article, without site JS.
 export function illustratedGuide(out: string, language: string, key: string, slug: string,
   steps: readonly Step[], checklist: boolean, enabled?: boolean) {
   if (language !== 'en') return '';
+  const chapter = activeChapter(key, slug);
+  if (chapter && enabled !== false) return actOneGuide(out, chapter, steps, checklist);
   const edition = catalog.find(e=>e.book.key===key && e.book.slug===slug);
   if (!edition || !(enabled ?? (process.env[edition.flag] === '1'))) return '';
   const {book}=edition;
