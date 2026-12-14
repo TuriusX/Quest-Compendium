@@ -51,6 +51,7 @@ import {
   OWN_SITE,
 } from './common';
 import { stageCopy } from './promote';
+import { hold, lockedEdition } from './illustrated/editorial';
 import { getGameFacts, saveGameFacts } from '../../searchGuard';
 import { estimateCost } from '../../usage';
 import { ThinkingLevel } from '@google/genai';
@@ -465,6 +466,13 @@ const retired = (doc: any) => doc.exists && doc.data()?.status === 'held' && doc
 /** Save the page list and layout; after --restructure, hold back old pages that aren't in the new list. */
 async function finishGuide(guideRef: any, order: { slug: string }[], previous: { slug: string; name: string }[]) {
   const had = (await guideRef.get()).data();
+  if (!stage && restructure) {
+    for (const p of previous) {
+      if (!lockedEdition(guideRef.id, p.slug) || order.some(o => o.slug === p.slug)) continue;
+      await hold(db(), {key:guideRef.id, slug:p.slug}, 'restructure', { action:'retire page' });
+      order.push(p);
+    }
+  }
   await guideRef.set({ game, title: `${game} guide`, areas: order, layout, ...(stage ? { stagingFor: gameKey(game!) } : {}), updatedAt: Date.now(), ...(had?.createdAt ? {} : { createdAt: Date.now() }) }, { merge: true });
   if (!restructure) return;
   const keep = new Set(order.map((o) => o.slug));
@@ -582,6 +590,7 @@ async function mainQuick() {
     if (!order.some((o) => o.slug === s)) order.push({ slug: s, name: area.name, story: area.story, ...(area.group ? { group: area.group } : {}) });
     const ref = guideRef.collection('areas').doc(s);
     const existing = await ref.get();
+    if (existing.data()?.status === 'published' && lockedEdition(guideRef.id, s)) { skipped++; continue; }
     if (existing.exists && (existing.data()?.verified !== false || !(redo || restructure || retired(existing)))) {
       skipped++;
       console.log(`- ${area.name}: already has a page${existing.data()?.verified !== false ? ' (checked pages are never replaced by quick ones)' : ' (use --redo to rewrite)'}`);
@@ -691,6 +700,7 @@ async function main() {
     if (!order.some((o) => o.slug === s)) order.push({ slug: s, name: area.name, story: area.story, ...(area.group ? { group: area.group } : {}) });
     const ref = guideRef.collection('areas').doc(s);
     const before = await ref.get();
+    if (before.data()?.status === 'published' && lockedEdition(guideRef.id, s)) continue;
     if (!(redo || restructure || upgrade) && before.exists && !retired(before)) {
       console.log(`- ${area.name}: already built (use --redo to rebuild)`);
       continue;

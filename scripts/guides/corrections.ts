@@ -32,6 +32,7 @@ import { parseFightLines, FIGHT_FORMAT } from './fights';
 import { estimateCost } from '../../usage';
 import { reporterCount } from '../../corrections';
 import { stageCopy, discard } from './promote';
+import { hold, splitCorrections } from './illustrated/editorial';
 import { gateGuide } from './review';
 import { scopedReview } from './scopedGate';
 import { withGuideLock, lockedLine } from './guideLock';
@@ -309,6 +310,7 @@ async function main() {
   // Verified but not in the guide yet (its review gate failed): tried again at most once a week. They're used in
   // answers meanwhile.
   const retry = onlyGroup ? [] : (await db().collection('correctionGroups').where('status', '==', 'verified').get()).docs
+    .filter(d => !d.data().editorialReview)
     .filter((d) => !(FIGHTS_PAUSED && d.data().entryKind === 'fight'))
     .filter((d) => !ids.has(d.id) && Date.now() - Number(d.data().lastApplyTry || 0) > 7 * 86_400_000);
   console.log(`Corrections: ${ids.size} entr${ids.size === 1 ? 'y' : 'ies'} to check${dryRun ? ' (dry run: nothing is changed)' : ''}.`);
@@ -400,6 +402,7 @@ async function main() {
     await gref.set({
       status, players, reportsChecked: reports.length,
       sourceCheck: { verdict: check.verdict, evidence: check.evidence, sources: check.sources, searches: check.searches, reviewer: reviewer.reason, at: Date.now() },
+      editorialReview: null,
       ...(status === 'verified' ? { verifiedText: rewrite, checked } : {}),
       updatedAt: Date.now(),
     }, { merge: true });
@@ -421,7 +424,18 @@ async function main() {
   if (dryRun) toApply.clear();
 
   let applied = 0;
-  for (const [gameKey, { game, groups }] of toApply) {
+  for (const [gameKey, { game, groups: candidates }] of toApply) {
+    // Split before staging. A passing gate for another area must never announce a held fix as live.
+    const {held, ready: groups} = splitCorrections(gameKey, candidates);
+    for (const candidate of held) {
+      const { id, g, rewrite, checked } = candidate;
+      const step = (await liveEntry(gameKey, g.area, g.entryId, 'step'))?.entry;
+      await hold(db(), {key:gameKey, slug:g.area}, 'player correction', {
+        step:g.entryId, before:step?.text ?? null, after:rewritten('step', step || {}, rewrite, checked).text,
+        checked, sourceCheck:(await db().collection('correctionGroups').doc(id).get()).data()?.sourceCheck || null,
+      }, {col:'correctionGroups', id});
+    }
+    if (!groups.length) continue;
     for (const { id } of groups) await db().collection('correctionGroups').doc(id).set({ lastApplyTry: Date.now() }, { merge: true });
     const gate = await applyToGuide(gameKey, game, groups);
     console.log(`\n${game}: ${groups.length} correction(s) written into a staged copy. ${gate}`);

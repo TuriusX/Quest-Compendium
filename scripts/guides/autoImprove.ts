@@ -42,6 +42,7 @@
  *   npx tsx scripts/guides/autoImprove.ts [--dry-run] [--max 20]
  */
 import crypto from 'crypto';
+import { hold, lockedEdit } from './illustrated/editorial';
 import { ThinkingLevel } from '@google/genai';
 import { db, gemini, MODEL, arg, parseJson, ledgerDollars, gameKey } from './common';
 import { claimCheck, trusted, sentencesOf, type ClaimSlot, type Evidence, type EvidencePack } from './claimCheck';
@@ -226,6 +227,7 @@ async function saveMonth() {
   await sys.set({ month: { id: MONTH, dollars, cap: CFG.monthlyDollars, capAt } }, { merge: true });
 }
 const made: Change[] = [];
+const held: Change[] = [];
 const skipped: string[] = [];
 let blocked = new Set<string>();
 /** Candidates tried without a change (sources didn't confirm, nothing to add): not tried again for 30 days. */
@@ -233,13 +235,24 @@ let tried: Record<string, number> = {};
 const fresh = (sig: string) => Number(tried[sig] || 0) < Date.now() - 30 * DAY;
 const mark = (sig: string) => { tried[sig] = Date.now(); };
 const touched = new Set<string>();
-const full = () => made.length >= CFG.maxChanges;
-const destructiveLeft = () => CFG.maxDestructive - made.filter((c) => DESTRUCTIVE.has(c.kind)).length;
+const full = () => made.length + held.length >= CFG.maxChanges;
+const destructiveLeft = () => CFG.maxDestructive - [...made, ...held].filter((c) => DESTRUCTIVE.has(c.kind)).length;
 const can = (kind: Kind) => !full() && room() > 0.03 && (!DESTRUCTIVE.has(kind) || destructiveLeft() > 0);
 
 async function commit(c: Change): Promise<string | null> {
   if (blocked.has(c.sig) || !can(c.kind)) return null;
   blocked.add(c.sig);
+  const target = lockedEdit(c.edits);
+  if (target) {
+    // Return a handled result so the caller doesn't try a second placement or mark it covered.
+    if (DRY) return 'editorial';
+    const input = c.input?.col === 'contributions' ? { col:'contributions' as const, id:c.input.id } : undefined;
+    await hold(db(), target, 'automatic edit', {
+      kind:c.kind, edits:c.edits, evidence:c.evidence.slice(0, 6), from:c.from,
+    }, input);
+    held.push(c);
+    return 'editorial';
+  }
   made.push(c);
   touched.add(`${c.key}/${c.slug}`);
   if (DRY) { console.log(`  [dry] ${c.kind} ${c.key}/${c.slug}: ${c.reason}`); return 'dry'; }
@@ -606,8 +619,9 @@ async function missables() {
     const why = dref
       ? `Players are in ${p.name} and its missable list looked thin (${x.missables ?? listed.length} for ${x.size ?? '?'} things to find there); added the missables sources back.`
       : `${p.name} is one of the most-visited pages (${x.impressions} search impressions in 28 days); added the missables and points of no return sources back.`;
+    const prior = held.length;
     const added = c.ok.length ? await addFacts(p, c, 'add', why, 'missable check', undefined, PLACE_HINT.missable) : false;
-    await done(dref, added ? 'added' : 'not confirmed by sources');
+    await done(dref, held.length > prior ? 'held for editorial review' : added ? 'added' : 'not confirmed by sources');
   }
 }
 

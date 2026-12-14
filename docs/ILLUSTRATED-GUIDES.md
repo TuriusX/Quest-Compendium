@@ -14,6 +14,20 @@ Use the English `page.json` files written by a guide build. For example, a publi
 6. **Run checks.** `npm run guides:illustrate -- check` checks registered routes and decodes the local WebPs. Add local area filenames to check against current data. It exits unsuccessfully for unresolved conflicts, source changes or unregistered pages. A plan can still be created for those pages. Run the normal repository checks and inspect the generated preview at phone and desktop sizes.
 7. **Release separately.** Review a full site preview, including owner editing, navigation, Ask and app fragments. Set only the approved edition’s build flag at release. Remove that flag and regenerate to roll back. An approved code change alone does not publish a guide.
 
+### Nightly editorial review
+
+Each enabled illustrated edition protects the English walkthrough for that game and area. Set the edition flag on the persistent Cloud Run job so both the website rebuild and the nightly writers see it. A one-off publish override leaves the next scheduled build unprotected. Deploy the same reviewed code to the job before enabling a flag. Turning the flag off also releases that lock.
+
+- A staged build can research a new route. At promotion, a different walkthrough or a proposed retirement leaves the existing page live. Direct routine rebuilds skip protected pages where possible, before buying research. Other areas, translations and edits outside the walkthrough continue as usual.
+- Automatic walkthrough edits, including both sides of a move, and verified player step corrections wait for review. The normal owner editor remains available. Previously verified corrections retain their existing use in answers. An independent comparison after owner edits still falls back to the standard layout if the text no longer matches.
+- The nightly report lists pending areas and proposal types. The private Firestore collection `system/illustratedReviews/proposals` keeps the proposed text and any accompanying evidence. Identical proposals for the same reviewed version share a record. A queue failure stops the affected write.
+
+Use the existing authenticated project environment. The following commands access Firestore and are separate from the offline illustration planner.
+
+1. Run `npm run guides:review` to list pending IDs and `npm run guides:review -- show ID` to inspect one privately. Check the latest owner-edited source, linked evidence, route and artwork. A rebuild proposal compares the underlying step text before owner edits.
+2. If declining the suggestion, run `npm run guides:review -- dismissed ID`. For an accepted correction use the existing owner-edit workflow, update the illustrated copy and reviewed snapshot together, and verify the real build in both themes. Stage any related item or cross-page edits together.
+3. After confirming the reviewed change is live, run `npm run guides:review -- applied ID`. Both decision commands update review status and the matching input, when still current. Neither command publishes or inserts generated text. Keep proposals open until the decision is complete.
+
 ### Current review baseline
 
 The walkthrough fixtures are the December 14 public guide snapshots with the six walkthrough replacements from `scripts/guides/fixFacts-2026-12-14.ts` simulated locally. No database edits are included. Until those corrections are present the source check will deliberately keep the standard layout. Check the separate Everburn Blade record and shared entry IDs through the existing owner workflow before release. The review tool never applies repairs.

@@ -10,6 +10,7 @@
  */
 import { FieldValue } from 'firebase-admin/firestore';
 import { db, arg, usageScope, ledgerDollars } from './common';
+import { lockedEdition } from './illustrated/editorial';
 import { acquireGuideLock, isRefusal, releaseGuideLocks } from './guideLock';
 
 const PAGE_WORST = 0.75;
@@ -42,7 +43,7 @@ async function main() {
       const a: any = order.some((o) => o.slug === slug) ? (await db().collection('guides').doc(key).collection('areas').doc(slug).get()).data() : null;
       if (!a || a.status === 'held' || a.status === 'draft') continue;
       // Rebuilt in the last day (an earlier run of this, stopped by the job's 3-hour limit): passed over.
-      if (Number(a.flagship?.at) > Date.now() - 20 * 3_600_000) continue;
+      if (lockedEdition(key, slug) || Number(a.flagship?.at) > Date.now() - 20 * 3_600_000) continue;
       n++;
       if (dry) { console.log(`  would rebuild ${id}`); continue; }
       if (ledgerDollars() + PAGE_WORST > max) { lines.push(`stopped at $${ledgerDollars().toFixed(2)} (the next page could pass $${max})`); break; }
@@ -54,7 +55,7 @@ async function main() {
         await usageScope.run(scope, async () => {
           const r: any = await buildPageEvidenceForCore(key, String(info.game || key), slug, order, key);
           if (r?.review?.status === 'passed') {
-            await writePageForCore(key, slug, r.proto);
+            if (!await writePageForCore(key, slug, r.proto)) { status = 'kept for review'; return; }
             await db().collection('guides').doc(key).set({ translationsDue: { at: Date.now(), pages: FieldValue.arrayUnion(slug) } }, { merge: true });
             status = `rebuilt (review ${r.review.score})`;
             live++;
@@ -99,7 +100,7 @@ async function main() {
         await usageScope.run(scope, async () => {
           const r: any = await buildPageEvidenceForCore(key, String(info.game || key), a.slug, order, key);
           if (r?.review?.status === 'passed') {
-            await writePageForCore(key, a.slug, r.proto);
+            if (!await writePageForCore(key, a.slug, r.proto)) { status = 'kept for review'; return; }
             await db().collection('guides').doc(key).collection('areas').doc(a.slug).set({ status: 'published', heldReason: FieldValue.delete(), unheldAt: Date.now(), unheldBy: 'held page rebuild (Nov 19 2026)' }, { merge: true });
             await db().collection('guides').doc(key).set({ translationsDue: { at: Date.now(), pages: FieldValue.arrayUnion(a.slug) } }, { merge: true });
             status = `live (review ${r.review.score})`;

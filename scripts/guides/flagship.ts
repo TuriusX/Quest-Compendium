@@ -51,6 +51,7 @@ import { deployToNetlify } from '../pipeline/netlify';
 import { FieldValue } from 'firebase-admin/firestore';
 import { acquireGuideLock, waitForGuideLock, isRefusal, lockedLine, releaseGuideLocks, SITE_LOCK, type GuideLock } from './guideLock';
 import { guardRebuild, carryOver, contradictedNames } from './rebuildGuard';
+import { holdReplacement, lockedEdition } from './illustrated/editorial';
 import { stopPage } from '../pipeline/budgetRules';
 import { freshNewIds } from './entryIds';
 
@@ -954,6 +955,7 @@ async function writePage(target: string, slug: string, pr: any): Promise<boolean
     console.log(`  ${target}/${slug} is hand-written: the rebuild is not written over it`);
     return false;
   }
+  if (await holdReplacement(db(), target, slug, old, fields)) return false;
   const contradicted = contradictedNames(pr, old);
   const { fields: kept, carried } = carryOver(old, fields, contradicted);
   if (carried.length) console.log(`  kept ${carried.length} entr${carried.length === 1 ? 'y' : 'ies'} from the old page, marked not yet confirmed: ${carried.map((c) => c.name).slice(0, 8).join('; ')}`);
@@ -1010,7 +1012,7 @@ async function reverifyPhase(st: any, budget: any, save: () => Promise<any>, cha
     const pages = (await gref.collection('areas').get()).docs
       .filter((d) => { const a: any = d.data(); return a.status === 'published' && a.reverify && a.verified === false; })
       .map((d) => d.id)
-      .filter((slug) => !pg.done.includes(slug) && !pg.failed.some((f: any) => f.slug === slug))
+      .filter((slug) => !lockedEdition(key, slug) && !pg.done.includes(slug) && !pg.failed.some((f: any) => f.slug === slug))
       .sort((a, b) => order.findIndex((o) => o.slug === a) - order.findIndex((o) => o.slug === b));
     if (!pages.length) { pg.complete = true; await save(); console.log(`${game}: re-verification complete (${pg.done.length} passed, ${pg.failed.length} failed).`); continue; }
     const lk = await acquireGuideLock(key, 'flagship re-verification');
@@ -1193,6 +1195,9 @@ async function program() {
     const pages = (await db().collection('guides').doc(src).collection('areas').get()).docs;
     const usable = new Set(pages.filter((d) => (pg.source === 'stage' ? ['draft', 'published'] : ['published']).includes(d.data().status)).map((d) => d.id));
     let stopped = false;
+    for (const slug of usable) {
+      if (lockedEdition(src, slug) && !pg.done.includes(slug)) pg.done.push(slug);
+    }
     const queue = order.filter((o) => usable.has(o.slug) && !pg.done.includes(o.slug) && !pg.failed.some((f) => f.slug === o.slug));
     let reserved = 0; // money held for pages being built right now
     // Google's spend-based rate limit (429 RESOURCE_EXHAUSTED) is the account's, shared with players: the page goes back
@@ -1368,7 +1373,7 @@ async function rollout(st: any, save: () => Promise<any>) {
     if (f && Date.now() - f.at < 30 * DAY_MS) continue;
     const gref = db().collection('guides').doc(c.key);
     const page: any = (await gref.collection('areas').doc(c.slug).get()).data();
-    if (!page || page.status !== 'published' || page.flagship) continue;
+    if (!page || page.status !== 'published' || page.flagship || lockedEdition(c.key, c.slug)) continue;
     const info: any = (await gref.get()).data() || {};
     const lk = await acquireGuideLock(c.key, 'flagship rollout');
     if (isRefusal(lk)) {
