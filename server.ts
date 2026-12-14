@@ -49,6 +49,7 @@ import { releaseOf, isNewRelease, cutoffs, searchMode as searchModeFor, asksForS
 import { asksWhatNext } from './src/utils/whatNext';
 import { isSimpleLookup } from './src/utils/simpleLookup';
 import { needsMedium } from './src/utils/answerEffort';
+import { routeQuestion, type Route, type RouterInput } from './answerRouter';
 import { readSaveState, writeSaveState } from './saveStateStore';
 import { recordPlayerCost, registerPlayerCosts, costCap, monthSpent } from './playerCosts';
 import { allowances, applyDay, pickBucket, wantedBucket, dayIn, nextReset, safeTimeZone, type Bucket } from './allowances';
@@ -1320,6 +1321,19 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       const userId = (req as any).user.uid;
       const isGuest = (req as any).user.isGuest || userId.startsWith('guest_');
       logDebug(`[API Chat] Processing for userId: ${userId}, isGuest: ${isGuest}`);
+      // The answer router (answerRouter.ts, config/chatRouting.aiRouter): for a typed one-tab question it starts now, so
+      // it's done by the time the answer is picked below (a spoken one starts once it's written out).
+      const routerIn = (): RouterInput => ({
+        question: String(req.body?.question || ''), game: String(req.body?.activeGame?.name || ''),
+        history: (Array.isArray(req.body?.history) ? req.body.history : []).slice(-4).map((m: any) => ({ role: String(m?.role || ''), text: typeof m?.text === 'string' ? m.text : '' })),
+        hasImage: typeof req.body?.imageBase64 === 'string' && !!req.body.imageBase64, quick: isQuickId(req.body?.quick) ? req.body.quick : null,
+      });
+      // (QC_AI_ROUTER=1 turns it on for a local test server only.)
+      const localRouter = process.env.QC_AI_ROUTER === '1' && !process.env.K_SERVICE;
+      let routeP: Promise<{ route: Route; why: string } | null> | null =
+        req.body?.oneTab === true && req.body?.noChat !== true && !req.body?.audioBase64 && typeof req.body?.question === 'string' && req.body.question.trim()
+          ? routing().then((c) => (c.aiRouter || localRouter ? routeQuestion(getGeminiClient() as any, routerIn()) : null)).catch(() => null)
+          : null;
       // The website's questions (siteAnswer below, siteAsk.ts): the same instructions and models as the app. Its limits and
       // cap are siteAsk.ts's, and nothing about it counts as a player or goes into the shared facts.
       const site: SiteAnswerOpts | null = (req as any).siteAnswer || null;
@@ -1387,6 +1401,7 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       const oneTab = !site && !chatMode && req.body.oneTab === true;
       let voiceHeard = '';
       let smallTalkKind: SmallTalk | null = null;
+      let aiRoute: Route | null = null;
       if (oneTab) {
         const oneCfg = await routing();
         if (typeof req.body.audioBase64 === 'string' && req.body.audioBase64 && oneCfg.voiceText !== false) {
@@ -1398,10 +1413,16 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
             req.body.question = words;
             delete req.body.audioBase64;
             (req as any).appStream?.({ heard: words });
+            if ((oneCfg.aiRouter || localRouter) && req.body.noChat !== true) routeP = routeQuestion(getGeminiClient() as any, { ...routerIn(), spoken: true });
           }
         }
-        const kind = req.body.noChat === true ? null
-          : smallTalk(String(req.body.question || ''), { hasHistory: Array.isArray(req.body.history) && req.body.history.length > 0, quick: isQuickId(req.body.quick) ? req.body.quick : null });
+        // The router's pick (quick reply, light or medium), or the word rules when it's off, slow or failed.
+        const routed = routeP ? await routeP : null;
+        if (routed) { aiRoute = routed.route; console.log(`[router] ${routed.route} | ${routed.why} | "${String(req.body.question || '').replace(/\s+/g, ' ').slice(0, 80)}"`); }
+        const hasHistory = Array.isArray(req.body.history) && req.body.history.length > 0;
+        const kind: SmallTalk | null = req.body.noChat === true ? null
+          : aiRoute ? (aiRoute === 'chat' ? (hasHistory ? 'follow-up' : 'social') : null)
+          : smallTalk(String(req.body.question || ''), { hasHistory, quick: isQuickId(req.body.quick) ? req.body.quick : null });
         if (kind && !req.body.audioBase64) {
           const ta = await talkAllowance();
           const plan = isGuest || free.limited ? 'guest' : isPremium ? 'premium' : 'free';
@@ -1452,7 +1473,8 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       const asVoice = !!req.body.audioBase64, standIn = !asVoice && isStandInQuestion(String(question || ''));
       const effortCfg = await routing();
       const lightFirst = !site && effortCfg.lightFirst === true; // off since Nov 24 2026 evening (owner: back to medium first)
-      const lookup = !site && (lightFirst
+      // The router's light or medium wins over the word rules (a quick reply past Talk's daily count: light).
+      const lookup = !site && (aiRoute ? aiRoute !== 'medium' : lightFirst
         ? (asVoice ? effortCfg.lightVoice !== false
           : !needsMedium(String(question || ''), { quick: isQuickId(req.body.quick) ? req.body.quick : null, hasImage: !!imageBase64, standIn }))
         : !asVoice && !standIn && isSimpleLookup(String(question || ''), !!imageBase64));

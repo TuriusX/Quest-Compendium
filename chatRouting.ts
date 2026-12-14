@@ -73,9 +73,15 @@ export type Routing = {
    * its type like a typed one, instead of always the medium answer. On unless set false.
    */
   voiceText?: boolean;
+  /**
+   * The answer router (owner, Dec 13 2026: "the ai should know from a case by case basis whether it should do low or
+   * medium"): a Flash-Lite call picks the quick reply, light or medium for each one-tab question (answerRouter.ts), the
+   * word rules only when it's slow or fails. Off unless set true.
+   */
+  aiRouter?: boolean;
 };
 export type Thinking = 'low' | 'medium' | 'high';
-export const ROUTING_DEFAULTS: Routing = { freeProMarkers: false, playerProDaily: 40000, proTimeoutMs: 25000, openaiPro: '', openaiFast: '', openaiShare: 0, openaiUids: [], openaiOwner: false, openaiSite: false, openaiHelpers: false, promptSplit: false, geminiPro: '', geminiProThinking: 'low', geminiFast: '', geminiFastThinking: 'low', proFallback: '', voiceRule: false, lightFirst: false, lightVoice: true, talkFacts: false, aimWhatNext: true, lightFill: true, voiceText: true };
+export const ROUTING_DEFAULTS: Routing = { freeProMarkers: false, playerProDaily: 40000, proTimeoutMs: 25000, openaiPro: '', openaiFast: '', openaiShare: 0, openaiUids: [], openaiOwner: false, openaiSite: false, openaiHelpers: false, promptSplit: false, geminiPro: '', geminiProThinking: 'low', geminiFast: '', geminiFastThinking: 'low', proFallback: '', voiceRule: false, lightFirst: false, lightVoice: true, talkFacts: false, aimWhatNext: true, lightFill: true, voiceText: true, aiRouter: false };
 const geminiName = (v: unknown) => (/^gemini-[a-z0-9.-]+$/i.test(String(v || '')) ? String(v) : '');
 const thinking = (v: unknown, d: Thinking): Thinking => (v === 'low' || v === 'medium' || v === 'high' ? v : d);
 
@@ -124,6 +130,7 @@ export function normalizeRouting(d: any): Routing {
     aimWhatNext: d?.aimWhatNext !== false,
     lightFill: d?.lightFill !== false,
     voiceText: d?.voiceText !== false,
+    aiRouter: d?.aiRouter === true,
   };
 }
 
