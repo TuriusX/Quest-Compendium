@@ -16,6 +16,9 @@
  *   npx tsx scripts/guides/fixFacts-2026-12-14.ts            shows what would change (reads only)
  *   npx tsx scripts/guides/fixFacts-2026-12-14.ts --apply    writes it (the site shows it at the next publish)
  *
+ * 3. Baldur's Gate 3, Nautiloid w4: the Gold Key and the Eldritch Rune are on two bodies, and the reliquary is beside
+ *    Shadowheart's pod (bg3.wiki); found reviewing the illustrated-guide pilot.
+ *
  * Each change checks the text it replaces is still there; one that's already been made is skipped, and one whose text
  * has changed some other way is reported and left alone.
  */
@@ -23,8 +26,20 @@ import { db, arg } from './common';
 
 const APPLY = arg('apply') === 'true';
 
-type Edit = { slug: string; path: string; before: string; after: string; label: string };
-const LIMGRAVE: Edit[] = [
+type Edit = { key?: string; slug: string; path: string; before: string; after: string; label: string };
+const EDITS: Edit[] = [
+  // Nautiloid w4 (Astra's illustrated-guide review, Dec 14 2026; bg3.wiki Escape the Nautiloid and Gold Key pages): the
+  // Gold Key and the Eldritch Rune are on two bodies (X 31 and X 62, Y -355), and the reliquary is beside Shadowheart's pod.
+  {
+    key: 'baldur-s-gate-3', slug: 'nautiloid', path: 'walkthrough/#w4/text', label: 'Gold Key and Eldritch Rune on two bodies',
+    before: 'and instead head east into the adjoining room to loot an Eldritch Rune and a Gold Key from a Dead Thrall.',
+    after: 'and instead head east into the adjoining room. The dead thrall near the entrance carries the Gold Key; keep going past the standing pod and search the body at the far east end for the Eldritch Rune.',
+  },
+  {
+    key: 'baldur-s-gate-3', slug: 'nautiloid', path: 'walkthrough/#w4/tip', label: 'The reliquary is beside the pod',
+    before: 'In the room east of the pod, the Gold Key unlocks the nearby Elaborate Reliquary Chest,',
+    after: 'The Gold Key from the room east of the pod unlocks the Elaborate Reliquary beside Shadowheart\'s pod,',
+  },
   {
     slug: 'limgrave', path: 'walkthrough/#w1/text', label: 'Renna after Torrent (moved to Gatefront)',
     before: 'Before leaving the area, you can return to the Church of Elleh at night to meet Renna on the crumbling walls, or head down to the southwest beach southeast of Coastal Cave to find a Nomadic Merchant by his campfire.',
@@ -49,16 +64,17 @@ const LIMGRAVE: Edit[] = [
 
 const at = (o: any, path: string): unknown => path.split('/').reduce((x: any, seg) => (x == null ? x : seg.startsWith('#') ? (Array.isArray(x) ? x.find((y: any) => y && String(y.id) === seg.slice(1)) : undefined) : x[seg]), o);
 
-async function limgrave() {
-  const page = (await db().collection('guides').doc('elden-ring').collection('areas').doc('limgrave').get()).data();
-  const live = (await db().collection('guideEdits').where('key', '==', 'elden-ring').where('slug', '==', 'limgrave').where('status', '==', 'live').get()).docs.map((d) => d.data() as any);
-  for (const e of LIMGRAVE) {
+async function ownerEdits() {
+  for (const e of EDITS) {
+    const key = e.key || 'elden-ring';
+    const page = (await db().collection('guides').doc(key).collection('areas').doc(e.slug).get()).data();
+    const live = (await db().collection('guideEdits').where('key', '==', key).where('slug', '==', e.slug).where('status', '==', 'live').get()).docs.map((d) => d.data() as any);
     const field = String(at(page, e.path) ?? '');
     const made = live.some((x) => x.path === e.path && x.after === e.after) || field.includes(e.after);
-    if (made) { console.log(`  skip (already made): Limgrave ${e.path}`); continue; }
-    if (!field.includes(e.before)) { console.log(`  LEFT ALONE (text changed): Limgrave ${e.path}: "${field.slice(0, 160)}"`); continue; }
-    console.log(`  ${APPLY ? 'edit' : 'would edit'}: Limgrave ${e.path}\n    - ${e.before}\n    + ${e.after}`);
-    if (APPLY) await db().collection('guideEdits').add({ key: 'elden-ring', slug: e.slug, page: 'area', lang: 'en', path: e.path, before: e.before, after: e.after, label: `${e.label} (Codex review, Dec 14 2026)`, status: 'live', by: 'owner', createdAt: Date.now() });
+    if (made) { console.log(`  skip (already made): ${e.slug} ${e.path}`); continue; }
+    if (!field.includes(e.before)) { console.log(`  LEFT ALONE (text changed): ${e.slug} ${e.path}: "${field.slice(0, 160)}"`); continue; }
+    console.log(`  ${APPLY ? 'edit' : 'would edit'}: ${e.slug} ${e.path}\n    - ${e.before}\n    + ${e.after}`);
+    if (APPLY) await db().collection('guideEdits').add({ key, slug: e.slug, page: 'area', lang: 'en', path: e.path, before: e.before, after: e.after, label: `${e.label} (Codex review, Dec 14 2026)`, status: 'live', by: 'owner', createdAt: Date.now() });
   }
 }
 
@@ -87,5 +103,5 @@ async function everburn() {
 
 console.log(APPLY ? 'Applying the Dec 14 corrections:' : 'Dry run (nothing written; --apply to write):');
 await everburn();
-await limgrave();
+await ownerEdits();
 process.exit(0);
