@@ -158,6 +158,19 @@ try {
     process.env.QC_BG3_ACT1='1';
     assert(!lockedEdition(game,'underdark'));
     assert(!lockedEdition('other','ravaged-beach'));
+    // The player can start from either guide. The risk must be visible before the shortcut.
+    const stops = new Map(routes.book.flatMap(c=>c.steps.map(s=>[s.id,s] as const)));
+    for(const id of ['beach-chapel','ruins-w1']) {
+      const approach=stops.get(id)!;
+      const prose=approach.text.join(' ');
+      assert.match(prose,/Gimblebock/);
+      assert.match(prose,/Persuasion 10/);
+      assert.match(prose,/Coiled Rope/);
+      assert.match(prose,/five looters/);
+      for(const next of ['ruins-w2','ruins-drop','ruins-w4']) assert(approach.choices.some(([dest])=>dest===next));
+    }
+    assert.match(stops.get('ruins-drop')!.text.join(' '),/bedroom.*library/is);
+    assert(stops.get('ruins-w2')!.choices.some(([id])=>id==='ruins-w3'));
     for (const c of routes.book) {
       assert.equal(lockedEdition(game,c.slug),c);
       assert.equal(illustratedGuide(out,'es',game,c.slug,[],true),'');

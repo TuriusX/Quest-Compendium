@@ -205,17 +205,35 @@
         {
           "anchor": "chapel",
           "area": "Overgrown Ruins",
-          "title": "Enter from the chapel terrace",
+          "title": "Choose your entrance before dropping the block",
           "image": 3,
-          "caption": "The ruined chapel and suspended block mark the upper entrance.",
+          "caption": "Look up above the cracked paving before you walk into the courtyard.",
           "text": [
-            "From the cliffs, walk east toward the ruined stonework above the beach. Look for a large stone block hanging over cracked paving. Approach the people on the terrace and decide how to get past them.",
-            "For the route through the Refectory, leave the block hanging. Walk down the courtyard steps to the **Ornate Door**. If you already picked the Ancient Door on the beach, you entered the Dank Crypt directly and can skip the Refectory."
+            "From the Roadside Cliffs, head east through the broken arches. Stop when you see the stone block hanging over the cracked paving. **For an easier first visit, leave it hanging and take the stairs.** The crash draws five looters towards the room where you’d land.",
+            "**Talk first.** Approach Gimblebock at the statue. Warn him about the monsters on the wrecked ship (**Persuasion 10**), scare him off (**Intimidation 10**) or bluff about an invasion (**Deception 12**). Success sends all four looters away. A failed check starts a fight.",
+            "**Drop the block.** If you choose to fight, select the **Coiled Rope** above the paving as the target of a ranged attack. The falling block can hit anyone underneath, including companions, and breaks through the floor. You can still take the stairs. Jumping in puts you in a bedroom with the alerted looters just outside."
           ],
-          "exit": "Next up is the chapel interior, the trapped sarcophagus and the search for Withers.",
-          "source": "Overgrown_Ruins",
+          "exit": "The stairs lead to the Ornate Door. If you’ve already opened the Ancient Door on the beach, you can skip the Refectory.",
+          "source": "Explore_the_Ruins",
           "id": "beach-chapel",
-          "choices": [],
+          "choices": [
+            [
+              "ruins-w2",
+              "Take the stairs to Andorn"
+            ],
+            [
+              "ruins-drop",
+              "I’m in the bedroom below the hole"
+            ],
+            [
+              "ruins-w4",
+              "I entered through the beach door"
+            ],
+            [
+              "ruins-w1",
+              "Compare all four entrances"
+            ]
+          ],
           "stash": []
         }
       ],
@@ -223,7 +241,8 @@
         "Silver_Pendant",
         "Harper%27s_Map",
         "Ravaged_Beach",
-        "Free_Lae%27zel"
+        "Free_Lae%27zel",
+        "Explore_the_Ruins"
       ],
       "slug": "ravaged-beach",
       "chart": [
@@ -283,43 +302,90 @@
       "jump": [
         [
           "ruins-w2",
-          "Fell through the floor"
+          "Take the stairs to Andorn"
+        ],
+        [
+          "ruins-drop",
+          "I’m in the bedroom below the hole"
         ],
         [
           "ruins-w4",
-          "Beach entrance"
+          "I entered through the beach door"
         ],
         [
           "ruins-w6",
-          "Cliff hatch"
+          "I climbed down the cliff hatch"
         ]
       ],
       "steps": [
         {
           "anchor": "w1",
           "area": "Chapel Entrance",
-          "title": "Keep the floor intact",
+          "title": "Choose between the stairs, the drop and the crypt",
           "text": [
-            "Coming from Lae’zel’s cage? Go east through the broken arches. At the courtyard statue, walk up to **Gimblebock**. Try to talk his crew into leaving. If that fails, clear the terrace before heading down.",
-            "Leave the suspended stone alone for now. Dropping it opens a shortcut, but the crash draws the looters below to your landing spot. The stairs let you approach the rooms one at a time."
+            "**Easier approach.** At the courtyard statue, tell **Gimblebock** the wreck is full of monsters (**Persuasion 10**). Intimidation 10 or Deception 12 can also send his group away. If the check fails, the four looters fight. Leave the suspended block intact and take the stairs to the **Ornate Door** at **X 285, Y 375**.",
+            "**Shortcut with a harder fight.** Hitting the **Coiled Rope** at **X 285, Y 350** with a ranged attack drops the block through the courtyard floor. Anyone underneath can be hit. The noise draws five looters towards the bedroom below, even if you take the stairs afterwards. If you jump through the opening, expect a fight as soon as they see you.",
+            "**Skip the Refectory.** If you’re here for Withers, try the locked hatch on the eastern cliff at **X 317, Y 363**. It leads to the shrine. The **Ancient Door** on the beach at **X 284, Y 305** takes you to the southern tombs instead. Both locks require **DC 20 Sleight of Hand**."
           ],
-          "exit": "Follow the stairs down to the door at X 285, Y 375.",
+          "exit": "Follow the route that matches where you entered.",
           "source": "Overgrown_Ruins#Chapel_Entrance",
           "id": "ruins-w1",
-          "choices": [],
+          "choices": [
+            [
+              "ruins-w2",
+              "Take the stairs to Andorn"
+            ],
+            [
+              "ruins-drop",
+              "I’m in the bedroom below the hole"
+            ],
+            [
+              "ruins-w4",
+              "I entered through the beach door"
+            ],
+            [
+              "ruins-w6",
+              "I climbed down the cliff hatch"
+            ]
+          ],
           "stash": []
         },
         {
           "anchor": "w2",
           "area": "Refectory",
-          "title": "Let Andorn open the door",
+          "title": "Get Andorn to open the Ornate Door",
           "text": [
-            "Speak through the door and try to bluff **Andorn**. If he sees through it, watch for a trap just inside. You can still pick the lock with a DC 7 Sleight of Hand check.",
-            "Once inside, use the lever beside the locked inner door. Clear the adjoining rooms. **Dropped through the courtyard floor?** You’re already in the bedroom. Come out into the hall and head for the library."
+            "Speak through the door. Claim Gimblebock needs help with a trap (**Deception 10**) or impersonate him (**Performance**, usually DC 10). If it works, **Andorn** opens the door and starts the fight Surprised. The bluff gets you inside, but he still fights.",
+            "**If the bluff fails**, Andorn leaves a trap just inside and warns the others. You can still pick the lock with **DC 7 Sleight of Hand**. Check the threshold before bringing the party in.",
+            "In the mess hall, collect any camp supplies you need. The lever beside the locked inner door opens the way into the antechamber. If the block is still hanging and nobody raised the alarm, watch for Mari on patrol before going into the library."
           ],
-          "exit": "Find the statue at the south end of the library.",
-          "source": "Overgrown_Ruins#Refectory",
+          "exit": "Once the hall is clear, go straight to the library statue.",
+          "source": "Explore_the_Ruins",
           "id": "ruins-w2",
+          "choices": [
+            [
+              "ruins-w3",
+              "Continue to the library"
+            ],
+            [
+              "ruins-drop",
+              "I’m in the bedroom below the hole"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "drop",
+          "area": "Bedroom shortcut",
+          "title": "Already fell through the floor?",
+          "text": [
+            "You’ve landed in the **Refectory bedroom**. The crash brings Mari and the four looters from the library towards the sound. Andorn normally stays at the outer door. Opening the bedroom door can put you in a fight with all five at once.",
+            "**Before opening the door**, check the party portraits. If anyone is still on the terrace, bring them down and regroup. If you’re low on health, recover now. If combat has already started, use the bedroom doorway to keep the group together instead of rushing into the hall.",
+            "Once you can leave the bedroom, cross the antechamber into the **library**. The locked door with no keyhole leads to the crypt. Leave it for now and look for the statue at the far end of the library."
+          ],
+          "exit": "Both Refectory routes meet at the library statue.",
+          "source": "Overgrown_Ruins#Refectory",
+          "id": "ruins-drop",
           "choices": [],
           "stash": []
         },
@@ -451,7 +517,8 @@
         "Overgrown_Ruins",
         "Book_of_Dead_Gods",
         "Soul_Coin",
-        "The_Amulet_of_Lost_Voices"
+        "The_Amulet_of_Lost_Voices",
+        "Explore_the_Ruins"
       ],
       "slug": "overgrown-ruins",
       "chart": [
@@ -2011,9 +2078,11 @@
         {
           "anchor": "w1",
           "area": "Village gates",
-          "title": "Start with the well as your landmark",
+          "title": "Choose a gate before approaching the goblins",
           "text": [
-            "From the wetlands, follow the road north. From the grove, take the west road across the river. Let your best speaker lead through the arch. The goblins watching from the roofs will give you a chance to talk your way in.",
+            "**From the grove**, follow the west road across the river to the eastern gate. The goblins on the roofs can be talked down with **DC 15 Persuasion or Intimidation**. If offered, the **Illithid Wisdom** option is DC 5.",
+            "**From the wetlands**, the road north brings you to the southern gate. The guard will accept **50 gold**. To keep your money, try Intimidation 15, Persuasion 20 or Illithid Wisdom 5 if available.",
+            "**Avoiding the guards?** Circle around to the unguarded northern gate. You can still be challenged if a goblin spots you inside. Head for the well in the square.",
             "Before heading on to the Goblin Camp, consider visiting the **Owlbear Nest** east of the village. If you want the cub to join you, it helps to meet him before the party in the goblin courtyard turns hostile."
           ],
           "exit": "Find the stone with the glowing sigil near the apothecary.",
@@ -2822,11 +2891,13 @@
           "area": "Central aisle",
           "title": "Keep the hall open while you find the prisoners",
           "text": [
-            "Beyond the oak doors, talk your way past the guards and walk towards the altar. Stop where you can see Priestess Gut. Facing north, turn right into the side rooms. This loop assumes you want to save the grove and can still move freely.",
+            "Just inside the oak doors, **Trinzas** stops you. If Sazza is escorting you, let her vouch for you. A drow can claim an audience with the leader without rolling.",
+            "Otherwise, claim an appointment (**Deception 15**) or demand passage (**Intimidation 15**). If you have the **Illithid Wisdom** option, it only takes a 2. Failing a check gets you turned away. If you want to keep trading, back out and look for the cracked wall on the upper level of the courtyard.",
+            "Once inside, walk towards the altar until you can see Priestess Gut. Facing north, turn right into the side rooms. This route assumes you want to save the grove.",
             "**Leave Dror Ragzlin until last.** His death turns the camp hostile, including the courtyard around the waypoint. If you’re working on Kagha’s investigation, finish it before rescuing Halsin. If Sazza came with you, read the Minthara stop before approaching her desk."
           ],
           "exit": "In the eastern aisle, start in the southernmost room. Look for a prisoner on a rack.",
-          "source": "Shattered_Sanctum",
+          "source": "Trinzas",
           "image": null,
           "caption": null,
           "choices": [
@@ -3063,7 +3134,8 @@
         "Worg_Pens",
         "Save_the_Goblin_Sazza",
         "Defeat_the_Goblins",
-        "Non-Lethal_Attacks"
+        "Non-Lethal_Attacks",
+        "Trinzas"
       ],
       "slug": "shattered-sanctum",
       "chart": [

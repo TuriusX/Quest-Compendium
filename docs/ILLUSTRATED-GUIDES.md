@@ -20,6 +20,12 @@ Use the English `page.json` files written by a guide build. For example, a publi
 6. **Run checks.** `npm run guides:illustrate -- check` checks registered routes and decodes the local WebPs. Add local area filenames to check against current data. It exits unsuccessfully for unresolved conflicts, source changes or unregistered pages. A plan can still be created for those pages. Run the normal repository checks and inspect the generated preview at phone and desktop sizes.
 7. **Release separately.** Review a full site preview, including owner editing, navigation, Ask and app fragments. Set only the approved edition’s build flag at release. Remove that flag and regenerate to roll back. An approved code change alone does not publish a guide.
 
+### Explain decisions before the player commits
+
+At a fork, stop at the last landmark where all the choices are still open. Give a first-visit recommendation and the reason for it. Name the relevant interaction, dialogue option, cost or skill check and what changes on success or failure. Include any alternative that changes the next encounter. Put the consequence before the action when the player cannot easily undo it.
+
+Read the approach and the destination separately. A player arriving from another page needs the same essential warning. Give someone who has already taken the shortcut a direct link to their actual landing point, a way forward and a landmark where the routes meet again. Check those links in both directions. At the ruined chapel, dropping the block alerts the looters. Jumping in is a separate choice.
+
 ### Check pickups at the point of play
 
 Before drafting a stop, follow the route in both directions and check a second source for unlocks, keys, permanent upgrades, unique rewards and quest items. Check shops, chests, side rooms, bodies and dialogue rewards even if the generated item list is empty. Record the important finds by stop in `catalog.ts` under `pickups`. An area without important items can have a documented empty list.
