@@ -73,6 +73,8 @@ export type Turn = {
   thumb?: string;
   /** The photo itself, while the page is open (tap the preview to see it large); never kept on the device. */
   full?: string;
+  /** It was asked with a photo or screenshot (kept after the photo itself is gone: "Ask again" asks for it again). */
+  hadShot?: boolean;
   voice?: boolean;
   at: number;
   answer?: string;

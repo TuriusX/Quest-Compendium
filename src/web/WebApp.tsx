@@ -47,6 +47,8 @@ import { LOCALES, detectLocale, useT, type Locale } from '../i18n';
 import { isPhone } from '../utils/source';
 import { markAsked } from '../utils/newVersionReload';
 import { funnelOpened, funnelStep } from '../utils/funnel';
+import { mergeTurns } from './mergeTurns';
+import { makeTurnSync, releaseRecording, retryOf } from './turnSync';
 
 const SITE = 'https://questcompendium.com';
 const MD_PLUGINS = [remarkGfm];
@@ -476,6 +478,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
   const stopRef = useRef<AbortController | null>(null);
   const [recording, setRecording] = useState(false);
   const rec = useRef<{ r: MediaRecorder; chunks: Blob[]; stream: MediaStream; cancel?: boolean } | null>(null);
+  const turnSync = useRef(makeTurnSync());
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const [photoMenu, setPhotoMenu] = useState(false);
@@ -525,10 +528,8 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       if (tab) {
         const fromCloud = turnsOf(tab);
         setState((s) => {
-          const shown = new Set(fromCloud.map((x) => x.id));
-          const onlyHere = s.turns.filter((x) => !shown.has(`c-w${x.id}-q`));
-          // New conversation: what came before it stays on the account, not here.
-          const turns = [...fromCloud, ...onlyHere].filter((x) => x.at > (s.clearedAt || 0)).sort((a, b) => a.at - b.at).slice(-40);
+          // Each account answer once (mergeTurns.ts, audit B5). New conversation: what came before it stays on the account, not here.
+          const turns = mergeTurns(fromCloud, s.turns, s.clearedAt || 0);
           return { ...s, turns, place: placeOf(tab) || s.place };
         });
       }
@@ -591,7 +592,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     markAsked();
     funnelStep('question');
     // A screenshot asked about without words: the heading says so; the server still gets the full instruction.
-    const turn: Turn = { id: `t${Date.now()}`, q: typed ? question : image ? 'About your screenshot' : question, at: Date.now(), ...(pic ? { thumb: pic.thumb, full: pic.full } : {}), ...(o.audio ? { voice: true } : {}) };
+    const turn: Turn = { id: `t${Date.now()}`, q: typed ? question : image ? 'About your screenshot' : question, at: Date.now(), ...(pic ? { thumb: pic.thumb, full: pic.full, hadShot: true } : {}), ...(o.audio ? { voice: true } : {}) };
     const history = state.turns;
     const askedAt = Date.now();
     setState((s) => ({ ...s, turns: [...s.turns, turn] }));
@@ -645,22 +646,27 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     if (found) update(turn.id, visual);
     // Signed in: into this game's space on the account, so the desktop app has it too (with its picture or video,
     // which comes a moment after the answer; a page closed before then is caught up on the next visit).
-    if (who.user) void addTurn(who.user.uid, game, { ...done, ...visual }, place || null);
+    // (Not when it was deleted meanwhile: turnSync.ts, audit B6.)
+    if (who.user) { const uid = who.user.uid; void turnSync.current.add(turn.id, () => addTurn(uid, game, { ...done, ...visual }, place || null)); }
     if (saved) changePlay((p) => setPlayState(p, saved, askedAt));
   };
 
   const startVoice = async () => {
     if (recording) { rec.current?.r.stop(); return; }
     audioForMic();
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // The page was left while the microphone was being allowed: let it go (audit B7).
+      if (!mounted.current) { stream.getTracks().forEach((x) => x.stop()); audioAfterMic(); return; }
       const r = new MediaRecorder(stream);
       const chunks: Blob[] = [];
       const words = wordsMeter(stream);
       rec.current = { r, chunks, stream };
       r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      const mic = stream;
       r.onstop = () => {
-        stream.getTracks().forEach((x) => x.stop());
+        mic.getTracks().forEach((x) => x.stop());
         audioAfterMic();
         setRecording(false);
         const cancelled = rec.current?.cancel;
@@ -677,11 +683,19 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       r.start();
       setRecording(true);
     } catch {
+      // (Allowed, but the recorder couldn't start: the microphone is turned off again.)
+      stream?.getTracks().forEach((x) => x.stop());
       audioAfterMic();
       setNote('The microphone isn’t available. Check that this site may use the microphone, then try again.');
     }
   };
   const cancelVoice = () => { if (rec.current) { rec.current.cancel = true; rec.current.r.stop(); } };
+  // Leaving the game (Back, or the phone's back gesture) while recording: nothing sent, the microphone off (audit B7).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; releaseRecording(rec.current); };
+  }, []);
 
   // Under each answer: stop, ask again, votes, delete.
   // Worth getting here (the desktop quest log's list, from the fact database): the player's area, any game. An answer
@@ -716,7 +730,8 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     onDelete: () => {
       if (readingId === turn.id) stopReading();
       setState((s) => ({ ...s, turns: s.turns.filter((x) => x.id !== turn.id) }));
-      if (who.user) void removeTurnCloud(who.user.uid, game, turn.id);
+      // (After its account save, if that's still on its way: turnSync.ts, audit B6.)
+      if (who.user) { const uid = who.user.uid; void turnSync.current.remove(turn.id, () => removeTurnCloud(uid, game, turn.id)); }
     },
     onOpenGuide: guide ? (r: { key: string; slug: string }) => { setGuideTarget({ key: r.key, slug: r.slug, n: Date.now() }); setTab('guide'); } : undefined,
     onVisual: (type: 'played' | 'opened' | 'wrong') => {
@@ -729,11 +744,16 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
       if (q) void send({ question: q, noChat: true });
     } : undefined,
     onRetry: () => {
-      // The question again, as asked (a voice question: the words heard, if any).
-      const q = turn.voice ? turn.heard || '' : turn.q === 'About your screenshot' ? '' : turn.q;
-      if (!q) { setNote('Ask it again with the mic or the box below.'); return; }
+      // The question again, as asked: its words (a voice question: the words heard) and its own photo, never what's in
+      // the box now (audit B11). The photo gone (the page was reloaded): the words go back in the box to add it again.
+      const again = retryOf(turn);
+      if ('missing' in again) {
+        if (again.missing === 'photo') { if (again.question) setText(again.question); setNote('Add the screenshot again, then ask.'); }
+        else setNote('Ask it again with the mic or the box below.');
+        return;
+      }
       setState((s) => ({ ...s, turns: s.turns.filter((x) => x.id !== turn.id) }));
-      setTimeout(() => void send({ question: q }), 0);
+      setTimeout(() => void send({ question: again.question, shot: again.shot }), 0);
     },
   });
 
