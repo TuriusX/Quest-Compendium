@@ -1418,6 +1418,9 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
         }
         // The router's pick (quick reply, light or medium), or the word rules when it's off, slow or failed.
         const routed = routeP ? await routeP : null;
+        // A question (a "?") never gets the quick reply from the router, only light or medium (owner, Dec 13 2026: it
+        // took a re-asked "What should I not miss in the Abandoned Cave?" as already answered).
+        if (routed?.route === 'chat' && /[?？¿]/.test(String(req.body.question || ''))) routed.route = 'light';
         if (routed) { aiRoute = routed.route; console.log(`[router] ${routed.route} | ${routed.why} | "${String(req.body.question || '').replace(/\s+/g, ' ').slice(0, 80)}"`); }
         const hasHistory = Array.isArray(req.body.history) && req.body.history.length > 0;
         const kind: SmallTalk | null = req.body.noChat === true ? null
