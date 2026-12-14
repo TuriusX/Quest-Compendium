@@ -108,7 +108,7 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
       ${items?`<details class="qc-picks"><summary>Pickup check · <span></span></summary><p>Some rewards depend on your choices. Checks stay in this browser.</p>${items}</details>`:''}
       ${s.id==='temple-w6'?moon:''}
       <p class="transition-line">${bold(s.exit)}</p><div class="qc-links">${links(s.choices)}
-      ${skip?'':forward?links([forward as Pair]):`<a href="${url('risen-road')}">Risen Road →</a>`}</div>
+      ${skip?'':forward?links([forward as Pair]):`<a href="${url('mountain-pass')}">Mountain Pass →</a>`}</div>
       <p class="credit">Reference · ${wiki(s.source)}</p>
       ${c.reviewed[s.anchor]?notes(s.anchor):''}</section>`;
   };

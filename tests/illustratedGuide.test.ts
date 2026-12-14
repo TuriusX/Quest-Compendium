@@ -156,7 +156,8 @@ try {
     delete process.env.QC_BG3_ACT1;
     assert(!activeChapter(game,'ravaged-beach'));
     process.env.QC_BG3_ACT1='1';
-    assert(!lockedEdition(game,'risen-road'));
+    assert(!lockedEdition(game,'mountain-pass'));
+    for(const slug of ['risen-road','tollhouse','waukeens-rest'])assert(lockedEdition(game,slug));
     for(const slug of ['underdark','sel-nite-outpost','decrepit-village','arcane-tower','grymforge']) assert(lockedEdition(game,slug));
     assert(!lockedEdition('other','ravaged-beach'));
     // The player can start from either guide. The risk must be visible before the shortcut.
@@ -185,7 +186,17 @@ try {
         assert(!matches(c,sample.slice().reverse()));
         const html=actOneGuide(out,c,sample,true);
         if(c.key==='tower') assert(html.includes('Bernard’s replies'));
+        if(c.key==='rest') assert(html.includes('/mountain-pass/'));
         if(c.key==='grym') {
+          const fight=c.steps.findIndex(s=>s.anchor==='nere');
+          assert.equal(c.steps[fight-1]?.anchor,'w4');
+          assert.equal(c.steps[fight+1]?.anchor,'free');
+          assert(c.jump.some(([id])=>id==='grym-nere'));
+          assert(c.steps[fight-1].choices.some(([id])=>id==='grym-nere'));
+          assert(c.steps[fight].choices.some(([id])=>id==='grym-free'));
+          for(const mechanic of ['Wicked Coercion','Shield of Screams','Psionic Visage']) {
+            assert(c.steps[fight].text.join(' ').includes(mechanic));
+          }
           assert.equal(html.match(/<select data-plan>/g)?.length,2);
           assert(html.includes('/risen-road/'));
         }

@@ -709,7 +709,8 @@
           "area": "Secluded Cove",
           "title": "Answer the song, then climb to the nest",
           "text": [
-            "Once you hear singing, **stay until the child is safe**. A long rest can cost Mirkon his life. Go down to the water and talk to him. Calm Emotions can protect the group from the song. Interrupt the singing harpy and keep the others away from Mirkon.",
+            "Once you hear singing, **stay until Mirkon is safe**. A long rest can cost him his life. Before speaking to him, position a companion on the rocks above the water. If you have **Calm Emotions**, cast it so the circle includes Mirkon and as much of your party as possible.",
+            "**When the harpies appear**, keep one companion beside Mirkon. Use the character on high ground to interrupt the distant singer. Each hit can break her concentration. Wading across the cove can waste your whole turn. If the song starts again, check which harpy is singing now.",
             "Talk to Mirkon after the fight to learn about the Dragon’s Lair. Then send a strong jumper up the rocky island. Cross the gap near **X 328, Y 504** and climb to the **harpies’ nest at X 325, Y 491**. Collect the **Ring of Colour Spray** and a Supply Pack."
           ],
           "exit": "Retrace the shore to the pool and climb back toward the oxen.",
@@ -806,7 +807,9 @@
         "Pale_Oak",
         "Inner_Sanctum",
         "Sorrow",
-        "Robe_of_Summer"
+        "Robe_of_Summer",
+        "Investigate_the_Beach",
+        "Luring_Song"
       ],
       "slug": "emerald-grove",
       "chart": [
@@ -1916,6 +1919,7 @@
           "title": "Keep track of the original turn",
           "text": [
             "When several hags appear, look for Ethel’s original position in the initiative order. Her copies disappear after taking damage. If you have Magic Missile, you can spread the darts across different copies.",
+            "**Honour Mode.** The first spell you cast each round can trigger Weird Magic Surge and bring out another set of copies. Use ordinary attacks to clear them. If you need to cast, do it while the rest of the party still has actions to deal with the new illusions.",
             "If **two Mayrinas** appear, pause. Examine them and check the turn order. The real Mayrina is pregnant. Keep wide-area spells away from both until you’re sure which is which."
           ],
           "exit": "If you want the bargain, ease off before the next blow could finish Ethel.",
@@ -2002,7 +2006,8 @@
         "Bitter_Divorce",
         "The_Ever-Seeing_Eye",
         "Staff_of_Crones",
-        "Broken_Promises"
+        "Broken_Promises",
+        "Auntie_Ethel/Combat"
       ],
       "slug": "ancient-abode",
       "chart": [
@@ -2457,6 +2462,8 @@
           "text": [
             "If you want the **Poisoner’s Robe**, plan to reach the Matriarch’s body after the fight. Sending her into the bottomless chasm can cost you the robe.",
             "Watch her patrol from solid rock. Two egg clusters sit high on the ridges at **X −569, Y −355** and **X −557, Y −337**. The third is below at **X −549, Y −375**. Clear them before she can hatch them if you can stay out of sight.",
+            "**If the eggs hatch**, clear the spiderlings around your caster before turning back to the Matriarch. Stay on separate rock shelves so one poison burst won’t catch everyone. She enrages at half health. Save your strongest attacks for the turn you cross that mark.",
+            "**Honour Mode.** Leave a companion with fire or acid ready before anyone attacks a spiderling. If the Matriarch traps the attacker in **Gossamer Tomb**, use that damage on the silk before it bursts.",
             "Keep your own party off the bridges. If she moves onto a web above a solid landing, burning it can drop her and knock her prone. Search her for the robe before moving on."
           ],
           "exit": "Look down toward the base of the ridge by the pit.",
@@ -2467,6 +2474,11 @@
           "choices": [],
           "stash": [
             "Poisoner’s Robe"
+          ],
+          "bonusSheet": "fights",
+          "bonus": [
+            1,
+            "Wait for the Matriarch to cross a web above solid ground. Check what’s below before dropping her."
           ]
         },
         {
@@ -2541,6 +2553,10 @@
           "caption": null,
           "choices": [
             [
+              "under-w1",
+              "I jumped into the chasm"
+            ],
+            [
               "camp-w1",
               "Continue toward the camp"
             ],
@@ -2557,7 +2573,9 @@
         "Whispering_Depths",
         "Spiderstep_Boots",
         "Dark_Amethyst",
-        "Necromancy_of_Thay"
+        "Necromancy_of_Thay",
+        "Phase_Spider_Matriarch",
+        "Gossamer_Tomb"
       ],
       "slug": "whispering-depths",
       "chart": [
@@ -2658,6 +2676,7 @@
           "title": "Leave room for the cub to escape",
           "text": [
             "Speak with Animals makes it easier to calm the mother. If she lets you back away, do so. You can leave her alive and still meet the cub later. After a long rest, check the cave again. If the goblins came through, the cub may already be on his way to the camp. If you fought the mother, spare the cub.",
+            "**If the mother attacks**, fan out so her landing can’t knock the whole party down. Leave the cub and egg alone. The mother can attack several times once enraged. Save a disabling spell for when she drops below 60% health. In **Honour Mode** her mate can join the fight, so keep someone free to protect your most vulnerable companion.",
             "Once the den is safe to approach, check the headless skeleton at **X −354, Y −111** for **The Oak Father’s Embrace**. The **Owlbear Egg** is in the nest. Keep an eye on your camp supplies when resting if you want to save the egg for later."
           ],
           "exit": "Go back to the village and follow the road west across the wooden bridge.",
@@ -2819,7 +2838,8 @@
         "Owlbear_Cub",
         "Goblin_Camp",
         "Grat_the_Trader",
-        "Glowing_Shield"
+        "Glowing_Shield",
+        "Owlbear"
       ],
       "slug": "goblin-camp",
       "chart": [
@@ -2992,6 +3012,7 @@
           "text": [
             "Ask **Priestess Gut** about a cure. Follow her from the altar to her private room. She wants a private audience. If you plan to confront her here, keep the rest of the party close enough to rejoin you. She can call for help.",
             "Her potion causes sleep. A character who can fall asleep may wake up alone in a cell. Anyone immune to magical sleep risks a fight right here. You can refuse the drink. If you wake up in chains, use the cell route below, then return to this hall.",
+            "**If you fight in the chapel**, bring your companions in immediately. Gut can call for help on her first turn. Cast **Silence** over her and block the path out of its circle. Keep your caster outside. Without Silence, try to stop her turn with Hold Person. If she gets the call off, fall back inside the chapel and make reinforcements come through the door.",
             "When Gut is defeated, check her for the **Priestess’ Key**, **Absolute’s Talisman** and **Absolute’s Warboard**. The key opens the door to the Defiled Temple. Remember this room for the return trip."
           ],
           "exit": "Cross back to Volo’s side. Continue north past his cage to an open sarcophagus.",
@@ -3049,6 +3070,7 @@
           "text": [
             "At **X 333, Y 42**, pause before you approach the desk. Keep the grove’s location to yourself to resolve this here. If Sazza is present, she can reveal it herself. Speak up for her if you want her spared and check for **Assassin’s Touch** from her escort quest.",
             "**If Minthara has already left for the grove**, stop this loop. Speak to Halsin before resting. The raid advances after a long rest. Go back to the grove gate to defend the refugees. An empty desk doesn’t mean you’ve defeated her.",
+            "**For a fight inside the study**, deal with the patrolling Scrying Eye before it can alert the hall. Bring Minthara onto solid ground away from the bridge. Leave your casters across the gap and put a durable companion between them and her. Hold Person can buy you a turn. If she resists, concentrate on her before she reaches the back line. Dropping the bridge under her costs you the recruitment option and her equipment.",
             "If Minthara is still here and you want the chance to recruit her at Moonrise Towers, use the game’s **Non-Lethal Attacks** passive for the final melee hit. Check that her status reads **Knocked Out**. Spells and ranged damage can still kill her. Avoid further damage and turn the passive off afterwards.",
             "Her equipment includes **Spidersilk Armour**, **Boots of Striding** and **Xyanyde**. Check the locked gilded chest behind her study for **The Watersparkers**. Read the **War Map** on the table. It points to a buried cache containing **Fleetfingers** in the forest at **X 79, Y 347**."
           ],
@@ -3080,9 +3102,12 @@
         {
           "anchor": "w7",
           "area": "Dror Ragzlin",
-          "title": "Finish at the throne and search beyond it",
+          "title": "Keep Ragzlin away from the pit and the rafters",
           "text": [
             "Before entering the northern throne room, check that the prisoners are out, the traders are finished and you’ve dealt with Gut and Minthara. If Ragzlin is questioning the dead mind flayer, you can guide his questions with a **DC 10 Wisdom** check. Asking about the Nautiloid’s journey can keep the conversation going.",
+            "**Before the first turn**, climb an iron ladder to put a ranged companion in the rafters. Keep the rest on solid floor with a wall behind them. Ragzlin can knock a character into the spider pit. Killing him turns the camp hostile even if no one reaches a drum.",
+            "**Open with Hold Person on Ragzlin** if the odds look good. If he resists, retreat towards the doorway so he has to come to you. Have the character above stop anyone going for the war drum, then attack Ragzlin. Avoid pushing him into a chasm if you want his key.",
+            "**Honour Mode.** Hitting one of his followers can give nearby cultists Action Surge. Draw Ragzlin more than **5 m** from them or focus on him first. If he climbs after your ranged companion, move along the beam towards a ladder before he reaches you.",
             "After defeating **Dror Ragzlin**, collect **Faithbreaker** and **Dror Ragzlin’s Key**. Head past the throne to the locked treasure gate. At **X 297, Y 68**, inspect the crates behind it individually for **Gloves of the Growling Underdog**, **Amulet of Selûne’s Chosen**, **Springstep Boots** and another piece of **Infernal Iron**.",
             "The goblins outside are hostile now. Avoid travelling to the Goblin Camp waypoint expecting a quiet return."
           ],
@@ -3099,6 +3124,11 @@
             "Amulet of Selûne’s Chosen",
             "Springstep Boots",
             "Infernal Iron"
+          ],
+          "bonusSheet": "fights",
+          "bonus": [
+            2,
+            "Check the distance to the edge. Ragzlin can send a companion over it in one blow."
           ]
         },
         {
@@ -3107,7 +3137,7 @@
           "title": "Collect the rewards you left behind",
           "text": [
             "With the three leaders dealt with, report to Halsin in the pens if he’s still there. If he’s already gone, meet him at the Emerald Grove. Use the grove’s nearby waypoint once you’re clear of combat.",
-            "Speak to Zevlor about the refugees. Before moving on, visit Rath in the Inner Sanctum for the **Rune of the Wolf** if you haven’t opened the vault. Finish any business with the tieflings before agreeing to the celebration.",
+            "Accept the refugees’ reward from Zevlor to receive **Wapira’s Crown**. Refusing the gold also gives up the helmet. Before moving on, visit Rath in the Inner Sanctum for the **Rune of the Wolf** if you haven’t opened the vault. Finish any business with the tieflings before agreeing to the celebration.",
             "For the Underdark, find your way back to Gut’s chapel on the west side of the altar. If you’re still in the sanctum, you can open the temple shortcut before leaving for the grove."
           ],
           "exit": "At the back of the chapel, look for a locked door near **X 253, Y −7**.",
@@ -3125,7 +3155,9 @@
             ]
           ],
           "id": "sanctum-return",
-          "stash": []
+          "stash": [
+            "Wapira’s Crown"
+          ]
         }
       ],
       "refs": [
@@ -3135,7 +3167,10 @@
         "Save_the_Goblin_Sazza",
         "Defeat_the_Goblins",
         "Non-Lethal_Attacks",
-        "Trinzas"
+        "Trinzas",
+        "Priestess_Gut",
+        "Minthara/Combat",
+        "Ragzlin"
       ],
       "slug": "shattered-sanctum",
       "chart": [
@@ -3368,6 +3403,10 @@
           "caption": "The long descent ends inside the outpost. Find the waypoint before heading out.",
           "choices": [
             [
+              "fort-w3",
+              "Search the outpost before heading outside"
+            ],
+            [
               "sanctum-return",
               "Report back to Halsin"
             ],
@@ -3589,6 +3628,7 @@
           "area": "Dread Hollow",
           "title": "Take bark for the forge and look for Filro",
           "text": [
+            "**Before climbing the branch**, spread out on the broad ledge. Filro can catch a group in Hypnotic Pattern or knock someone off with Thunderwave. If the hook horrors jump in, keep one companion between them and your casters while the others interrupt Filro. If he disables someone, damage him to try to break concentration. Leave the blooms on the tree until you finish casting.",
             "At the giant blue tree, climb out along the thick branch near **X −14, Y −138**. Examine the trunk for **Sussur Tree Bark**. The bright flowers are **Sussur Blooms**. Carrying a fresh one suppresses nearby spellcasting. It’s the bark you need for Highcliff’s forge in the village.",
             "Look for **Filro the Forgotten** among the hook horrors. If you defeat him, search him for the **Icy Crystal**. Keep it even if you haven’t found the other two pieces yet."
           ],
@@ -3707,7 +3747,8 @@
         "Helmet_of_Autonomy",
         "Slippery_Chain_Shirt",
         "Shadow_of_Menzoberranzan",
-        "Mourning_Frost"
+        "Mourning_Frost",
+        "Filro_the_Forgotten"
       ],
       "slug": "underdark",
       "chart": [
@@ -3914,9 +3955,11 @@
         {
           "anchor": "w7",
           "area": "Broken window · Optional",
-          "title": "Find the petrified drow beyond the western wall",
+          "title": "Break the Spectator’s hold on the drow",
           "text": [
             "Climb through the broken window on the west side. Look down before jumping to the ledge. Regroup before approaching the stone figures. The **Spectator** encounter can start as you approach, and the drow can wake during it.",
+            "**Once you can act**, check which drow the Spectator has freed. If one is fighting for it, a small hit breaks the charm. Try a single Magic Missile dart on that drow and put the others into the Spectator. Don’t hit anyone who’s already free. Keep Dhourn alive if you want to ask about the forge.",
+            "Keep the party spread out and concentrate on the Spectator between rescues. **In Honour Mode**, watch its Paranoid Dreams counter. At five stacks it can unleash several rays. Avoid feeding it a flurry of small hits. Spend a turn helping a disabled companion if you need to recover.",
             "After the encounter, search the Spectator for **The Spectator Eyes**. Find **Dhourn** among the drow. He carries the **Icy Helve** for Mourning Frost and a **Memory Shard** with a lead on the Adamantine Forge. If he survives, speak to him about his research. Getting the shard through dialogue doesn’t guarantee you the helve.",
             "If Dhourn dies, check his inventory for both items. Once back at the outpost, leave by the main gate to reach the sword terrace and the path north."
           ],
@@ -3943,6 +3986,11 @@
             "The Spectator Eyes",
             "Icy Helve",
             "Memory Shard"
+          ],
+          "bonusSheet": "fights",
+          "bonus": [
+            3,
+            "Check the condition on each drow as the stone wears off. One small hit can bring a charmed drow back to your side."
           ]
         }
       ],
@@ -3952,7 +4000,10 @@
         "Helmet_of_Smiting",
         "Sel%C3%BBnite_Key",
         "Icy_Helve",
-        "The_Spectator_Eyes"
+        "The_Spectator_Eyes",
+        "Dhourn",
+        "Spectator",
+        "Ocular_Nightmare"
       ],
       "slug": "sel-nite-outpost",
       "chart": [
@@ -4044,6 +4095,7 @@
           "text": [
             "The duergar are waiting near **X 11, Y −195**. A **DC 20 Perception** check can reveal the ambush. With Glut in the party, Gekh can turn hostile immediately. If you want to hear him out, leave Glut at the colony.",
             "Gekh is looking for the missing boots. Showing him what you know can get you access to the boat. If you’re here for Spaw, simply talking your way past won’t complete his request. Resolve the duergar encounter before reporting back.",
+            "**Fighting for Spaw?** Keep your ranged characters on the upper ledge and open on Gekh. If he acts first he can raise the bodies around the village. Hold Person can stop him before that happens. If the corpses are already up, use Turn Undead or block the climb with one companion while the others concentrate on Gekh. Finish the remaining duergar and report to Spaw before taking the boat.",
             "If Gekh falls, check him for **Exterminator’s Axe** and the **Duergar Antidote**. If Thulla is still sick, go straight back to her with it. If you already cured her, keep the Boots of Speed handy."
           ],
           "exit": "If Glut came along, speak to him here once the fighting ends. Otherwise head for the shoreline.",
@@ -4147,7 +4199,8 @@
         "Decrepit_Village",
         "Spattered_Diary",
         "Avenge_Glut%27s_Circle",
-        "Defeat_the_Duergar_Intruders"
+        "Defeat_the_Duergar_Intruders",
+        "Gekh_Coal"
       ],
       "slug": "decrepit-village",
       "chart": [
@@ -4409,7 +4462,9 @@
           "text": [
             "**First reply.** Choose the line beginning **“Or art thou friend”** from the bedroom play. Bernard recognises you and the Animated Armours stand down. If the line is missing, a bard may remember it with a passive DC 18 History check. If you’re still downstairs, read the play before coming up.",
             "**For the ring**, choose the question beginning **“How can I trust?”** from the Threadbare Book. Look on the table beside Bernard for **Guiding Light**. Make sure it’s in your inventory. If you’re already on friendly terms and only that question is missing, ride down, read the book and return.",
-            "**Avoid the line about a light in every living thing** if you want to stay friendly. It comes from Evil’s Ascent and makes Bernard and the armour hostile. If you’re already in combat, the friendly route isn’t required for the basement. Defeating Bernard lets you collect the ring and **Light of Creation**."
+            "**Avoid the line about a light in every living thing** if you want to stay friendly. It comes from Evil’s Ascent and makes Bernard and the armour hostile. If you’re already in combat, the friendly route isn’t required for the basement. Defeating Bernard lets you collect the ring and **Light of Creation**.",
+            "**If Bernard attacks**, spread out along the outer wall, clear of the drop. Step outside his Static Discharge Aura before ending a turn. If you brought an extra fresh Sussur Bloom, drop it by an Animated Armour to disable it. Keep your caster away from the bloom. Otherwise pick off the nearest armour while Bernard’s aura is active and close in when it fades.",
+            "**Honour Mode.** Bernard’s first attacker each round can be hit by Leaping Static. Keep that companion more than **6 m** from the others so the lightning can’t jump between them."
           ],
           "exit": "Before riding down, check the table and the corner behind the armour.",
           "source": "Arcane_Tower#Bernard%27s_commands",
@@ -4530,7 +4585,9 @@
         "Guiding_Light",
         "Skybreaker",
         "Club_of_Hill_Giant_Strength",
-        "Help_Omeluum_Investigate_the_Parasite"
+        "Help_Omeluum_Investigate_the_Parasite",
+        "Bernard",
+        "Sussur_Bloom"
       ],
       "slug": "arcane-tower",
       "chart": [
@@ -4585,6 +4642,10 @@
         [
           "grym-w4",
           "Nere just warned me"
+        ],
+        [
+          "grym-nere",
+          "I’m fighting Nere"
         ],
         [
           "grym-w3",
@@ -4764,18 +4825,22 @@
         {
           "anchor": "w4",
           "area": "Nere’s cave-in",
-          "title": "Finish the rescue before leaving the area",
+          "title": "Set up the rescue before Nere emerges",
           "text": [
             "When Nere contacts you through the rubble at **X −635, Y 311**, treat the rescue as urgent. A long rest or leaving Grymforge advances the timer. The first warning is your cue to finish now. Another long rest or trip out of the area can leave Nere dead and the gnomes gone.",
-            "**Before clearing the rocks**, confirm Brithvar is ready if you made a deal. Check that the workers have moved clear. Use the quest item from Philomeen to complete the cave-in objective, or inspect the rubble’s **Medium Toughness**. A force spell needs to deal at least **22 damage in a single hit** to make progress. Small hits won’t add up.",
-            "**As soon as Nere emerges**, intervene when he threatens the gnomes. Staying silent can cost the entire group. Meerna’s fate in the opening scene is scripted. You can still save the others.",
-            "If you made the deal, support Brithvar when he intervenes. If you want the myconid reward, keep Nere’s body out of the lava so you can return the proof."
+            "**Before you clear the rubble**, confirm Brithvar’s support if you made a deal. Ungroup your party. Look for the ladder up to the ledge overlooking the dig. Put a spellcaster or archer there, a few steps back from the edge. Keep your speaker below with solid ground behind them. Thrinn can push a whole group into the lava.",
+            "**Once the workers are clear**, use Philomeen’s vial or the reserve supplies. If you use a force spell instead, the rubble’s **Medium Toughness** requires at least **22 damage in one hit**. Separate hits from Magic Missile won’t add up.",
+            "**When Nere threatens the gnomes**, speak up immediately. You can save the others after Meerna’s death. Back Brithvar when he intervenes to get the rebels on your side. If you skipped his deal, expect to face Nere and all the duergar together."
           ],
-          "exit": "After combat, stay in the room. The survivors still need to be released.",
+          "exit": "If combat has started, check who’s hostile in the turn order before you move.",
           "source": "Free_True_Soul_Nere",
           "image": null,
           "caption": null,
           "choices": [
+            [
+              "grym-nere",
+              "Fight Nere · first turn and counters"
+            ],
             [
               "grym-w2",
               "Check Brithvar’s agreement"
@@ -4794,6 +4859,40 @@
             ]
           ],
           "id": "grym-w4",
+          "stash": [],
+          "bonusSheet": "fights",
+          "bonus": [
+            0,
+            "Keep solid ground behind your speaker. Send a companion to the ledge before opening the cave-in."
+          ]
+        },
+        {
+          "anchor": "nere",
+          "area": "Nere fight strategy",
+          "title": "How to beat Nere and keep the gnomes alive",
+          "text": [
+            "**First turn.** If you have lava behind you, move towards the entrance stairs before **Sergeant Thrinn** can knock you in with Thunderwave. Spread out on the stone floor. Check who turned hostile before casting anything that might catch the gnomes or Brithvar’s rebels.",
+            "**With Brithvar**, let his rebels occupy the guards. Try **Hold Person** on Nere from the ledge. If it lands, keep the caster back to protect their concentration. While Nere is paralysed, hits from within **3 m** become critical hits. Check for his shields before closing in.",
+            "**No rebels, no spell, or Nere resisted?** Regroup at the entrance stairs. Leave one sturdy companion at the bottom and move the others uphill so fewer enemies can reach them. Focus on one Mind Master at a time, **Dunnol** or **Fonmara**. They can force a companion to attack an ally. Once they’re down, focus on Nere. Keep him on solid ground so you can collect the myconids’ proof.",
+            "**A companion switched sides?** Look for **Coerced**. Any non-psychic damage breaks Nere’s **Wicked Coercion**. If they can spare the health, aim one dart of **Magic Missile** at your companion and the rest at enemies. If they only made one attack under Mind Mastery and have no Coerced condition, leave them alone.",
+            "**Hitting Nere hurts you?** His **Shield of Screams** adds 3 Armour Class and deals 2d6 psychic damage back on melee hits. Switch to ranged attacks or use Magic Missile to bypass his Armour Class while the shield lasts.",
+            "**Honour Mode · Three copies appeared.** Pause attacks on Nere while **Psionic Visage** is active. He ignores physical damage. Shattering a copy can knock the attacker and nearby allies backwards, even at range. Spend the rest of the round on the duergar or move away from the lava. The copies disappear at the start of Nere’s next turn and can return when he’s attacked again."
+          ],
+          "exit": "When the fight ends, stay at the dig. Settle the gnomes’ freedom before you loot or rest.",
+          "source": "Nere#Attacks_and_actions",
+          "image": null,
+          "caption": null,
+          "choices": [
+            [
+              "grym-free",
+              "Get the gnomes released"
+            ],
+            [
+              "grym-w4",
+              "Go back to the setup"
+            ]
+          ],
+          "id": "grym-nere",
           "stash": []
         },
         {
@@ -5080,6 +5179,8 @@
           "text": [
             "Open the **Lava Valve**. When Grym steps into the lava, check for **Superheated**. Without it, Grym is immune to damage. If the lava recedes, reopen the valve and draw Grym across it again.",
             "Watch **Prime Target**. Grym generally pursues the last character who hit it. Have a character on the opposite side of the central platform draw its attention. Once Grym is over the middle and still Superheated, get everyone clear of the centre and pull the Forge Lever. Check its position and status again before repeating.",
+            "**Grym walked past the hammer?** Check who hit it last. A reaction can change Prime Target. Set opportunity attacks to Ask, turn down any that would pull Grym off course, then make the companion across the centre land the final hit before Grym moves.",
+            "**Without the hammer**, wait for Superheated and use bludgeoning damage. If the status disappears, spend the turn drawing Grym through fresh lava. In **Honour Mode**, losing its temporary hit points triggers a shockwave. Move your party off the platform edges before breaking through.",
             "If you want the achievement **A Grym Fate**, defeat Grym without using the forge hammer against it. You still need Superheated. Keep everyone on the raised areas and watch for Magma Mephits."
           ],
           "exit": "Once the encounter ends, check Grym for the **Grymskull Helm** and the mould chamber for your first item.",
@@ -5159,7 +5260,18 @@
         "The_Adamantine_Forge",
         "Mithral_Ore",
         "Grym",
-        "Help_the_Cursed_Monk"
+        "Help_the_Cursed_Monk",
+        "Nere",
+        "Thrinn",
+        "Dunnol",
+        "Fonmara",
+        "Hold_Person",
+        "Wicked_Coercion",
+        "Shield_of_Screams",
+        "Psionic_Visage",
+        "Shatter_Visage",
+        "Magic_Missile",
+        "Adamantine_Reverberation"
       ],
       "slug": "grymforge",
       "chart": [
@@ -5222,6 +5334,828 @@
         "w6": "e0bcdaa739b2e332f9a47aa0de3fcc2365d6646ecfb283663af7741f2ea1c28a",
         "w7": "d39c0ff22316793976f4d462a0be28ae19019621ed3f2b099ecdf517918cd6e5",
         "w8": "6f35d0243473aea53b22a3f858dde045128adb5a90a4e6fe9528ebbe4d215417"
+      }
+    },
+    {
+      "key": "road",
+      "name": "The Risen Road",
+      "intro": "Follow the water to Karlach or the tracks to the missing caravan. Keep the strongbox sealed if you want the Zhentarim reward.",
+      "jump": [
+        [
+          "road-w2",
+          "Find the ring"
+        ],
+        [
+          "road-w3",
+          "Recruit Karlach"
+        ],
+        [
+          "road-w6",
+          "Get past Flind"
+        ],
+        [
+          "road-w7",
+          "I have the shipment"
+        ],
+        [
+          "rest-w1",
+          "The inn is burning"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Broken bridge",
+          "title": "Choose the river path or the wrecked caravan",
+          "source": "The_Risen_Road",
+          "text": [
+            "Head north from the Blighted Village and jump the gap in the bridge at **X −6, Y 493**. Stop on the far bank. The road climbing past the broken wagons leads to the gnolls. The lower trail along the water leads to a hidden ring and Karlach.",
+            "**Here for Karlach?** Stay low and follow the river east. If you’re still near Scratch, you can skip the bridge entirely by jumping across the stream on the rocks at **X 78, Y 489**.",
+            "**Taking the high road?** At **X 4, Y 517**, check the bloated hyenas before rummaging through the wagons. Gnolls are about to emerge. You can end the first animal’s suffering in dialogue. Clerics and paladins can bless it instead. Once the fight starts, stop the one healthy hyena from running north for reinforcements. Then deal with the bloated ones before they transform. The knotted roots near **X 35, Y 515** lead back down to the river."
+          ],
+          "exit": "If you’ve already entered the courtyard of the burning inn to the west, rescue the people inside before you travel anywhere else.",
+          "choices": [
+            [
+              "road-w2",
+              "Stay by the water"
+            ],
+            [
+              "road-w6",
+              "Follow the pack north"
+            ],
+            [
+              "rest-w1",
+              "The inn is burning"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "road-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Under the bushes",
+          "title": "Look for a rib cage at the waterline",
+          "source": "Smuggler%27s_Ring",
+          "text": [
+            "Stand below the knotted roots and walk east to **X 57, Y 516**. Turn the camera towards the bank. There’s a skeleton almost entirely inside a bush. Select the bones directly to take the **Smuggler’s Ring**.",
+            "Coming from Karlach, stay on the northern bank and walk west instead. If you’re beside the wrecked carts, you’re one level too high.",
+            "The ring adds **+2 to Stealth and Sleight of Hand** at the cost of **1 Charisma**. Give it to your lockpicker or take it off before your next important conversation."
+          ],
+          "exit": "Follow the bank east towards a fallen tree across the stream.",
+          "choices": [],
+          "image": 1,
+          "caption": "Search the skeleton under the leaves. The ring is in its inventory.",
+          "id": "road-w2",
+          "stash": [
+            "Smuggler’s Ring"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Fallen tree",
+          "title": "Hear Karlach out before siding with Wyll",
+          "source": "Karlach",
+          "text": [
+            "Follow the lower path past the foot of the tollhouse hill. Cross the fallen tree to the wounded tiefling at **X 111, Y 503**. If Anders sent you here, talk to her before deciding whether to carry out his request.",
+            "**To keep both companions**, let the connection between your tadpoles show you what happened. Tell Wyll he’s been misled and agree to help Karlach with the people hunting her. You can resolve the confrontation without a roll. If Wyll stayed behind, be ready to back her up in camp.",
+            "If you sided with the raiders at the Grove, provoked the fighting inside it or let the Rite of Thorns finish, she can refuse to join. If you’ve already dealt with Anders, tell her what happened."
+          ],
+          "exit": "Cross back over the log and take the uphill path. Pause before you reach the bridge to the tollhouse.",
+          "choices": [
+            [
+              "toll-w1",
+              "Look for the key"
+            ],
+            [
+              "road-w6",
+              "I already dealt with Anders"
+            ]
+          ],
+          "image": 2,
+          "caption": "Let Karlach explain why the people on the hill are following her.",
+          "id": "road-w3",
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "Tollhouse approach",
+          "title": "Pocket the key on the climb",
+          "source": "Hunt_the_Devil",
+          "text": [
+            "Search the dirt beside the rock around **X 101, Y 524** for the **Toll Collector’s Key**. It blends into the path. Move the camera low and check the ground even if the item labels show nothing.",
+            "At the building, **bringing Karlach to Anders** can take you straight into a confrontation. For evidence first, leave her outside and use Speak with Dead on the fallen member of his party in the adjoining room. If you help Karlach, you can collect the **Sword of Justice** from Anders afterwards."
+          ],
+          "exit": "Take the tollhouse walkthrough for the conversation choices and the safe place to wait after the fight.",
+          "choices": [
+            [
+              "toll-w2",
+              "Investigate Anders"
+            ],
+            [
+              "toll-w4",
+              "Karlach is running around the building"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "road-w4",
+          "stash": [
+            "Toll Collector’s Key",
+            "Sword of Justice"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Balcony and cellar",
+          "title": "Check the balcony before going below",
+          "source": "Gloves_of_Heroism",
+          "text": [
+            "Once the rooms are safe, walk out onto the upper balcony at **X 109, Y 550** for a **Soul Coin**. Back in the room where you met Anders, open the floor hatch. Use the key on the vault door downstairs.",
+            "In the second room beyond the door, split the party and sit one person on each stone chair. Keep them seated while a third character checks the pressure plate just inside the opening. Look in the wooden chest at the back for the **Gloves of Heroism**."
+          ],
+          "exit": "Leave by the same hatch. Cross back towards the fork at X 55, Y 533 and follow the tracks north.",
+          "choices": [
+            [
+              "toll-w5",
+              "The vault door is locked"
+            ],
+            [
+              "toll-w6",
+              "The wall keeps shutting"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "road-w5",
+          "stash": [
+            "Soul Coin",
+            "Gloves of Heroism"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Caravan cave",
+          "title": "Choose which side of the cave to enter",
+          "source": "The_Risen_Road",
+          "text": [
+            "The bloody symbol at **X 30, Y 576** marks the approach. Look uphill. Rugan and Olly are holding the mouth of the cave at **X 32, Y 608**. If you want to save them, avoid directing the pack into the cave.",
+            "**Approach from outside** for a chance to turn Flind against her own pack. Put a companion with a tadpole nearest her. When the mental link opens, direct her hunger towards the other gnolls. If the link fails or she resists, stay together on the high ground and keep the approach to the cave clear.",
+            "**If Flind stays hostile**, look for the gnoll hunters above the cave. They can hit a single companion three times. Move your wounded characters behind the rocks and interrupt the nearest hunter first. Have a sturdy companion keep Flind away from the guards while the rest of the party finishes one threat at a time.",
+            "**Come in behind the guards** through the boarded opening at **X 50, Y 570** instead. Send one scout. Check for **two tripwires** along the tunnel before bringing the party up. A rolling boulder can sweep the corridor. Agree to help Rugan when he challenges you. Refusing can turn the guards against you as well."
+          ],
+          "exit": "Even if Flind helped you, stay near her for a second conversation when the other gnolls are gone.",
+          "choices": [],
+          "image": 3,
+          "caption": "The open approach puts Flind between you and the two caravan guards.",
+          "id": "road-w6",
+          "stash": []
+        },
+        {
+          "anchor": "loot",
+          "area": "Cave mouth",
+          "title": "Check three separate loot spots",
+          "source": "Speedy_Reply",
+          "text": [
+            "The second conversation can send Flind away or turn the encounter against her. Letting her run ends the danger but leaves you without her loot. If she dies here, check her for the **Shattered Flail** and a **Mind Flayer Parasite Specimen**.",
+            "At **X 25, Y 603**, search the dead caravan agent for **Speedy Reply**. Inside, walk past the shipment to **X 37, Y 644**. Check the ground for a poison mine before touching the locked chest with **Reason’s Grasp**.",
+            "If Rugan starts talking before you finish searching, settle the delivery first. You can come back for the other chest."
+          ],
+          "exit": "The Caravan Strongbox is the one to leave locked until you’ve decided who gets the shipment.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "road-loot",
+          "stash": [
+            "Shattered Flail",
+            "Mind Flayer Parasite Specimen",
+            "Speedy Reply",
+            "Reason’s Grasp"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "area": "The missing shipment",
+          "title": "Keep the seal intact for the Zhentarim reward",
+          "source": "Find_the_Missing_Shipment",
+          "text": [
+            "**Rugan survived.** Let him finish the delivery. Get the passphrase for the hideout, then meet Zarys under Waukeen’s Rest. This keeps the survivors out of trouble and earns you **Harold** and access to Brem’s special stock.",
+            "**Rugan died.** Try Speak with Dead for the passphrase. Pick up the whole **Caravan Strongbox** near **X 39, Y 628** and take it unopened to Zarys. Even picking its lock can cost you the reward.",
+            "**Considering a side deal?** Bargaining to split the proceeds or pressuring Rugan to hand over the cargo puts him in the hands of the Zhentarim and costs Olly his life. At the hideout you can fight to free Rugan or accept Zarys’s terms.",
+            "**Already opened it?** Expect trouble if you offer the opened shipment to Zarys. Uncorking the **Iron Flask** inside releases a hostile Spectator, even if you open it in camp."
+          ],
+          "exit": "Head west towards Waukeen’s Rest. If you need to rest, do it before entering the courtyard. The rescue takes priority over the delivery.",
+          "choices": [
+            [
+              "rest-w1",
+              "Approach the inn"
+            ],
+            [
+              "rest-w6",
+              "The rescue is over"
+            ],
+            [
+              "toll-w1",
+              "I skipped the tollhouse"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "road-w7",
+          "stash": [
+            "Caravan Strongbox",
+            "Iron Flask",
+            "Harold"
+          ]
+        }
+      ],
+      "refs": [
+        "The_Risen_Road",
+        "Smuggler%27s_Ring",
+        "Karlach",
+        "Hunt_the_Devil",
+        "Speedy_Reply",
+        "Find_the_Missing_Shipment",
+        "Iron_Flask",
+        "Harold",
+        "Flind",
+        "Gnoll_Hunter"
+      ],
+      "slug": "risen-road",
+      "chart": [
+        "Bridge, river and cave",
+        [
+          -6,
+          493,
+          "Bridge",
+          "w1"
+        ],
+        [
+          57,
+          516,
+          "Ring",
+          "w2"
+        ],
+        [
+          111,
+          503,
+          "Karlach",
+          "w3"
+        ],
+        [
+          82,
+          597,
+          "Waypoint",
+          "w4"
+        ],
+        [
+          50,
+          570,
+          "Side entrance",
+          "w6"
+        ],
+        [
+          25,
+          603,
+          "Caravan agent",
+          "loot"
+        ],
+        [
+          37,
+          644,
+          "Gloves",
+          "loot"
+        ]
+      ],
+      "reviewed": {
+        "w1": "2e73ed86679fa27f2be86d82fecf770e035174d4f2d11c0b82cc535ecf710591",
+        "w2": "d8c90ea21596ec5a2e0ed5c439e1e1d3c6560428cb82835cca507c6ad82189c1",
+        "w3": "c5c640583d7de6c7a17101b81b954e408b6a37f45e84800c8fb2775cb6280ea8",
+        "w4": "4d2de40ec8a2d3224801dcca87fb5eb33a650a2760c3194a1ebe200eb27073ef",
+        "w5": "9b61c7920a132935f2420625a95ebbfca8490f68585af4073a6fb9c4c4698c82",
+        "w6": "1e7e1452eb182fd3d7548800cad85c0a2dffa9c135f42c2f6ec3bd5418b6b950",
+        "w7": "c561965e03f3c2a300b1a35ce47094f957176be44647904129465dd1670088a8"
+      }
+    },
+    {
+      "key": "toll",
+      "name": "Tollhouse",
+      "intro": "Get the truth about the paladins, keep Karlach and open the treasury without trapping your party inside.",
+      "jump": [
+        [
+          "toll-w1",
+          "Find the key"
+        ],
+        [
+          "toll-w2",
+          "Question the dead"
+        ],
+        [
+          "toll-w4",
+          "Karlach is raging"
+        ],
+        [
+          "toll-w5",
+          "Open the vault"
+        ],
+        [
+          "toll-w6",
+          "Solve the two chairs"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "River path",
+          "title": "Find the little key below the tollhouse",
+          "source": "Toll_Collector%27s_Key",
+          "text": [
+            "From the Risen Road waypoint, face the tollhouse and follow the slope down towards the river where Karlach is resting. Around **X 101, Y 524**, slow down and inspect the dirt by the rock. The **Toll Collector’s Key** can be hard to spot even with labels on.",
+            "If you’re coming up from Karlach, cross the log, follow the path uphill and check the same stretch before you reach the building. Already downstairs? Leave a party member at the vault and send one person back up for the key."
+          ],
+          "exit": "Decide who goes inside before walking up to Anders. Bringing Karlach changes the conversation.",
+          "choices": [
+            [
+              "road-w3",
+              "Meet Karlach first"
+            ],
+            [
+              "toll-w5",
+              "Already in the cellar"
+            ]
+          ],
+          "image": 1,
+          "caption": "Search the ground on the slope between the river and the road.",
+          "id": "toll-w1",
+          "stash": [
+            "Toll Collector’s Key"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "area": "Back room",
+          "title": "Test the paladins’ story before accusing anyone",
+          "source": "Hunt_the_Devil",
+          "text": [
+            "If you haven’t recruited Karlach, you can hear Anders’s account, trade with Cyrel and leave to hear the other side. If she’s with you, split the group outside. Once you’ve recruited her, even approaching Anders alone can lead to combat.",
+            "For evidence, find the dead member of Anders’s party in the room beside his. Cast **Speak with Dead** and ask who the group serves. A cleric of Tyr can also challenge Anders to recite his faith’s teachings.",
+            "Playing a paladin? Learn who Anders serves and talk to him before starting a fight. Striking first without the truth can put a Devotion oath at risk, and skipping the conversation can break an Ancients oath."
+          ],
+          "exit": "Once you expose the lie, be ready for Anders, Cyrel and Trynn to turn on you.",
+          "choices": [
+            [
+              "road-w3",
+              "Hear Karlach’s account"
+            ]
+          ],
+          "image": 2,
+          "caption": "The door beside Anders leads to a witness who can still answer questions.",
+          "id": "toll-w2",
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "Main hall",
+          "title": "Keep Karlach and still collect the reward",
+          "source": "Hunt_the_Devil",
+          "text": [
+            "**To recruit Karlach**, refuse Anders’s demand for her head. Bring her back into the group if she’s waiting outside. Keep fragile companions out of his immediate reach and give them a clear view from the upper level. Anders can land several hard hits in a single turn. Try to stop him acting with Hold Person before he closes the distance.",
+            "**If you side with Anders**, bringing him Karlach’s head earns the **Sword of Justice** and ends her companion story. You can get the same reward by helping her and searching Anders afterwards."
+          ],
+          "exit": "With Karlach present, get everyone else out of the building as soon as the fight ends. Come back for the loot.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "toll-w3",
+          "stash": [
+            "Sword of Justice"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Balcony",
+          "title": "Wait outside until the flames stop",
+          "source": "The_Risen_Road",
+          "text": [
+            "Karlach can spend **ten turns** smashing furniture and leaving fire behind her. Ungroup the others and move them clear of the doorway. Wait out the rampage before heading back through the rooms.",
+            "Check Anders if you left in a hurry. Then climb upstairs and walk out onto the balcony. Pick up the **Soul Coin** near **X 109, Y 550** while standing on that level. Selecting it through the floor from below can leave your character stuck."
+          ],
+          "exit": "Go back to the room where you first saw Anders. Look for the wooden hatch in the floor.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "toll-w4",
+          "stash": [
+            "Soul Coin"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Cellar door",
+          "title": "Use the key beyond the hatch",
+          "source": "The_Risen_Road",
+          "text": [
+            "Descend through the **Ornate Wooden Hatch**. The dead toll collector in the first room confirms you’re on the right side of the vault. The key opens the door ahead. Lockpicks won’t open it.",
+            "**Missing the key?** Return up the slope from Karlach’s log crossing and search near **X 101, Y 524**. If you don’t want to backtrack, inspect the vault door. You can break it down if your party can deal enough damage.",
+            "Walk through the first chamber into the second. Watch for the floor vents. The trigger you need to worry about is on the other side of the hidden wall."
+          ],
+          "exit": "At the far end, turn the camera until you can see both stone chairs at once.",
+          "choices": [
+            [
+              "toll-w1",
+              "Backtrack to the key"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "toll-w5",
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "area": "Stone chairs",
+          "title": "Keep both seats occupied until the scout returns",
+          "source": "Gloves_of_Heroism",
+          "text": [
+            "Split the party. Seat one companion on each throne, near **X −664, Y −407** and **X −664, Y −400**. As the wall slides away, switch to a third character. With a smaller group, place an object on each seat instead. If the wall closes when you move, check whether one of the seated companions stood up to follow you.",
+            "**Stop at the threshold.** Look for the Marble Plate immediately inside. Disarm it or jump clear. Pressing it fills the rooms behind you with toxin, right where your seated companions are waiting.",
+            "Open the wooden chest at the rear near **X −674, Y −401** for the **Gloves of Heroism**. Check the treasury for a **Greataxe +1** and gold. Bring the scout back out before moving either sitter. If someone gets stuck, use a companion outside to put weight back on both chairs. There’s no release inside."
+          ],
+          "exit": "Return to the road. If you passed the gnolls earlier, follow their tracks north from the junction below the tollhouse.",
+          "choices": [
+            [
+              "road-w6",
+              "Find the caravan survivors"
+            ],
+            [
+              "rest-w1",
+              "Head west to Waukeen’s Rest"
+            ]
+          ],
+          "image": 3,
+          "caption": "Both chairs need weight at the same time. Keep someone outside until the treasury is empty.",
+          "id": "toll-w6",
+          "stash": [
+            "Gloves of Heroism",
+            "Greataxe +1"
+          ]
+        }
+      ],
+      "refs": [
+        "The_Risen_Road",
+        "Toll_Collector%27s_Key",
+        "Hunt_the_Devil",
+        "Anders",
+        "Soul_Coin",
+        "Gloves_of_Heroism"
+      ],
+      "slug": "tollhouse",
+      "chart": [
+        "Outside the tollhouse",
+        [
+          82,
+          597,
+          "Waypoint",
+          "w2"
+        ],
+        [
+          109,
+          550,
+          "Balcony",
+          "w4"
+        ],
+        [
+          101,
+          524,
+          "Key",
+          "w1"
+        ],
+        [
+          111,
+          503,
+          "Karlach",
+          "road-w3"
+        ]
+      ],
+      "reviewed": {
+        "w1": "82317480b8bd51a20edcaf5e82ec94ceb278274dcac9eeaea07e115247958235",
+        "w2": "50948d943005e6a61c4262e75aa847faf799ccbd4df03a935522963b540caf9d",
+        "w3": "cc3b26d79b313ebf793f3ef3963aa9b50568fcde47a7d59976e44f23d419cfdf",
+        "w4": "33d8336d582eff3b0fc4a3246bdebb56131d8a30758b51edc20ba46fb87c951f",
+        "w5": "0a4ebd612aa5d7c1f8110895b2e8cb77f40e959163ef4c745a01034f11ac1e07",
+        "w6": "460ede0082e9e7b907c3dc13ab3405cc88168dfe7be7646db625d23d57cc0544"
+      }
+    },
+    {
+      "key": "rest",
+      "name": "Waukeen’s Rest",
+      "intro": "Stay in the courtyard until both survivors are safe. Follow the guards to Florrick, then reach Benryn from the west building.",
+      "jump": [
+        [
+          "rest-w1",
+          "The door won’t open"
+        ],
+        [
+          "rest-w2",
+          "Find Florrick"
+        ],
+        [
+          "rest-w3",
+          "Get Benryn out"
+        ],
+        [
+          "rest-w4",
+          "Choose a reward"
+        ],
+        [
+          "rest-late",
+          "I came back too late"
+        ],
+        [
+          "rest-w6",
+          "Find the hideout"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Inn courtyard",
+          "title": "Make both rescues before leaving the courtyard",
+          "source": "Waukeen%27s_Rest",
+          "text": [
+            "Follow the road west from the gnolls. **Once you enter the inn courtyard, stay here until both survivors are outside the fire.** A trip to camp, fast travel, a long rest or slipping into the Zhentarim basement can cost both lives. Leave the loot for later.",
+            "Walk up to the guards at the double doors. If Wyll is with you, ask him to get them open. Otherwise try **Strength 10** to help the Fists. The group only gets one attempt. If it fails, jump onto the gallery above the entrance near **X −72, Y 605** and break through the boards. Another way in is to clear the wine barrel blocking the side entrance and use the crates to climb upstairs.",
+            "**Two rescues, two doors.** Follow the guards upstairs to Florrick first. Leave the hot door beside the top of the stairs closed. Opening it sends a blast across the landing and starts the fire spreading through Benryn’s room.",
+            "If you’re looking for **Svartlebee’s Woundseeker**, Gauntlet Yeva carries it here. It isn’t a rescue reward. Trying to make her drop it and taking it risks trouble with the guards. She can leave after the rescue. The route below keeps the Fists friendly."
+          ],
+          "exit": "Take the stairs at the back of the main room. Keep the group of guards in sight.",
+          "choices": [
+            [
+              "rest-w2",
+              "Follow the guards"
+            ],
+            [
+              "rest-w3",
+              "I opened the hot door"
+            ],
+            [
+              "rest-late",
+              "The inn has burned down"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "rest-w1",
+          "stash": [
+            "Svartlebee’s Woundseeker"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "area": "Upstairs landing",
+          "title": "Break the door the guards gather around",
+          "source": "Rescue_the_Grand_Duke",
+          "text": [
+            "Follow the Fists along the upper floor until they bunch up outside the room around **X −57, Y 618**. Select the damaged door itself and break through. You’ll see **Counsellor Florrick** come out and head down with the guards.",
+            "There’s no need to search that room for Duke Ravengard. Return to the courtyard with Florrick. If her conversation starts now, choose your reward and stay in the courtyard. The second rescue starts in the building on the west side.",
+            "If the landing already exploded, go straight to Benryn. You have very little time to pull him free once the door opens."
+          ],
+          "exit": "For a safer entrance to Benryn’s room, look west across the courtyard for the building that’s still standing.",
+          "choices": [
+            [
+              "rest-w4",
+              "Florrick is offering a reward"
+            ],
+            [
+              "rest-w3",
+              "Rescue Benryn"
+            ]
+          ],
+          "image": 1,
+          "caption": "Follow the guards to identify Florrick’s door. The cries closer to the stairs come from another room.",
+          "id": "rest-w2",
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "area": "West building",
+          "title": "Reach Benryn from behind the barricade",
+          "source": "Rescue_the_Trapped_Man",
+          "text": [
+            "**If the hot door is shut**, enter the building on the west side of the courtyard. Go upstairs to Mirileth’s body at **X −85, Y 600**. Continue across the connecting walkway and break the barricade beyond her. This side avoids the blast and gives you a direct way back out.",
+            "**If the hot door is already open**, switch to turn-based mode immediately. Send your strongest character through to the man under the fallen beams. Bring someone with an action available to help him stand. Opening the other door from the landing can knock people down the stairs.",
+            "Select the beams. Try **Strength 10** or **Investigation 15** to find leverage. If you get the bard option to pretend the beam won’t move, that leaves him to die. Tell Benryn to follow you, then use **Help** if he’s still on the floor.",
+            "When you can control Benryn, select his portrait and Dash through the cleared barricade towards Mirileth. If you came through the blast, have someone open that exit first. Make sure he reaches her room before leaving him."
+          ],
+          "exit": "If Florrick is still upstairs, free her now. Once both are safe, you can take your time with the chests.",
+          "choices": [
+            [
+              "rest-w2",
+              "Florrick is still trapped"
+            ],
+            [
+              "rest-loot",
+              "Find Hamarhraft"
+            ]
+          ],
+          "image": 2,
+          "caption": "Lifting the beam is only the first step. Check that Benryn gets up and reaches the adjoining building.",
+          "id": "rest-w3",
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "Courtyard reward",
+          "title": "Choose the reward your party can use",
+          "source": "Waukeen%27s_Rest",
+          "text": [
+            "Talk to Florrick outside. She explains where the Duke went. You get **one** of the following rewards for saving her. If you’re playing an Oath of the Crown paladin, hear her out and agree to help with the rescue.",
+            "**The Spellsparkler** suits a caster who deals spell damage often. It’s my pick for a character using Magic Missile regularly.",
+            "**The Joltshooter** suits a proficient longbow user who attacks from range each turn. **The Sparky Points** is the melee choice. Its Lightning Charges don’t trigger when you throw the trident."
+          ],
+          "exit": "If you haven’t seen Benryn reach Mirileth’s room, go back for him before heading to the barns.",
+          "choices": [
+            [
+              "rest-w3",
+              "Return to Benryn"
+            ],
+            [
+              "rest-w5",
+              "Find the dowry"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "rest-w4",
+          "stash": [
+            "The Spellsparkler",
+            "The Joltshooter",
+            "The Sparky Points"
+          ]
+        },
+        {
+          "anchor": "loot",
+          "area": "Upper rooms",
+          "title": "Return for the locked chest once the rescues are over",
+          "source": "Hamarhraft",
+          "text": [
+            "Look in the burnt room beside Benryn’s on the upper floor around **X −85, Y 631**. The gilded chest contains **Hamarhraft**. The ordinary wooden chest holds gold. If the fire makes the room hard to cross, finish both rescues first and return after a long rest. If the chest burned away, look for its contents on the floor.",
+            "For the separate locked suite upstairs, collect the **Suite Key** from the halfling’s body outside at **X −88, Y 610**. You can also pick the suite door with **Sleight of Hand 18**. The suite key won’t open the gilded chest."
+          ],
+          "exit": "Go back to the upper room in the west building where Benryn found his wife.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "rest-loot",
+          "stash": [
+            "Hamarhraft",
+            "Suite Key"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "The haystack",
+          "title": "Ask Mirileth where she hid the dowry",
+          "source": "Rescue_the_Trapped_Man",
+          "text": [
+            "Speak with Benryn by Mirileth’s body. If you have **Speak with Dead**, ask her about the dowry before you go searching. This makes finding the hidden chest much easier.",
+            "Go behind the west building into the yard with three barns. In the right-hand barn, inspect the hay around **X −102, Y 621**. Without Mirileth’s directions it’s a **Perception 15** check. If you miss it, try another party member or return after speaking with her.",
+            "Open the gilded chest hidden in the hay. Give the **Dowry Ring** to Benryn to finish his quest. Keeping the ring leaves him without the keepsake."
+          ],
+          "exit": "For the Zhentarim, take the middle barn. The shed on the left has a frightened ox that can attack, especially if your character is a drow.",
+          "choices": [
+            [
+              "rest-w6",
+              "Find Salazon"
+            ]
+          ],
+          "image": 3,
+          "caption": "Look for a hidden chest in the hay. The ring is inside the chest.",
+          "id": "rest-w5",
+          "stash": [
+            "Dowry Ring"
+          ]
+        },
+        {
+          "anchor": "late",
+          "area": "Smouldering inn",
+          "title": "Pick up the trail if you arrived too late",
+          "source": "Waukeen%27s_Rest",
+          "text": [
+            "If you came back to a quiet ruin and Florrick is dead upstairs, the reward choice is gone. Speak to **Gauntlet Dain** in the yard. Ask about the tracks and offer to investigate. You can still learn that Duke Ravengard was the target.",
+            "Even if Benryn died, you can collect Hamarhraft upstairs and search the hay for the dowry."
+          ],
+          "exit": "When you’re finished in the inn, go behind the west building to the row of barns.",
+          "choices": [
+            [
+              "rest-loot",
+              "Search the burned rooms"
+            ],
+            [
+              "rest-w5",
+              "Find the chest in the hay"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "rest-late",
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "area": "Middle barn",
+          "title": "Get past Salazon and find the hidden stairs",
+          "source": "Zhentarim_Basement",
+          "text": [
+            "Find the shabby door behind the crates at **X −114, Y 612**. Keep the party outside while one character approaches. A **Perception 15** check can reveal Salazon behind the shelves. The room is full of flammable barrels.",
+            "**If Rugan gave you the password**, say **“Little serpent, long shadow.”** If you missed the lookout, you may need a Dexterity check to get the words out in time. **Without the password**, ask him to wait, then try Detect Thoughts, Persuasion or Intimidation. If you haven’t approached the barn yet, you can return to Rugan first.",
+            "Once Salazon stands down, take the **Engraved Key** and go through the hatch at the far end. In the cellar, use the wardrobe in the far corner to reveal the hidden stairs. If you missed the key, check the crate near the desk at **X 282, Y −258** for a spare.",
+            "Speak to Zarys before touching the shipment. If Rugan finished the delivery or you brought the strongbox back sealed after his death, ask about your reward and visit Brem for his expanded stock."
+          ],
+          "exit": "Before taking the Mountain Pass, finish any business with the Grove and the refugees. Crossing the region boundary can settle that conflict without you.",
+          "choices": [
+            [
+              "road-w7",
+              "Review the shipment choices"
+            ],
+            [
+              "grove-w1",
+              "Return to the Grove"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "rest-w6",
+          "stash": [
+            "Engraved Key"
+          ]
+        }
+      ],
+      "refs": [
+        "Waukeen%27s_Rest",
+        "Rescue_the_Grand_Duke",
+        "Rescue_the_Trapped_Man",
+        "Svartlebee%27s_Woundseeker",
+        "Hamarhraft",
+        "The_Spellsparkler",
+        "The_Joltshooter",
+        "The_Sparky_Points",
+        "Zhentarim_Basement"
+      ],
+      "slug": "waukeens-rest",
+      "chart": [
+        "Courtyard and barns",
+        [
+          -65,
+          609,
+          "Main doors",
+          "w1"
+        ],
+        [
+          -57,
+          618,
+          "Florrick",
+          "w2"
+        ],
+        [
+          -85,
+          600,
+          "Mirileth",
+          "w3"
+        ],
+        [
+          -85,
+          631,
+          "Gilded chest",
+          "loot"
+        ],
+        [
+          -88,
+          610,
+          "Suite key",
+          "loot"
+        ],
+        [
+          -102,
+          621,
+          "Haystack",
+          "w5"
+        ],
+        [
+          -114,
+          612,
+          "Middle barn",
+          "w6"
+        ]
+      ],
+      "reviewed": {
+        "w1": "eafdf69860634dd021617122c41cdd8b56919cbea894fc5edd5480cf8614f2d3",
+        "w2": "226761241e9333e7b2ecf155fd3d0b4444ef0878f8ec0a347e634fbdbb0b467f",
+        "w3": "714161781423b8a06cf926a5188322aea3ba6b1a56c38efd99a5b3149e744cc9",
+        "w4": "872aab18d0105ebce7e9f0761f96ebba1145d82bf7734db0a513d6d33e996e19",
+        "w5": "807e41335a7128f9aef51d7fc72cb30b209bb3576e64ebc91c15ae098e52776a",
+        "w6": "0b2acd2d0f27a9ca2218b257cd8c8dc5f9578cba1e87c6bfc1ad2b8204dd85f8"
       }
     }
   ],
