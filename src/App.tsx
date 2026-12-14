@@ -68,7 +68,7 @@ import { readChatStream } from './utils/chatStream';
 import { AnswerSearch } from './components/AnswerSearch';
 import { buildRecap, recapCard, RECAP_GAP_MS } from './utils/recap';
 import { readCloud, writeCloud } from './utils/playthroughCloud';
-import { makePlaySaver, playTarget } from './utils/playSave';
+import { makePlaySaver, playTarget, unsavedHere } from './utils/playSave';
 import { PlaythroughPanel } from './components/PlaythroughPanel';
 import { PreviouslyOn } from './components/PreviouslyOn';
 import { previouslyOn as storyPreviously, type PreviouslyResult } from './utils/previously';
@@ -2260,10 +2260,13 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     setPlay(local);
     if (!playUid) return;
     void readCloud(playUid, playGame).then((cloud) => {
-      if (playFor.current !== id || !cloud) return;
+      if (playFor.current !== id) return;
+      // Changes that didn't reach the account last time (audit B2): merged in now.
+      if (!cloud) { if (unsavedHere(playUid, playGame)) playSaver.current.schedule(playUid, playGame, readLocal(playOwner, playGame)); return; }
       const merged = mergePlaythrough(readLocal(playOwner, playGame), cloud);
       setPlay(merged);
       writeLocal(playOwner, playGame, merged);
+      if (unsavedHere(playUid, playGame)) playSaver.current.schedule(playUid, playGame, merged);
     });
   }, [playGame, playOwner, playUid]);
   // One waiting account save per game (audit B8, Dec 14 2026: one timer for all games let game B's edit drop game A's save).

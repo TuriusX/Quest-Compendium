@@ -3,7 +3,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { addEntries, clearPlaythrough, emptyPlaythrough, forgetAnswers, mergeForWrite, type Playthrough } from '../src/utils/playthrough';
-import { makePlaySaver, playTarget } from '../src/utils/playSave';
+import { makePlaySaver, playTarget, unsavedHere, RETRY_MS } from '../src/utils/playSave';
 
 const withEntry = (p: Playthrough, text: string, at: number, msgId?: string) => addEntries(p, [{ kind: 'choice', text, source: 'answer', msgId }], at);
 const texts = (p: Playthrough) => p.entries.map((e) => e.text).sort();
@@ -30,7 +30,7 @@ test("B8: editing game B doesn't drop game A's waiting account save; two edits t
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     const writes: string[] = [];
-    const saver = makePlaySaver((_uid, game, p) => writes.push(`${game}:${p.entries.length}`), 800);
+    const saver = makePlaySaver((_uid, game, p) => { writes.push(`${game}:${p.entries.length}`); }, 800, null);
     const a1 = withEntry(emptyPlaythrough(), 'one', 1), a2 = withEntry(a1, 'two', 2), b = withEntry(emptyPlaythrough(), 'bee', 3);
     saver.schedule('u', 'Game A', a1);
     mock.timers.tick(300);
@@ -80,4 +80,67 @@ test("B2: an older copy can't bring back what another device cleared, but what's
   const out = mergeForWrite(stale, cleared);
   assert.deepEqual(texts(out), ['New after clear']);
   assert.equal(out.clearedAt, 10);
+});
+
+// Audit B2, second part (Codex's reproduction, Dec 14 2026): a desktop save whose merge fails, then a phone save. The
+// old fallback wrote the desktop's whole copy over the account and the phone's entry was lost.
+test("B2: a failed merge is never written over the account; it's tried again and keeps the other device's entry", async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const base = withEntry(emptyPlaythrough(), 'Sided with the druids', 1);
+    let account: Playthrough | null = base;
+    let online = false;
+    const marks = new Map<string, string>();
+    const store = { getItem: (k: string) => marks.get(k) ?? null, setItem: (k: string, v: string) => void marks.set(k, v), removeItem: (k: string) => void marks.delete(k) };
+    // The account write as playthroughCloud.ts does it: a merge (transaction) or nothing.
+    const desktopWrites: string[] = [];
+    const desktop = makePlaySaver(async (_u, _g, p) => { desktopWrites.push(online ? 'merge' : 'failed'); if (!online) return false; account = mergeForWrite(p, account); return true; }, 800, store);
+    const flush = async (ms: number) => { mock.timers.tick(ms); for (let i = 0; i < 5; i++) await Promise.resolve(); };
+
+    desktop.schedule('u', 'BG3', withEntry(base, 'Recruited Karlach', 5));
+    await flush(800);
+    assert.deepEqual(desktopWrites, ['failed']);
+    assert.ok(unsavedHere('u', 'BG3', store), 'kept waiting on this device');
+    assert.deepEqual(texts(account!), ['Sided with the druids'], 'nothing written over the account');
+
+    // Meanwhile the phone saves its own entry (its merge goes through).
+    account = mergeForWrite(withEntry(base, 'Found the Moonlantern', 6), account);
+
+    // Back online: the desktop tries again and merges.
+    online = true;
+    await flush(RETRY_MS[0]);
+    assert.deepEqual(desktopWrites, ['failed', 'merge']);
+    assert.deepEqual(texts(account!), ['Found the Moonlantern', 'Recruited Karlach', 'Sided with the druids']);
+    assert.equal(unsavedHere('u', 'BG3', store), false, 'no longer waiting');
+    assert.equal(desktop.pending(), 0);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('B2: retries wait longer each time, a newer copy replaces the waiting one, and a deleted playthrough stops them', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const sent: number[] = [];
+    const marks = new Map<string, string>();
+    const store = { getItem: (k: string) => marks.get(k) ?? null, setItem: (k: string, v: string) => void marks.set(k, v), removeItem: (k: string) => void marks.delete(k) };
+    const saver = makePlaySaver(async (_u, _g, p) => { sent.push(p.entries.length); return false; }, 800, store);
+    const flush = async (ms: number) => { mock.timers.tick(ms); for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const one = withEntry(emptyPlaythrough(), 'one', 1);
+    saver.schedule('u', 'G', one);
+    await flush(800);
+    await flush(RETRY_MS[0]);
+    assert.deepEqual(sent, [1, 1]);
+    await flush(RETRY_MS[1] - 1);
+    assert.deepEqual(sent, [1, 1], 'the second retry waits longer');
+    saver.schedule('u', 'G', withEntry(one, 'two', 2));
+    await flush(800);
+    assert.deepEqual(sent, [1, 1, 2], 'the newest copy is what is retried');
+    saver.cancel('u', 'G');
+    await flush(RETRY_MS[RETRY_MS.length - 1] * 2);
+    assert.deepEqual(sent, [1, 1, 2]);
+    assert.equal(unsavedHere('u', 'G', store), false);
+  } finally {
+    mock.timers.reset();
+  }
 });

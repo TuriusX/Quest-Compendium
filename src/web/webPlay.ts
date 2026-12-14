@@ -6,7 +6,7 @@
  */
 import { addEntries, clearPlaythrough, editState, emptyPlaythrough, mergePlaythrough, readLocal, removeEntry, setState, writeLocal, type PlayKind, type Playthrough } from '../utils/playthrough';
 import { readCloud, writeCloud } from '../utils/playthroughCloud';
-import { makePlaySaver } from '../utils/playSave';
+import { makePlaySaver, unsavedHere } from '../utils/playSave';
 import { getApiBaseUrl } from '../utils/api';
 import type { Who } from './webApi';
 
@@ -18,6 +18,8 @@ export async function loadPlay(w: Who, game: string): Promise<Playthrough> {
   const cloud = await readCloud(w.user.uid, game);
   const merged = cloud ? mergePlaythrough(local, cloud) : local;
   writeLocal(ownerOf(w), game, merged);
+  // Changes that didn't reach the account last time (audit B2): merged in now.
+  if (unsavedHere(w.user.uid, game)) saver.schedule(w.user.uid, game, merged);
   return merged;
 }
 
