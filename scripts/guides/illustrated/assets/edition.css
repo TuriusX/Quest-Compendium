@@ -1,4 +1,15 @@
 :root{--qci-ready:1}
+/* Leave room for the language, theme and account controls at navigation breakpoints. */
+@media(max-width:900px){
+ body:has(.qci.banner)>nav>div{padding-inline:10px;gap:8px}
+ body:has(.qci.banner)>nav>div>div{gap:9px}
+}
+@media(max-width:560px){
+ body:has(.qci.banner)>nav>div>a>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:374px){
+ body:has(.qci.banner)>nav>div>div>a[href*="#download"]{display:none}
+}
 main:has(.qci.banner){padding-top:0}
 body:has(.qci.reader[open]){overflow:hidden}
 .qci{--lilac:#cbb1ff;--gold:#e9c289;--line:#ffffff21;color:#ece8f4;line-height:1.68;font-size:16px}

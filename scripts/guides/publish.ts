@@ -324,7 +324,7 @@ const SCRIPT = `
   // navigation entry; beforematch covers content hidden with hidden="until-found".
   var reveal=function(el){for(var n=el;n&&n!==document.body;n=n.parentElement){if(n.tagName==='DETAILS')n.open=true;}};
   var flash=function(el){el.classList.remove('qc-hit');void el.offsetWidth;el.classList.add('qc-hit');setTimeout(function(){el.classList.remove('qc-hit');},2600);};
-  var land=function(el){reveal(el);flash(el);setTimeout(function(){el.scrollIntoView({block:'center'});},0);};
+  var land=function(el){reveal(el);flash(el);setTimeout(function(){el.scrollIntoView({block:el.matches('.qci.journey,.qci .stop')?'start':'center'});},0);};
   var openAt=function(){var id=location.hash.slice(1);if(!id||id.indexOf(':~:')===0)return;var el=null;try{el=document.getElementById(decodeURIComponent(id));}catch(e){}if(el)land(el);};
   var squash=function(s){return (s||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,' ').trim();};
   var textTarget=function(){var nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||null;var url=(nav&&nav.name)||location.href;var at=url.indexOf(':~:');if(at<0)return;
@@ -3562,6 +3562,7 @@ async function main() {
     writeAccountScript();
     await buildSiteCss();
     writeAppFragments(OUT);
+    themeEverywhere(OUT);
     console.log(`Preview: ${OUT}${protos.size ? ` (${protos.size} flagship prototype(s))` : ''}. Nothing published.`);
     process.exit(0);
   }
