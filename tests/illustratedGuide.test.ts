@@ -18,6 +18,13 @@ try {
   for(const e of catalog) {
     assert.deepEqual(checkEdition(e).errors,[]);
     assert.deepEqual(sourceIssues(e,fixture(e.book.slug)),[]);
+    for(const [i,art] of e.book.art.entries()){
+      if(art.sheet!=='object') continue;
+      assert.ok(art.creditUrl?.startsWith(e===linear?'https://bg3.wiki/wiki/':'https://eldenring.wiki.gg/wiki/'));
+      const uncredited=structuredClone(e);
+      delete uncredited.book.art[i].creditUrl;
+      assert.ok(checkEdition(uncredited).errors.includes('Missing item credit at '+i));
+    }
   }
   const bad=structuredClone(branched);
   bad.book.stops[1].scene=0;
@@ -85,8 +92,15 @@ try {
   assert.deepEqual([...er.matchAll(/data-stop="([^"]+)"/g)].map(m=>m[1]),
     ['w1','w3','night','w5','margit','boc','w2','w6','w4']);
   assert.equal((er.match(/data-notes/g)||[]).length,6);
-  assert.equal((er.match(/data-page=/g)||[]).length,28);
-  assert.equal((er.match(/data-hint=/g)||[]).length,27);
+  assert.equal((er.match(/data-page=/g)||[]).length,30);
+  assert.equal((er.match(/data-hint=/g)||[]).length,28);
+  const gatefront=er.split('data-stop="w3"')[1].split('data-stop="night"')[0];
+  assert.match(gatefront, /class="prose">.*<strong>Whetstone Knife<\/strong>.*Storm Stomp.*Ashes of War/);
+  assert.match(gatefront, /data-hint="3"><p>[^<]*Whetstone Knife[^<]*Storm Stomp/);
+  assert.match(gatefront, /Shacknews · Cellar stairs/);
+  assert.match(gatefront, /class="pair".*Whetstone Knife.*wiki.gg\/wiki\/Whetstone_Knife.*Storm Stomp.*wiki.gg\/wiki\/Ash_of_War:_Storm_Stomp/);
+  assert.match(html, /wiki\/Eldritch_Rune.*© Larian Studios · bg3.wiki/);
+  assert.doesNotMatch(er+html, /AI illustration" class="print object/);
   assert.match(er, /href="\.\.\/stormveil-castle\/"/);
   assert.match(er, /<b>B<\/b>/);
   assert.match(er, /<select data-jump/);

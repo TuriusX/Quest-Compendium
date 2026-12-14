@@ -17,11 +17,12 @@ export type Stop = {
 export type Book = {
   key:string; slug:string; title:string; game:string; region:string; subtitle:string;
   heading:string; intro:string; closingScene:number; stops:Stop[]; sources:string[][];
-  art:{sheet:string; tile:number; title:string; caption:string; label:string; stop:number}[];
+  art:{sheet:string; tile:number; title:string; caption:string; label:string; stop:number; creditUrl?:string}[];
+  itemCredit:string;
   tripsTitle?:string; tripsIntro?:string; returns?:RouteLink[];
   branches?:{id:string; name:string; goal:string; art:number}[];
 };
-type Sheet = { file:string; columns:number; rows:number; offsets?:number[] };
+type Sheet = { file:string; columns:number; rows:number };
 export type Edition = {
   book: Book; flag:string; folder:string; theme?:string; roomReference?:string;
   sheets: Record<string, Sheet>; reviewed: Record<string,string>;
@@ -51,7 +52,7 @@ export const catalog: Edition[] = [
     sheets:{
       ...standardSheets,
       person:{file:'portraits.webp',columns:3,rows:3},
-      object:{file:'items.webp',columns:3,rows:3,offsets:[0,45.4,95]},
+      object:{file:'items.webp',columns:3,rows:4},
       detour:{file:'detours.webp',columns:2,rows:2}
     },
     reviewed:{
@@ -105,6 +106,7 @@ export function checkEdition(e:Edition) {
     require(sheet && Number.isInteger(a.tile) && a.tile>=0 && a.tile<sheet.columns*sheet.rows && !tiles.has(tile), 'Bad or duplicate tile '+tile);
     tiles.add(tile);
     require(b.stops[a.stop] && a.title && a.caption, 'Incomplete artwork '+i);
+    if(a.sheet==='object') require(b.itemCredit && a.creditUrl?.startsWith('https://'), 'Missing item credit at '+i);
   }
   const picture=(n:number) => b.art[n];
   const scene=(n:number) => ['scene','detour'].includes(picture(n)?.sheet);

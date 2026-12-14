@@ -217,6 +217,7 @@ export const nautiloid = {
       "floor": "<circle cx=\"188\" cy=\"84\" r=\"35\"/><circle cx=\"188\" cy=\"84\" r=\"41\" stroke-dasharray=\"3 4\"/><text x=\"188\" y=\"88\">DUEL</text><text x=\"62\" y=\"39\">WEST</text><text x=\"322\" y=\"72\">EAST</text>"
     }
   ],
+  "itemCredit": "© Larian Studios · bg3.wiki",
   "art": [
     {
       "title": "The nursery",
@@ -303,6 +304,7 @@ export const nautiloid = {
       "label": "Nursery · Raised path",
       "caption": "Read it for a vision. Look on the eastern path at X 50, Y −408. This slate does not unlock the pod.",
       "stop": 0,
+      "creditUrl": "https://bg3.wiki/wiki/Rune_Slate",
       "sheet": "object",
       "tile": 0
     },
@@ -311,6 +313,7 @@ export const nautiloid = {
       "label": "Surgery room · Lift",
       "caption": "Stand on the central lift and interact with this control to ride up to the chair.",
       "stop": 1,
+      "creditUrl": "https://bg3.wiki/wiki/Neural_Apparatus",
       "sheet": "object",
       "tile": 1
     },
@@ -319,6 +322,7 @@ export const nautiloid = {
       "label": "Medium armour",
       "caption": "Lae’zel wears this when she joins. It provides 15 AC plus up to 2 from Dexterity.",
       "stop": 2,
+      "creditUrl": "https://bg3.wiki/wiki/Githyanki_Half_Plate",
       "sheet": "object",
       "tile": 2
     },
@@ -327,6 +331,7 @@ export const nautiloid = {
       "label": "Far body · X 62, Y −355",
       "caption": "Take it back to the empty socket in the console next to Shadowheart.",
       "stop": 3,
+      "creditUrl": "https://bg3.wiki/wiki/Eldritch_Rune",
       "sheet": "object",
       "tile": 3
     },
@@ -335,6 +340,7 @@ export const nautiloid = {
       "label": "Near body · X 31, Y −355",
       "caption": "Opens the Elaborate Reliquary. Keep going east for the rune.",
       "stop": 3,
+      "creditUrl": "https://bg3.wiki/wiki/Gold_Key_(Elaborate_Reliquary)",
       "sheet": "object",
       "tile": 4
     },
@@ -343,6 +349,7 @@ export const nautiloid = {
       "label": "Pod room · X 7, Y −361",
       "caption": "Use the Gold Key on the chest in the same room as Shadowheart.",
       "stop": 3,
+      "creditUrl": "https://bg3.wiki/wiki/Elaborate_Reliquary",
       "sheet": "object",
       "tile": 5
     },
@@ -351,6 +358,7 @@ export const nautiloid = {
       "label": "Pod room · Optional",
       "caption": "Look on the table near Shadowheart. The jar is optional and has no role in the rescue.",
       "stop": 3,
+      "creditUrl": "https://bg3.wiki/wiki/Dark_Mind",
       "sheet": "object",
       "tile": 6
     },
@@ -359,6 +367,7 @@ export const nautiloid = {
       "label": "Eastern chamber · Optional",
       "caption": "Search the floor near the dead thrall while looking for the rune.",
       "stop": 3,
+      "creditUrl": "https://bg3.wiki/wiki/Slave_Mind",
       "sheet": "object",
       "tile": 7
     },
@@ -367,6 +376,7 @@ export const nautiloid = {
       "label": "Uncommon greatsword",
       "caption": "2d6 slashing + Strength modifier and 1d4 fire. Try Command → Drop on Zhalk and pick it up before connecting the transponder.",
       "stop": 4,
+      "creditUrl": "https://bg3.wiki/wiki/Everburn_Blade",
       "sheet": "object",
       "tile": 8
     }

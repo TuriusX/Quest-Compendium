@@ -2,7 +2,7 @@
 body:has(.qci.banner){background:#101517}
 .qci{--lilac:#eed393;--gold:#dfbf7d;--line:#d2d8bb29}
 .qci .person{background-size:301% 301%}
-.qci .object{background-size:303% 326%}
+.qci .object{background-size:300% 400%}
 .qci .detour{background-image:url(detours.webp);background-size:201% 201%}
 .qci.banner{background-image:linear-gradient(90deg,#101517fa,#111819d9 28%,#11181911 66%),linear-gradient(0deg,#101517ad,transparent 50%),url(hero.webp)}
 .qci .buttons>*{background:#18211fda}

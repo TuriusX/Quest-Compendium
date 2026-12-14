@@ -44,11 +44,11 @@ async function run() {
     console.log(id,p.stops.length,'steps,',p.jobs.length,'new art jobs');
     for(const issue of p.issues) console.log('  REVIEW',issue);
     if(command==='check' && (!p.registered || p.issues.length)) process.exitCode=1;
-    return p;
+    return {plan:p,source:area.walkthrough.map(({id,title,text,tip,warn})=>({id,title,text,tip,warn}))};
   });
   if(brief&&!used) throw Error('No page matches the supplied brief');
   if(command==='check') return;
-  const jobs=plans.reduce((n,p)=>n+p.jobs.length,0);
+  const jobs=plans.reduce((n,p)=>n+p.plan.jobs.length,0);
   const unit=values['unit-cents'], cap=values['budget-cents'];
   if(unit!=null || cap!=null){
     if(!unit || !cap) throw Error('Give both --unit-cents and --budget-cents');
@@ -58,12 +58,19 @@ async function run() {
   }
   const dir=path.resolve(values.out!);
   if(fs.existsSync(dir)) throw Error('Choose a new folder to preserve earlier reviews');
-  const report=renderDesk(plans);
+  const report=renderDesk(plans.map(x=>x.plan));
   fs.mkdirSync(dir,{recursive:true});
   fs.writeFileSync(path.join(dir,'review.html'),report,{flag:'wx'});
-  fs.writeFileSync(path.join(dir,'plan.json'),JSON.stringify(plans,null,2)+'\n',{flag:'wx'});
+  fs.writeFileSync(path.join(dir,'plan.json'),JSON.stringify(plans.map(x=>x.plan),null,2)+'\n',{flag:'wx'});
+  // Compare the post-edit source with the reviewed fixtures before updating fingerprints.
+  // Never auto-approve a changed page or write anything into the repository.
+  for(const {plan,source} of plans){
+    const folder=path.join(dir,'source',plan.key);
+    fs.mkdirSync(folder,{recursive:true});
+    fs.writeFileSync(path.join(folder,plan.slug+'.json'),JSON.stringify(source,null,2)+'\n',{flag:'wx'});
+  }
   // Keep art direction editable outside the renderer. Never import a draft as trusted markup.
-  for(const p of plans.filter(p=>!p.registered)){
+  for(const {plan:p} of plans.filter(x=>!x.plan.registered)){
     const draft:Brief={key:p.key,slug:p.slug,route:p.route,
       shots:Object.fromEntries(p.stops.map(s=>[s.id,{scene:s.scene,capture:s.capture}]))};
     const folder=path.join(dir,'briefs',p.key);

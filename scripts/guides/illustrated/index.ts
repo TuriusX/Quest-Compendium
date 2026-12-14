@@ -30,18 +30,19 @@ export function illustratedGuide(out: string, language: string, key: string, slu
   const ref = (id: string | number) => typeof id === 'string'
     ? link(id, book.sources.find(([,url])=>url===id)?.[0] || ui.sources)
     : link(edition.roomReference!.replace('{n}',String(id)), ui.reference);
+  const credit = (n:number) => book.art[n].sheet === 'object' ? link(book.art[n].creditUrl!,book.itemCredit) : ui.ai;
   function photo(n: number) {
     const {sheet,tile,title} = book.art[n];
-    const {columns,rows,offsets} = edition.sheets[sheet];
+    const {columns,rows} = edition.sheets[sheet];
     const x = (tile % columns) * 100 / Math.max(1,columns-1);
     const row = Math.floor(tile / columns);
-    const y = offsets?.[row] ?? row * 100 / Math.max(1,rows-1);
-    return `<span role="img" aria-label="${title} · ${ui.ai}" class="print ${sheet === 'detour' ? 'scene detour' : sheet}" style="background-position:${x}% ${y}%"></span>`;
+    const y = row * 100 / Math.max(1,rows-1);
+    return `<span role="img" aria-label="${title} · ${sheet==='object'?ui.reference:ui.ai}" class="print ${sheet === 'detour' ? 'scene detour' : sheet}" style="background-position:${x}% ${y}%"></span>`;
   }
   const zoom = (n: number) => `<button class="zoom" data-photo="${n}">${photo(n)}</button>`;
   const card = (n: number) => {
     const art = book.art[n];
-    return `<div class="profile">${zoom(n)}<div><small>${art.label}</small><h4>${art.title}</h4><p>${art.caption}</p></div></div>`;
+    return `<div class="profile">${zoom(n)}<div><small>${art.label}</small><h4>${art.title}</h4><p>${art.caption}</p>${art.sheet==='object'?`<div class="credit">${credit(n)}</div>`:''}</div></div>`;
   };
   const trips = book.branches ? `<div id="side-trips"><small>${book.tripsIntro}</small><div class="trips">${book.branches.map(b=>
     `<a href="#${b.id}">${photo(b.art)}<span>${b.name}<em>${b.goal}</em></span></a>`).join('')}</div></div>` : '';
@@ -103,11 +104,11 @@ export function illustratedGuide(out: string, language: string, key: string, slu
     </div>
     <dialog class="qci reader" aria-label="${ui.gallery}">
       <div class="bar"><button data-album>${ui.gallery} · ${book.art.length}</button><button data-close aria-label="${ui.close}">✕</button></div>
-      <div data-index><p>${ui.ai} · ${ui.disclosure}</p><div class="tiles">
-        ${book.art.map((a,n)=>`<button data-photo="${n}">${photo(n)}${a.title}</button>`).join('')}
+      <div data-index><p>${ui.disclosure}</p><div class="tiles">
+        ${book.art.map((a,n)=>`<button data-photo="${n}">${photo(n)}${a.title}<small>${a.sheet==='object'?book.itemCredit:ui.ai}</small></button>`).join('')}
       </div></div>
       <div data-viewer><div aria-live="polite">
-        ${book.art.map((a,n)=>`<div data-page="${n}">${photo(n)}<small>${ui.ai} · ${a.label}</small><h3>${a.title}</h3><p>${a.caption}</p>
+        ${book.art.map((a,n)=>`<div data-page="${n}">${photo(n)}<small>${credit(n)} · ${a.label}</small><h3>${a.title}</h3><p>${a.caption}</p>
           <a href="#${book.stops[a.stop].id}">${ui.go} · ${book.stops[a.stop].room} →</a></div>`).join('')}
       </div><div class="bar"><button data-delta="-1">← ${ui.prev}</button><span data-counter></span><button data-delta="1">${ui.next} →</button></div></div>
     </dialog>

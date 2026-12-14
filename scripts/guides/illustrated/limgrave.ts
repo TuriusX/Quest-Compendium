@@ -9,7 +9,7 @@ export const limgrave = {
   "heading": "Road to Stormveil",
   "tripsTitle": "Side trips",
   "tripsIntro": "Optional side trips",
-  "intro": "Start with the church and Gatefront. Already riding Torrent? Return to Elleh at night for the bell, or choose a side trip below.",
+  "intro": "Start at the church, then ride out of Gatefront with Torrent and the Whetstone Knife. Already have both? Return to Elleh at night for the bell, or choose a side trip below.",
   "closingScene": 5,
   "stops": [
     {
@@ -57,16 +57,17 @@ export const limgrave = {
       "id": "w3",
       "sourceTitle": "Gatefront and Agheel Lake",
       "room": "Gatefront Ruins",
-      "title": "Meet Melina and unlock Torrent",
-      "copy": "Follow the road through the woods until you can see a camp beneath a huge stone gate. Skirt the camp on its west side. Look for **Gatefront** grace just outside the gate.\nSit down at the grace. When Melina appears, accept her accord to unlock leveling and receive the **Spectral Steed Whistle**. Equip the whistle in your pouch and try it outside the camp.",
-      "next": "Once you can summon Torrent, travel back to the Church of Elleh.",
+      "title": "Get Torrent and the Whetstone Knife",
+      "copy": "Follow the woodland road until you see the soldiers’ camp beneath a huge gate. Skirt the west side of the camp and rest at the **Gatefront** Site of Grace. Accept Melina’s accord to unlock leveling and receive the **Spectral Steed Whistle** for Torrent.\nTurn back toward the camp. Pick up the **West Limgrave map** at the foot of the tall stone pillar on the road.\nBefore you leave, look for stone stairs leading underground in the **southern part of the ruins**. Go down, open the door and loot the chest for the **Whetstone Knife** and **Ash of War: Storm Stomp**.\nThe knife unlocks the **Ashes of War** menu at Sites of Grace. Rest at Gatefront to try Storm Stomp on a compatible armament.",
+      "next": "With the whistle and the knife in your inventory, travel back to the Church of Elleh at night.",
       "help": [
         "Melina didn’t appear",
         "Make sure you actually rested. If you rushed straight here, activate more outdoor graces, including The First Step and the church, then rest at Gatefront again."
       ],
-      "ref": "https://www.pcgamer.com/elden-ring-map-fragments-locations/",
+      "ref": "https://www.shacknews.com/article/140618/change-ashes-of-war-site-of-grace-elden-ring",
       "scene": 1,
       "portrait": 11,
+      "compare": [28, 29],
       "objects": [
         20,
         21
@@ -79,20 +80,28 @@ export const limgrave = {
           "y": 156
         },
         {
-          "name": "Camp",
-          "hint": "Keep to the left as you face the gate. The map monument is on the road through the soldiers.",
-          "x": 186,
-          "y": 114
+          "name": "Gatefront",
+          "hint": "Skirt the west side of the camp. Rest at the grace beside the gate and accept Melina’s accord for Torrent.",
+          "ref": "https://www.pcgamer.com/elden-ring-mount-torrent-spirit-springs/",
+          "x": 143,
+          "y": 51
         },
         {
-          "name": "Gatefront",
-          "hint": "Rest beside the gate and accept Melina’s accord. Try the whistle in the open.",
-          "x": 276,
-          "y": 51
+          "name": "Map pillar",
+          "hint": "Turn back down the road into camp. Collect the map fragment at the base of the stone pillar.",
+          "ref": "https://www.pcgamer.com/elden-ring-map-fragments-locations/",
+          "x": 248,
+          "y": 92
+        },
+        {
+          "name": "Cellar",
+          "hint": "Find the stairs in the southern ruins. Behind the door at the bottom, the chest holds the Whetstone Knife and Storm Stomp.",
+          "x": 217,
+          "y": 162
         }
       ],
-      "path": "M76 156Q200 165 186 114L276 51",
-      "floor": "<path d=\"M172 68H315V157H234V96H172Z\"/><text x=\"276\" y=\"130\">RUINS</text>",
+      "path": "M76 156Q76 54 143 51L248 92Q255 132 217 162",
+      "floor": "<path d=\"M105 24H182M105 29H182M167 82V136H191M300 79H325V174H281M271 133H291M271 138H291M271 143H291M271 148H291\"/><text x=\"289\" y=\"48\">NORTH ↑</text><text x=\"281\" y=\"164\">STAIRS</text>",
       "marker": "2"
     },
     {
@@ -389,6 +398,7 @@ export const limgrave = {
       "returnToRoad": true
     }
   ],
+  "itemCredit": "© FromSoftware · Eldenpedia",
   "art": [
     {
       "title": "Church of Elleh",
@@ -401,7 +411,7 @@ export const limgrave = {
     {
       "title": "Gatefront Ruins",
       "label": "Limgrave",
-      "caption": "Rest beside the gate and accept Melina’s accord. Try the whistle in the open.",
+      "caption": "Rest beside the gate to meet Melina. Before leaving, take the stairs in the southern ruins and open the cellar chest for the Whetstone Knife and Storm Stomp.",
       "sheet": "scene",
       "tile": 1,
       "stop": 1
@@ -546,6 +556,7 @@ export const limgrave = {
       "title": "Crafting Kit",
       "label": "Church of Elleh",
       "caption": "Buy this from Kalé at the campfire to unlock crafting in your menu.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Crafting_Kit",
       "sheet": "object",
       "tile": 0,
       "stop": 0
@@ -554,6 +565,7 @@ export const limgrave = {
       "title": "West Limgrave map",
       "label": "Gatefront Ruins",
       "caption": "Look at the base of the tall stone monument on the road through the camp. You can grab the fragment and ride away.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Map_Limgrave,_West",
       "sheet": "object",
       "tile": 1,
       "stop": 1
@@ -562,6 +574,7 @@ export const limgrave = {
       "title": "Spectral Steed Whistle",
       "label": "Melina’s accord",
       "caption": "Add the whistle to your pouch. Test it in the open before returning to the church at night.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Spectral_Steed_Whistle",
       "sheet": "object",
       "tile": 2,
       "stop": 1
@@ -570,6 +583,7 @@ export const limgrave = {
       "title": "Spirit Calling Bell",
       "label": "Church of Elleh · Night",
       "caption": "Use a spirit ash when the white gravestone icon appears and you have enough resources. The bell stays in your inventory.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Spirit_Calling_Bell",
       "sheet": "object",
       "tile": 3,
       "stop": 2
@@ -578,6 +592,7 @@ export const limgrave = {
       "title": "Golden Seed",
       "label": "Stormhill road",
       "caption": "Check beneath the bright sapling. At a grace, choose Flasks to add a charge when you have enough seeds.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Golden_Seed",
       "sheet": "object",
       "tile": 4,
       "stop": 3
@@ -586,6 +601,7 @@ export const limgrave = {
       "title": "Sewing Needle",
       "label": "Coastal Cave",
       "caption": "Give Boc the ordinary needle. The Gold Sewing Needle belongs to a later part of his story. You keep the Tailoring Tools.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Sewing_Needle",
       "sheet": "object",
       "tile": 5,
       "stop": 6
@@ -594,6 +610,7 @@ export const limgrave = {
       "title": "Flask of Wondrous Physick",
       "label": "Third Church",
       "caption": "A separate flask with one use per rest. Set its effect at a Site of Grace.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Flask_of_Wondrous_Physick",
       "sheet": "object",
       "tile": 6,
       "stop": 7
@@ -602,6 +619,7 @@ export const limgrave = {
       "title": "Crimson Crystal Tear",
       "label": "Third Church",
       "caption": "Mix this into the Physick to restore health. The Sacred Tear at the statue improves your regular flasks.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Crimson_Crystal_Tear",
       "sheet": "object",
       "tile": 7,
       "stop": 7
@@ -610,12 +628,39 @@ export const limgrave = {
       "title": "Margit’s Shackle",
       "label": "Patches’ shop",
       "caption": "After sparing Patches, return to his shop. The shackle can briefly bind Margit twice during his first phase.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Margit%27s_Shackle",
       "sheet": "object",
       "tile": 8,
       "stop": 8
+    },
+    {
+      "title": "Whetstone Knife",
+      "label": "Gatefront · Cellar chest",
+      "caption": "This key item lets you change Ashes of War at a Site of Grace.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Whetstone_Knife",
+      "sheet": "object",
+      "tile": 9,
+      "stop": 1
+    },
+    {
+      "title": "Ash of War: Storm Stomp",
+      "label": "In the same chest",
+      "caption": "Look for Storm Stomp in the Ashes of War menu when resting at a grace.",
+      "creditUrl": "https://eldenring.wiki.gg/wiki/Ash_of_War:_Storm_Stomp",
+      "sheet": "object",
+      "tile": 10,
+      "stop": 1
     }
   ],
   "sources": [
+    [
+      "Shacknews · Cellar stairs",
+      "https://www.shacknews.com/article/140618/change-ashes-of-war-site-of-grace-elden-ring"
+    ],
+    [
+      "Eldenpedia · Whetstone Knife",
+      "https://eldenring.wiki.gg/wiki/Whetstone_Knife"
+    ],
     [
       "PC Gamer · Mount and graces",
       "https://www.pcgamer.com/elden-ring-mount-torrent-spirit-springs/"

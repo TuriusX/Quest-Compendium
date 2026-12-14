@@ -40,7 +40,9 @@ body:has(.qci.reader[open]){overflow:hidden}
 .qci .print{display:block;width:100%;aspect-ratio:1;background-repeat:no-repeat}
 .qci .scene{background-image:url(scenes.webp);background-size:201% 301%;aspect-ratio:1.5}
 .qci .person{background-image:url(portraits.webp);background-size:201% 201%}
-.qci .object{background-image:url(items.webp);background-size:301% 301%}
+.qci .object{background-image:url(items.webp);background-size:300% 300%;background-color:#15151c}
+.qci .tiles small{font-size:10px;letter-spacing:.03em;text-transform:none;color:#c9c5d5;font-weight:400}
+.qci.reader [data-page] .object{max-width:160px}
 .qci .zoom{display:flex;align-items:center;overflow:hidden;border:1px solid var(--line);width:100%;border-radius:12px;position:relative;cursor:zoom-in;background:#201a2b;aspect-ratio:2.42}
 .qci .zoom:after{content:"⤢";position:absolute;bottom:9px;right:9px;color:white;background:#100c17d6;line-height:30px;width:30px;border-radius:7px;font-size:19px}
 .qci .credit,.qci .credit a{font-weight:400;font-size:12px;margin:3px 0 9px;color:#c4bbce}
