@@ -52,6 +52,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { acquireGuideLock, waitForGuideLock, isRefusal, lockedLine, releaseGuideLocks, SITE_LOCK, type GuideLock } from './guideLock';
 import { guardRebuild, carryOver, contradictedNames } from './rebuildGuard';
 import { stopPage } from '../pipeline/budgetRules';
+import { freshNewIds } from './entryIds';
 
 const cut = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const none = (v: string | undefined) => !v || /^(none|n\/a|-+|no|nothing)\.?$/i.test(v.trim());
@@ -363,6 +364,9 @@ function parseSteps(text: string, ids: Set<string>, fightIds: Set<string>): Guid
   return out.slice(0, 12);
 }
 
+/** Every entry id the page already has: new entries are numbered past them (entryIds.ts, Dec 14 2026). */
+const pageIds = (p: any): string[] => ['items', 'secrets', 'enemies', 'shops', 'fights'].flatMap((k) => (Array.isArray(p?.[k]) ? p[k] : []).map((e: any) => String(e?.id || ''))).filter(Boolean);
+
 function parseNew(text: string, sources: string[]): { entry: GuideEntry; kind: 'item' | 'secret'; step: number }[] {
   const out: { entry: GuideEntry; kind: 'item' | 'secret'; step: number }[] = [];
   for (const line of text.split('\n')) {
@@ -521,7 +525,7 @@ async function buildPage(key: string, game: string, slug: string, order: { slug:
   w.sources.forEach((s) => sources.add(s));
   const draft: Draft = {
     steps: parseSteps(w.text, new Set(entries.map((e) => e.id)), new Set(fights.map((f) => f.id))),
-    news: parseNew(w.text, w.sources),
+    news: freshNewIds(parseNew(w.text, w.sources), pageIds(p)),
     advice: parseAdvice(w.text),
     choices: [],
     old: [...(p.items || []).map((e: GuideEntry) => ({ entry: e, kind: 'item' as const })), ...(p.secrets || []).map((e: GuideEntry) => ({ entry: e, kind: 'secret' as const }))],
@@ -734,7 +738,7 @@ async function buildPageEvidence(key: string, game: string, slug: string, order:
   const w = sup ? sup.walk : await plain(walkPrompt(game, p, entries, fights0, neighbours, evText).replace(/Write from the research notes below;[^\n]*/, EVIDENCE_RULE).replace('Research notes:', 'EVIDENCE:'), 'walkthrough');
   const draft: Draft = {
     steps: parseSteps(w, new Set(entries.map((e) => e.id)), new Set(fights0.map((f) => f.id))),
-    news: parseNew(w, ev.sites.slice(0, 5)),
+    news: freshNewIds(parseNew(w, ev.sites.slice(0, 5)), pageIds(p)),
     advice: parseAdvice(w),
     choices: parseChoices(sup ? sup.choices : await plain(choicePrompt(game, p, evText).replace(/Search guides and wikis to confirm each choice and its outcomes, and write only what the sources say\./, EVIDENCE_RULE), 'choices')),
     old: [...(p.items || []).map((e: GuideEntry) => ({ entry: { ...e }, kind: 'item' as const })), ...(p.secrets || []).map((e: GuideEntry) => ({ entry: { ...e }, kind: 'secret' as const }))],

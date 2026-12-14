@@ -12,6 +12,7 @@
  * sitemap.xml and robots.txt. Pages that were held back by the checks are never published.
  */
 import { MINE_HREF_JS } from './continueLink';
+import { recordFits } from './entryIds';
 import fs from 'fs';
 import path from 'path';
 import { landscapeOf, wideSet, coverSet, ogImageOf, platformList, ttbShown, TTB_MIN_DEFAULT, type IgdbInfo } from './igdbArt';
@@ -1339,9 +1340,11 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
   const stepOf = new Map<string, number>();
   steps.forEach((s, i) => (s.entries || []).forEach((id) => { if (!stepOf.has(id)) stepOf.set(id, i); }));
   // A fact the sources contradict (the verify step: disputed) is left out while it's re-checked, as a rebuild would drop it.
+  // An item's record only when it's the same thing (two entries sharing an id: entryIds.ts).
+  const recOf = (e: GuideEntry) => { const r = rec.get(String(e.id)); return r && recordFits(r.name, e.name) ? r : undefined; };
   const disputed = (id: unknown) => rec.get(String(id))?.status === 'disputed';
-  a = { ...a, items: a.items.filter((e) => !disputed(e.id)), secrets: a.secrets.filter((e) => !disputed(e.id)), enemies: a.enemies.filter((e) => !disputed(e.id)), shops: a.shops.filter((e) => !disputed(e.id)), fights: (a.fights || []).filter((f) => !disputed(f.id)) };
-  const items = a.items.map(cleanEntry).map((e, i) => ({ e, i, r: rec.get(String(e.id)) }))
+  a = { ...a, items: a.items.filter((e) => recOf(e)?.status !== 'disputed'), secrets: a.secrets.filter((e) => !disputed(e.id)), enemies: a.enemies.filter((e) => !disputed(e.id)), shops: a.shops.filter((e) => !disputed(e.id)), fights: (a.fights || []).filter((f) => !disputed(f.id)) };
+  const items = a.items.map(cleanEntry).map((e, i) => ({ e, i, r: recOf(e) }))
     .sort((x, y) => (stepOf.get(x.e.id) ?? 999) - (stepOf.get(y.e.id) ?? 999) || x.i - y.i);
   const th = (s: string) => `<th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-zinc-500 whitespace-nowrap">${esc(s)}</th>`;
   const table = (head: string[], rows: string[]) => `<div class="overflow-x-auto"><table class="w-full text-sm"><thead class="border-b border-white/10"><tr>${head.map(th).join('')}</tr></thead><tbody class="divide-y divide-white/5">${rows.join('')}</tbody></table></div>`;
@@ -1569,7 +1572,8 @@ function buildFactLists(key: string, visible: { slug: string; name: string }[], 
     if (!a || a.status !== 'published') continue;
     const rec = new Map<string, any>((recs.get(o.slug) || []).filter((r: any) => r.origin?.from === 'area').map((r: any) => [String(r.origin.entry ?? ''), r]));
     const ok = (id: unknown) => rec.get(String(id))?.status !== 'disputed';
-    for (const e of (a.items || []).filter((x) => ok(x.id))) { add('items', { slug: o.slug, area: a.name, e, r: rec.get(String(e.id)) }); if (e.missable) add('missables', { slug: o.slug, area: a.name, e, r: rec.get(String(e.id)) }); }
+    const recOf = (e: any) => { const r = rec.get(String(e.id)); return r && recordFits(r.name, e.name) ? r : undefined; };
+    for (const e of (a.items || []).filter((x) => recOf(x)?.status !== 'disputed')) { add('items', { slug: o.slug, area: a.name, e, r: recOf(e) }); if (e.missable) add('missables', { slug: o.slug, area: a.name, e, r: recOf(e) }); }
     for (const f of (a.fights || []).filter((x) => ok(x.id))) add('bosses', { slug: o.slug, area: a.name, e: f });
     for (const s of (a.shops || []).filter((x) => ok(x.id))) add('merchants', { slug: o.slug, area: a.name, e: s });
   }
