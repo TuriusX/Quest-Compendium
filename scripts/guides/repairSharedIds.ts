@@ -53,7 +53,9 @@ export function planRenames(page: any): Rename[] {
     if (!first.has(x.id)) { first.add(x.id); continue; }
     do n++; while (used.has(`fl${n}`));
     used.add(`fl${n}`);
-    out.push({ section: x.section, nth: x.nth, from: x.id, to: `fl${n}`, name: x.name });
+    // nth counts the entries with this id left in the list once the earlier renames are made (renames go in order).
+    const before = out.filter((r) => r.section === x.section && r.from === x.id).length;
+    out.push({ section: x.section, nth: x.nth - before, from: x.id, to: `fl${n}`, name: x.name });
   }
   return out;
 }

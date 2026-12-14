@@ -53,3 +53,11 @@ test("repair: a walkthrough mention goes to the entry the step's words name", as
   // Words that don't settle it: by order.
   assert.deepEqual(renameInSteps(steps, 'fl1', 'fl7', 1, 'Golden Seed', 'Rune Arc')!.map((s: any) => s.entries), [['fl1'], ['fl7']]);
 });
+
+test('repair: three entries with one id all end up apart (von Everec: fl1 three times)', async () => {
+  const { planRenames, renameNth } = await import('../scripts/guides/repairSharedIds');
+  const page = { items: [{ id: 'fl1', name: 'Hairbrush' }, { id: 'fl1', name: 'Back key' }, { id: 'fl1', name: 'Ornate Robe' }] };
+  let items: any[] = page.items;
+  for (const r of planRenames(page)) items = renameNth(items, r.from, r.nth, r.to)!;
+  assert.deepEqual(items.map((e) => `${e.id}=${e.name}`), ['fl1=Hairbrush', 'fl2=Back key', 'fl3=Ornate Robe']);
+});
