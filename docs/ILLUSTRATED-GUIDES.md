@@ -1,5 +1,16 @@
 # Illustrated guides
 
+## Working from a fresh checkout
+
+Use the latest shared `audit-fixes` revision. Read `AGENTS.md` and check the holiday freeze before making changes. The guide workflow should work without any Windows workspace, owner cookie, private notes or production credentials. Keep unfinished drafts outside the published catalogue.
+
+1. On Node 22 with the repository dependencies installed, run `node --import tsx tests/illustratedGuide.test.ts` and `npm run lint`.
+2. Before editing, run `node --import tsx scripts/guides/illustrated/checkLive.mts` from the root. This compares the English visitor pages with fresh local renders from their public walkthroughs and compares the served art, scripts and styles with the checkout. It only reads public URLs and writes temporary render files. Repeat it after publication and the next morning. A difference can mean another release, a deliberate edit or a publishing problem. Check the reason before changing anything. Never refresh a fingerprint just to pass this check.
+3. Work in route order through Baldur’s Gate 3 Acts II and III, Elden Ring and Final Fantasy VI Pixel Remaster. Derive progress from the current catalogue and public guide navigation. The first Act II release ends at Last Light Inn. Next are House of Healing, Reithwin Town and The Waning Moon. Keep the six existing House of Healing walkthrough links. Check the [ward and morgue](https://bg3.wiki/wiki/House_of_Healing), [dialogue](https://bg3.wiki/wiki/Malus_Thorm), [combat](https://bg3.wiki/wiki/Malus_Thorm/Combat) and [patient rescue](https://bg3.wiki/wiki/Distressed_Patient). Connect the Battered Lute to Art’s bedside. Distinguish the hidden room button from the laboratory lever.
+4. Give landmarks and alternatives before irreversible decisions. Explain what happens on failed rolls. Cover positioning, first turns, priority targets, reinforcements and recovery in difficult fights. Check each important pickup against the route, including its later use. Finish stops with directions to the next place. Keep optional paths skippable.
+5. Use original illustrations for atmosphere, label them clearly and prefer credited, permitted game imagery for exact visual clues. Never use generated art to establish a puzzle solution or pickup location. Check mobile and desktop, both themes, galleries, routes, search, trackers and the owner view. Confirm the app article is unchanged.
+6. Verify that the environment supports research, built-in artwork, a browser and durable storage for work in progress. Keep paid API generation off. If a capability is missing, record the limitation and preserve the draft. A read-only comparison alone does not establish that publishing works. Use the website-only release process below for tested batches. Coordinate with any active local run to avoid publishing twice.
+
 ## Publisher releases
 
 Build the publishers from the current shared `audit-fixes` branch with the reviewed chapters integrated. Before building, compare the checkout with the shared tip and preserve any newer publisher changes. The first Act II release contains 25 chapters in `act1.json`, ending with Shadow-Cursed Lands and Last Light Inn. Older builds can have the right environment flags but lack the renderer.
