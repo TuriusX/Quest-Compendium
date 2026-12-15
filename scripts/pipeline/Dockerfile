@@ -11,4 +11,5 @@ COPY . .
 # tsx on the PATH, so a run with other arguments (gcloud run jobs execute --args=tsx,scripts/…) starts it directly; without
 # it the node image's entrypoint read "tsx" as a script file and crashed with "Cannot find module '/app/tsx'".
 ENV PATH=/app/node_modules/.bin:$PATH
+ENTRYPOINT ["node", "scripts/guides/illustrated/launch.mjs"]
 CMD ["npx", "tsx", "scripts/pipeline/run.ts"]

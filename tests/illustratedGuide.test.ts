@@ -157,7 +157,8 @@ try {
     delete process.env.QC_BG3_ACT1;
     assert(!activeChapter(game,'ravaged-beach'));
     process.env.QC_BG3_ACT1='1';
-    assert(!lockedEdition(game,'house-of-healing'));
+    assert(!lockedEdition(game,'unregistered-chapter'));
+    assert.equal(!!lockedEdition(game,'house-of-healing'), routes.book.some(c=>c.slug==='house-of-healing'));
     for(const slug of ['shadow-cursed-lands','last-light-inn'])assert(lockedEdition(game,slug));
     for(const slug of ['mountain-pass','rosymorn-monastery'])assert(lockedEdition(game,slug));
     for(const slug of ['risen-road','tollhouse','waukeens-rest'])assert(lockedEdition(game,slug));
@@ -188,7 +189,7 @@ try {
         assert(!matches(c,sample.slice(1)));
         assert(!matches(c,sample.slice().reverse()));
         const html=actOneGuide(out,c,sample,true);
-        assert(html.includes((c.act===2?'Act II':'Act I')+'</small>'));
+        assert(html.includes((c.act===3?'Act III':c.act===2?'Act II':'Act I')+'</small>'));
         if(c.key==='shadow') {
           assert(html.includes('/last-light-inn/'));
           assert(stops.get('shadow-w2')!.choices.some(([id])=>id==='shadow-ambush'));
