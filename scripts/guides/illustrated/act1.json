@@ -8314,6 +8314,510 @@
         "w4": "43daaac45bae57d8312ebcd2efb7ff93ace991a83b0bdcca897b31487d27ccd6",
         "w5": "e5959cac30effe142f9d63801a97252766d16a9b07f7c70e4bc1bba37ac1312b"
       }
+    },
+    {
+      "key": "healing",
+      "name": "House of Healing",
+      "intro": "A song at Last Light leads to a surgeon’s lesson. Find Arabella’s parents, get the patient off the table and bring Art his lute. The morgue can wait.",
+      "jump": [
+        [
+          "healing-w1",
+          "Get inside"
+        ],
+        [
+          "healing-w2",
+          "Find Arabella’s parents"
+        ],
+        [
+          "healing-w3",
+          "Read the primer"
+        ],
+        [
+          "healing-w4",
+          "Save the patient"
+        ],
+        [
+          "healing-fight",
+          "Fight Malus"
+        ],
+        [
+          "healing-bed",
+          "Get the lute"
+        ],
+        [
+          "healing-art",
+          "Wake Art"
+        ],
+        [
+          "healing-w5",
+          "Enter the morgue"
+        ],
+        [
+          "healing-lab",
+          "Find the ring"
+        ],
+        [
+          "healing-w6",
+          "Reach the cloak"
+        ],
+        [
+          "healing-town",
+          "Back to town"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Gate or front desk",
+          "title": "Give Arabella a safe place before you go inside",
+          "source": "Sister_Sinda",
+          "text": [
+            "Keep a working **Moonlantern** close or bring the pixie’s blessing. A torch alone won’t get you through Reithwin. Go west from the Mason’s Guild to the iron cemetery gate at **−152, 20**. If Arabella is here, let her vines catch the Shadows. Agree to search for her parents **and** invite her to camp. Refuse either request and she can run into the curse and die.",
+            "**From the graveyard**, turn west into the little yard on the hospital’s east side. Enter the children’s ward from the north. This takes you straight to the two occupied beds without a roll at reception.",
+            "**Already at the south entrance?** Let Astarion speak to Sister Sinda and point out his complexion. The Dark Urge also has a free pass. Otherwise claim to be the new assistant (Deception 16) or insist you need help despite looking well (Persuasion 16). If she makes you wait, take the door on her right. Follow the path to the ward, break the south barricade or climb the vines and circle to the north door."
+          ],
+          "exit": "If Sinda lets you in, take the east gallery to the ward. Leave the double doors between the spiral stairs closed for now.",
+          "choices": [
+            [
+              "healing-w2",
+              "Find the two beds"
+            ],
+            [
+              "healing-graves",
+              "Search the graveyard"
+            ],
+            [
+              "inn-leave",
+              "Check curse protection"
+            ]
+          ],
+          "id": "healing-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "Children’s ward",
+          "title": "Identify Locke and Komira before talking shop",
+          "source": "Find_Arabella%27s_Parents",
+          "text": [
+            "Approach both beds at **−185, 12**. Finding the bodies advances Arabella’s search. You can ask **Locke** what happened with Speak with Dead. Komira won’t answer. You don’t need a successful roll with Sister Lidwin to identify them.",
+            "For supplies, tell Lidwin they’re sleeping peacefully (Deception 14) or give the patient a discreet poke (Sleight of Hand 14). Success opens her shop. If she turns hostile, retreat through the yard. You can still report to Arabella.",
+            "**Tell Arabella at camp** beside Withers. If you found the bodies first, try to get her to camp before breaking the news. Telling her outside risks losing her on a failed Persuasion or Intimidation 14 check (Detect Thoughts 10 is another way). Check back after a long rest for the **Shadow Blade Ring**, which conjures a psychic blade, and **Arabella’s Shadow Entangle**, which can pin undead and shadow creatures. Finish this conversation before leaving Act II so she can return in Baldur’s Gate."
+          ],
+          "exit": "Go back outside and follow the curved wall north to the office. For the paired rings, take the cemetery loop first.",
+          "choices": [
+            [
+              "healing-w3",
+              "Go straight to the office"
+            ],
+            [
+              "healing-graves",
+              "Collect both rings"
+            ]
+          ],
+          "id": "healing-w2",
+          "stash": [
+            "Shadow Blade Ring",
+            "Arabella’s Shadow Entangle"
+          ],
+          "image": 1,
+          "caption": "The children’s ward opens onto its own yard. Check both occupied beds in the game."
+        },
+        {
+          "anchor": "graves",
+          "area": "Optional cemetery loop",
+          "title": "Pair the rings and check the burial vaults",
+          "source": "House_of_Healing",
+          "text": [
+            "From the iron gate walk north to the skeleton by a headstone near **−147, 43** for **True Love’s Caress**. Search the sarcophagus behind the nearby iron grate (Sleight of Hand 10) for **Boots of Apparent Death** to cast Feign Death. The unlocked vault farther north holds the **Icebite Robe** for cold resistance and Armour of Agathys.",
+            "Return through the children’s ward. Search the crate with a note beside the east gallery ladder for **Shar’s Temptation** (Charm Person). Behind reception, check the skeleton on the mattress near **−212, 0** for **True Love’s Embrace**. Put Embrace on the sturdier companion and cast Warding Bond on the Caress wearer. Watch both health bars because the caster shares the damage."
+          ],
+          "exit": "Backtrack through the ward to the graveyard. Stay outside the round theatre until you reach its north wall.",
+          "choices": [
+            [
+              "healing-w3",
+              "Find the office"
+            ],
+            [
+              "healing-w2",
+              "Return to the ward"
+            ]
+          ],
+          "id": "healing-graves",
+          "stash": [
+            "True Love’s Caress",
+            "Boots of Apparent Death",
+            "Icebite Robe",
+            "Shar’s Temptation",
+            "True Love’s Embrace"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "Surgeon’s office",
+          "title": "Read the lesson before Malus starts teaching",
+          "source": "House_of_Healing",
+          "text": [
+            "At the back of the round hall, pick either exterior office door (Sleight of Hand 10). Out of tools? From the main ward take a spiral stair, hide and follow the upper gallery around to the north. Check sight lines before descending behind the group. Keep companions ungrouped so nobody cuts across the table.",
+            "At **−199, 77**, have your speaker **read** Surgery and Physiology: A Sharran’s Primer on the desk. Take the office key beside it for the way out. Open the painted corner chest for **Poisoner’s Gloves**. When you deal poison damage, the target must save against becoming Poisoned. Save that trick for susceptible foes.",
+            "For an optional library visit, climb the roots at **−193, 59** from the upper level. Two gilded chests take Sleight of Hand 10. Return the same way before approaching Malus."
+          ],
+          "exit": "Decide whether you want to save the patient before stepping into the centre. The primer’s easier answer puts him at risk. For the actual room layout, see the Larian Studios game captures on bg3.wiki under Sources and illustrations.",
+          "choices": [
+            [
+              "healing-w4",
+              "Compare dialogue routes"
+            ],
+            [
+              "healing-fight",
+              "Set up a fight"
+            ]
+          ],
+          "id": "healing-w3",
+          "stash": [
+            "Poisoner’s Gloves"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "Operating theatre",
+          "title": "Decide who takes the patient’s place",
+          "source": "Malus_Thorm",
+          "text": [
+            "Put your best speaker in front. Cast Guidance before walking in and keep Inspiration for the last rolls. To try to prevent the opening injury, start combat from the gallery before the lesson. Dialogue can save the patient’s life but won’t undo his injuries.",
+            "**Open the discussion** by inspecting the instruments (Investigation 14), then pointing out the uneven blades. Religion 14 with the matching reply is another common opening. You can instead argue the sisters aren’t ready (Persuasion 16). These are alternatives. Failure can start a fight with all four sisters.",
+            "**To free the patient**, suggest the sisters practise on **each other** (Persuasion 21). Once they’re gone, ask Malus to show you how it’s done himself (Persuasion 21). Success leaves the patient on the bed and Malus dead. If only the last roll fails, focus on Malus before he calls for help.",
+            "**For fewer rolls**, cite the primer’s sacrifice lesson (Persuasion 18) or demand the final lesson (Intimidation 18). Without the book, offer the master as the subject (Persuasion 21). The sisters operate on Malus and remain neutral. This can cost the patient his life. Choose the two harder rolls instead if rescue matters."
+          ],
+          "exit": "Once Malus falls, go straight to the bed. If initiative starts, keep the table clear of area effects.",
+          "choices": [
+            [
+              "healing-bed",
+              "Search Malus and free the patient"
+            ],
+            [
+              "healing-fight",
+              "Recover from a failed roll"
+            ],
+            [
+              "healing-w3",
+              "Read the primer first"
+            ]
+          ],
+          "id": "healing-w4",
+          "stash": [],
+          "image": 2,
+          "caption": "Make the choice before you walk down to the operating table."
+        },
+        {
+          "anchor": "fight",
+          "area": "Combat and Honour Mode",
+          "title": "Break the chain between Malus and the sisters",
+          "source": "Malus_Thorm/Combat",
+          "text": [
+            "Before combat, split ranged allies between the sides of the upper gallery, back from the edge. Keep a clear line to your speaker for Healing Word. If dialogue failed, Disengage and move the speaker away from the bed before grouping enemies at a stair. Keep damage zones away from the patient.",
+            "**First round:** control the stairs with a slowing field and focus one sister at a time. Watch for Request Surgical Instrument. Stop the sister bringing the requested tool before she reaches Malus to deny his special attack. If you see Lovely Assistant, check the gallery for a newly raised nurse and interrupt her approach too.",
+            "**Honour Mode:** hitting Malus can trigger Wail of Loss from every active assistant. Spread out before attacking him to avoid overlapping psychic damage, confusion and knockback. Clear the sisters first. Grasping Appendage can pull a character in, so keep a teleport ready to get them back out.",
+            "Once Malus is isolated, bring everyone into range before bringing him to **40% health** or less, when Multiattack becomes available. Spend your strongest attacks together. If an ally drops, heal from the gallery and move them out of reach before the next turn."
+          ],
+          "exit": "When combat ends, return to the table before leaving the room.",
+          "choices": [
+            [
+              "healing-bed",
+              "Check the patient"
+            ]
+          ],
+          "id": "healing-fight",
+          "stash": []
+        },
+        {
+          "anchor": "bed",
+          "area": "Surgical bed",
+          "title": "Take the key and the instrument",
+          "source": "Distressed_Patient",
+          "text": [
+            "Search **Malus** for the **Battered Lute**, **Surgeon’s Subjugation Amulet** and the **bed key**. The key from the office only opens its doors. Keep the lute with the party for Art Cullagh. Give the amulet to a frequent critical hitter to paralyse a humanoid on a critical hit once per long rest.",
+            "If the Distressed Patient is alive, **talk to him with the key** and choose to release him. He runs off. Ordinary lockpicks won’t open the restraints. Knock works if you missed the key. If he died, you can still finish Art’s quest.",
+            "If the four sisters fell, search them for the Artificial Leech, Bonesaw, Syringe and Trepan for the Criminal background’s tool collection. Surviving neutral sisters can be left upstairs."
+          ],
+          "exit": "For Art, travel to Last Light now. If you want to clear the hospital in one visit, leave by the west side for the morgue.",
+          "choices": [
+            [
+              "healing-art",
+              "Take the lute to Art"
+            ],
+            [
+              "healing-w5",
+              "Search the morgue"
+            ],
+            [
+              "healing-town",
+              "Return to town"
+            ]
+          ],
+          "id": "healing-bed",
+          "stash": [
+            "Battered Lute",
+            "Surgeon’s Subjugation Amulet",
+            "bed key",
+            "Artificial Leech",
+            "Bonesaw",
+            "Syringe",
+            "Trepan"
+          ]
+        },
+        {
+          "anchor": "art",
+          "area": "Art Cullagh at Last Light",
+          "title": "Play the song at the bedside",
+          "source": "Wake_up_Art_Cullagh",
+          "text": [
+            "Go to the north room on the inn’s ground floor. Tell Halsin at camp about Art mentioning Thaniel if he hasn’t come to the inn yet. Talk to Art with the **Battered Lute** in your inventory and choose to play it in the bedside conversation. If the option is missing, check that Fist J’ehlar is there and conscious. If you left the instrument behind after defeating Malus, try another lute.",
+            "**If Art is dead**, cast Speak with Dead on his intact body and ask about Thaniel. Take the clue about the scent of lavender back to Halsin. This can advance Lift the Shadow Curse even after the inn falls. Without Halsin you can’t complete the rescue.",
+            "Once Halsin has the lead, prepare before speaking to him on the shore north of the inn. He’ll step through a portal that you must defend. Restock area spells and bring ranged attacks for the archers before starting."
+          ],
+          "exit": "Follow Halsin to the shore when ready. To go back for the ring instead, return to the hospital’s west wall.",
+          "choices": [
+            [
+              "inn-portal",
+              "Defend the portal"
+            ],
+            [
+              "healing-w5",
+              "Return for the morgue"
+            ],
+            [
+              "healing-town",
+              "Continue into Reithwin"
+            ]
+          ],
+          "id": "healing-art",
+          "stash": [],
+          "bonus": [
+            2,
+            "Look for Art’s initials on the battered instrument. Use the conversation at his bed."
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Morgue entrance",
+          "title": "Find the button before opening the double doors",
+          "source": "House_of_Healing_Morgue",
+          "text": [
+            "From the ward’s west exit near the theatre, follow the paved path past the cemetery side gate at **−219, 16**. Keep everyone inside your curse protection. Draw the pack back to the doorway, light up the Shadows and focus the Wraith before moving down the path. If you came in above the green pit, start with the crevice directions instead.",
+            "**Entrance button:** just inside the morgue at **82, −998**, bring companions close for a Perception 10 check. Press the button to open the hidden room to the south. Take the **Strange Tendril Amulet** from the wooden chest for Evard’s Black Tentacles and **Firzu’s Ring of Trading** from a charred body for +1 Deception. Missed the button? You can still open the crevice later.",
+            "**Behind the double doors**, three Zombies and three Greater Zombies are lying across poison vents. Keep the party in the entry hall. Send one scout to draw them out and pull back as they stand. Slow the doorway, concentrate ranged damage on the Greater Zombies and keep stragglers out of the gas. If the cloud cuts you off, use Gust of Wind to clear a path temporarily. Disarm each vent or weigh it down with a crate before you regroup."
+          ],
+          "exit": "From the cleared hall turn south into the vent-free workshop. The metal crevice door is opposite it.",
+          "choices": [
+            [
+              "healing-lab",
+              "Find the spare key"
+            ],
+            [
+              "healing-w6",
+              "I came from the cliffs"
+            ],
+            [
+              "healing-town",
+              "Skip the rest"
+            ]
+          ],
+          "id": "healing-w5",
+          "stash": [
+            "Strange Tendril Amulet",
+            "Firzu’s Ring of Trading"
+          ],
+          "image": 3,
+          "caption": "The floor becomes dangerous as soon as the undead stand up."
+        },
+        {
+          "anchor": "lab",
+          "area": "Workshop and laboratory",
+          "title": "Use Olam’s key and enable the second lever",
+          "source": "Eversight_Ring",
+          "text": [
+            "Take the south door at **50, −992**. Search Harper Olam for the **Necrotic Laboratory Spare Key**. Pick the heavy chest at **46, −1005** (Sleight of Hand 14) for **Bided Time**, clothing that grants Arcane Charge when a melee attack hits you.",
+            "Cross back to the main hall and head west to the laboratory. Use the spare key. In the corner at **9, −981**, inspect the opulent chest before opening it. Disarm the trap first, then pick the lock (Sleight of Hand 14 each). Wear the **Eversight Ring** to prevent Blindness when fighting in Darkness.",
+            "**Laboratory lever:** search around the desk with the Surgeon’s Research Notes (Perception 15). Pull the lever here first. It enables the lever by the **metal door at 45, −973** back across from Olam’s room. If the door lever does nothing, bring a fresh observer to the lab desk. The entrance button only opens the treasure room."
+          ],
+          "exit": "Use the lever at the metal door. If everyone missed the desk lever, pick the door at DC 30 or approach from the Grand Mausoleum cliffs.",
+          "choices": [
+            [
+              "healing-w6",
+              "Cross the high ledges"
+            ],
+            [
+              "healing-art",
+              "Return to Art"
+            ],
+            [
+              "healing-town",
+              "Leave the morgue"
+            ]
+          ],
+          "id": "healing-lab",
+          "stash": [
+            "Necrotic Laboratory Spare Key",
+            "Bided Time",
+            "Eversight Ring"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "area": "Ominous Crevice",
+          "title": "Stay above the pit for the cloak",
+          "source": "Fleshmelter_Cloak",
+          "text": [
+            "**From the morgue**, stop at the lip of the green pit and ungroup a lockpicker. Follow the outer ledge opposite the exit to the locked gilded chest near **29, −930**. Use Misty Step or Fly across the gap and save a way back. The **Fleshmelter Cloak** returns 1d4 acid damage when its wearer takes melee damage. You can leave without dropping down.",
+            "**From the Grand Mausoleum**, descend the rocky cliffs toward the river and follow the path south into the top of the crevice. Loot the high chest before descending. To enter the morgue from this side, press the statue button near **42, −969**. If the dead are still on the vents, pull them back through the open doorway and fight from the ledge, away from the drop. The workshop is across the hall.",
+            "**Optional lower fight:** send the party down together with Feather Fall or flight. Hollow Armour and three Fetid Oozes attack below. Keep ranged companions clear of the oozes, slow them and focus the armour. Loot **Protective Plate** for resistance to necrotic damage. Regroup on the ledge before heading out."
+          ],
+          "exit": "The north path leads toward the mausoleum. For town, retrace your steps through the morgue to the hospital or travel back to the Reithwin side of the river.",
+          "choices": [
+            [
+              "healing-town",
+              "Head back to Reithwin"
+            ],
+            [
+              "healing-w5",
+              "Clear the vents"
+            ],
+            [
+              "healing-lab",
+              "Find the ring"
+            ],
+            [
+              "healing-art",
+              "Wake Art"
+            ]
+          ],
+          "id": "healing-w6",
+          "stash": [
+            "Fleshmelter Cloak",
+            "Protective Plate"
+          ]
+        },
+        {
+          "anchor": "town",
+          "area": "Back to Reithwin",
+          "title": "Leave by the cemetery gate",
+          "source": "Reithwin_Town",
+          "text": [
+            "If you’re still outside the hospital and want the cliff loot, start on the western ledge near **−235, 54**. Follow it to the two skeletons near **−252, 36**. Take the **Assassin’s Shortsword** for advantage on Stealth and the **Watcher’s Shield** for advantage on Perception. Equip the shield on your scout before searching the morgue.",
+            "Check that you’ve freed the surviving patient, told Arabella what happened and taken the lute to Art. From the hospital, return through the children’s yard to the iron gate. Walk south toward the Sharran monument for **Reithwin Town**. Keep your curse protection active all the way to the square."
+          ],
+          "exit": "The Waning Moon lies south of the hospital. Finish your town errands before going on to the mausoleum.",
+          "choices": [
+            [
+              "healing-art",
+              "Take Art his lute"
+            ],
+            [
+              "healing-w2",
+              "Check on Arabella"
+            ],
+            [
+              "healing-bed",
+              "Return to the patient"
+            ]
+          ],
+          "id": "healing-town",
+          "stash": [
+            "Assassin’s Shortsword",
+            "Watcher’s Shield"
+          ]
+        }
+      ],
+      "refs": [
+        "Sister_Sinda",
+        "Find_Arabella%27s_Parents",
+        "House_of_Healing",
+        "Malus_Thorm",
+        "Malus_Thorm/Combat",
+        "Distressed_Patient",
+        "Wake_up_Art_Cullagh",
+        "House_of_Healing_Morgue",
+        "Eversight_Ring",
+        "Fleshmelter_Cloak",
+        "Reithwin_Town",
+        "Lift_the_Shadow_Curse",
+        "Wail_of_Loss",
+        "Sister_Lidwin",
+        "Poisoner%27s_Gloves",
+        "Surgeon%27s_Subjugation_Amulet",
+        "Strange_Tendril_Amulet",
+        "Firzu%27s_Ring_of_Trading",
+        "True_Love%27s_Embrace",
+        "True_Love%27s_Caress",
+        "Protective_Plate",
+        "Boots_of_Apparent_Death",
+        "Icebite_Robe",
+        "Bided_Time",
+        "Shar%27s_Temptation",
+        "Assassin%27s_Shortsword",
+        "Watcher%27s_Shield",
+        "Shadow_Blade_Ring",
+        "Arabella%27s_Shadow_Entangle",
+        "File:HouseofHealingInterior.png",
+        "File:The_House_of_Healing_Operating_Theatre.jpg",
+        "File:Reithwin_Graveyard_Small.jpg"
+      ],
+      "slug": "house-of-healing",
+      "act": 2,
+      "chart": [
+        "Hospital and graveyard",
+        [
+          -152,
+          20,
+          "Iron gate",
+          "w1"
+        ],
+        [
+          -185,
+          12,
+          "Children’s ward",
+          "w2"
+        ],
+        [
+          -147,
+          43,
+          "Caress",
+          "graves"
+        ],
+        [
+          -212,
+          0,
+          "Embrace",
+          "graves"
+        ],
+        [
+          -199,
+          77,
+          "Primer",
+          "w3"
+        ],
+        [
+          -219,
+          16,
+          "Morgue path",
+          "w5"
+        ],
+        [
+          -252,
+          36,
+          "Cliff loot",
+          "town"
+        ]
+      ],
+      "reviewed": {
+        "w1": "ca2218c8ae006bcd3364fd5c67b6a486f778244214b575d2895e7bef64988c3b",
+        "w2": "a6319b3a8f84cf3bbdefdf609d06c0bc3f74f0aea0f010a01a730eeae84a8e8a",
+        "w3": "2002281fc5dc883c852d98d57220a8e66280c1691cfc4cb2a5a1a284c4a794b3",
+        "w4": "7c749982c4244d2a9106760f4e9e8982638e7c2eaf49e4456297a7a2a6fc5780",
+        "w5": "027a2f729b1e8d41071fd794c4c781d2235e313fafae477262e2954f69b82314",
+        "w6": "980d558ab97eca28e77cdeba20d69488e3dcbf406e472259eba3e1714d0bf46c"
+      }
     }
   ],
   "aliases": {
