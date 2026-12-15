@@ -51,6 +51,8 @@ export async function checkShrink(root: string, site = 'https://questcompendium.
 
 export async function deployToNetlify(dir: string, siteId: string, token: string): Promise<{ id: string; uploaded: number }> {
   const root = path.resolve(dir);
+  const { verifyIllustratedOutput } = await import('../guides/illustrated/verifyOutput');
+  verifyIllustratedOutput(root);
   const shrink = await checkShrink(root);
   if (shrink) throw new Error(shrink);
   const files: Record<string, string> = {};

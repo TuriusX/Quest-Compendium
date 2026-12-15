@@ -1,6 +1,14 @@
 # Illustrated guides
 
-## Baldur’s Gate 3 Act I
+## Publisher releases
+
+Build the publishers from the current shared `audit-fixes` branch with the reviewed chapters integrated. Before building, compare the checkout with the shared tip and preserve any newer publisher changes. The first Act II release contains 25 chapters in `act1.json`, ending with Shadow-Cursed Lands and Last Light Inn. Older builds can have the right environment flags but lack the renderer.
+
+Use the same verified image digest for `guide-pipeline` and `guide-flagship`. Keep `QC_ILLUSTRATED_GUIDES=1`, `QC_ILLUSTRATED_LIMGRAVE=1` and `QC_BG3_ACT1=1`. The last switch covers Act II too. Use the website-only job in `scripts/pipeline/publishSite.ts` to publish without running guide generation.
+
+Both publication paths call `verifyIllustratedOutput` before Netlify uploads. A changed source step should use the standard layout until reviewed. A missing illustrated template on an unchanged chapter, missing core assets or an obsolete illustrated overlay stops publication. Compare the current English `page.json` after owner edits with the reviewed stops before updating any fingerprint. After release and the next scheduled run, verify visitor HTML and assets on the public site. An old publisher predating this check cannot enforce it.
+
+## Baldur’s Gate 3 Acts I and II
 
 The English chapters from Ravaged Beach through Defiled Temple use `QC_BG3_ACT1=1` on both guide jobs. Keep the independent Nautiloid and Limgrave switches on. The same walkthrough review hold and post-edit source checks apply. To roll back the batch, remove only `QC_BG3_ACT1` from both jobs and republish the site.
 

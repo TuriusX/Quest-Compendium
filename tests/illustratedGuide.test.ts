@@ -11,6 +11,7 @@ import { renderDesk } from '../scripts/guides/illustrated/desk';
 import { activeChapter, actOneGuide, matches, routes } from '../scripts/guides/illustrated/actOne';
 import { fingerprint } from '../scripts/guides/illustrated/catalog';
 import { lockedEdition } from '../scripts/guides/illustrated/editorial';
+import { verifyIllustratedPage } from '../scripts/guides/illustrated/verifyOutput';
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'qc-edition-'));
 try {
@@ -156,7 +157,8 @@ try {
     delete process.env.QC_BG3_ACT1;
     assert(!activeChapter(game,'ravaged-beach'));
     process.env.QC_BG3_ACT1='1';
-    assert(!lockedEdition(game,'shadow-cursed-lands'));
+    assert(!lockedEdition(game,'house-of-healing'));
+    for(const slug of ['shadow-cursed-lands','last-light-inn'])assert(lockedEdition(game,slug));
     for(const slug of ['mountain-pass','rosymorn-monastery'])assert(lockedEdition(game,slug));
     for(const slug of ['risen-road','tollhouse','waukeens-rest'])assert(lockedEdition(game,slug));
     for(const slug of ['underdark','sel-nite-outpost','decrepit-village','arcane-tower','grymforge']) assert(lockedEdition(game,slug));
@@ -186,6 +188,38 @@ try {
         assert(!matches(c,sample.slice(1)));
         assert(!matches(c,sample.slice().reverse()));
         const html=actOneGuide(out,c,sample,true);
+        assert(html.includes((c.act===2?'Act II':'Act I')+'</small>'));
+        if(c.key==='shadow') {
+          assert(html.includes('/last-light-inn/'));
+          assert(stops.get('shadow-w2')!.choices.some(([id])=>id==='shadow-ambush'));
+          assert(stops.get('shadow-ambush')!.text.join(' ').includes('Sanctuary'));
+        }
+        if(c.key==='inn') {
+          const pageDir=path.join(out,'guides',game,c.slug);
+          fs.mkdirSync(pageDir,{recursive:true});
+          const check=()=>verifyIllustratedPage(out,game,c.slug,steps=>matches(c,steps));
+          const write=(body:string,walkthrough:Step[])=>{
+            fs.writeFileSync(path.join(pageDir,'index.html'),body);
+            fs.writeFileSync(path.join(pageDir,'page.json'),JSON.stringify({walkthrough}));
+          };
+          write(html,sample);
+          assert.equal(check(),'illustrated');
+          write('<article>Same URL, standard page</article>',sample);
+          assert.throws(check,/missing or incomplete edition/);
+          const changed=[{...sample[0],text:'owner edit'},...sample.slice(1)];
+          write('<article>Edited walkthrough</article>',changed);
+          assert.equal(check(),'fallback');
+          write(html,changed);
+          assert.throws(check,/outdated illustrated text/);
+          write(html.replace('/edition.js','/missing.js'),sample);
+          assert.throws(check,/unlinked edition.js/);
+          assert(html.includes('/house-of-healing/'));
+          assert(!html.split('data-stop="safe"')[1].split('</section>')[0].includes('href="#fallen"'));
+          assert.equal(html.match(/<details name="curse">/g)?.length,5);
+          assert(stops.get('inn-portal')!.text.join(' ').includes('archers'));
+          assert(stops.get('inn-w4')!.text.join(' ').includes('Healing Word'));
+          for(const item of ['Armour','Helmet','Gloves']) assert(stops.get('inn-w2')!.stash.includes('Flawed Helldusk '+item));
+        }
         if(c.key==='tower') assert(html.includes('Bernard’s replies'));
         if(c.key==='rest') assert(html.includes('/mountain-pass/'));
         if(c.key==='ros'){

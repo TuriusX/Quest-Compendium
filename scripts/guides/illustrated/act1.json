@@ -7221,6 +7221,1099 @@
         "w7": "2bb2c1370e9ba1fc3fab140e880518d8537864cf41165eb07527b3928271bf0c",
         "w8": "4aadd9961e9ddb1cf6688d075d04469a30b3f90feda9a47055e1edaeb283c07e"
       }
+    },
+    {
+      "key": "shadow",
+      "name": "Shadow-Cursed Lands",
+      "intro": "A patrol on one road, a spider-legged guide on the other. Pick your entrance, secure a light that lasts and get everyone safely to Last Light.",
+      "jump": [
+        [
+          "shadow-lift",
+          "From Grymforge"
+        ],
+        [
+          "shadow-caravan",
+          "From the Mountain Pass"
+        ],
+        [
+          "shadow-w2",
+          "At the ambush"
+        ],
+        [
+          "shadow-bell",
+          "Free the pixie"
+        ],
+        [
+          "shadow-rolan",
+          "Save Rolan"
+        ],
+        [
+          "shadow-w3",
+          "Play with Oliver"
+        ],
+        [
+          "inn-w1",
+          "Last Light Inn"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Two ways in",
+          "title": "Find your party’s light before you move",
+          "source": "Shadow-Cursed_Lands",
+          "text": [
+            "**Can you see a goblin waving you downhill?** You came through the Mountain Pass. Take the camp route below. If you stepped out of a lift beside a stone building, you’re on the Grymforge road. Your first stop is a Harper patrol.",
+            "Equip a **torch** or cast **Light** on something you’ll keep equipped. Check the last companion in line after every jump. If the curse starts ticking, enter turn-based mode and move the light back to the straggler. Darkvision won’t save them.",
+            "There are two depths of shadow. Ordinary light buys you time here in the east. If the party warns you the darkness is getting thicker near Reithwin, double back until you have a working **Moonlantern** or the **Pixie Blessing**."
+          ],
+          "exit": "Pick the landmark in front of you.",
+          "choices": [
+            [
+              "shadow-lift",
+              "Grymforge lift"
+            ],
+            [
+              "shadow-caravan",
+              "Mountain Pass camp"
+            ],
+            [
+              "shadow-w2",
+              "I’m at the ambush"
+            ],
+            [
+              "shadow-bell",
+              "I have the lantern"
+            ],
+            [
+              "shadow-moonrise",
+              "I reached Moonrise without a lantern"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-w1",
+          "stash": []
+        },
+        {
+          "anchor": "lift",
+          "area": "Grymforge approach",
+          "title": "Keep Lassandra’s patrol in the light",
+          "source": "Ruined_Battlefield",
+          "text": [
+            "From the lift at **X 121, Y 229**, head southwest to **X 74, Y 152**. Show yourself when Lassandra calls out. When Yonas disappears, bring the party up to the scouts. The ambush starts around them.",
+            "**Move the light first.** Keep it by the group under attack so the Shadows have fewer places to vanish. If you have **Spirit Guardians**, choose radiant damage and stand among the scouts. Otherwise, bring a second torch to the far side of the group and finish one visible Shadow at a time. Chasing one into darkness leaves the patrol exposed.",
+            "Once the road is clear, speak to Lassandra. Follow her marker west toward the glowing dome and take the bridge into **Last Light Inn**. You can reach it with ordinary light."
+          ],
+          "exit": "Meet Jaheira and protect Isobel. The Harpers there can take you back out to the convoy.",
+          "choices": [
+            [
+              "inn-w1",
+              "Cross the bridge"
+            ],
+            [
+              "shadow-w2",
+              "I’m with Branthos already"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-lift",
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "caravan",
+          "area": "Mountain Pass approach",
+          "title": "Reach the camp before the hyena runs",
+          "source": "Follow_the_Convoy",
+          "text": [
+            "From **X 167, Y −28**, follow the path southwest to **X 87, Y −49**. Interrupt Gronag when he throws the bone. The shadows will kill the hyena if she runs after it. Let her stay in the light.",
+            "Talk to **Kansif**. If you brought a **Spider’s Lyre** from Minthara or Nere, play it when prompted to call Kar’niss. Once the group sets off, stay inside the moving pool of light. Save looting for the return trip.",
+            "**No lyre?** You can leave the camp and travel northwest under your own light to the bridge at **X −2, Y 114**. Steer clear of the ambush house at X 10, Y −20 if you want to meet the Harpers at the inn first."
+          ],
+          "exit": "The convoy stops at a ruined house. You can still change sides there.",
+          "choices": [
+            [
+              "inn-w1",
+              "Go to the inn first"
+            ]
+          ],
+          "image": 1,
+          "caption": "Kar’niss carries the light. Keep the whole party inside its glow.",
+          "id": "shadow-caravan",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "The ruined house",
+          "title": "Choose a side when the convoy stops",
+          "source": "Seek_Protection_from_the_Shadow_Curse",
+          "text": [
+            "Both roads meet at **X 10, Y −20**. If you came with **Branthos**, get your party into cover in the ruin and speak to him when everyone is in position. If you’re walking with the drider, the ambush starts as you approach.",
+            "**With the Harpers** you can step out and speak. Say the Absolute protected you, then claim she sent you for the lantern. The usual first Deception check is **DC 14**. Convince Kar’niss the others can continue without it, too. If both checks work, you get the lantern now but can meet the cursed convoy later in Reithwin.",
+            "**With the convoy** you can turn on Kar’niss when the Harpers appear. That’s the route to take if you want the pixie’s help. Staying loyal means fighting the Harpers, then following the drider all the way to Moonrise. He keeps his lantern. If you take the Harper side, they may take the lantern back to Isobel. Check who picked it up before you leave."
+          ],
+          "exit": "If negotiations fail, look for the shield icon above Kar’niss before spending your strongest spell.",
+          "choices": [
+            [
+              "shadow-bell",
+              "He handed it over"
+            ],
+            [
+              "shadow-moonrise",
+              "I stayed with the convoy"
+            ],
+            [
+              "shadow-ambush",
+              "Fight Kar’niss"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-w2",
+          "stash": []
+        },
+        {
+          "anchor": "ambush",
+          "area": "Kar’niss",
+          "title": "Wait out Sanctuary without losing a turn",
+          "source": "Kar%27niss",
+          "text": [
+            "Start with your ranged characters in the ruin, spaced apart with sight of the road. Keep one companion between the convoy and your casters. **When Kar’niss is exposed, focus on him.** Eliminate him early and you remove the main threat to the Harpers.",
+            "**Sanctuary** stops direct targeting. Use that turn to heal a scout or take down an escort. An area spell can still hit Kar’niss if you can place it clear of the Harpers. Watch his next attack. As soon as the ward breaks, switch back to him.",
+            "**Honour Mode** changes the order. Killing a Spindleweb Fanatic can draw **Fanatic Retaliation** once per round, a heavy psychic hit that can silence the killer. Keep your caster off finishing duty. While Kar’niss is warded, disabling an escort can be safer than killing one.",
+            "After the fight, check the drider for the **Moonlantern**. If you joined the Harpers from the convoy, they may carry it off. Follow them to Last Light and ask Isobel. If they recognise you from an earlier visit, explain your presence before they leave."
+          ],
+          "exit": "Check whose inventory holds the lantern before heading west.",
+          "choices": [
+            [
+              "shadow-bell",
+              "I have it"
+            ],
+            [
+              "inn-w1",
+              "The Harpers took it"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-ambush",
+          "stash": [
+            "Moonlantern"
+          ],
+          "bonus": [
+            0,
+            "The road through the ruin gives the Harpers cover on the convoy’s flank."
+          ],
+          "bonusSheet": "night",
+          "branchOnly": true
+        },
+        {
+          "anchor": "moonrise",
+          "area": "Convoy alternative",
+          "title": "Pick up the spare in Balthazar’s room",
+          "source": "Moonlantern",
+          "text": [
+            "If Kar’niss delivered you to **Moonrise Towers**, stay inside. Follow the audience with Ketheric through the decision about the goblins, then go upstairs to **Disciple Z’rell**. Convince her of your loyalty and accept the assignment to find Balthazar.",
+            "Take her key past the library on this floor. Inside Balthazar’s room, look for the box beside the desk south of the telescope. Equip the working **Moonlantern** and regroup everyone around the carrier before leaving.",
+            "This one has no living pixie to release. If your party splits up, the companions outside the circle lose protection. Keep the group together on the trip north to Last Light."
+          ],
+          "exit": "You can skip the bell instructions with this lantern.",
+          "choices": [
+            [
+              "inn-w1",
+              "Head to Last Light"
+            ],
+            [
+              "shadow-w3",
+              "Explore the battlefield"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-moonrise",
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "bell",
+          "area": "The voice in the lantern",
+          "title": "Let Dolly out and keep the bell",
+          "source": "Filigreed_Feywild_Bell",
+          "text": [
+            "With **Kar’niss’s Moonlantern** equipped, use **Inspect Moonlantern**. Listen to Dolly Dolly Dolly, release her and ask how you’ll stay safe. Leave the mechanism alone. Turning it hurts her.",
+            "Look for **Pixie Blessing** on the party and the **Filigreed Feywild Bell** in your inventory. With the blessing active, you can put the lantern away and spread out, even in the deep curse.",
+            "If the curse starts hurting you after a trip back to Act I, get to safety and ring the bell. Ask politely for the blessing again. **Selûne’s blessing** from Isobel alone only covers the lighter shadows."
+          ],
+          "exit": "If you’ve already defended the inn, check on Rolan before the optional stops.",
+          "choices": [
+            [
+              "inn-w1",
+              "First visit to Last Light"
+            ],
+            [
+              "shadow-rolan",
+              "Rolan left the bar"
+            ],
+            [
+              "shadow-w3",
+              "Find Oliver"
+            ],
+            [
+              "inn-leave",
+              "I’m ready for the House of Healing"
+            ]
+          ],
+          "image": 2,
+          "caption": "Dolly’s bell lets you renew her protection after travelling between regions.",
+          "id": "shadow-bell",
+          "stash": [
+            "Filigreed Feywild Bell"
+          ]
+        },
+        {
+          "anchor": "rolan",
+          "area": "South riverbank",
+          "title": "Get to Rolan before searching the pier",
+          "source": "Find_Rolan_in_the_Shadows",
+          "text": [
+            "If you met **Rolan** at Last Light and he’s gone after the attack, head south along the eastern bank. Stop short of the broken bridge southeast of the Tollhouse. Group up and heal before approaching **X −52, Y −110**.",
+            "**Once you see him fighting, go straight in.** Leaving or resting now can cost him his life. Get light beside him, heal him if he’s hurt and take out the Shadows on top of him first. Radiant damage works well. Keep area effects off Rolan himself.",
+            "Speak to him after the fight. He’ll head back to the inn, but **Cal and Lia** are still prisoners at Moonrise. On the little pier beside the broken bridge, check the locked traveller’s chest at **X −60, Y −114** for the **Gloomstrand Shield**. The Tollhouse key works here if you can’t pick it."
+          ],
+          "exit": "Continue east for an optional amulet, or head back north to the workshop.",
+          "choices": [
+            [
+              "shadow-potter",
+              "Find the Luminous Gloves"
+            ],
+            [
+              "inn-art",
+              "Return to the inn"
+            ],
+            [
+              "inn-leave",
+              "I’m ready for the House of Healing"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-rolan",
+          "stash": [
+            "Gloomstrand Shield"
+          ]
+        },
+        {
+          "anchor": "frost",
+          "area": "Southern detour",
+          "title": "Let the Needle Blights clear each other out",
+          "source": "Shadow-Cursed_Needle_Blight",
+          "text": [
+            "From the river, work east toward the gilded chest at **X 80, Y −96**. Keep someone with a ranged attack out in front and pause before the cluster of dead brush. The path is full of hidden blights.",
+            "When they stir, **back away before you finish the first Needle Blight**. Each one bursts as it dies. Target one in the middle of the pack to set off a chain, then wait for the vines to clear or jump over them. Search the gilded chest for the **Frost Prince**."
+          ],
+          "exit": "From here, head north past the convoy road. Look for a house with a cart outside.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "shadow-frost",
+          "stash": [
+            "Frost Prince"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "House in Deep Shadows",
+          "title": "Find Oliver twice, even if his family spots you",
+          "source": "Oliver",
+          "text": [
+            "Look east of the **Shadowed Battlefield** waypoint for the ruined house near **X 65, Y 25**. If you want the prize, play hide-and-seek before asking Oliver about Thaniel. For the first round, walk around the wagon outside and get close to the side facing the drop.",
+            "**For round two, send one hidden character back inside.** Keep the others out of the family’s sight cones. Use turn-based movement to reach the spot where Oliver first greeted you. Approach and speak to him. A Potion of Invisibility can get you past a blocked doorway.",
+            "Spotted? Regroup under your light and fight the family, then talk to Oliver anyway. He gives you the **Ring of Shadows** even as the consolation prize. If he’s already opened a portal, follow the reunion route instead."
+          ],
+          "exit": "Before you leave the house, there’s a second ring within a few steps.",
+          "choices": [
+            [
+              "shadow-dome",
+              "I’m here with Halsin"
+            ]
+          ],
+          "image": 3,
+          "caption": "Check the far side of the wagon first. The second round takes you back indoors.",
+          "id": "shadow-w3",
+          "stash": [
+            "Ring of Shadows"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "area": "The locked chest",
+          "title": "Check the east side of Oliver’s house",
+          "source": "Ring_of_Mental_Inhibition",
+          "text": [
+            "Go to **X 76, Y 40** in the ruins and unlock the wooden chest for the **Ring of Mental Inhibition**. It’s separate from Oliver’s prize. Give it to someone who regularly forces enemies to make saving throws.",
+            "Before turning northwest, look at your supplies. A tough ambush guards the tower ahead. If your group needs a rest, fast travel from the nearby waypoint now."
+          ],
+          "exit": "The north tower is optional. You can go straight west to the potter’s workshop.",
+          "choices": [
+            [
+              "shadow-potter",
+              "Skip the tower"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-w4",
+          "stash": [
+            "Ring of Mental Inhibition"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "area": "Shambling Mound",
+          "title": "Leave one ally free to pull the others out",
+          "source": "Shadow-Cursed_Shambling_Mound",
+          "text": [
+            "Approach the ruined tower from the east. Keep the group back on clear ground while one scout approaches the plants. **Avoid piercing and lightning damage** against the mound. Start with ranged spells and let the blights come to you.",
+            "Kill Needle Blights while they’re still beside the enemy. Their bursts leave tangling vines. Keep a companion outside the vines to use **Help** immediately on anyone **Restrained**. If the mound coats a trapped target in **Digestive Juices**, it can devour them in a single turn. Water washes the coating off.",
+            "On **Honour Mode**, end turns more than **5 m** from the mound. If the group gets pinned, break the Vine Blights’ concentration first and fall back instead of crowding in to attack.",
+            "After the fight, climb into the tower just north of the ambush. Find the key on a nearby skeleton or pick the locked wooden chest at **X 29, Y 63** for the **Ring of Self-Immolation**."
+          ],
+          "exit": "For the raven encounter head northeast. For the inn’s hidden shrine head southwest.",
+          "choices": [
+            [
+              "shadow-potter",
+              "Continue toward Last Light"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-w5",
+          "stash": [
+            "Ring of Self-Immolation"
+          ]
+        },
+        {
+          "anchor": "raven",
+          "area": "The white raven",
+          "title": "Take the assignment now, pass judgment later",
+          "source": "Punish_the_Wicked",
+          "text": [
+            "At **X 126, Y 105**, talk to **He Who Was** beside the white raven and agree to find Madeline’s ledger. Leave the ritual here for now. You’ll pass the book when you reach **The Waning Moon** in Reithwin.",
+            "**On the return trip**, bring the ledger from under the loose floorboard behind the bar at **X −223, Y −78**. When Madeline speaks, calling her a coward satisfies He Who Was and earns the **Raven Gloves**. Making her stab herself once and then stopping also works.",
+            "If you forgive her or push the punishment too far, expect a fight. Keep the party spread out, take the raven down before it can blind your caster, then concentrate on him. On your way back, cross the inn’s north bridge for the **Shield of Scorching Reprisal**."
+          ],
+          "exit": "Take the detour across the bridge or head southwest to the pottery.",
+          "choices": [
+            [
+              "inn-graves",
+              "Find the buried shield"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-raven",
+          "stash": [
+            "Raven Gloves"
+          ],
+          "bonus": [
+            1,
+            "The white raven marks the place to return with Madeline’s ledger."
+          ],
+          "bonusSheet": "night"
+        },
+        {
+          "anchor": "potter",
+          "area": "Ruined pottery",
+          "title": "Keep the Meazels from splitting the party",
+          "source": "Investigate_the_Sel%C3%BBnite_Resistance",
+          "text": [
+            "At **X −43, Y 8**, stop outside the ruined workshop. Four Meazels lie in wait. Give each pair of companions a light source if you still rely on torches. A Meazel can grab a companion and teleport away with them.",
+            "Watch for **Garrotte**. When someone disappears, select their portrait to find them and focus attacks on their captor. Keep a ranged character outside with a clear view through the broken walls.",
+            "The **Potter’s Chest** sits on the wall at **X −52, Y 11**. If the lock gives you trouble, check the pottery near **X −34, Y 13** for a hidden key. Take the **Luminous Gloves** and read the note. Your next clue is under Last Light."
+          ],
+          "exit": "Already met Jaheira? Go down to the cellar. Otherwise, use the front bridge first.",
+          "choices": [
+            [
+              "inn-w5",
+              "Find the shrine"
+            ],
+            [
+              "inn-w1",
+              "Meet Jaheira"
+            ],
+            [
+              "inn-leave",
+              "I’m ready for the House of Healing"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-potter",
+          "stash": [
+            "Luminous Gloves"
+          ],
+          "branchOnly": true
+        },
+        {
+          "anchor": "dome",
+          "area": "Return with Halsin",
+          "title": "Bring down the Nightdome without hitting it",
+          "source": "Lift_the_Shadow_Curse",
+          "text": [
+            "**Come back after Halsin rescues Thaniel.** Speak to Halsin at camp, then return to Oliver’s house. Ask Oliver to reunite with Thaniel. Check everyone’s protection before following him through the portal into the deep curse in Reithwin.",
+            "Ignore the bubble. **Kill Oliver’s summons** to drain the Nightdome. Clear the fragile Shadow Friends together with an area spell placed away from the dome. Then focus on Mummy, Daddy and the owlbear as they appear. On Tactician, direct damage to the barrier can bounce back at twice the strength.",
+            "If a patch of **The Wasting Quiet** appears on Honour Mode, move out before finishing more summons. When the shield breaks, listen to Oliver and reassure him that Thaniel needs him. You can let Halsin speak if he’s with you.",
+            "Return to camp and talk to Thaniel. The land will still look cursed. You need to defeat **Ketheric Thorm** before you can see it begin to heal."
+          ],
+          "exit": "If Thaniel is back at camp, head for Moonrise to rescue the prisoners before you enter the Shadowfell. If you came here early, start at Art’s bedside.",
+          "choices": [
+            [
+              "inn-prisoners",
+              "Check the Moonrise rescue leads"
+            ],
+            [
+              "inn-art",
+              "Find Art"
+            ],
+            [
+              "inn-portal",
+              "Defend Halsin’s portal"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "shadow-dome",
+          "stash": [],
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "Shadow-Cursed_Lands",
+        "Ruined_Battlefield",
+        "Seek_Protection_from_the_Shadow_Curse",
+        "Follow_the_Convoy",
+        "Sanctuary",
+        "Kar%27niss",
+        "Dolly_Dolly_Dolly",
+        "Ring_of_Shadows",
+        "Ring_of_Mental_Inhibition",
+        "Ring_of_Self_Immolation",
+        "Raven_Gloves",
+        "Nightdome",
+        "Shadow-Cursed_Needle_Blight",
+        "Luminous_Gloves",
+        "Frost_Prince",
+        "Gloomstrand_Shield",
+        "Meazel_(creature)",
+        "Lift_the_Shadow_Curse"
+      ],
+      "slug": "shadow-cursed-lands",
+      "act": 2,
+      "chart": [
+        "The battlefield and two entrances",
+        [
+          121,
+          229,
+          "Lift",
+          "lift"
+        ],
+        [
+          167,
+          -28,
+          "Pass",
+          "caravan"
+        ],
+        [
+          -2,
+          114,
+          "Inn",
+          "inn-w1"
+        ],
+        [
+          10,
+          -20,
+          "Convoy",
+          "w2"
+        ],
+        [
+          -52,
+          -110,
+          "Rolan",
+          "rolan"
+        ],
+        [
+          80,
+          -96,
+          "Amulet",
+          "frost"
+        ],
+        [
+          65,
+          25,
+          "Oliver",
+          "w3"
+        ],
+        [
+          126,
+          105,
+          "Raven",
+          "raven"
+        ],
+        [
+          -52,
+          11,
+          "Pottery",
+          "potter"
+        ]
+      ],
+      "reviewed": {
+        "w1": "47a9a5b2848d4c92ea355f1ed7e816ed3c592949dcabe54767b601738a1d74e5",
+        "w2": "b4005084e200c4b65d6ccba2c802260f8eef237be34fe11f640a05c193bd82f4",
+        "w3": "54372b6ecccb483547e00000ff622798375952895d58f68009b50e0978273875",
+        "w4": "967f531679a5b9fefd24111827bed47c23eb474334e8fc371bbcfb66f21863f3",
+        "w5": "be787671e4dc75a924f0ff512f7f275324b5ee0bf1e624a8025f967acaf0c281"
+      }
+    },
+    {
+      "key": "inn",
+      "name": "Last Light Inn",
+      "intro": "The safest place in the region depends on one woman upstairs. Visit the forge, hear the sleeping soldier’s song and get everyone in position before you step onto the balcony.",
+      "jump": [
+        [
+          "inn-w1",
+          "First visit"
+        ],
+        [
+          "inn-w2",
+          "Find Dammon"
+        ],
+        [
+          "inn-art",
+          "Wake Art"
+        ],
+        [
+          "inn-ready",
+          "Prepare for Marcus"
+        ],
+        [
+          "inn-w4",
+          "Protect Isobel"
+        ],
+        [
+          "inn-fallen",
+          "The inn fell"
+        ],
+        [
+          "inn-w5",
+          "Search the cellar"
+        ],
+        [
+          "inn-portal",
+          "Defend the portal"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "area": "Harper checkpoint",
+          "title": "Let Jaheira finish her questions",
+          "source": "Last_Light_Inn",
+          "text": [
+            "Cross the bridge at **X −2, Y 114**. When Jaheira traps you in vines, **stay put**. Breaking free can turn the whole camp hostile. Let Mol or Marcus speak for you. Showing Jaheira the **Mysterious Artefact** explains why you can resist the Absolute. Keeping it secret can lead to a **DC 21 Persuasion** check.",
+            "If Marcus speaks up, you can expose him through the tadpole connection. Expect him to summon a swarm of Crawling Claws and disappear. Gather the claws away from the Harpers before using an area spell. If you kill Marcus here, you prevent his later attack upstairs.",
+            "Activate the waypoint in the yard. **Leave the upstairs balcony until you’ve finished your first circuit.** That conversation can put the inn and everyone in it at risk."
+          ],
+          "exit": "Start with the merchants. If you’re already upstairs, go straight to Isobel’s defence.",
+          "choices": [
+            [
+              "inn-ready",
+              "Prepare for Marcus"
+            ],
+            [
+              "inn-w4",
+              "The fight has started"
+            ],
+            [
+              "inn-w3",
+              "Talli and Mattis"
+            ],
+            [
+              "inn-prisoners",
+              "Rescue leads"
+            ]
+          ],
+          "image": 1,
+          "caption": "Jaheira is waiting at the edge of the ward. Let her question you before crossing.",
+          "id": "inn-w1",
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "area": "The yard and forge",
+          "title": "Spend Karlach’s iron before you shop",
+          "source": "The_Hellion%27s_Heart",
+          "text": [
+            "From the waypoint, head north to the forge at **X −33, Y 164**. If **Dammon** survived Act I, bring Karlach to him with **Infernal Iron**. Ask about her engine before offering materials for gear. If he made the first adjustment in the grove, he can do the second here.",
+            "Missed him at the grove? You can start here. Bring a piece of iron for each repair and take a long rest between visits if he needs time. Try the new touch dialogue with Karlach after the second upgrade.",
+            "**Have Stonemason Kith’s Infernal Alloy from Grymforge?** Ask Dammon about the metal from Grymforge. After he hands you the **Flawed Helldusk Armour**, speak to him again for the **Flawed Helldusk Helmet**, then a third time for the **Flawed Helldusk Gloves**. One piece of alloy covers all three. Without it, each piece costs a separate Infernal Iron. Reserve Karlach’s share first.",
+            "Trade with Dammon before you leave. The **Darkfire Shortbow** lets its wearer cast Haste. For a character who lands critical hits often, check the **Sword of Life Stealing**. Then climb to the hayloft. Check the ownership highlight on the locked **Rustic Chest** at **X −22, Y 175** before opening it for **Rippling Force Mail**."
+          ],
+          "exit": "Back on the ground floor, decide whether to leave the ox alone.",
+          "choices": [
+            [
+              "inn-w3",
+              "Skip the stable encounter"
+            ]
+          ],
+          "image": 2,
+          "caption": "Dammon can work on Karlach’s engine if both of them made it here.",
+          "id": "inn-w2",
+          "stash": [
+            "Rippling Force Mail",
+            "Darkfire Shortbow",
+            "Flawed Helldusk Armour",
+            "Flawed Helldusk Helmet",
+            "Flawed Helldusk Gloves",
+            "Sword of Life Stealing"
+          ]
+        },
+        {
+          "anchor": "ox",
+          "area": "Optional stable encounter",
+          "title": "Decide whether the hat is worth losing the ox",
+          "source": "Strange_Ox",
+          "text": [
+            "The **Strange Ox** stands close to Dammon at **X −28, Y 170**. For a first visit, I’d leave it alone. You can meet it again in Rivington. If you use **Speak with Animals**, stop pressing for its secret when it warns you off.",
+            "If you want the **Hat of Fire Acuity** now, you’ll have to kill the ox. Finish Karlach’s repairs first. Move the party away from Dammon, keep your healer back and spread out before provoking it. When it transforms, use ranged attacks and keep the acid splash away from bystanders. Check the remains for the hat.",
+            "Sparing the ox keeps its Act III quest available. If you’re unsure, you can decide later in Rivington."
+          ],
+          "exit": "Head inside while everyone is still downstairs.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "inn-ox",
+          "stash": [
+            "Hat of Fire Acuity"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "area": "The common room",
+          "title": "Catch the chess game and check behind the bar",
+          "source": "Last_Light_Inn",
+          "text": [
+            "On the way to the main door, stop under the awning at **X −31, Y 130**. **Quartermaster Talli** sells the **Cloak of Protection**, **Yuan-Ti Scale Mail** and **Incandescent Staff**. You can also ask her for supplies. For a companion who keeps failing Wisdom saves, look at the **Amulet of the Harpers**. If your caster can use a shield, the **Shield of Devotion** gives them an extra first-level spell slot.",
+            "Meet **Jaheira** at **X −61, Y 140**. A Medicine check can reveal what she put in the wine. You can decline it and still hear her plan for Moonrise. Bring **Astarion** to the nearby chess table before you speak to Raphael and Mol if you want to ask about his scars.",
+            "Find **Mattis** and ask for something special. You can pay 1,000 gold for the **Tower-Shaped Key** or talk him down. If Mattis died in Act I, search the cobwebbed pouch behind the main bar. The key opens a secret passage under the Mason’s Guild. You can also pick that lock later. While you’re trading, check the **Evasive Shoes** for an extra point of Armour Class. The **Cloak of Cunning Brume** creates a fog cloud when you Disengage. Give it to someone who can slip away without blocking the rest of the party’s view.",
+            "Check the small bedroom just north of the bar at **X −80, Y 158**. Walk around the floor with your best Perception character until the **Loose Planks** appear. Lift them for the **Snowburst Ring**. The next room holds the patient you came to see."
+          ],
+          "exit": "Before the bedside visit, check who’s waiting for news of the prisoners.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "inn-w3",
+          "stash": [
+            "Cloak of Protection",
+            "Yuan-Ti Scale Mail",
+            "Incandescent Staff",
+            "Tower-Shaped Key",
+            "Snowburst Ring",
+            "Amulet of the Harpers",
+            "Shield of Devotion",
+            "Evasive Shoes",
+            "Cloak of Cunning Brume"
+          ]
+        },
+        {
+          "anchor": "prisoners",
+          "area": "Moonrise leads",
+          "title": "Find out who’s missing before you go upstairs",
+          "source": "Rescue_the_Tieflings",
+          "text": [
+            "Talk to **Rolan** at the bar if he’s there. His siblings **Cal and Lia** are missing. Speak with Alfira about **Lakrissa**, then check behind Jaheira’s table for **Barcus Wroot**. If you rescued him, he can ask you to find Wulbren. Who turns up here depends on what happened in Act I.",
+            "The leads point to the same place. **Visit Moonrise Towers while you can still enter as a visitor.** Go to the prison and get both groups out before you enter the Shadowfell through the Gauntlet of Shar. Waiting for the assault is too late.",
+            "On your return, speak to the people you helped. Completing **Rescue the Tieflings** with Lakrissa and **Alfira** alive can earn you the **Potent Robe**. Barcus has the **Brilliant Retort** if you bring Wulbren back."
+          ],
+          "exit": "Look for the Flaming Fists in the larger ground-floor bedroom.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "inn-prisoners",
+          "stash": [
+            "Potent Robe",
+            "Brilliant Retort"
+          ]
+        },
+        {
+          "anchor": "art",
+          "area": "The sleeping Flaming Fist",
+          "title": "Listen for the name in Art’s song",
+          "source": "Wake_up_Art_Cullagh",
+          "text": [
+            "Find the only occupied cot. Speak to **Fist J’ehlar** if she’s beside it, then to **Art Cullagh**. Listen for **Thaniel** and examine Art’s orders for a lead on the House of Healing. If Counsellor Florrick has already left, look for her letter on the table.",
+            "Visit camp and mention Thaniel to **Halsin** if he joined you in Act I. Meet him back at Art’s bedside. You can leave the patient now. The thing that wakes him is in Reithwin, beyond the deeper curse.",
+            "**Already have the Battered Lute?** Use the bedside conversation to play it for Art. Listen to his memory of lavender, then speak with Halsin. Prepare before you meet him by the water."
+          ],
+          "exit": "For the first visit, return to the common room and take the stairs. If Art is awake, head to the shore.",
+          "choices": [
+            [
+              "inn-portal",
+              "Art is awake"
+            ],
+            [
+              "inn-fallen",
+              "Art has died"
+            ],
+            [
+              "inn-leave",
+              "Find the lute in Reithwin"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "inn-art",
+          "stash": [],
+          "bonus": [
+            2,
+            "Listen for Thaniel’s name. Halsin will recognise it."
+          ],
+          "bonusSheet": "night"
+        },
+        {
+          "anchor": "ready",
+          "area": "Before speaking to Isobel",
+          "title": "Set up the defence while the balcony is quiet",
+          "source": "Resolve_the_Abduction",
+          "text": [
+            "Go upstairs to the room beside the balcony. **Stop before talking to Isobel.** If Marcus is still alive, the conversation can trigger his attempt to abduct her. A party with the Pixie Blessing can postpone this visit and keep exploring.",
+            "Heal up. Give an **Elixir of Vigilance** to someone who can protect Isobel if your party tends to act late. Prepare **Healing Word** and **Sanctuary** if available. Keep a second companion ready with **Lesser Restoration** in case the flying attackers paralyse someone.",
+            "Ungroup the party. Leave one defender in the bedroom near the balcony, another by the doorway from the hall and a healer where they can see Isobel. Send your speaker out. Accept her blessing and defend her when Marcus announces his plan. Keep everyone close enough to reach her in one move."
+          ],
+          "exit": "Isobel needs to stay conscious. Once she falls, you may never get a turn to pick her up.",
+          "choices": [],
+          "image": 3,
+          "caption": "The balcony conversation can start the fight. Bring the whole party upstairs first.",
+          "id": "inn-ready",
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "area": "Marcus and the Winged Horrors",
+          "title": "Protect Isobel even after Marcus goes down",
+          "source": "Marcus_Falgor",
+          "text": [
+            "**First turn, check who acts before Isobel.** If Marcus or several Horrors are about to hit her, cast **Sanctuary** on her. It buys time until she attacks. If she’s already hurt, heal her immediately. Sanctuary and Healing Word both take a bonus action, so split those jobs between companions if she needs both this turn. Don’t assume she’ll spend her own turn healing.",
+            "**Put your strongest attacks into Marcus** while a second character guards the doorway. He can hit more than once. If you can’t finish him this round, try to stun him or knock him prone. A missed control attempt is your cue to keep someone available to heal.",
+            "**Watch the balcony as well as the hall.** Six Winged Horrors join the usual attack. They can fly past a doorway and their claws can paralyse. Clear paralysis on Isobel with Lesser Restoration, then take down anything beside her. If she breaks Sanctuary, check for **Sanctuary Blocked** before relying on it again.",
+            "When Marcus drops, keep a defender upstairs. Only send help downstairs once Isobel is safe. Finish the remaining Horrors without catching civilians in area effects, then check Marcus for the **Shifting Corpus Ring**."
+          ],
+          "exit": "Look outside. Is the silver dome still standing?",
+          "choices": [
+            [
+              "inn-safe",
+              "The inn is safe"
+            ],
+            [
+              "inn-fallen",
+              "The ward collapsed"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "inn-w4",
+          "stash": [
+            "Shifting Corpus Ring"
+          ]
+        },
+        {
+          "anchor": "safe",
+          "area": "After the attack",
+          "title": "Account for the lantern and the missing tieflings",
+          "source": "Seek_Protection_from_the_Shadow_Curse",
+          "text": [
+            "Speak with **Isobel**. If the Harpers took the drider’s lantern on the road, get it from her now. If she only gave you **Selûne’s Blessing**, you still need protection for the deep curse. Look for **Branthos** and the ambush party near the bridge. Follow them or meet them at the marked ruin.",
+            "Check on the children downstairs. Mol can be taken even if you save Isobel. Then check the bar. If Rolan has gone after his siblings, get ready to rescue him before searching the southern riverbank.",
+            "If the **Pixie Blessing** is already on the party, you can head out immediately. The cellar and northern graves will still be here when you get back."
+          ],
+          "exit": "Choose the job that’s still open.",
+          "choices": [
+            [
+              "shadow-bell",
+              "Isobel gave me the lantern"
+            ],
+            [
+              "shadow-w2",
+              "Join Branthos"
+            ],
+            [
+              "shadow-rolan",
+              "Go after Rolan"
+            ],
+            [
+              "inn-w5",
+              "Search the cellar"
+            ],
+            [
+              "inn-leave",
+              "I’m ready for the House of Healing"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "inn-safe",
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "fallen",
+          "area": "If the ward fell",
+          "title": "Get Jaheira through the courtyard",
+          "source": "Resolve_the_Abduction",
+          "text": [
+            "If Isobel is taken or dies, the dome collapses. Most residents die or turn against you. **Bringing down Marcus now won’t restore the ward.** Regroup beside Jaheira and keep her on her feet. Hold a narrow approach, slow the crowd and use radiant damage as the cursed residents close in.",
+            "Afterwards, speak to Jaheira before she leaves and offer her a place at camp if you can. If **Art Cullagh** died, try **Speak with Dead** at his cot. Ask about Thaniel and bring the information back to Halsin. That can keep his quest moving.",
+            "Check your protection before leaving. If the Harpers can no longer help you, look for the convoy at the ruined house or use the spare lantern route if you already have access to Moonrise."
+          ],
+          "exit": "Once you have a way through the curse, return to Halsin or go to the House of Healing.",
+          "choices": [
+            [
+              "shadow-w2",
+              "Check the ambush site"
+            ],
+            [
+              "shadow-moonrise",
+              "I can enter Moonrise"
+            ],
+            [
+              "inn-portal",
+              "Halsin is at the lake"
+            ],
+            [
+              "inn-leave",
+              "I’m ready for the House of Healing"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "inn-fallen",
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "w5",
+          "area": "Under the inn",
+          "title": "Break through from the detention cells",
+          "source": "Last_Light_Inn",
+          "text": [
+            "Walk around the outside of the inn and down to the dock level. Enter the basement at **X −54, Y 145**. In the cells, collect the **Last Light Detention Cell Key** from the table at **X 14, Y −749**. It opens both cells and the evidence chest.",
+            "Open the cell and look behind the crates for a **Cracked Wall**. It doesn’t need to light up for a Perception check. Use a non-fire attack from a safe distance. There’s a barrel beside it. A second cracked wall in the storage room at **X 24, Y −716** leads to the same cavern.",
+            "Before following the water, look for a trapped heavy chest at **X 44, Y −734**. Disarm it and take the **Coruscation Ring**. Prepare a bright light before entering the shrine."
+          ],
+          "exit": "Keep the group near the breach until the creatures come into view.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "inn-w5",
+          "stash": [
+            "Coruscation Ring"
+          ]
+        },
+        {
+          "anchor": "shrine",
+          "area": "Selûnite shrine",
+          "title": "Draw the Meenlocks into bright light",
+          "source": "Meenlock_(creature)",
+          "text": [
+            "Seven **Meenlocks** guard the cavern. Cast **Daylight** where you plan to stand. Bright light gives them disadvantage on attacks. Keep your healer back, within reach of the front line, and draw the nearest creatures into the lit area.",
+            "If fear pins the party in place, use **Calm Emotions**. If their claws paralyse a companion, use **Lesser Restoration** or a **Remedial Potion**. Finish one Meenlock before moving to the next so fewer of them can lock you down.",
+            "Search the bodies near **X 33, Y −697** for the **Covert Cowl**. At the shrine, read **Halfred’s Note** and pick up the side entrance key. The note leads to the **Mason’s Guild** in Reithwin. Bring Mattis’s key for the hidden passage there."
+          ],
+          "exit": "Use the side doors to return to the cellar, then go back outside.",
+          "choices": [],
+          "image": null,
+          "caption": null,
+          "id": "inn-shrine",
+          "stash": [
+            "Covert Cowl"
+          ],
+          "bonus": [
+            3,
+            "Halfred’s note at the shrine leads to the Mason’s Guild."
+          ],
+          "bonusSheet": "night"
+        },
+        {
+          "anchor": "graves",
+          "area": "Northern bridge",
+          "title": "Dig beside the open graves",
+          "source": "Shield_of_Scorching_Reprisal",
+          "text": [
+            "From the courtyard, cross the **northern bridge** with a shovel and a light source. Look east of the **Open Graves** at **X −3, Y 215**. Dig up the buried Flaming Fist and search the body for the **Shield of Scorching Reprisal**.",
+            "If you haven’t been to the **House of Healing** yet, that’s your next stop for Art. Make sure the entire party can enter the deeper curse. Search Malus Thorm for the **Battered Lute** before leaving the hospital."
+          ],
+          "exit": "Already played the lute? Follow Halsin to the shore.",
+          "choices": [
+            [
+              "inn-art",
+              "Return to Art"
+            ],
+            [
+              "shadow-w1",
+              "I still need protection"
+            ],
+            [
+              "inn-leave",
+              "Go to the House of Healing"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "inn-graves",
+          "stash": [
+            "Shield of Scorching Reprisal"
+          ]
+        },
+        {
+          "anchor": "portal",
+          "area": "Halsin’s return trip",
+          "title": "Hold the shore until Halsin comes back",
+          "source": "Lift_the_Shadow_Curse",
+          "text": [
+            "Once Art has given you the clue, meet **Halsin** on the rocky shore at **X −70, Y 203**. Rest and prepare before telling him you’re ready. **The portal’s health is the objective.** If it breaks, Halsin is lost. Watch the countdown beside the turn order. Expect to defend the portal for **four turns**. Save some area damage for the second wave.",
+            "**Opening round** — keep one defender on the approach to the rock with radiant **Spirit Guardians** if available. Give your ranged companions a clear view down the shore. Take out the archers first. They can hit the portal from beyond your front line.",
+            "**When the ravens arrive**, let them fly into your defenders. Save a wide spell for clustered enemies on the beach. Without Spirit Guardians, slow the approach with **Grease** or **Web** and keep attacking distant enemies. Leave the steps themselves clear.",
+            "**Last round** — check the turn order. Stop or push back enemies who can still reach the portal before Halsin returns. Don’t run down the beach to finish stragglers. Cancel dangerous areas near the steps before the party regroups."
+          ],
+          "exit": "Meet Halsin at camp, ask what’s missing from Thaniel and return to the boy by the wagon.",
+          "choices": [
+            [
+              "shadow-dome",
+              "Reunite the two halves"
+            ],
+            [
+              "shadow-w3",
+              "I haven’t met Oliver"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "inn-portal",
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "leave",
+          "area": "Beyond the ward",
+          "title": "Take the hospital road into Reithwin",
+          "source": "Wake_up_Art_Cullagh",
+          "text": [
+            "If Art is still asleep, leave by the main bridge. Go south toward the river crossing into Reithwin, then follow the streets northwest to the **House of Healing** at **X −199, Y −16**. If your light fails at the crossing, step back immediately and check the whole party for deep-curse protection.",
+            "Your destination inside is the operating room. Once you have the **Battered Lute**, you can travel right back to Last Light. Keep the Moonrise prison rescue on your list before you enter the Shadowfell."
+          ],
+          "exit": "Use the hospital route below for Malus Thorm or return to the bedside if you already have the lute.",
+          "choices": [
+            [
+              "shadow-w2",
+              "I still need a lantern"
+            ],
+            [
+              "inn-art",
+              "Play the lute"
+            ]
+          ],
+          "image": null,
+          "caption": null,
+          "id": "inn-leave",
+          "stash": [
+            "Battered Lute"
+          ]
+        }
+      ],
+      "refs": [
+        "Last_Light_Inn",
+        "Quartermaster_Talli",
+        "The_Hellion%27s_Heart",
+        "Rippling_Force_Mail",
+        "Hat_of_Fire_Acuity",
+        "Snowburst_Ring",
+        "Tower-Shaped_Key",
+        "Investigate_the_Sel%C3%BBnite_Resistance",
+        "Wake_up_Art_Cullagh",
+        "Resolve_the_Abduction",
+        "Sanctuary",
+        "Winged_Horror",
+        "Lesser_Restoration",
+        "Shifting_Corpus_Ring",
+        "Coruscation_Ring",
+        "Covert_Cowl",
+        "Potent_Robe",
+        "Find_Rolan_in_the_Shadows",
+        "Lift_the_Shadow_Curse",
+        "Infernal_Alloy",
+        "Flawed_Helldusk_Helmet",
+        "Flawed_Helldusk_Gloves",
+        "Sword_of_Life_Stealing",
+        "Amulet_of_the_Harpers",
+        "Shield_of_Devotion",
+        "Evasive_Shoes",
+        "Cloak_of_Cunning_Brume"
+      ],
+      "slug": "last-light-inn",
+      "act": 2,
+      "chart": [
+        "The inn and lakeshore",
+        [
+          -2,
+          114,
+          "Bridge",
+          "w1"
+        ],
+        [
+          -31,
+          130,
+          "Talli",
+          "w3"
+        ],
+        [
+          -33,
+          164,
+          "Forge",
+          "w2"
+        ],
+        [
+          -61,
+          140,
+          "Jaheira",
+          "w3"
+        ],
+        [
+          -63,
+          163,
+          "Isobel",
+          "ready"
+        ],
+        [
+          -3,
+          215,
+          "Graves",
+          "graves"
+        ],
+        [
+          -70,
+          203,
+          "Portal",
+          "portal"
+        ]
+      ],
+      "reviewed": {
+        "w1": "9f4a51078f48dc5e28787e5e345de902a046edabb04f87b9591e72057dfd2f56",
+        "w2": "e8cf38036e35c823c8c5ac77d878e63ca0aa63736a61e8773ceb8875ddf013af",
+        "w3": "46ddd0aefd1c084c7b636184fc092023c4dc7f3041844c6734ebc19e1cf19f7f",
+        "w4": "43daaac45bae57d8312ebcd2efb7ff93ace991a83b0bdcca897b31487d27ccd6",
+        "w5": "e5959cac30effe142f9d63801a97252766d16a9b07f7c70e4bc1bba37ac1312b"
+      }
     }
   ],
   "aliases": {

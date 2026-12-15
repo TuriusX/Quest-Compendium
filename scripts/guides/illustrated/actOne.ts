@@ -5,8 +5,8 @@ import { fingerprint, type Step } from './catalog';
 // Reviewed local content only. Source data from the publisher is used strictly for comparison.
 type Pair = [string,string];
 type Stop = { id:string; anchor:string; title:string; area:string; source:string; text:string[]; exit:string;
-  image?:number; caption?:string; bonus?:[number,string]; choices:Pair[]; stash:string[] };
-type Chapter = {key:string; name:string; slug:string; intro:string; jump:Pair[]; steps:Stop[]; refs:string[];
+  image?:number; caption?:string; bonus?:[number,string]; choices:Pair[]; stash:string[]; branchOnly?:boolean };
+type Chapter = {key:string; name:string; slug:string; act?:1|2|3; intro:string; jump:Pair[]; steps:Stop[]; refs:string[];
   chart:[string,...[number,number,string,string][]]; reviewed:Record<string,string>};
 const base = path.resolve('scripts/guides/illustrated');
 export const routes:{book:Chapter[];aliases:Record<string,string>} =
@@ -67,6 +67,17 @@ const planner = `<div class="qc-tool" data-planner><h4>Plan your two items</h4>
     </select></label><div data-finding></div></div>`).join('')}</div>
   <p aria-live="polite" data-report></p><button data-clear>Reset choices</button>
 </div>`;
+function protection(c:Chapter) {
+  const cases=[
+    ['A torch, Light or Selûne’s Blessing','Stay on the lighter roads to Last Light. Turn back at the deeper shadows. Meet the Harpers by the bridge or go to the ambush site.','shadow-w2','Find the convoy'],
+    ['Kar’niss’s working Moonlantern','You can cross if everyone stays inside its light. Inspect the lantern somewhere safe if you want the party to move independently.','shadow-bell','Free Dolly'],
+    ['Balthazar’s working Moonlantern','Equip it and stay together, especially at jumps. This lantern protects you in the deep curse. There’s no pixie to release.','inn-leave','Take the hospital road'],
+    ['Pixie Blessing or the bell','Check for Pixie Blessing on each companion. If it’s missing, ring the Filigreed Feywild Bell somewhere safe and ask Dolly to restore it. Carrying the bell alone won’t protect you.','shadow-bell','Check the blessing'],
+    ['A broken lantern or no light','A broken lantern gives no protection. Get back to a lit spot, equip a torch and follow the eastern roads. If you’re already inside Moonrise, look for a working lantern upstairs.','shadow-moonrise','Find the spare']
+  ];
+  return `<div class="qc-tool" data-curse><h4>Can I cross into Reithwin?</h4><p>Choose what you have before you cross the river.</p>
+    ${cases.map(([label,body,id,link])=>`<details name="curse"><summary>${label}</summary><p>${body}</p><a href="${href(c,id)}">${link} →</a></details>`).join('')}</div>`;
+}
 function extraName(c:Chapter,s:Stop) {
   return c.steps.filter(step=>step.bonus).length>1?'bonus-'+s.anchor:'bonus';
 }
@@ -93,6 +104,8 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
   }
   const root=copyAssets(c,out), index=book.indexOf(c);
   const next=book[index+1];
+  const act=['I','II','III'][(c.act??1)-1];
+  const onward=c.key==='inn'? `<a href="${url('house-of-healing')}">House of Healing →</a>` : '';
   const links=(pairs:Pair[])=>pairs.map(([id,t])=>`<a href="${href(c,id)}">${t} →</a>`).join('');
   const pictures=[{file:'hero',label:c.name,caption:c.intro,id:c.steps[0].anchor}];
   const figure=(file:string,s:Stop,caption:string)=>{
@@ -104,7 +117,7 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
   const stop=(s:Stop,i:number)=>{
     const after=c.steps[i+1];
     const forward=after?[after.id,after.area]:next?[next.key,next.name]:null;
-    const skip=s.choices.some(([id])=>id===(after?.id||next?.steps[0].id));
+    const skip=s.branchOnly || s.choices.some(([id])=>id===(after?.id||next?.steps[0].id));
     const items=s.stash.map(p=>`<label><input type="checkbox" data-pick="${p==='Ring of Protection'?'grove-ring':s.id+'-'+p}">${p}</label>`).join('');
     return `<section class="stop" data-stop="${s.anchor}">
       <div class="step-title"><b>${i+1}</b><div><small>${s.area}</small><h3>${s.title}</h3></div></div>
@@ -113,8 +126,9 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
       <div class="prose">${s.text.map((t,n)=>(s.bonus && n===Math.min(1,s.text.length-1)?figure(extraName(c,s),s,s.bonus[1]):'')+'<p>'+bold(t)+'</p>').join('')}</div>
       ${items?`<details class="qc-picks"><summary>Pickup check · <span></span></summary><p>Some rewards depend on your choices. Checks stay in this browser.</p>${items}</details>`:''}
       ${s.id==='temple-w6'?moon:''}
+      ${s.id==='shadow-w1'||s.id==='inn-leave'?protection(c):''}
       <p class="transition-line">${bold(s.exit)}</p><div class="qc-links">${links(s.choices)}
-      ${skip?'':forward?links([forward as Pair]):`<a href="${url('shadow-cursed-lands')}">Shadow-Cursed Lands →</a>`}</div>
+      ${skip?'':forward?links([forward as Pair]):onward}</div>
       <p class="credit">Reference · ${wiki(s.source)}</p>
       ${c.reviewed[s.anchor]?notes(s.anchor):''}</section>`;
   };
@@ -130,14 +144,14 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
   const find=book.flatMap(b=>b.steps.map(s=>`<a href="${href(c,s.id)}">${b.name} · ${s.area}<span>${s.title} ${s.stash.join(' · ')}</span></a>`)).join('');
   return `<link rel="stylesheet" href="${root}/edition.css">
   <template id="qc-illustrated" data-order="${Object.keys(c.reviewed).join(' ')}">
-    <div class="qci banner"><small>Baldur’s Gate 3 &nbsp; ◆ &nbsp; Act I</small><h1>${c.name}</h1><p>${c.intro}</p>
+    <div class="qci banner"><small>Baldur’s Gate 3 &nbsp; ◆ &nbsp; Act ${act}</small><h1>${c.name}</h1><p>${c.intro}</p>
       <div class="buttons"><a href="#${c.steps[0].anchor}">Start here ↓</a><button data-album>Gallery</button><a href="#qc-find">Find an item</a>
       ${checklist?'<a href="#checklist">Checklist</a>':''}</div><span>AI illustration</span></div>
     <nav class="qci itinerary qc-act" aria-label="On this route"><small>On this route</small>
       <select data-jump aria-label="Choose a stop">${nav.map(([id,t],i)=>`<option value="#${id}">${i+1} · ${t}</option>`).join('')}</select>
       ${nav.map(([id,t],i)=>`<a href="#${id}"><b>${i+1}</b>${t}</a>`).join('')}</nav>
     <div class="qci journey qc-act"><h2>Choose your route</h2><div class="qc-links">${links(c.jump)}</div>
-      <div id="qc-find"><input type="search" aria-label="Search illustrated Act I routes" placeholder="Search Act I items and stops"><div hidden>${find}</div></div>
+      <div id="qc-find"><input type="search" aria-label="Search all illustrated routes" placeholder="Search items and stops"><div hidden>${find}</div></div>
       ${chart(c)}${content}${shared}
       <details><summary>Sources and illustrations</summary><p>Scenes are AI illustrations. Follow the written directions and in-game coordinates for navigation.</p>
       ${c.refs.map(wiki).join('<br>')}</details>
