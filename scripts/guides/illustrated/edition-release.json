@@ -1,6 +1,16 @@
 {
   "version": 1,
-  "commit": "d7d8a21a1e9dd25c542187a342b77c643c510bc0",
+  "commit": "09ae023c08d55d46a86b4c58eb3a16551ba9988f",
+  "editions": {
+    "elden-ring": {
+      "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
+      "files": {}
+    },
+    "final-fantasy-vi": {
+      "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
+      "files": {}
+    }
+  },
   "catalog": "673fc2fdb41a9e956b595d6c454b1e2a51b47c88cba82e2e424d6ae4af60ca06",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
