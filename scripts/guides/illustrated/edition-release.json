@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "commit": "1d893a73283403efcaeecced603ee6a41da5839e",
-  "catalog": "ebe217bec17aa6035861676eddc5937b0d8d6540f962440e0a032f83c5e2fb2f",
+  "commit": "d7d8a21a1e9dd25c542187a342b77c643c510bc0",
+  "catalog": "673fc2fdb41a9e956b595d6c454b1e2a51b47c88cba82e2e424d6ae4af60ca06",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -126,6 +126,11 @@
     "assets/act1/last-light-inn/2.webp": "e611a69a01dc3ffbe6e2b6124f29439f0394bf31d203cdf7f9a53f3e1eab8c62",
     "assets/act1/last-light-inn/3.webp": "59b9671deac52f4025007b7fa8b1c2f2270d4441c8809aa31b1a341b2579b02e",
     "assets/act1/last-light-inn/bonus-art.webp": "abb2311a58e75bc0b7d082746ea9ac91d9072cce71b461a9367f1dfe33f81b4e",
-    "assets/act1/last-light-inn/bonus-shrine.webp": "1f6f5896648881345a373e8a7da20a5a48e4f04d4b1249dea037470752e31f49"
+    "assets/act1/last-light-inn/bonus-shrine.webp": "1f6f5896648881345a373e8a7da20a5a48e4f04d4b1249dea037470752e31f49",
+    "assets/act1/house-of-healing/hero.webp": "5cdbd97e0324037155058273ba8d82c1b213d02d3b6c1ac7085ade165a62b7ce",
+    "assets/act1/house-of-healing/1.webp": "9d115049f186ba814a5f0c64dc484b6da84f553e2f6291a43f1241f94ae79960",
+    "assets/act1/house-of-healing/2.webp": "9fcd097eb0dad91b2642bf95ff9dbeb15517e2a3f2b1b46526279680fd0313f4",
+    "assets/act1/house-of-healing/3.webp": "e3c126a6b55c4c1ee37e3081ed68ca0e976623f3d1333c136f446d8c797347d1",
+    "assets/act1/house-of-healing/bonus.webp": "a712e734853feef5aca6652d65de4573f4552c3cbeed3e29eb868159c1adac5c"
   }
 }
