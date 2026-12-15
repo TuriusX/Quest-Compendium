@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { catalog, sourceIssues, type Step } from './catalog';
-import { matches, routes } from './actOne';
+import { matches, editions } from './actOne';
 
 // Losing an edition changes no URLs, so it passes the site's sitemap check.
 // Compare the actual English output with the same post-edit steps players see.
@@ -36,9 +36,9 @@ export function verifyIllustratedOutput(root:string) {
   for (const e of catalog) if (process.env[e.flag] === '1') {
     results.push(verifyIllustratedPage(root,e.book.key,e.book.slug,s=>!sourceIssues(e,s).length));
   }
-  if (process.env.QC_BG3_ACT1 === '1') {
+  for (const {def,routes} of editions) if (process.env[def.flag] === '1') {
     for (const c of routes.book) {
-      results.push(verifyIllustratedPage(root,'baldur-s-gate-3',c.slug,s=>matches(c,s)));
+      results.push(verifyIllustratedPage(root,def.game,c.slug,s=>matches(c,s)));
     }
   }
   if (results.length) console.log('Illustrated guides checked before upload:',results.length,'including',results.filter(x=>x==='fallback').length,'source fallbacks');

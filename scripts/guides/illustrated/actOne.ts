@@ -1,21 +1,27 @@
+import { games, bg3, sourceLink } from './games.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fingerprint, type Step } from './catalog';
 
 // Reviewed local content only. Source data from the publisher is used strictly for comparison.
 type Pair = [string,string];
-type Stop = { id:string; anchor:string; title:string; area:string; source:string; text:string[]; exit:string;
+type Stop = { id:string; anchor:string; title:string; area:string; source:string|Pair; text:string[]; exit:string;
   image?:number; caption?:string; bonus?:[number,string]; choices:Pair[]; stash:string[]; branchOnly?:boolean };
-type Chapter = {key:string; name:string; slug:string; act?:1|2|3; intro:string; jump:Pair[]; steps:Stop[]; refs:string[];
-  chart:[string,...[number,number,string,string][]]; reviewed:Record<string,string>};
+type Chapter = {key:string; name:string; slug:string; act?:1|2|3; intro:string; jump:Pair[]; steps:Stop[]; refs:(string|Pair)[];
+  chart?:[string,...[number,number,string,string][]]; reviewed:Record<string,string>};
 const base = path.resolve('scripts/guides/illustrated');
-export const routes:{book:Chapter[];aliases:Record<string,string>} =
-  JSON.parse(fs.readFileSync(path.join(base,'act1.json'),'utf8'));
-const {book,aliases}=routes;
-const game='baldur-s-gate-3';
-const url=(slug:string)=>'/guides/'+game+'/'+slug+'/';
+type Routes = {book:Chapter[];aliases:Record<string,string>};
+export const editions = games.map(def=>({
+  def, routes:JSON.parse(fs.readFileSync(path.join(base,def.folder+'.json'),'utf8')) as Routes
+}));
+export const routes = editions[0].routes;
+function edition(c:Chapter) {
+  const found=editions.find(e=>e.routes.book.includes(c));
+  if(!found) throw Error('Chapter outside registered guide');
+  return found;
+}
 export function activeChapter(key:string,slug:string) {
-  if(key===game && process.env.QC_BG3_ACT1==='1') return book.find(c=>c.slug===slug);
+  return editions.find(e=>e.def.game===key && process.env[e.def.flag]==='1')?.routes.book.find(c=>c.slug===slug);
 }
 export function matches(c:Chapter,steps:readonly Step[]) {
   const ids=Object.keys(c.reviewed);
@@ -23,15 +29,16 @@ export function matches(c:Chapter,steps:readonly Step[]) {
 }
 
 function href(c:Chapter,target:string) {
+  const {def, routes:{book,aliases}}=edition(c);
   const [key,id]=(aliases[target]||target).split('-');
   const other=book.find(a=>a.key===key);
   if (!other || (id && !other.steps.some(s=>s.anchor===id))) throw Error('Unknown destination '+target);
-  return (key===c.key?'':url(other.slug))+(id?'#'+id:'');
+  return (key===c.key?'':'/guides/'+def.game+'/'+other.slug+'/')+(id?'#'+id:'');
 }
 const wiki=(k:string)=>`<a href="https://bg3.wiki/wiki/${k}" target="_blank" rel="noopener noreferrer">${decodeURIComponent(k).replaceAll('_',' ').replace('#',' · ')} ↗</a>`;
 const bold=(p:string)=>p.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
 function chart(c:Chapter) {
-  const [title,...pts]=c.chart;
+  const [title,...pts]=c.chart!;
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
   const pos=(v:number,vs:number[])=>82*(v-Math.min(...vs))/(Math.max(...vs)-Math.min(...vs));
   const to=(id:string)=>href(c,id.includes('-')?id:c.key+'-'+id);
@@ -83,21 +90,29 @@ function extraName(c:Chapter,s:Stop) {
 }
 
 function copyAssets(c:Chapter,out:string) {
+  const {def:{game,folder}}=edition(c);
   const root='/assets/illustrated/'+game+'/'+c.slug;
   const dest=path.join(out,root);
   fs.mkdirSync(dest,{recursive:true});
   const dir=path.join(base,'assets');
-  const local=path.join(dir,'act1',c.slug);
+  const local=path.join(dir,folder,c.slug);
   const names=['hero','1','2','3',...c.steps.filter(s=>s.bonus).map(s=>extraName(c,s))];
   for (const name of names) fs.copyFileSync(path.join(local,name+'.webp'),path.join(dest,name+'.webp'));
   for (const ext of ['js','css']) {
     const parts=['edition','act1'].map(n=>fs.readFileSync(path.join(dir,n+'.'+ext),'utf8'));
-    fs.writeFileSync(path.join(dest,'edition.'+ext),parts.join('\n'));
+    fs.writeFileSync(path.join(dest,'edition.'+ext),game===bg3.game?parts.join('\n'):parts.join('\n').replaceAll('qc.bg3.', 'qc.'+game+'.'));
   }
   return root;
 }
 
 export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist:boolean) {
+  const {def,routes:{book,aliases}}=edition(c);
+  const game=def.game, isBG=def===bg3;
+  const ref=(r:string|Pair)=>{
+    if(isBG) return wiki(r as string);
+    const {label,url}=sourceLink(def,r);
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
+  };
   if(!matches(c,steps)) {
     console.warn('Keeping standard guide after source changes',game,c.slug);
     return '';
@@ -105,7 +120,7 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
   const root=copyAssets(c,out), index=book.indexOf(c);
   const next=book[index+1];
   const act=['I','II','III'][(c.act??1)-1];
-  const onward=c.key==='inn'? `<a href="${url('house-of-healing')}">House of Healing →</a>` : '';
+  const onward=isBG && c.key==='inn'? `<a href="/guides/baldur-s-gate-3/house-of-healing/">House of Healing →</a>` : '';
   const links=(pairs:Pair[])=>pairs.map(([id,t])=>`<a href="${href(c,id)}">${t} →</a>`).join('');
   const pictures=[{file:'hero',label:c.name,caption:c.intro,id:c.steps[0].anchor}];
   const figure=(file:string,s:Stop,caption:string)=>{
@@ -118,18 +133,18 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
     const after=c.steps[i+1];
     const forward=after?[after.id,after.area]:next?[next.key,next.name]:null;
     const skip=s.branchOnly || s.choices.some(([id])=>id===(after?.id||next?.steps[0].id));
-    const items=s.stash.map(p=>`<label><input type="checkbox" data-pick="${p==='Ring of Protection'?'grove-ring':s.id+'-'+p}">${p}</label>`).join('');
+    const items=s.stash.map(p=>`<label><input type="checkbox" data-pick="${isBG && p==='Ring of Protection'?'grove-ring':s.id+'-'+p}">${p}</label>`).join('');
     return `<section class="stop" data-stop="${s.anchor}">
       <div class="step-title"><b>${i+1}</b><div><small>${s.area}</small><h3>${s.title}</h3></div></div>
-      ${s.id==='ros-w4'?pedestals:s.id==='grym-w7'?planner:s.id==='tower-w7'?verses:''}
+      ${!isBG?'':s.id==='ros-w4'?pedestals:s.id==='grym-w7'?planner:s.id==='tower-w7'?verses:''}
       ${s.image?figure(String(s.image),s,s.caption!):''}
       <div class="prose">${s.text.map((t,n)=>(s.bonus && n===Math.min(1,s.text.length-1)?figure(extraName(c,s),s,s.bonus[1]):'')+'<p>'+bold(t)+'</p>').join('')}</div>
       ${items?`<details class="qc-picks"><summary>Pickup check · <span></span></summary><p>Some rewards depend on your choices. Checks stay in this browser.</p>${items}</details>`:''}
-      ${s.id==='temple-w6'?moon:''}
-      ${s.id==='shadow-w1'||s.id==='inn-leave'?protection(c):''}
+      ${isBG && s.id==='temple-w6'?moon:''}
+      ${isBG && (s.id==='shadow-w1'||s.id==='inn-leave')?protection(c):''}
       <p class="transition-line">${bold(s.exit)}</p><div class="qc-links">${links(s.choices)}
       ${skip?'':forward?links([forward as Pair]):onward}</div>
-      <p class="credit">Reference · ${wiki(s.source)}</p>
+      <p class="credit">Reference · ${ref(s.source)}</p>
       ${c.reviewed[s.anchor]?notes(s.anchor):''}</section>`;
   };
   const content=c.steps.map(stop).join('');
@@ -144,7 +159,7 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
   const find=book.flatMap(b=>b.steps.map(s=>`<a href="${href(c,s.id)}">${b.name} · ${s.area}<span>${s.title} ${s.stash.join(' · ')}</span></a>`)).join('');
   return `<link rel="stylesheet" href="${root}/edition.css">
   <template id="qc-illustrated" data-order="${Object.keys(c.reviewed).join(' ')}">
-    <div class="qci banner"><small>Baldur’s Gate 3 &nbsp; ◆ &nbsp; Act ${act}</small><h1>${c.name}</h1><p>${c.intro}</p>
+    <div class="qci banner"><small>${def.title} &nbsp; ◆ &nbsp; ${isBG?`Act ${act}`:"Walkthrough"}</small><h1>${c.name}</h1><p>${c.intro}</p>
       <div class="buttons"><a href="#${c.steps[0].anchor}">Start here ↓</a><button data-album>Gallery</button><a href="#qc-find">Find an item</a>
       ${checklist?'<a href="#checklist">Checklist</a>':''}</div><span>AI illustration</span></div>
     <nav class="qci itinerary qc-act" aria-label="On this route"><small>On this route</small>
@@ -152,11 +167,10 @@ export function actOneGuide(out:string,c:Chapter,steps:readonly Step[],checklist
       ${nav.map(([id,t],i)=>`<a href="#${id}"><b>${i+1}</b>${t}</a>`).join('')}</nav>
     <div class="qci journey qc-act"><h2>Choose your route</h2><div class="qc-links">${links(c.jump)}</div>
       <div id="qc-find"><input type="search" aria-label="Search all illustrated routes" placeholder="Search items and stops"><div hidden>${find}</div></div>
-      ${chart(c)}${content}${shared}
-      <details><summary>Sources and illustrations</summary><p>Scenes are AI illustrations. Follow the written directions and in-game coordinates for navigation.</p>
-      ${c.refs.map(wiki).join('<br>')}</details>
-      <p class="credit">This unofficial guide is permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>. Wizards of the Coast has not approved or endorsed it. Some materials belong to Wizards of the Coast. © Wizards of the Coast LLC.</p>
-      <h2>Area guide</h2></div>
+      ${isBG?chart(c):""}${content}${shared}
+      <details><summary>Sources and illustrations</summary><p>Scenes are AI illustrations. Follow the written directions and ${isBG?"in-game coordinates":"visible landmarks"} for navigation.</p>
+      ${c.refs.map(ref).join('<br>')}</details>
+      ${isBG?`<p class="credit">This unofficial guide is permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>. Wizards of the Coast has not approved or endorsed it. Some materials belong to Wizards of the Coast. © Wizards of the Coast LLC.</p>\n      `:""}<h2>Area guide</h2></div>
     <dialog class="qci reader qc-act" aria-label="Gallery"><div class="bar"><button data-album>Gallery</button><button data-close aria-label="Close">✕</button></div>
       <div data-index><div class="tiles">${pictures.map((p,i)=>`<button data-photo="${i}"><img src="${root}/${p.file}.webp" loading="lazy" alt="">${p.label}<small>AI illustration</small></button>`).join('')}</div></div>
       <div data-viewer><div aria-live="polite">${gallery}</div><div class="bar"><button data-delta="-1">← Previous</button><span data-counter></span><button data-delta="1">Next →</button></div></div></dialog>

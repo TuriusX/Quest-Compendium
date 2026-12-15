@@ -4,11 +4,11 @@ import path from 'node:path';
 import os from 'node:os';
 import { illustratedGuide } from './index.ts';
 import { catalog } from './catalog.ts';
-import { routes } from './actOne.ts';
+import { editions } from './actOne.ts';
 
 const pages = [
   ...catalog.map(e => [e.book.key, e.book.slug]),
-  ...routes.book.map(c => ['baldur-s-gate-3', c.slug]),
+  ...editions.flatMap(({def,routes})=>routes.book.map(c=>[def.game,c.slug])),
 ];
 const normalize = (s: string) => s.replaceAll('\r\n', '\n');
 async function get(file: string) {
@@ -20,7 +20,7 @@ async function get(file: string) {
 }
 
 // These flags affect only the temporary render in this process.
-process.env.QC_BG3_ACT1 = '1';
+for (const {def} of editions) process.env[def.flag]='1';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qc-live-'));
 let verified = 0, assets = 0;
 try {
