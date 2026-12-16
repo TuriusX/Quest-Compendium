@@ -49,7 +49,7 @@ export function illustratedGuide(out: string, language: string, key: string, slu
     const x = (tile % columns) * 100 / Math.max(1,columns-1);
     const row = Math.floor(tile / columns);
     const y = row * 100 / Math.max(1,rows-1);
-    return `<span role="img" aria-label="${title} · ${sheet==='object'?ui.reference:ui.ai}" class="print ${sheet === 'detour' ? 'scene detour' : sheet}" style="background-position:${x}% ${y}%"></span>`;
+    return `<span role="img" aria-label="${title} · ${sheet==='object'?ui.reference:ui.ai}" class="print ${['detour','roads'].includes(sheet) ? 'scene '+sheet : sheet}" style="background-position:${x}% ${y}%"></span>`;
   }
   const zoom = (n: number) => `<button class="zoom" data-photo="${n}">${photo(n)}</button>`;
   const card = (n: number) => {
@@ -60,7 +60,7 @@ export function illustratedGuide(out: string, language: string, key: string, slu
     return `<div class="profile">${zoom(n)}<div><small>${art.label}</small><h4>${art.title}</h4><p>${art.caption}</p>${art.sheet==='object'?`<div class="credit">${credit(n)}</div>`:''}</div></div>`;
   };
   const trips = book.branches ? `<div id="side-trips"><small>${book.tripsIntro}</small><div class="trips">${book.branches.map(b=>
-    `<a href="#${b.id}">${photo(b.art)}<span>${b.name}<em>${b.goal}</em></span></a>`).join('')}</div></div>` : '';
+    `<a href="#${b.id}"><span class="trip-art">${photo(b.art)}</span><span>${b.name}<em>${b.goal}</em></span></a>`).join('')}</div></div>` : '';
   const jump = (item:NonNullable<Stop['prerequisite']>) => `<a href="${item.href}">${item.text}</a>`;
   function onward(stop: Stop, i: number) {
     const links = stop.returnToRoad ? book.returns : stop.links;
@@ -69,7 +69,7 @@ export function illustratedGuide(out: string, language: string, key: string, slu
   }
   function room(stop: Stop, i: number) {
     const copy = stop.copy.split('\n').map(line => `<p>${line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`).join('');
-    const marker = stop.marker && !/^\d+$/.test(stop.marker) ? stop.marker : String(i+1).padStart(2,'0');
+    const marker = stop.marker && !/^\d+$/.test(stop.marker) ? stop.marker : String(stop.marker || i+1).padStart(2,'0');
     return `<section class="stop" data-stop="${stop.id}">
       <div class="step-title"><b>${marker}</b><div><small>${stop.room}</small><h3>${stop.title}</h3></div></div>
       ${stop.prerequisite ? jump(stop.prerequisite) : ''}

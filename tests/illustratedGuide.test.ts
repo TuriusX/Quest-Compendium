@@ -113,7 +113,7 @@ try {
   const er=region();
   process.env.QC_ER_ITEM_ICONS='0';
   const linked=region();
-  assert.equal((linked.match(/data-page=/g)||[]).length,19);
+  assert.equal((linked.match(/data-page=/g)||[]).length,23);
   assert.equal((linked.match(/View item on Eldenpedia/g)||[]).length,11);
   assert.doesNotMatch(linked,/class="print object"/);
   assert(!fs.existsSync(path.join(out,'assets/illustrated/elden-ring/limgrave/items.webp')));
@@ -121,10 +121,24 @@ try {
   else process.env.QC_ER_ITEM_ICONS=iconFlag;
   assert.match(er,/data-order="w1 w2 w3 w4 w5 w6"/);
   assert.deepEqual([...er.matchAll(/data-stop="([^"]+)"/g)].map(m=>m[1]),
-    ['w1','w3','night','w5','margit','boc','w2','w6','w4']);
+    ['w1','w3','night','mine','w4','boc','w2','w6','mistwood','fort','hound','w5','margit']);
+  const at = (id:string)=>linked.split('data-stop="'+id+'"')[1].split('</section>')[0];
+  assert.match(at('night'), /href="#w4"/);
+  assert.match(at('w4'), /5,000 runes.*Reduvia.*stop attacking.*Margit’s Shackle/s);
+  assert.match(at('w5'), /href="#w4".*href="#margit"/s);
+  assert.match(at('margit'), /href="#w4".*two uses per attempt.*Without the Shackle.*hammer.*Talisman Pouch.*stormveil-castle/s);
+  for(const id of ['mine','mistwood','fort','hound']) {
+    assert.match(at(id), /class="print scene roads"/);
+    assert.match(at(id), /href="#side-trips"/);
+  }
+  for (const stop of limgrave.stops) {
+    for (const i of [stop.scene,stop.portrait,...stop.objects,...(stop.compare??[])]) {
+      if (i!=null) assert.equal(limgrave.stops[limgrave.art[i].stop].id,stop.id);
+    }
+  }
   assert.equal((er.match(/data-notes/g)||[]).length,6);
-  assert.equal((er.match(/data-page=/g)||[]).length,30);
-  assert.equal((er.match(/data-hint=/g)||[]).length,28);
+  assert.equal((er.match(/data-page=/g)||[]).length,34);
+  assert.equal((er.match(/data-hint=/g)||[]).length,40);
   const gatefront=er.split('data-stop="w3"')[1].split('data-stop="night"')[0];
   assert.match(gatefront, /class="prose">.*<strong>Whetstone Knife<\/strong>.*Storm Stomp.*Ashes of War/);
   assert.match(gatefront, /data-hint="3"><p>[^<]*Whetstone Knife[^<]*Storm Stomp/);
@@ -141,7 +155,7 @@ try {
     assert.ok(['side-trips','checklist',...limgrave.stops.map(s=>s.id)].includes(target));
   }
   const erDir=path.join(out,'assets/illustrated/elden-ring/limgrave');
-  assert.ok(fs.existsSync(path.join(erDir,'detours.webp')));
+  assert.ok(fs.existsSync(path.join(erDir,'roads.webp')));
   assert.ok(fs.readdirSync(erDir).reduce((n,f)=>n+fs.statSync(path.join(erDir,f)).size,0)<1024*1024);
   assert.doesNotMatch(fs.readFileSync(path.join(folder,'edition.css'),'utf8'),/detours.webp/);
   for (const dir of [folder,erDir]) {

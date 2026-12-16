@@ -54,16 +54,21 @@ export const catalog: Edition[] = [
     book:limgrave, flag:'QC_ILLUSTRATED_LIMGRAVE', folder:'limgrave', theme:'limgrave.css',
     pickups:{
       w1:['Smithing Stone [1]','Crafting Kit'],
-      w3:['Spectral Steed Whistle','West Limgrave map','Whetstone Knife','Ash of War: Storm Stomp'],
-      night:['Spirit Calling Bell','Lone Wolf Ashes'], w5:['Golden Seed','Spirit Jellyfish Ashes'],
-      w2:['Tailoring Tools','Sewing Needle'], w4:['Margit’s Shackle'],
+      w3:['Spectral Steed Whistle','West Limgrave map','Whetstone Knife','Ash of War: Storm Stomp','Lordsworn’s Greatsword','Flail'],
+      night:['Spirit Calling Bell','Lone Wolf Ashes'], w5:['Golden Seed','Spirit Jellyfish Ashes','Stonesword Key','Uchigatana','Deathroot'],
+      w2:['Tailoring Tools','Sewing Needle'], w4:['Reduvia','Margit’s Shackle'],
+      mine:['Smithing Stone [1]','Roar Medallion'],
+      mistwood:['East Limgrave map','Greenspill Crystal Tear','Spiked Cracked Tear','Axe Talisman','Finger Snap'],
+      fort:['Golden Seed','Bloody Slash','Dectus Medallion (Left)','Erdsteel Dagger','Nomadic Warrior’s Cookbook [6]'],
+      hound:['Twinblade','Bloodhound’s Fang','Somber Smithing Stone [2]'], margit:['Talisman Pouch'],
       w6:['Flask of Wondrous Physick','Crimson Crystal Tear','Sacred Tear'],
     },
     sheets:{
       ...standardSheets,
       person:{file:'portraits.webp',columns:3,rows:3},
       object:{file:'items.webp',columns:3,rows:4},
-      detour:{file:'detours.webp',columns:2,rows:2}
+      detour:{file:'detours.webp',columns:2,rows:2},
+      roads:{file:'roads.webp',columns:2,rows:2}
     },
     reviewed:{
       "w1": "b4b61204e604d9b5cc5e97c8861ce291787af0049f921828fce047b7f67436f6",
@@ -124,7 +129,7 @@ export function checkEdition(e:Edition) {
     if(a.sheet==='object') require(b.itemCredit && a.creditUrl?.startsWith('https://'), 'Missing item credit at '+i);
   }
   const picture=(n:number) => b.art[n];
-  const scene=(n:number) => ['scene','detour'].includes(picture(n)?.sheet);
+  const scene=(n:number) => ['scene','detour','roads'].includes(picture(n)?.sheet);
   require(scene(b.closingScene),'Missing closing scene');
   if (b.branches) {
     require(b.tripsTitle && b.tripsIntro, 'Missing side trip labels');

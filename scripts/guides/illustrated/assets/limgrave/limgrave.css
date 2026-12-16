@@ -2,6 +2,9 @@
 .qci{--lilac:#eed393;--gold:#dfbf7d;--line:#d2d8bb29}
 .qci .person{background-size:301% 301%}
 .qci .object{background-size:300% 400%}
+.qci .roads{background-image:url(roads.webp);background-size:201% 201%;aspect-ratio:1200/676}
+.qci .trips .detour{aspect-ratio:1.5}
+.qci .trips a{overflow-wrap:anywhere}
 .qci .detour{background-image:url(detours.webp);background-size:201% 201%}
 .qci.banner{background-image:linear-gradient(90deg,#101517fa,#111819d9 28%,#11181911 66%),linear-gradient(0deg,#101517ad,transparent 50%),url(hero.webp)}
 .qci .buttons>*{background:#18211fda}
@@ -12,9 +15,11 @@
 .qci.itinerary a{padding-block:8px}
 .qci .step-title+a{display:inline-block;margin-top:12px}
 .qci #side-trips{scroll-margin-top:82px;margin:18px 0 3px}
-.qci .trips{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:8px}
+.qci .trips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:8px}
 .qci .trips a{border-radius:12px;overflow:hidden;position:relative;display:flex;align-items:center;gap:10px;background:#1a2323;border:1px solid var(--line);padding:9px;font-size:14px;line-height:1.4;color:#fff7e6}
-.qci .trips .print{flex:none;width:48px;border-radius:8px}
+.qci .trip-art{flex:none;display:grid;place-items:center;width:48px;height:48px;overflow:hidden;border-radius:8px}
+.qci .trips .print{width:48px}
+.qci .trips .scene{width:86px;justify-self:center}
 .qci .trips a:hover{border-color:var(--gold);background:#25302b}
 .qci .trips em{display:block;font-style:normal;font-size:12px;font-weight:400;color:#cdd6cd;margin-top:3px}
 .qci .fork{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:15px 0}
@@ -40,8 +45,12 @@ html.qc-light .qci.journey [data-view=diagram]{--lilac:#eed393;--gold:#dfbf7d;--
 @media(max-width:639px){
  .qci.banner{background-image:linear-gradient(0deg,#101517 6%,#101517ed 34%,#10151766 62%,transparent),url(hero.webp)}
  .qci .trips a{flex-direction:column;align-items:start;gap:7px;font-size:13px;padding:7px}
- .qci .trips{gap:5px}
- .qci .trips .print{width:42px}
+ .qci .trips{gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .qci .trip-art{width:54px;height:54px}
+ .qci .trips .print{width:54px}
+ .qci .trips .scene{width:96px}
+ .qci .trips a:last-child{grid-column:1/-1;flex-direction:row;align-items:center}
+ .qci #side-trips{scroll-margin-top:130px}
  .qci .trips em{font-size:11.5px}
  .qci .bar.credit,.qci .credit a{font-size:11px;line-height:1.3}
  .qci .credit a{max-width:58%;text-align:right}
