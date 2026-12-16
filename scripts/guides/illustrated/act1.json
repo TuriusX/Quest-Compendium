@@ -8818,6 +8818,1529 @@
         "w5": "027a2f729b1e8d41071fd794c4c781d2235e313fafae477262e2954f69b82314",
         "w6": "980d558ab97eca28e77cdeba20d69488e3dcbf406e472259eba3e1714d0bf46c"
       }
+    },
+    {
+      "key": "reith",
+      "slug": "reithwin-town",
+      "name": "Reithwin Town",
+      "act": 2,
+      "intro": "Open the shrine under the square, talk your way past the toll collector and save the western road for a party ready for an ambush.",
+      "jump": [
+        [
+          "reith-w1",
+          "Reach town"
+        ],
+        [
+          "reith-w2",
+          "Plaques"
+        ],
+        [
+          "reith-w4",
+          "Toll collector"
+        ],
+        [
+          "reith-w5",
+          "Both hidden rooms"
+        ],
+        [
+          "reith-w6",
+          "Help Oliver"
+        ],
+        [
+          "reith-w7",
+          "Crypt paintings"
+        ],
+        [
+          "reith-w8",
+          "Western patrol"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "reith-w1",
+          "area": "Eastern bridge",
+          "title": "Set up a safe way back",
+          "source": "Reithwin_Town",
+          "text": [
+            "Cross the patched stone bridge at **−59, −22** with a lit Moonlantern or the Pixie Blessing already active. A torch or Isobel’s ward alone won’t protect you here. Keep the lantern bearer in the middle. Activate Reithwin Town at **−78, −46** before branching off.",
+            "Go northwest past the guild toward the cemetery gate at **−153, 15**. If Arabella is there, agree to find her parents and offer her shelter at camp. Refusing can cost her life. Head north through the graves to the unlocked vault near **−158, 73**. Search the sarcophagus for the **Icebite Robe** for cold resistance and Armour of Agathys."
+          ],
+          "exit": "Leave by the gate and walk south to the armoured statue. The hospital through the yard is a separate trip.",
+          "choices": [
+            [
+              "healing-w2",
+              "Find the parents"
+            ],
+            [
+              "reith-w2",
+              "Go to the square"
+            ],
+            [
+              "guild-w1",
+              "Visit the guild"
+            ]
+          ],
+          "stash": [
+            "Icebite Robe"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "reith-w2",
+          "area": "Town square",
+          "title": "Read the plaques from north to west to east",
+          "source": "Sharran_Sanctuary",
+          "text": [
+            "At **−152, −30**, stop on the approach and light the ground around the statue. Expect three Shadows and four cursed Harpers. Keep the group near the bridge side, run radiant Spirit Guardians through the Shadows and concentrate ranged fire on one Harper at a time. If you sent Kar’niss into the curse, avoid pulling his patrol in from the southern street.",
+            "Rotate the camera north up. Walk close to each side of the pedestal for the three Perception 10 checks. Try another observer if one misses. Touch **north first, west second, east last**. If the stairs stay hidden, start again at north."
+          ],
+          "exit": "Rest before taking the blessings if you’re nearly out of spells. You can also turn southeast now and save the shrine for later.",
+          "choices": [
+            [
+              "reith-w3",
+              "Take the stairs"
+            ],
+            [
+              "reith-w4",
+              "Save the blessings"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "reith-w3",
+          "area": "Sharran Sanctuary",
+          "title": "Give the central blessing to your speaker",
+          "source": "Sharran_Sanctuary",
+          "text": [
+            "Choose the recipient before touching a statue. Each offers a **DC 14 saving throw** and a one-time +5 until the next long rest. The centre tests Charisma, the northeast Intelligence and the southeast Wisdom. Send a proficient character to each. Charisma helps with the toll and the tavern.",
+            "A failure can seal the exit and call all three Sentinels. Keep allies apart before rolling, pull back to the stairs and focus one guardian at a time until the doors unlock. Success at all three opens the altar.",
+            "At the altar, identify the rite (Religion 10) and offer blood for potions and scrolls on the side plinths. Leave the **Ritual Dagger of Shar** unless you want the guardian fight even after completing the ritual."
+          ],
+          "exit": "Return to the square. Take the southeast street toward the wide bridge and climb to the tollhouse’s upper floor.",
+          "choices": [
+            [
+              "reith-w4",
+              "Collect the toll"
+            ],
+            [
+              "brew-w2",
+              "Spend the blessing at the bar"
+            ]
+          ],
+          "stash": [
+            "Ritual Dagger of Shar"
+          ],
+          "image": 1,
+          "caption": "Three one-use blessings wait beneath the statue."
+        },
+        {
+          "anchor": "w4",
+          "id": "reith-w4",
+          "area": "Tollhouse upstairs",
+          "title": "Leave the gold at camp before meeting Gerringothe",
+          "source": "Gerringothe_Thorm",
+          "text": [
+            "**Before going upstairs**, send every stack of gold to camp except a few coins for your speaker. Jealous Avarice scales with the target’s money. Split ranged allies across the gallery with sight lines on the floating Visages.",
+            "Offer one coin, ask what the toll buys and challenge her need to stay. Suggest she take the gold and go (Persuasion 18), then ask who is left to supervise her (Persuasion 21) or claim the authorities gave her the gold (Deception 21). Saying you have nothing left starts combat. If you deliberately brought at least **5,000 more** and hand it all over, the peaceful reward is a **Signed Trade Visa** for one use of Flesh to Gold. A smaller full payment risks a fight.",
+            "**If rolls fail**, destroy the Visages to break her armour. Move off marked coins before they explode. Keep a ranged ally free to finish distant skulls while the others avoid summoned halberds. On Honour, stay more than four metres from Gerringothe when armour breaks or Sublimation can turn you to gold for four turns. Finish her on solid flooring and search her for **Twist of Fortune**. Its Blood Money attack spends the target’s coins."
+          ],
+          "exit": "Search this floor before dropping through any boards. Retrieve your own gold from camp once she’s no threat.",
+          "choices": [
+            [
+              "reith-w5",
+              "Search the tollhouse"
+            ],
+            [
+              "brew-w1",
+              "Head for the tavern"
+            ]
+          ],
+          "stash": [
+            "Signed Trade Visa",
+            "Twist of Fortune"
+          ],
+          "image": 2,
+          "caption": "The skulls protect the collector. Keep her away from the broken edge if you want her loot."
+        },
+        {
+          "anchor": "w5",
+          "id": "reith-w5",
+          "area": "Tollhouse caches",
+          "title": "Separate the roof drop from the basement door",
+          "source": "Reithwin_Tollhouse",
+          "text": [
+            "Look inside the northern desks for a **Tollhouse Clerk’s Key**. Use it at the double doors near **−94, −88**, then pick the opulent chest (10) for **Gloves of Battlemage’s Power**. Try them with Booming Blade for Arcane Acuity. Inspect the wall by the safe (Perception 18) for the code or leave the DC 30 lock alone.",
+            "In the master’s office search the heavy chest for the **Ironvine Shield**. With Shillelagh active it can hurt melee attackers. Break the office boards for a lower storeroom and press the south wall button to leave. **Seized Inventory** is a different room. Climb the ladder to the roof, take the **Tollhouse Basement Key** from the skeleton near **−96, −89** and spot the weak boards (Perception 10). Drop a scout with Feather Fall and a way back up. Pick the chest (14) for **Fireheart**, which grants Heat when another creature deals fire damage.",
+            "Outside, use the key on the south double doors or pick them (14). Bring companions past the three bookcases for two Perception 10 checks. Press the button at **308, −708** and take the **Soul Coin** from the secret office desk for Karlach’s Infernal Fury."
+          ],
+          "exit": "Return to the square. Visit the tavern now unless Halsin has already brought Thaniel back.",
+          "choices": [
+            [
+              "brew-w1",
+              "Visit the brewer"
+            ],
+            [
+              "reith-w6",
+              "Thaniel is back"
+            ],
+            [
+              "towers-w1",
+              "Infiltrate Moonrise"
+            ]
+          ],
+          "stash": [
+            "Tollhouse Clerk’s Key",
+            "Gloves of Battlemage’s Power",
+            "Ironvine Shield",
+            "Tollhouse Basement Key",
+            "Fireheart",
+            "Soul Coin"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "id": "reith-w6",
+          "area": "Oliver’s return",
+          "title": "Break the dome by defeating the family",
+          "source": "Oliver",
+          "text": [
+            "First wake Art at Last Light and defend Halsin’s portal. Once Thaniel is back, find Oliver at the House in Deep Shadows east of the river. Ask about his connection to Thaniel even if you already played hide and seek. Follow his portal with curse protection ready. It returns you to the square.",
+            "**Keep attacks off the Nightdome.** It reflects double damage and breaking it directly can prevent reconciliation. Spread around the edge and focus Mummy, Daddy and the Shadow Plush for 60 dome damage each. Clear new Shadow Friends for 10 each with radiant effects away from the dome. If separated, bring the lantern back to exposed allies first.",
+            "When the dome falls, tell Oliver he’ll still have a friend in Thaniel. Check on them at camp. Reuniting them is one part of lifting the curse. You still need to defeat Ketheric."
+          ],
+          "exit": "Before entering the Shadowfell, visit Moonrise while you can still walk inside and rescue the prisoners.",
+          "choices": [
+            [
+              "inn-portal",
+              "Defend the portal"
+            ],
+            [
+              "prison-w1",
+              "Rescue the captives"
+            ],
+            [
+              "reith-w7",
+              "Find the mausoleum"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w7",
+          "id": "reith-w7",
+          "area": "Grand Mausoleum",
+          "title": "Follow Ketheric’s life around the coffin",
+          "source": "Grand_Mausoleum",
+          "text": [
+            "Follow the cemetery north to the waypoint at **−173, 80**. Bring Astarion to hear Raphael’s offer outside. Inside, search the southeast locked traveller’s chest near **−257, −886** for the **Vivacious Cloak**. Casting in melee grants eight temporary hit points.",
+            "Go north to Isobel’s open sarcophagus. Send one observer ahead to check plates, vents and gargoyles. Many have already been disabled. Read the labels and press the buttons beneath **Moonrise Towers → Grief → General**. If you lose track, wait for any darkness to clear and restart with the towers. The walls flanking General slide open.",
+            "The Traversal Gem on the disc takes you to the Gauntlet of Shar. You can return from the Gauntlet. Stop at the later Shadowfell warning if anyone is still in prison."
+          ],
+          "exit": "For the western patrol, return to Reithwin and head west beyond the brewery.",
+          "choices": [
+            [
+              "prison-w1",
+              "Rescue first"
+            ],
+            [
+              "reith-w8",
+              "Scout the road"
+            ]
+          ],
+          "stash": [
+            "Vivacious Cloak"
+          ],
+          "image": 3,
+          "caption": "The disc beyond the paintings leads down to the Gauntlet."
+        },
+        {
+          "anchor": "w8",
+          "id": "reith-w8",
+          "area": "Western bridge",
+          "title": "Look up before you pass under the arch",
+          "source": "Ch%27r%27ai_Tska%27an",
+          "text": [
+            "If Vlaakith has marked you, a patrol waits near **−249, −33**. Carry Voss’s Qua’nith Psionic Detector if you have it. Stop on its warning and send a protected scout along the north path onto the arch instead of marching underneath. If the patrol never appears, take the waypoint and turn back.",
+            "Split the party to avoid a clustered opening. Pressure the high ground first, interrupt control spells and break concentration if someone is held. Keep a mobile ally ready to reach anyone isolated by Misty Step. Search Ch’r’ai Tska’an for **Psionic Ward Armour** to recover health on successful spell saves and **Hr’a’cknir Bracers** for Telekinesis."
+          ],
+          "exit": "Activate Road to Baldur’s Gate at **−263, −37**. Turn back east before the army checkpoint while Ketheric still rules. Return to the brewery or head south from the square to Moonrise.",
+          "choices": [
+            [
+              "brew-w1",
+              "Enter the brewery"
+            ],
+            [
+              "towers-w1",
+              "Reach Moonrise"
+            ]
+          ],
+          "stash": [
+            "Psionic Ward Armour",
+            "Hr’a’cknir Bracers"
+          ]
+        }
+      ],
+      "refs": [
+        "Reithwin_Town",
+        "Gerringothe_Thorm/Combat",
+        "Icebite_Robe",
+        "Lift_the_Shadow_Curse",
+        "Fireheart",
+        "Gloves_of_Battlemage%27s_Power",
+        "Ironvine_Shield",
+        "Twist_of_Fortune",
+        "Vivacious_Cloak",
+        "Psionic_Ward_Armour",
+        "Hr%27a%27cknir_Bracers",
+        "File:Reithwin_Town.webp",
+        "Sharran_Sanctuary",
+        "Gerringothe_Thorm",
+        "Reithwin_Tollhouse",
+        "Oliver",
+        "Grand_Mausoleum",
+        "Ch%27r%27ai_Tska%27an"
+      ],
+      "chart": [
+        "Reithwin streets",
+        [
+          -78,
+          -46,
+          "Waypoint",
+          "w1"
+        ],
+        [
+          -152,
+          -30,
+          "Monument",
+          "w2"
+        ],
+        [
+          -112,
+          -92,
+          "Toll collector",
+          "w4"
+        ],
+        [
+          -173,
+          80,
+          "Mausoleum",
+          "w7"
+        ],
+        [
+          -263,
+          -37,
+          "West road",
+          "w8"
+        ]
+      ],
+      "reviewed": {
+        "w1": "db6da7b1122553e2a8954c8866af2863b5e4d7e48a7b6f74e5f08530628f62b5",
+        "w2": "c537d73f0abf62ca430c0b511ca1d00a4f637883799f7d225e457af64cda0bf5",
+        "w3": "49e487fc28be0136779d52619f5052adee3c680bebbe0261dcfdf68ac2580693",
+        "w4": "5595afd3589bee776f2e8cf2373af5fa9abcc5fffd05fd6c36aaae3e0e6605a9",
+        "w5": "7d5607b963c296161b29705e78f9ce4902b543cda69e1bde179db658edff36ba",
+        "w6": "847f0ce3598858c1fe4246fc4652edcc0c759f0e72b8633199a2fdb025e549bc",
+        "w7": "032ebfa463ba8638c2c005d219b7f42d4d53c3d8fc934f386b1b0947e8b90739",
+        "w8": "a25fe6d7aaa2ae3f49d51d9e1471064e42b2a6d6780c294e1d1eda9188510ea7"
+      }
+    },
+    {
+      "key": "brew",
+      "slug": "the-waning-moon",
+      "name": "The Waning Moon",
+      "act": 2,
+      "intro": "Beat Thisobald at his own drinking game or wait for the opening in his defences. Search both sides of the bar before going after the brewer’s recipe.",
+      "jump": [
+        [
+          "brew-w1",
+          "Loot before sitting"
+        ],
+        [
+          "brew-w2",
+          "Three drinks"
+        ],
+        [
+          "brew-fight",
+          "Fight the brewer"
+        ],
+        [
+          "brew-w3",
+          "Find the ledger"
+        ],
+        [
+          "brew-w4",
+          "Laboratory"
+        ],
+        [
+          "brew-verdict",
+          "Return to He Who Was"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "brew-w1",
+          "area": "Taproom",
+          "title": "Pick your approach before sitting down",
+          "source": "The_Waning_Moon",
+          "text": [
+            "Follow the steps southwest from the town statue to the noticeboard at **−182, −60**. Stay under your curse protection. If you find a locked door into the attic, go down a level to the main hall. Look downstairs for the rustic chest around **−208, −90** and take the **Potion of Angelic Slumber**. Save it for a caster who can safely sleep for two turns to recover spells.",
+            "The **Rat Bat** leans against the bar at **−224, −78** and gives advantage against beasts. Approaching can start the conversation, so leave it until afterwards if necessary. Keep the neutral patrons out of your spells. Prepare your avatar’s Constitution saves and Charisma checks before anyone takes a seat."
+          ],
+          "exit": "If you want the shrine’s Charisma boost, go back now. Otherwise spread companions around the edges and approach the counter.",
+          "choices": [
+            [
+              "reith-w3",
+              "Get the blessing"
+            ],
+            [
+              "brew-w2",
+              "Accept a drink"
+            ],
+            [
+              "brew-fight",
+              "Prepare for combat"
+            ]
+          ],
+          "stash": [
+            "Potion of Angelic Slumber",
+            "Rat Bat"
+          ],
+          "image": 1,
+          "caption": "Approach the counter only when you’re ready for three rounds."
+        },
+        {
+          "anchor": "w2",
+          "id": "brew-w2",
+          "area": "Drinking game",
+          "title": "Tell two stories and ask about the relic",
+          "source": "Thisobald_Thorm",
+          "text": [
+            "**First cup:** drink (Constitution save 14) or mime it (Sleight of Hand 18, Rogue 16). Refusing or getting caught starts combat. If you drink and fail, you become Drunk with disadvantage on Dexterity and Charisma checks. Save Inspiration for the stories.",
+            "Pick an experience your character actually had. The Underdark tower or fortress takes Performance 16 if offered. The nautiloid tale takes 21. A failed story gets one Deception 18 rescue. Fail that or refuse to speak and the room turns hostile. Use your questions to press him about Ketheric’s invulnerability and where the relic is hidden.",
+            "**Second cup:** Constitution 16 or Sleight of Hand 18 (Rogue 16). Two failed saves leave you Poisoned. For the second tale, the hag or phase spider can give Performance 16. Use the same Deception fallback if needed. Ask your last question now.",
+            "**Last cup:** Constitution 18 or Sleight of Hand **21** (Rogue 18). If you passed either earlier save, actually drinking avoids the risk of being caught. Three failed saves knock you out and start combat. Otherwise the brewer bursts without a third story."
+          ],
+          "exit": "If he falls, the patrons can stay neutral. Go around the bar for the key.",
+          "choices": [
+            [
+              "brew-w3",
+              "Search the remains"
+            ],
+            [
+              "brew-fight",
+              "The room turned hostile"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "fight",
+          "id": "brew-fight",
+          "area": "Bar fight",
+          "title": "Count three regurgitations before unloading your best attacks",
+          "source": "Thisobald_Thorm/Combat",
+          "text": [
+            "**Numb** blocks slashing, piercing and bludgeoning. Use the opening turns to clear the four patrons, wake a fallen speaker and move the party out of a single cone. Put a summon out front facing away from the group. Keep a healer off to one side.",
+            "His brew changes with incoming damage. Check his condition before using elemental spells and protect the exposed ally against the current type. In Honour Mode, striking him can trigger an overflow for 6d6 damage nearby. Attack from outside the splash and leave room to replace the summon.",
+            "After his **third regurgitation**, look for **Blacked Out**. His armour class drops by five and he becomes vulnerable to all damage. Now spend your heavy attacks and extra actions. If he survives Recovering, back off when Numb returns and repeat the cycle."
+          ],
+          "exit": "Regroup behind the counter and look down at the remains.",
+          "choices": [
+            [
+              "brew-w3",
+              "Collect the key"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "brew-w3",
+          "area": "Behind the bar",
+          "title": "Lift the boards before opening the laboratory",
+          "source": "Madeline%27s_Ledger",
+          "text": [
+            "Highlight the remains even if there’s no standing body. Take the **Worn Key** for the metal door at the end of the bar. Check the floor on the staff side near **−224, −77** (Perception 10). Walk a different companion along the boards if the first misses.",
+            "Lift the loose planks and take **Madeline’s Ledger**. Keep it for He Who Was, east of Last Light. You can collect it before meeting him. Deal with his request before crossing into the Shadowfell."
+          ],
+          "exit": "Use the key at the far end of the counter, or take the ledger straight back to the Ruined Battlefield.",
+          "choices": [
+            [
+              "brew-w4",
+              "Open the laboratory"
+            ],
+            [
+              "brew-verdict",
+              "Deliver the ledger"
+            ]
+          ],
+          "stash": [
+            "Worn Key",
+            "Madeline’s Ledger"
+          ],
+          "image": 2,
+          "caption": "The ledger is underfoot on the brewer’s side of the counter."
+        },
+        {
+          "anchor": "w4",
+          "id": "brew-w4",
+          "area": "Distillery laboratory",
+          "title": "Search both chests before following the marker",
+          "source": "The_Waning_Moon",
+          "text": [
+            "Read **Thisobald’s Research Notes** at the central bench. Investigation 14 marks the outdoor cache. A failed roll only makes the mound harder to spot. Gather three pieces of Purple Worm Gullet around the lab for a separate alchemy extraction.",
+            "Pick the chest at **−260, −91** (10) for **Punch-Drunk Bastard**, which produces thunder blasts on melee hits while drunk. Keep allies clear. Read the Consignments diary nearby for the resistance story. Check the other metal chest near **−253, −71** (10) for **Ichorous Gloves**. Acid damage can now inflict Noxious Fumes.",
+            "For extra ingredients check the cage near **−258, −96**. Detect the trap (15), disarm (14), then pick the lock (5). Take Yellow Musk Creeper Petals for superior healing potions."
+          ],
+          "exit": "Return through the taproom and take the street north toward the small barn. Skip the dig if you’re only here for the quest.",
+          "choices": [
+            [
+              "brew-cache",
+              "Dig for roses"
+            ],
+            [
+              "brew-verdict",
+              "Resolve the ledger"
+            ],
+            [
+              "guild-w1",
+              "Follow the resistance"
+            ]
+          ],
+          "stash": [
+            "Thisobald’s Research Notes",
+            "Purple Worm Gullet",
+            "Punch-Drunk Bastard",
+            "Ichorous Gloves",
+            "Yellow Musk Creeper Petals"
+          ],
+          "image": 3,
+          "caption": "Read the notes at the bench before searching the barn."
+        },
+        {
+          "anchor": "cache",
+          "id": "brew-cache",
+          "area": "Supply barn",
+          "title": "Bring a shovel for the missing ingredient",
+          "source": "Thisobald%27s_Brewed-Up_Bellyglummer",
+          "text": [
+            "Check the barn at **−248, −4**. If the research marker is absent, bring your best Survival character to spot the mound (21) and try another companion on a miss. Dig up the **Corpse Rose** supply. Extract Salts of Corpse Rose and combine with any Suspension for **Thisobald’s Brewed-Up Bellyglummer**. Save the coating for foes susceptible to poison."
+          ],
+          "exit": "Return east across the river for the ledger handoff, or cut back to the guild north of the waypoint.",
+          "choices": [
+            [
+              "brew-verdict",
+              "Visit He Who Was"
+            ],
+            [
+              "guild-w1",
+              "Go to the guild"
+            ]
+          ],
+          "stash": [
+            "Corpse Rose",
+            "Thisobald’s Brewed-Up Bellyglummer"
+          ]
+        },
+        {
+          "anchor": "verdict",
+          "id": "brew-verdict",
+          "area": "He Who Was",
+          "title": "Choose Madeline’s fate before the ritual ends",
+          "source": "Punish_the_Wicked",
+          "text": [
+            "Take the ledger to the ritual circle at **126, 105**, east of Last Light. Let He Who Was call up Madeline and hear her account. If you want the **Raven Gloves** to summon a raven, condemn her as a coward (Persuasion 10). If you chose the harsher punishment (14), stop after the first injury.",
+            "Forgiveness or pushing the punishment a second time makes He Who Was attack. Leave space between companions before deciding. If the ritual turns into a fight, get a melee ally onto the caster and deal with the raven before it can keep blinding your ranged attackers."
+          ],
+          "exit": "Return to Reithwin Town waypoint. The guild stands north of it by the patched bridge.",
+          "choices": [
+            [
+              "guild-w1",
+              "Search the guild"
+            ],
+            [
+              "towers-w1",
+              "Go to Moonrise"
+            ]
+          ],
+          "stash": [
+            "Raven Gloves"
+          ]
+        }
+      ],
+      "refs": [
+        "The_Waning_Moon",
+        "Madeline%27s_Ledger",
+        "Rat_Bat",
+        "Potion_of_Angelic_Slumber",
+        "Punch-Drunk_Bastard",
+        "Ichorous_Gloves",
+        "Raven_Gloves",
+        "File:WaningMoonFacade.png",
+        "Thisobald_Thorm",
+        "Thisobald_Thorm/Combat",
+        "Thisobald%27s_Brewed-Up_Bellyglummer",
+        "Punish_the_Wicked"
+      ],
+      "chart": [
+        "The brewery and its outbuildings",
+        [
+          -182,
+          -60,
+          "Yard",
+          "w1"
+        ],
+        [
+          -208,
+          -90,
+          "Hall chest",
+          "w1"
+        ],
+        [
+          -224,
+          -77,
+          "Bar",
+          "w3"
+        ],
+        [
+          -260,
+          -91,
+          "Lab chest",
+          "w4"
+        ],
+        [
+          -248,
+          -4,
+          "Supply cache",
+          "cache"
+        ]
+      ],
+      "reviewed": {
+        "w1": "a1e4cf267f03b0b51996f492681fa123e2421254c41c0e0a6adeece9faf1bfcc",
+        "w2": "e2a959041160592fa1dae2c6acea7b6dffbeca4739cc0f53bff32f37c4b24b3e",
+        "w3": "1e76a5d697b4d0b3340e349f39126badf1f5f140d9d6095b6f91225aa8d6e720",
+        "w4": "36598725980885377d953f1d24a150c60db980c14160f5c55f1d34041524757e"
+      }
+    },
+    {
+      "key": "guild",
+      "slug": "the-masons-guild",
+      "name": "The Mason's Guild",
+      "act": 2,
+      "intro": "Find Infernal Iron in the yard and follow the Selûnite resistance underground. The helmet is behind the altar, well past the first trapped chest.",
+      "jump": [
+        [
+          "guild-w1",
+          "Approach"
+        ],
+        [
+          "guild-w3",
+          "Infernal Iron"
+        ],
+        [
+          "guild-w4",
+          "Find the hatch"
+        ],
+        [
+          "guild-herald",
+          "Open the wall"
+        ],
+        [
+          "guild-hall",
+          "Defeat the Wraith"
+        ],
+        [
+          "guild-altar",
+          "Recover the helmet"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "guild-w1",
+          "area": "Patched bridge",
+          "title": "Decide whether to pick up the key first",
+          "source": "Tower-Shaped_Key",
+          "text": [
+            "At Last Light, ask Mattis what he sells that’s special. Buy the **Tower-Shaped Key** for 1,000 gold or claim Mol sent you (Deception 14, then Deception or Charisma 6). It opens the concealed basement route here. If Mattis died in Act I, check the bag behind the inn counter. Already in town? Bring lockpicks instead. You can get through without going back.",
+            "For the full investigation, read the note from the potter’s chest at **−52, 11** and follow the cellar trail at Last Light. The guild is the end of that trail. If you have Halfred’s note you can head straight there."
+          ],
+          "exit": "With a Moonlantern or Pixie Blessing, cross the patched bridge at **−59, −22** or head north from Reithwin Town waypoint. There’s no separate guild waypoint.",
+          "choices": [
+            [
+              "inn-shrine",
+              "Follow the cellar clue"
+            ],
+            [
+              "guild-w2",
+              "Find the gate"
+            ]
+          ],
+          "stash": [
+            "Tower-Shaped Key"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "guild-w2",
+          "area": "Main gates",
+          "title": "Look through the gate before crossing the yard",
+          "source": "Mason%27s_Guild",
+          "text": [
+            "Stop near **−110, −20** and look for Korrilla by the central gates. If you want to speak, send one protected character straight to her. She can disappear in a flash of sulphur. Her departure doesn’t lock the basement or affect the evidence.",
+            "Use the masonry yard as your meeting point. Keep a lone Moonlantern close to the group and head around the workshop toward the open ground on its north side."
+          ],
+          "exit": "Check the rear yard for Karlach before going underground. If Dammon is gone, you can skip to the workshop.",
+          "choices": [
+            [
+              "guild-w3",
+              "Find the iron"
+            ],
+            [
+              "guild-w4",
+              "Head inside"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "The open yard connects the bridge approach with the workshop."
+        },
+        {
+          "anchor": "w3",
+          "id": "guild-w3",
+          "area": "Backyard",
+          "title": "Reserve one piece for Karlach",
+          "source": "Mason%27s_Guild",
+          "text": [
+            "Highlight loose items on the ground at **−102, 18**. Pick up **Infernal Iron** and keep it for Dammon at Last Light if Karlach still needs an engine repair. Hand over spare pieces for Flawed Helldusk armour only after checking her upgrade.",
+            "If you’re on the roof instead, check the heavy chest near **−113, 0** for gold and the skeletons near **−115, 22** for a Potion of Greater Healing. Come down into the yard for the iron."
+          ],
+          "exit": "Return through the main workshop door.",
+          "choices": [
+            [
+              "inn-w2",
+              "Bring iron to Dammon"
+            ],
+            [
+              "guild-w4",
+              "Find the basement"
+            ]
+          ],
+          "stash": [
+            "Infernal Iron",
+            "Potion of Greater Healing"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "guild-w4",
+          "area": "Workshop",
+          "title": "Collect the tools beside the descent",
+          "source": "Mason%27s_Guild",
+          "text": [
+            "Read the **Barkskin Recipe** at **−110, 3** to unlock the formula. Inspect the odd bones on the plinth (Perception 10) and read the Grand Mason plaque. In the far room at **−117, 31**, take the **Thieves’ Tools**, **Trap Disarm Toolkit** and **Scroll of Burning Hands**. Keep the toolkit for the altar chest.",
+            "Use the Ornate Hatch at **−127, 26**. The balcony control wheel at **−129, 23** operates a lift into the same cellar if you approached from outside. Bring everyone down before scouting the wall."
+          ],
+          "exit": "Basement coordinates change. Walk toward the heraldic device with your best observer.",
+          "choices": [
+            [
+              "guild-herald",
+              "Open the concealed door"
+            ]
+          ],
+          "stash": [
+            "Barkskin Recipe",
+            "Thieves’ Tools",
+            "Trap Disarm Toolkit",
+            "Scroll of Burning Hands"
+          ]
+        },
+        {
+          "anchor": "herald",
+          "id": "guild-herald",
+          "area": "Keyholed Herald",
+          "title": "Bypass the decoy chest",
+          "source": "Mason%27s_Guild",
+          "text": [
+            "Search the wall near **129, −692** for the Keyholed Herald (Perception 10). Bring another observer if it stays hidden. Use Mattis’s key or pick the device with Sleight of Hand 18. A failed pick costs tools, so fetch the key if you run short.",
+            "Beyond it, **pass the reinforced chest on the left** at **104, −700**. It isn’t the helmet chest. If you insist, spot the trap (15), disarm it (14), then pick it (14). A failed disarm can seal the scout between grates with three fire-spitting gargoyles. Keep a teleport ready and use turn-based movement to get out of their line of fire."
+          ],
+          "exit": "Open the door beyond the trap and pause at the top of the sunken hall.",
+          "choices": [
+            [
+              "guild-hall",
+              "Prepare for the ambush"
+            ]
+          ],
+          "stash": [],
+          "image": 2,
+          "caption": "The herald opens the passage. The first chest is optional."
+        },
+        {
+          "anchor": "hall",
+          "id": "guild-hall",
+          "area": "Resistance hall",
+          "title": "Draw the shadows away from the table",
+          "source": "Investigate_the_Sel%C3%BBnite_Resistance",
+          "text": [
+            "Put ranged allies on the near end of a side gallery and light the lower floor. Approaching halfway to the long table triggers **five Shadows and a Wraith** even along the galleries. Lead with a protected companion and fall back toward the entrance so the group can’t be surrounded.",
+            "Use radiant Spirit Guardians or Turn Undead to contain the Shadows. Focus the Wraith while the smaller enemies are held. If a companion loses Strength, pull them back rather than letting the Shadows stack more drains.",
+            "Read the **Mason’s Log** on the table at **108, −748** to finish the investigation. Read the letter to his brother beside it for the bargain behind the Justiciars’ defeat."
+          ],
+          "exit": "Continue past the table to the altar with your trap specialist.",
+          "choices": [
+            [
+              "guild-altar",
+              "Take the helmet and diagram"
+            ]
+          ],
+          "stash": [
+            "Mason’s Log"
+          ],
+          "image": 3,
+          "caption": "Read the papers on the long table once the room is clear."
+        },
+        {
+          "anchor": "altar",
+          "id": "guild-altar",
+          "area": "Altar and east gallery",
+          "title": "Disarm the chest before picking the lock",
+          "source": "Helmet_of_Arcane_Acuity",
+          "text": [
+            "Behind the altar, check the gilded chest for a Guiding Bolt trap (Perception 15). Keep companions clear. Use Guidance and your best specialist for **Sleight of Hand 21** to disarm, then 14 to open. If you miss the trap, try a fresh observer before touching the lock. Take the **Helmet of Arcane Acuity**. Land weapon hits before casting a control spell to improve its chance of sticking.",
+            "Move to the east gallery. Read the **Moonrise Diagram** at **122, −737** for a hidden cache in the tower’s outer wall. Search beside it at **123, −739** for the button (Perception 10). Inside, check both heavy chests for a Potion of Speed and a **Scroll of Knock** for a later mundane lock."
+          ],
+          "exit": "Return by the hatch or lift. Walk southwest to the Moonrise bridge while the cult will still admit visitors.",
+          "choices": [
+            [
+              "towers-w1",
+              "Enter as a True Soul"
+            ],
+            [
+              "brew-w3",
+              "Follow the ledger"
+            ]
+          ],
+          "stash": [
+            "Helmet of Arcane Acuity",
+            "Moonrise Diagram",
+            "Potion of Speed",
+            "Scroll of Knock"
+          ]
+        }
+      ],
+      "refs": [
+        "Tower-Shaped_Key",
+        "Investigate_the_Sel%C3%BBnite_Resistance",
+        "Helmet_of_Arcane_Acuity",
+        "Moonrise_Diagram",
+        "File:MasonsGuildFacade.png",
+        "Mason%27s_Guild"
+      ],
+      "chart": [
+        "Guild grounds",
+        [
+          -78,
+          -46,
+          "Waypoint",
+          "w1"
+        ],
+        [
+          -110,
+          -20,
+          "Gate",
+          "w2"
+        ],
+        [
+          -102,
+          18,
+          "Iron",
+          "w3"
+        ],
+        [
+          -127,
+          26,
+          "Hatch",
+          "w4"
+        ]
+      ],
+      "reviewed": {
+        "w1": "193f40f5c0feec51bcbd070a653060b60022ec71f9e7d7787867acafe0bc8f56",
+        "w2": "3dd61aae0584bdd128edcaa51af78a20f980162564761bc29db45f31220c6bd9",
+        "w3": "68de1d5bd9ab91519c3335890bc6ad0ccfe2655fc4e2f6a61dfd0a7b147135e7",
+        "w4": "94f888d5381e40649e7535c1d12f2ee26e501a0e6cee77f89f77d64c401eead0"
+      }
+    },
+    {
+      "key": "towers",
+      "slug": "moonrise-towers",
+      "name": "Moonrise Towers",
+      "act": 2,
+      "intro": "Come here twice. Use your cover to shop, free the prisoners and learn what protects Ketheric. Come back with a plan for the hall and the roof.",
+      "jump": [
+        [
+          "towers-w1",
+          "First visit"
+        ],
+        [
+          "towers-w3",
+          "Traders"
+        ],
+        [
+          "prison-w1",
+          "Prisoners"
+        ],
+        [
+          "towers-w4",
+          "Gnolls and rafters"
+        ],
+        [
+          "towers-w5",
+          "Hidden laboratory"
+        ],
+        [
+          "towers-w6",
+          "Family rooms"
+        ],
+        [
+          "towers-w7",
+          "Assault"
+        ],
+        [
+          "towers-w8",
+          "Rooftop"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "towers-w1",
+          "area": "Bridge and outer wall",
+          "title": "Enter while the cult still welcomes you",
+          "source": "Moonrise_Towers",
+          "text": [
+            "**Before the Shadowfell**, follow the south road out of Reithwin under full curse protection. Activate the waypoint at **−158, −99**. If Jaheira is already leading an assault, skip the infiltration. The prison rescue window has closed.",
+            "At the bridge, let the guards recognise the parasite and pass as a True Soul. Keep weapons down and leave the ghouls alone. A public fight can cut off traders and put the captives at risk. For the first visit use the main doors so you see the trial.",
+            "If you read the Moonrise Diagram at the guild, go through the western dormitory and out its exterior door. Search the cracked wall at **−183, −206** for the resistance chest. This is outside at ground level. The noise overhead inside the lobby leads somewhere else."
+          ],
+          "exit": "Go back through the lobby and approach the throne.",
+          "choices": [
+            [
+              "towers-w2",
+              "Watch the trial"
+            ],
+            [
+              "towers-w7",
+              "The Harpers are outside"
+            ],
+            [
+              "guild-altar",
+              "Get the diagram"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "towers-w2",
+          "area": "Audience chamber",
+          "title": "Keep your cover through the judgement",
+          "source": "Infiltrate_Moonrise_Towers",
+          "text": [
+            "Let the hearing play out. Ketheric’s recovery is your cue to leave him alone until you understand his relic. If Minthara survives to be sentenced here, she’s taken downstairs. Intervene in the interrogation before the questioners erase her mind.",
+            "When Z’rell hands over the goblins, releasing them means explaining yourself upstairs (Deception or Persuasion 16). Killing them avoids that explanation but costs their lives. Bring your speaker up the stairs behind the throne. Z’rell probes again for loyalty. If available, distract her with thoughts of your partner (Persuasion 14).",
+            "Ask what relic Balthazar was sent to fetch. Insight 14 then Persuasion 18 can open Lann’s extra stock. Missed the checks? His normal inventory is still useful. Accept the assignment and take **Balthazar’s Room Key**. If the conversation turns hostile, retreat from the landing rather than drawing the hall into the fight."
+          ],
+          "exit": "From the throne room take the west door toward the prison stairs for Minthara, or return to the lobby for trade.",
+          "choices": [
+            [
+              "prison-w2",
+              "Help Minthara"
+            ],
+            [
+              "towers-w3",
+              "Meet the traders"
+            ],
+            [
+              "towers-w5",
+              "Use the key"
+            ]
+          ],
+          "stash": [
+            "Balthazar’s Room Key"
+          ],
+          "image": 1,
+          "caption": "The stairs behind the throne lead to Z’rell. The prison stairs are off the side of the hall."
+        },
+        {
+          "anchor": "w3",
+          "id": "towers-w3",
+          "area": "Western traders",
+          "title": "Shop before the siege changes the hall",
+          "source": "Lann_Tarv",
+          "text": [
+            "Find Lann Tarv by the training dummy at **−164, −167**. Take his challenge to improve prices. With Karlach present listen to the three stories for **Soul Coins** to fuel Infernal Fury. Buy the **Sentinel Shield** for a scout who needs +3 initiative and advantage on Perception. If Z’rell authorised more gear, ask him about it before leaving.",
+            "Continue west to Roah Moonglow near **−174, −179** if she survived Act I. **Ne’er Misser** deals force damage and offers Magic Missile once per short rest. The force damage is useful for brittle walls in the prison."
+          ],
+          "exit": "Return to the throne room and take the east door to the blood laboratory.",
+          "choices": [
+            [
+              "towers-blood",
+              "Visit Araj"
+            ],
+            [
+              "prison-w1",
+              "Go downstairs"
+            ]
+          ],
+          "stash": [
+            "Soul Coins",
+            "Sentinel Shield",
+            "Ne’er Misser"
+          ]
+        },
+        {
+          "anchor": "blood",
+          "id": "towers-blood",
+          "area": "Araj’s laboratory",
+          "title": "Separate the blood offer from Astarion’s decision",
+          "source": "Araj_Oblodra",
+          "text": [
+            "At **−128, −193**, Araj will trade without a bite. Buy the **Risky Ring** if you can live with disadvantage on saving throws for advantage on attacks. Think twice before giving it to a caster maintaining concentration. Individual companions can offer a blood sample for an elixir.",
+            "If Astarion is present, hear him out before answering. Backing his refusal protects his trust. Pressuring him into biting Araj earns a **Potion of Everlasting Vigour** for a permanent +2 Strength on one drinker, but can end his romance. Decide before agreeing."
+          ],
+          "exit": "Return to the lobby. Take the mess hall door by the ladder or cross to the prison stairs.",
+          "choices": [
+            [
+              "towers-w4",
+              "Help Barnabus"
+            ],
+            [
+              "prison-w1",
+              "Start the escape"
+            ]
+          ],
+          "stash": [
+            "Risky Ring",
+            "Potion of Everlasting Vigour"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "towers-w4",
+          "area": "Kitchen and rafters",
+          "title": "Free Barnabus and calm him immediately",
+          "source": "Barnabus",
+          "text": [
+            "From the ladder at **−139, −162**, go through the mess hall to the kitchen. When Linsella’s control slips, sever the connection (Wisdom 16). Doing nothing can kill Barnabus. Once he turns on Linsella, convince him you’re a friend (Persuasion 16) or match his growl (Intimidation 16). Fail and the pack can attack. Back into the doorway and protect the speaker.",
+            "Pacified gnolls can join your side in the assault. Check Linsella for a **Mind Flayer Parasite Specimen** if you’re developing illithid powers.",
+            "For the suspicious noises, ask Mig in the west dormitory, then climb the lobby ladder. Examine the fleshy crack east of it (Arcana 14). Leave it alone to stay upstairs. Reaching in risks a dislocated shoulder and a fall to the Oubliette. Pull away when prompted or follow the prison escape route below."
+          ],
+          "exit": "Climb back down and use the staircase behind the throne. The rafters also offer a route to Isobel’s room on the west.",
+          "choices": [
+            [
+              "prison-pit",
+              "Pulled through the wall"
+            ],
+            [
+              "towers-w5",
+              "Find Balthazar’s room"
+            ],
+            [
+              "towers-w6",
+              "Take the western roots"
+            ]
+          ],
+          "stash": [
+            "Mind Flayer Parasite Specimen"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "towers-w5",
+          "area": "Balthazar’s quarters",
+          "title": "Choose the top-right books before using the altar",
+          "source": "Moonrise_Towers",
+          "text": [
+            "Use Z’rell’s key upstairs. If you missed it, climb the roots east of the main exterior stairs and follow the wooden platforms onto the balcony. Collect a working **Moonlantern** for the deeper curse. Search the heavy chest near **−132, −175** for the **Derivation Cloak**. It heals you when you inflict Poisoned, a useful pairing with the Poisoner’s Gloves from the House of Healing.",
+            "By the torture rack, spot the protruding books (Perception 10). Select **Musty Tomes, top right**. Other shelves trigger traps, including spikes or animated corpses. If you trip one, retreat from the shelf, clear any attackers and try the correct row. Insert a **Heart** from the room into the Ancient Altar to open the passage.",
+            "Bring Gale to the circle at **−150, −165**. Combine a Broken Moonlantern and Dead Pixie for a **Shadow Lantern** that summons a shadow, or have him destroy the circle for Mystra’s Benevolence. The advantage on concentration lasts **until long rest**. Keep the working lantern for travel."
+          ],
+          "exit": "Use the lever next to the metal door for balcony access, or head to Isobel’s room via the upper hall.",
+          "choices": [
+            [
+              "towers-w6",
+              "Find the family letters"
+            ],
+            [
+              "towers-w2",
+              "Get Z’rell’s key"
+            ],
+            [
+              "healing-w3",
+              "Find the gloves"
+            ]
+          ],
+          "stash": [
+            "Moonlantern",
+            "Derivation Cloak",
+            "Heart",
+            "Shadow Lantern"
+          ],
+          "image": 2,
+          "caption": "Identify Musty Tomes by its in-game label before touching the shelf."
+        },
+        {
+          "anchor": "w6",
+          "id": "towers-w6",
+          "area": "Family rooms",
+          "title": "Read the letter in the real chest",
+          "source": "Squire",
+          "text": [
+            "Watch the patrol before entering Isobel’s room. You can climb the roots over the prison antechamber from the west rafters near **−179, −198**. The chest at her bed is a **Mimic** (Perception 20). Keep the party back and attack from range before it grabs anyone. Recover the **Spineshudder Amulet** for Reverberation on ranged spell hits.",
+            "Pick the connecting door to Ketheric’s room (14) instead of the metal balcony door (30). Prepare Speak with Animals first. Placate Squire with Scratch’s Ball if available. If she attacks, draw her away from the corridor rather than alerting patrols.",
+            "Pick the opulent chest at Ketheric’s bed (14). Take the **Cloak of Elemental Absorption** for elemental protection and read **Letter to Ketheric** to open an appeal to his past. Check under loose planks by the bed (Perception 15) for Elder Brain Domination."
+          ],
+          "exit": "**Stop before the Shadowfell.** Resolve the prison, shop and finish Last Light errands. Then seek the relic through the Grand Mausoleum.",
+          "choices": [
+            [
+              "prison-w1",
+              "Free everyone first"
+            ],
+            [
+              "reith-w7",
+              "Find the Gauntlet"
+            ],
+            [
+              "towers-w7",
+              "Return after the Shadowfell"
+            ]
+          ],
+          "stash": [
+            "Spineshudder Amulet",
+            "Cloak of Elemental Absorption",
+            "Letter to Ketheric"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "id": "towers-w7",
+          "area": "Assault on Moonrise",
+          "title": "Make space for Jaheira at the doors",
+          "source": "Defeat_Ketheric_Thorm",
+          "text": [
+            "If the Nightsong was freed and the Harpers survived, ask Jaheira to fight with you so you can move her yourself. Keep her behind the first line. If Last Light fell, scout from the side and use the rafters instead of counting on reinforcements. If you handed the Nightsong to Balthazar, follow the audience summons rather than searching for a Harper assault.",
+            "On round one spread beyond the doorway to limit Black Hole. Interrupt Z’rell and pressure the casters maintaining Hunger of Hadar. Teleport anyone trapped in the darkness to a clear flank. Put control effects behind the cult’s front line so friendly melee fighters can advance safely.",
+            "Send a mobile attacker to the archers above. Clear the smiting zealots before they reach Jaheira and watch the side rooms for gnolls. Check allegiance before using area spells. Drop lingering hazards once the floor is clear."
+          ],
+          "exit": "Regroup at the stairs behind the throne. Deal with Radija and her necromites at the upper doors, then heal before going onto the roof.",
+          "choices": [
+            [
+              "towers-w8",
+              "Face the general"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w8",
+          "id": "towers-w8",
+          "area": "Tower roof",
+          "title": "Spread before Susdera’s first spell",
+          "source": "Ketheric_Thorm/Combat",
+          "text": [
+            "If Ketheric still shows Invulnerable on an early visit, leave and resolve the relic first. Otherwise use the family letter in conversation if offered. You still need to fight here. Split immediately, Counterspell Fireball or silence Susdera, and remove her before she raises more necromites.",
+            "Keep away from Ketheric’s smites. Destroy incubating pods and sweep clustered necromites with area damage. If Kar’niss made it here, assign someone to contain him. Protect whoever is marked by Deadly Orders. On Honour, his minions’ attacks can set up Hordestrike, so break their sight lines and keep the marked ally healthy.",
+            "Use accurate attacks against Ketheric’s high armour class. Below **40%** he can withdraw in a cutscene. Finish remaining enemies before following him. If Aylin was taken, plan to send a mobile ally to Help her below."
+          ],
+          "exit": "Rest and buy supplies before crossing the narrow bridge to the broken tower. The drop takes you into the Mind Flayer Colony and cuts off the way back for the next fight.",
+          "choices": [
+            [
+              "towers-w7",
+              "Review the assault"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The broken tower is the way forward once the rooftop is clear.",
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "Moonrise_Towers",
+        "Infiltrate_Moonrise_Towers",
+        "Disciple_Z%27rell",
+        "Lann_Tarv",
+        "Roah_Moonglow",
+        "Araj_Oblodra",
+        "Sentinel_Shield",
+        "Ne%27er_Misser",
+        "Risky_Ring",
+        "Potion_of_Everlasting_Vigour",
+        "Moonrise_Diagram",
+        "Derivation_Cloak",
+        "Shadow_Lantern",
+        "Mystra%27s_Benevolence",
+        "Spineshudder_Amulet",
+        "Cloak_of_Elemental_Absorption",
+        "Squire",
+        "Defeat_Ketheric_Thorm",
+        "File:Edward-vanderghote-moonrisetowers-01-smaller.jpeg",
+        "Barnabus",
+        "Ketheric_Thorm/Combat"
+      ],
+      "chart": [
+        "Bridge and ground floor",
+        [
+          -158,
+          -99,
+          "Bridge",
+          "w1"
+        ],
+        [
+          -164,
+          -167,
+          "Lann",
+          "w3"
+        ],
+        [
+          -174,
+          -179,
+          "Roah",
+          "w3"
+        ],
+        [
+          -128,
+          -193,
+          "Araj",
+          "blood"
+        ],
+        [
+          -139,
+          -162,
+          "Ladder",
+          "w4"
+        ],
+        [
+          -183,
+          -206,
+          "Exterior cache",
+          "w1"
+        ]
+      ],
+      "reviewed": {
+        "w1": "03261ffc92278b6d0c1c4d47de05926a6cb5b6f11eab4d17151d51839d4ca472",
+        "w2": "962de764c999f823847c6c9f03c53f3678326c3fbda07bd7c1555d9731fd0d82",
+        "w3": "5e8cb92c1d52f9f3254f04ce8db23504ca9c662087ea78d2c778c941372d2bd7",
+        "w4": "5d17c339c26e2e63f9507c37bc5f309b7bcb8ff016afd528ca89906dcf29f26a",
+        "w5": "4e2ed14934d5a70d0d7a825e7ae129b54dbc19ac3f7a64882f9e3fe109924e30",
+        "w6": "8c3b5488cfe522d90a38185600651a9899dfa6e053f8c9777d5ff21a2380bb43",
+        "w7": "cd666f157bef46e6311b4f66929c7e136c9361b8007284af62f2280880b46197",
+        "w8": "25b3d3e81aca70ec775db0eae92a1c9315a20854271e625b79c8dfa7f888fbd6"
+      }
+    },
+    {
+      "key": "prison",
+      "slug": "moonrise-towers-prison",
+      "name": "Moonrise Towers Prison",
+      "act": 2,
+      "intro": "Keep the cell fronts shut. Reach the boat from behind, get both groups moving together and bring Minthara out before the assault.",
+      "jump": [
+        [
+          "prison-w1",
+          "Enter quietly"
+        ],
+        [
+          "prison-w2",
+          "Save Minthara"
+        ],
+        [
+          "prison-w3",
+          "Warden and evidence"
+        ],
+        [
+          "prison-w4",
+          "Find the boat"
+        ],
+        [
+          "prison-w5",
+          "Open both walls"
+        ],
+        [
+          "prison-pit",
+          "Escape the pit"
+        ],
+        [
+          "prison-home",
+          "Claim rewards"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "prison-w1",
+          "area": "Prison stairs",
+          "title": "Count the patrols before touching a lever",
+          "source": "Moonrise_Towers_Prison",
+          "text": [
+            "**Come before entering the Shadowfell.** After that warning the captive rescue can no longer be completed. From the throne room use the west antechamber stairs near **−173, −194** or enter from the docks. If Minthara was sentenced upstairs, go to the questioners first.",
+            "Follow the corridor west. If challenged about talking to prisoners, cite Balthazar (Deception 14) or ask what they could possibly do (Persuasion 14). If refused, wait for the patrol to pass or approach behind the walls. Identify Lia and the tieflings in Cell Four and Wulbren’s gnomes in Cell Two by name. Approaching from the stairs you pass the tieflings first. For the actual floor plan, open MoonrisePrisonMap.png under Sources and illustrations (Larian Studios, via bg3.wiki).",
+            "Two Scrying Eyes patrol below and another stays upstairs. For a quieter rescue, catch the lower Eyes separately out of sight of guards. Shatter exploits thunder vulnerability. On Tactician and Honour, small hits can disappear into eight points of damage reduction. Don’t put Silence on the target of a thunder spell. If an Eye calls help, finish it, retreat to the stairs and intercept Keris and Nadi before releasing anyone."
+          ],
+          "exit": "Leave the cell doors closed. Find the interrogation room off the entrance hall or move to the central office.",
+          "choices": [
+            [
+              "prison-w2",
+              "Interrupt the interrogation"
+            ],
+            [
+              "prison-w3",
+              "Get the hammer"
+            ],
+            [
+              "prison-w4",
+              "Bypass the office"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "Look for the prisoners themselves rather than counting grates from the wrong end."
+        },
+        {
+          "anchor": "w2",
+          "id": "prison-w2",
+          "area": "Interrogation room",
+          "title": "Get Minthara outside before she loses herself",
+          "source": "Decide_Minthara%27s_Fate",
+          "text": [
+            "If Minthara wasn’t sent down from the trial, skip this room. Otherwise stop Jasin and Sumera. Claim you were assigned the prisoner (Deception 10) or take charge (Intimidation 14). **Do not let the erasure finish** if you want to recruit her.",
+            "Reach her through the Absolute (Wisdom 18). Agree to feign submission and convince the questioners it worked (Deception, Persuasion or Intimidation 18). If a roll fails, fight them before they finish. Close the door, focus one questioner and keep area damage away from Minthara. Speak to her afterwards.",
+            "Take her with you. Use Invisibility on her past patrols or claim she serves you (Persuasion 14 when offered). At the docks, head northeast and jump the broken walkway. Keep her close until the conversation outside lets you invite her to camp. If the guards are already gone and the gnomes are still inside, the escape boat is another way out."
+          ],
+          "exit": "After the escort, leave Minthara safely at camp while you return. Avoid starting the gnome escape before this trip.",
+          "choices": [
+            [
+              "prison-w3",
+              "Search the office"
+            ],
+            [
+              "prison-w4",
+              "Take the cave route"
+            ],
+            [
+              "towers-w2",
+              "Check the trial"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "prison-w3",
+          "area": "Warden’s office",
+          "title": "Choose between the evidence room and a spare mace",
+          "source": "The_Warden",
+          "text": [
+            "Already carrying a bludgeoning weapon for Wulbren? You can skip the tower. Entering the office can put the Warden on patrol. For her **Spellcrux Amulet**, wait for the Eyes to move away and isolate her inside. The door cuts sight lines but doesn’t guarantee privacy. Watch for her fire reaction and snares. Keep the first attacker healthy and fight away from the pit. Loot the amulet to restore one spent spell slot per long rest.",
+            "**Leave the wall levers alone.** The large floor lever opens every cell and sounds the alarm. Opening occupied grates sends prisoners toward guards. If you did that already, clear the corridor immediately and follow them onto the docks to protect them from the second group.",
+            "Climb the ladder or jump onto the outer boards at **559, −657** and go through the upper window. Watch the upstairs Eye. If the Warden is still below, stealing can bring her straight up. Take **Wulbren’s Hammer** from the table near **575, −647**. Pick the evidence chest for the **Browbeaten Circlet**, which boosts spell save DC when threatened."
+          ],
+          "exit": "Keep the hammer for now. Prepare the boat route before handing over any tool.",
+          "choices": [
+            [
+              "prison-w4",
+              "Find the rear passage"
+            ],
+            [
+              "prison-pit",
+              "I fell into the pit"
+            ]
+          ],
+          "stash": [
+            "Spellcrux Amulet",
+            "Wulbren’s Hammer",
+            "Browbeaten Circlet"
+          ],
+          "image": 2,
+          "caption": "The confiscated gear is above the lever console."
+        },
+        {
+          "anchor": "w4",
+          "id": "prison-w4",
+          "area": "Cavern landing",
+          "title": "Put someone behind each occupied cell",
+          "source": "Rescue_the_Tieflings",
+          "text": [
+            "Before the breakout, talk to the tieflings and promise to help. Tell Wulbren you know the other prisoners (Persuasion 10) or persuade him you’re free of the Absolute’s control (6). If he won’t trust you, open the rear walls yourself.",
+            "At the far west end past the cells, jump or Misty Step up the ledge near **545, −650**. Follow the tunnels behind the cells to the rowboat at **575, −576**. Locate both brittle chains. Keep a companion ready to break them, but leave the final tether until both groups have a clear path. One group can depart without the other.",
+            "Place one character behind each occupied cell with force damage ready. Leave someone to block pursuers. If only one group survived earlier events, focus on its wall."
+          ],
+          "exit": "When everyone is positioned, switch to turn-based mode. Pick one escape plan and stay with the prisoners.",
+          "choices": [
+            [
+              "prison-w5",
+              "Start the breakout"
+            ],
+            [
+              "prison-w3",
+              "Retrieve confiscated gear"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The landing is behind the cells. Check both groups before casting off."
+        },
+        {
+          "anchor": "w5",
+          "id": "prison-w5",
+          "area": "Breakout",
+          "title": "Open both rear walls in the same round",
+          "source": "Rescue_Wulbren",
+          "text": [
+            "**Direct route:** from the caves target the brittle walls at **568, −612** for the gnomes and **600, −617** for the tieflings. Use force damage on both in one round. Avoid blasting through the openings into the cells. Watch both groups start moving.",
+            "**Wulbren’s route:** donate his hammer or a spare mace through dialogue at the bars. Tell him when to begin. Don’t fast travel or long rest after giving him the tool, even if you told him to wait. He may start without you. Station someone behind the tieflings to break their wall if he stalls.",
+            "Intercept guards at the breaches. Slow pursuers away from the refugees and heal anyone lagging behind. Check both parties at the boat, break the remaining chains and speak to Wulbren. Choose Last Light if it’s safe. If you haven’t been there, join the boat to discover it. If anyone gets left behind, follow them through the side exit and clear the dock guards before they run north."
+          ],
+          "exit": "Check the survivors at the inn before progressing the main story. The Oubliette can wait until you return.",
+          "choices": [
+            [
+              "prison-home",
+              "Meet the families"
+            ],
+            [
+              "prison-pit",
+              "Explore the lower cave"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "pit",
+          "id": "prison-pit",
+          "area": "Oubliette detour",
+          "title": "Take the route you can climb back out of",
+          "source": "Oubliette",
+          "text": [
+            "If you can enter empty Cell Three, read the **Prisoner’s Journal** near **582, −616** for a clue about the relic. Both the hole here and the red pit behind the office are one-way drops. Use the west cave path from the boat route to the Cragged Rock near **505, −615** for a two-way approach.",
+            "Already dragged down by the tower wall? Search near **625, −89** for Zealot Krizt’s **Mind Flayer Parasite Specimen** if he survived the docks. Check the viscera at **623, −99** for the **Harp-Shaped Pin**. Keep it for the hidden passage at Jaheira’s home in Act III.",
+            "Take the cliffs south toward the tunnels. Two Hook Horrors guard the route. Keep away from the lip, slow the lead creature and focus it before the second closes. If separated, bring the others down the Cragged Rock to help. Climb that rock back to the prison caves."
+          ],
+          "exit": "Go east toward the back of the cells. If the refugees are already safe, head back to Last Light.",
+          "choices": [
+            [
+              "prison-w4",
+              "Reach the boat"
+            ],
+            [
+              "prison-home",
+              "Check the survivors"
+            ]
+          ],
+          "stash": [
+            "Prisoner’s Journal",
+            "Mind Flayer Parasite Specimen",
+            "Harp-Shaped Pin"
+          ]
+        },
+        {
+          "anchor": "home",
+          "id": "prison-home",
+          "area": "Last Light reunions",
+          "title": "Speak to each surviving group before leaving Act II",
+          "source": "Rescue_the_Tieflings",
+          "text": [
+            "If the inn is safe, let the arrivals finish their checks. Speak to Alfira and Lakrissa for the **Potent Robe** if both survived. It adds Charisma to cantrip damage. Look behind the bar for Cal and Lia with Rolan. Take the steps behind the ox stables to Danis and Bex beneath the north bridge for **Bex’s Handmade Cookies**.",
+            "Tell Barcus about Wulbren for **Brilliant Retort**, a throwable explosive. If Barcus is dead, talk to Wulbren himself to close the quest. Check camp if Barcus stayed there. Missing reunions depend on who survived earlier events. Check both rescue journals before leaving the region."
+          ],
+          "exit": "Return to the towers for trading and Balthazar’s rooms. The prison pit won’t take you into the main colony. That route opens after the rooftop battle.",
+          "choices": [
+            [
+              "towers-w3",
+              "Finish shopping"
+            ],
+            [
+              "towers-w5",
+              "Find the lantern"
+            ],
+            [
+              "reith-w7",
+              "Go to the mausoleum"
+            ]
+          ],
+          "stash": [
+            "Potent Robe",
+            "Bex’s Handmade Cookies",
+            "Brilliant Retort"
+          ]
+        }
+      ],
+      "refs": [
+        "Moonrise_Towers_Prison",
+        "Scrying_Eye_(creature)",
+        "The_Warden",
+        "Spellcrux_Amulet",
+        "Browbeaten_Circlet",
+        "Wulbren%27s_Hammer",
+        "Prisoner%27s_Journal",
+        "Harp-Shaped_Pin",
+        "Oubliette",
+        "Rescue_Wulbren",
+        "Rescue_the_Tieflings",
+        "Potent_Robe",
+        "Brilliant_Retort",
+        "File:MoonrisePrisonMap.png",
+        "Decide_Minthara%27s_Fate"
+      ],
+      "chart": [
+        "Prison and tunnels",
+        [
+          569,
+          -650,
+          "Warden",
+          "w3"
+        ],
+        [
+          545,
+          -650,
+          "West ledge",
+          "w4"
+        ],
+        [
+          568,
+          -612,
+          "Gnome wall",
+          "w5"
+        ],
+        [
+          600,
+          -617,
+          "Tiefling wall",
+          "w5"
+        ],
+        [
+          575,
+          -576,
+          "Boat",
+          "w4"
+        ],
+        [
+          505,
+          -615,
+          "Cragged Rock",
+          "pit"
+        ]
+      ],
+      "reviewed": {
+        "w1": "fd478bc9b26ebf892b7304fa9c313bef20a3419276046d089c4328b0209651c7",
+        "w2": "7a0746922296b75b9353d21db26cd138d7e75f66086d86c382a1ffdaf8782b33",
+        "w3": "e33d3f8d92fa20189707c76ebf6944c033228ccf8af4a8546a87f47ed89412b9",
+        "w4": "539a281315807deb439e91b1c9464fdb00c45f58b4b63700243105b04c45ea97",
+        "w5": "3c8f77987692aa73cef4396ac4e01e2e918b561832e06c28ba4b7fc9beb6d5b8"
+      }
     }
   ],
   "aliases": {
