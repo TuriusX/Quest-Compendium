@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "09ae023c08d55d46a86b4c58eb3a16551ba9988f",
+  "commit": "aa38edea57e2426650e5a88dbd2ea99382b0eaa2",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "673fc2fdb41a9e956b595d6c454b1e2a51b47c88cba82e2e424d6ae4af60ca06",
+  "catalog": "4fb23ecc168db47d2a7a27b4e0d56641056bbc5f70cdbd212782119271808f11",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -141,6 +141,26 @@
     "assets/act1/house-of-healing/1.webp": "9d115049f186ba814a5f0c64dc484b6da84f553e2f6291a43f1241f94ae79960",
     "assets/act1/house-of-healing/2.webp": "9fcd097eb0dad91b2642bf95ff9dbeb15517e2a3f2b1b46526279680fd0313f4",
     "assets/act1/house-of-healing/3.webp": "e3c126a6b55c4c1ee37e3081ed68ca0e976623f3d1333c136f446d8c797347d1",
-    "assets/act1/house-of-healing/bonus.webp": "a712e734853feef5aca6652d65de4573f4552c3cbeed3e29eb868159c1adac5c"
+    "assets/act1/house-of-healing/bonus.webp": "a712e734853feef5aca6652d65de4573f4552c3cbeed3e29eb868159c1adac5c",
+    "assets/act1/reithwin-town/hero.webp": "755133117aa9f2c2ffd3ba0d3a16fbe03aa36571b913b9d72d5272cead419a2e",
+    "assets/act1/reithwin-town/1.webp": "a281ce27c68d4bf3489a30711339411c9ffac959fc3fef76fd5e1da5b6ef76d0",
+    "assets/act1/reithwin-town/2.webp": "eace146e526b1526a4456bb51aa1fc1b32bc50f36ac2bdedd31df2d367b67bc8",
+    "assets/act1/reithwin-town/3.webp": "dad74f17b08cc98bb18e6bddb6b8903a73bf722313d8429d05c18a6f89111aa4",
+    "assets/act1/the-waning-moon/hero.webp": "e1749c8861014c09d0c8ace8322f1e21a2ba564a7610b96962d70f41af3ba46a",
+    "assets/act1/the-waning-moon/1.webp": "5476c528e0bc8fdf2a3bfc57cec0ddea07cba20cb87935d0dc7b5f024302c2d6",
+    "assets/act1/the-waning-moon/2.webp": "ab44f77232395ccb18f6165ad68deebd2a42163696621d1562e969650fe61177",
+    "assets/act1/the-waning-moon/3.webp": "f0f99cdf6a947b4c8ecef7611a50e7486fa6661c5b765acc51305757d81ab6b8",
+    "assets/act1/the-masons-guild/hero.webp": "0be355b2d8da83deefc5d27ca9d8bc8596977c2398c3ef8f10186c97d8be5a5e",
+    "assets/act1/the-masons-guild/1.webp": "2dae198b94bf286ed1e0bacea2796fac6576f650940d39bf9189c62e397e9189",
+    "assets/act1/the-masons-guild/2.webp": "0b8fe620690c18fe83f76a1d1a6b1ad9d383df3de3af83002f0d6813432483f8",
+    "assets/act1/the-masons-guild/3.webp": "585c981101c1c124ec42b082aa9b8dd1937fdb53dad7e7837ae573a0c776c23f",
+    "assets/act1/moonrise-towers/hero.webp": "fe8cedcc732b78334e0b876b938ec6e3cb5a2b84f1ec5701946d83d88f7f13d7",
+    "assets/act1/moonrise-towers/1.webp": "8e58b2462f63c593fbd6997fc7626a025079ea8a9fc9aaa10d2395c925ae4c7d",
+    "assets/act1/moonrise-towers/2.webp": "3dc0e457578799a6d5a4cb6f435715ca675b9e13e9e216c335cde1ba42e61b2f",
+    "assets/act1/moonrise-towers/3.webp": "8f75a1d6aaafcd8a857e38288ccedad36d90f801cf4223d3973ff9e77a9b23bf",
+    "assets/act1/moonrise-towers-prison/hero.webp": "ee62f1c5c66d5f80da33e775b9700ace053566b7129823faec98f9dede62135d",
+    "assets/act1/moonrise-towers-prison/1.webp": "aea18566c3e4f64382f42a7a3aa8f503ec44f79a178fbe056e01e0a648deec8e",
+    "assets/act1/moonrise-towers-prison/2.webp": "2b785fb6d7a53e39e0a70fdfef6909ee9e1da431d6ee7a1f3a76e62aeaecffc6",
+    "assets/act1/moonrise-towers-prison/3.webp": "bb731016d18d1e58531497108bf0c9c3a468ca336a94c6a09bf4994463886a33"
   }
 }
