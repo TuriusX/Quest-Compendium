@@ -1,4 +1,4 @@
-import { useFolio, Banner, LogSwitch, ModeGlyph, Research } from '../Folio';
+import { useFolio, Banner, ModeGlyph, Research } from '../Folio';
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle, forwardRef } from 'react';
 import { NextQuestionsLine } from './QuestionsPill';
 import { AnswerMeter } from './AnswerMeter';
@@ -86,7 +86,7 @@ const BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : { version: 
 const VOTE_REASONS = ['place', 'info', 'marker', 'unhelpful'] as const;
 
 interface ChatAreaProps {
-  folioLog?: {visible:boolean;ready:boolean;place:string};
+  bannerPlace?: string;
   /** The player's questions left (the user status): Pro and Fast counts for the switch next to the send button. */
   quota?: any;
   /** A guest: the sign-in card can show under their last answer of the day (onSignIn opens sign-in). */
@@ -285,7 +285,7 @@ function ProPatience() {
 }
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
-  folioLog,
+  bannerPlace,
   markersOn = true,
   quota,
   isGuest = false,
@@ -1966,7 +1966,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         </div>,
         viewSlot,
       )}
-      {folio && activeTab && <Banner key={activeTab.id} name={activeTab.activeSteamGame?.name || activeTab.name} id={Number(activeTab.activeSteamGame?.appId)||0} place={folioLog?.place||activeTab.place?.name||""}/>}
+      {folio && activeTab && <Banner key={activeTab.id} name={activeTab.activeSteamGame?.name || activeTab.name} id={Number(activeTab.activeSteamGame?.appId)||0} place={bannerPlace||activeTab.place?.name||""}/>}
       {activeTab && !viewSlot && (
         <div className="folio-nav flex-shrink-0 h-10 flex items-stretch min-w-0 border-b border-white/[0.08] bg-black/15">
           {/* Ask | Guide, the full width (owner, Nov 5 2026) */}
@@ -1986,7 +1986,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               </button>
             ))}
           </div>
-          {folio&&folioLog&&isDesktopApp&&<LogSwitch {...folioLog}/>}
           {/* (The "⚠ N missable" chip that sat here was removed: owner, Nov 15 2026, the app shouldn't be overfocused on
               missables; they show as badges in the quest log's Worth getting here and in its Watch out warning.) */}
           {onOpenSearch && (
@@ -2070,7 +2069,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             {/* Illuminated Center Crest */}
             <div className="relative mb-5 group">
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[var(--accent-dim)] to-black/60 border border-[var(--accent-border)] flex items-center justify-center shadow-[0_0_30px_var(--accent-glow)]">
-                <QuestLogo size={48} large className="animate-pulse" />
+                <QuestLogo size={48} className="animate-pulse" />
               </div>
               <div className="absolute -inset-1 rounded-2xl bg-[var(--accent-color)] opacity-20 blur-lg -z-10 group-hover:opacity-40 transition-opacity" />
             </div>
@@ -2729,7 +2728,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           <div className="ml-4 mb-4 max-w-[calc(100%-1rem)] min-w-0 grid gap-1" data-qc-waiting="">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-5 h-5 shrink-0 flex items-center justify-center animate-magical-flip">
-                <QuestLogo size={16} compact />
+                <QuestLogo size={16} />
               </div>
               <span className="qc-keep-anim shrink-0 font-fantasy font-bold text-xs text-[var(--accent-color)] tracking-wide animate-pulse mt-1">
                 {t('chat.consulting')}

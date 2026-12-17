@@ -39,12 +39,10 @@ html[data-design=new] {
  & .compact .folio-place>span{display:none}
  & .compact .folio-place strong{font:600 14px/1.15 var(--chat-font-family);letter-spacing:0;-webkit-line-clamp:1}
  & .folio-nav{background:#1d1c2a;height:auto;min-height:44px}
- & .folio-nav [role=tab],& .folio-log{display:flex;justify-content:center;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.25;min-width:0;color:#c7c2d8;padding:8px 3px;overflow-wrap:anywhere}
+ & .folio-nav [role=tab]{display:flex;justify-content:center;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.25;min-width:0;color:#c7c2d8;padding:8px 3px;overflow-wrap:anywhere}
  & .folio-nav svg{flex:none}
- & .folio-nav [role=tab][aria-selected=true],& .folio-log[aria-pressed=true]{color:var(--lav);background:linear-gradient(transparent,var(--accent-dim));box-shadow:inset 0 -2px var(--accent-color)}
+ & .folio-nav [role=tab][aria-selected=true]{color:var(--lav);background:linear-gradient(transparent,var(--accent-dim));box-shadow:inset 0 -2px var(--accent-color)}
  & .folio-nav button:hover:not(:disabled){background-color:#ffffff09;color:white}
- & .folio-log{flex:0 1 30%;cursor:pointer}
- & .folio-log:disabled{color:#9994ae;cursor:default}
  & .folio-chat>[data-qc-scroll]{padding:17px 21px;scroll-padding-block:14px}
  & .folio-empty{justify-content:safe center;height:auto;min-height:100%;padding:12px 6px}
  & .folio-empty>div:first-child{margin-bottom:20px}
@@ -92,7 +90,7 @@ html[data-design=new] {
  html[data-design=new] .folio-banner:not(.compact){min-height:62px;padding:7px 14px}
  html[data-design=new] .folio-place strong{font-size:21px}
  html[data-design=new] .folio-nav{min-height:38px}
- html[data-design=new] .folio-nav [role=tab],html[data-design=new] .folio-log{font-size:12px;gap:4px}
+ html[data-design=new] .folio-nav [role=tab]{font-size:12px;gap:4px}
  html[data-design=new] .folio-wordmark small,html[data-design=new] .folio-empty>div:first-child{display:none}
  html[data-design=new] .folio-chat>[data-qc-scroll]{padding:12px 15px}
  html[data-design=new] .folio-empty p:first-of-type{font-size:20px}
@@ -101,7 +99,7 @@ html[data-design=new] {
  html[data-design=new] .folio-auth h2{font-size:24px}
 }
 @media(max-width:390px){
- html[data-design=new] .folio-nav :is([role=tab],.folio-log) svg{display:none}
+ html[data-design=new] .folio-nav [role=tab] svg{display:none}
  html[data-design=new] .folio-start .folio-wordmark{font-size:12px}
 }
 

@@ -20,7 +20,7 @@ import { useT } from '../i18n';
 import { openDiscord, DISCORD_PATH } from '../utils/discord';
 import { GameSwitcher } from './GameSwitcher';
 import { GlainIcon } from './GlainIcon';
-import { QuestBook, QuestLogoOpen } from './QuestLogo';
+import { QuestLogMark } from './QuestLogo';
 import type { Detection } from './DetectionLine';
 import { LiveTopButton } from './LivePanel';
 
@@ -157,9 +157,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
   return (
     <header className="folio-head qc-stars min-h-[56px] py-1 bg-[#0a0b10]/95 backdrop-blur-xl border-b border-white/[0.08] flex items-center gap-2 px-2.5 sm:px-3 select-none z-30 flex-shrink-0 relative shadow-[0_4px_20px_rgba(0,0,0,0.5)]" style={{ WebkitAppRegion: isDocked ? "no-drag" : "drag" } as any}>
-      {/* The logo is the quest log's switch (desktop): a closed book while the log is away, open while it's out. */}
+      {/* Quest Log opens beside the active tab. Keep the same Q when the panel opens. */}
       {onToggleQuestLog && (
-        <LogBook
+        <QuestLogToggle
           open={questLogVisible}
           ready={questLogReady}
           peek={questLogPeek}
@@ -395,43 +395,35 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   );
 };
 
-/**
- * The quest log's switch (owner, Nov 6 2026): the app's spellbook logo. Closed while the log is away, with the number of
- * open Now and Next steps; hovering it shows the Now step (and a watch-out from an answer). A click flips the cover and
- * opens the log; the open book (glowing in the theme's colour) closes it. Ctrl+Shift+L, the controller and the ⋯ menu
- * still work.
- */
-const LogBook: React.FC<{ open: boolean; ready: boolean; peek?: { now?: string; steps?: number; watch?: string }; keys?: string; soundEnabled: boolean; onToggle: () => void }> = ({ open, ready, peek, keys, soundEnabled, onToggle }) => {
+/** The app logo toggles the log and previews the current objective (owner, Nov 6 2026). */
+const QuestLogToggle: React.FC<{ open: boolean; ready: boolean; peek?: { now?: string; steps?: number; watch?: string }; keys?: string; soundEnabled: boolean; onToggle: () => void }> = ({ open, ready, peek, keys, soundEnabled, onToggle }) => {
   const t = useT();
-  const [flip, setFlip] = useState(0);
   const [hover, setHover] = useState(false);
-  const busy = React.useRef(false);
+  const [focused, setFocused] = useState(false);
   const label = open ? t('menu.questLogHide') : t('menu.questLogShow');
   const click = () => {
-    if (!ready || busy.current) return;
-    busy.current = true;
+    if (!ready && !open) return;
     playPageTurnSound(soundEnabled);
-    setFlip((n) => n + 1);
     setHover(false);
-    // The cover turns, then the log comes out (or goes away) under it.
-    setTimeout(() => { busy.current = false; onToggle(); }, 130);
+    onToggle();
   };
-  const showPeek = hover && !open && ready && !!(peek?.now || peek?.watch);
+  const showPeek = (hover || focused) && !open && ready && !!(peek?.now || peek?.watch);
   return (
     <div className="relative flex-shrink-0" style={{ WebkitAppRegion: 'no-drag' } as any} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <button
         type="button"
         onClick={click}
         aria-pressed={open}
+        aria-disabled={!ready && !open}
+        onFocus={e => setFocused(e.currentTarget.matches(':focus-visible'))}
+        onBlur={() => setFocused(false)}
         aria-label={label}
-        title={ready ? `${label}${keys ? ` (${keys})` : ''}` : t('header.questLogEmpty')}
-        className={`relative w-10 h-10 rounded-lg flex items-center justify-center border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white ${open ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] shadow-[0_0_14px_var(--accent-glow)]' : 'border-transparent hover:bg-white/[0.06] hover:border-[var(--accent-border)]'} ${ready ? 'cursor-pointer' : 'opacity-50 cursor-default'}`}
+        title={showPeek ? undefined : ready || open ? `${label}${keys ? ` (${keys})` : ''}` : t('header.questLogEmpty')}
+        className={`relative w-10 h-10 rounded-lg flex items-center justify-center border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white ${open ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] shadow-[0_0_14px_var(--accent-glow)]' : 'border-transparent hover:bg-white/[0.06] hover:border-[var(--accent-border)]'} ${ready || open ? 'cursor-pointer' : 'cursor-default'}`}
       >
-        <span key={flip} className={flip ? 'qc-book-flip' : undefined}>
-          {open ? <QuestLogoOpen size={30} /> : <QuestBook size={30} compact />}
-        </span>
+        <QuestLogMark />
         {!open && ready && !!peek?.steps && (
-          // A round count, like a notification's, in the pixel look too (owner, Dec 3 2026: it showed as a square).
+          // Keep the step count round (owner, Dec 3 2026: it showed as a square).
           <span className={`qc-count-dot absolute -top-1 -right-1 h-4 ${peek.steps > 9 ? 'min-w-[18px] px-1' : 'w-4'} rounded-full bg-[var(--accent-color)] text-black text-[10px] font-black tabular-nums flex items-center justify-center shadow-[0_0_0_2px_#0a0b10]`} aria-hidden="true">{peek.steps > 9 ? '9+' : peek.steps}</span>
         )}
       </button>
@@ -446,7 +438,7 @@ const LogBook: React.FC<{ open: boolean; ready: boolean; peek?: { now?: string; 
           {peek?.watch && (
             <div className="text-[12px] text-amber-200 leading-snug"><span className="text-amber-400 font-bold">{t('tracker.logWatch')}:</span> {peek.watch}</div>
           )}
-          <div className="text-[11px] text-zinc-500 mt-1.5">{label}{keys ? ` · ${keys}` : ''}</div>
+          <div className="text-[11px] text-zinc-300 mt-1.5">{label}{keys ? ` · ${keys}` : ''}</div>
         </div>
       )}
     </div>

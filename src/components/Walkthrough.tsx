@@ -82,7 +82,7 @@ export function Walkthrough({ isDesktop, screenshotKeys, hideKeys, tickKeys, nex
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label={t('tour.title')} onKeyDown={onKey}>
       <div className="w-full max-w-sm rounded-2xl border border-[var(--accent-border)] bg-[#0d0e15] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <div className="flex items-center gap-2 px-4 pt-4">
-          <QuestLogo size={16} compact />
+          <QuestLogo size={16} />
           <span className="font-fantasy font-bold text-xs text-zinc-300 tracking-wide">{t('tour.title')}</span>
           <span className="text-[11px] text-zinc-500 font-mono">{step + 1}/{steps.length}</span>
           <button type="button" onClick={finish} aria-label={t('tour.skip')} className="ml-auto h-7 w-7 rounded-lg text-zinc-500 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer">

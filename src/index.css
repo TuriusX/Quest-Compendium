@@ -429,15 +429,32 @@ html[data-ui="lofi"] .qc-inline-badge { border-radius: 0; font-family: 'Silkscre
 /* A pinned answer picked on the quest log: a brief ring as the conversation scrolls to it. */
 .qc-flash { outline: 2px solid var(--accent-color); outline-offset: 4px; border-radius: 8px; transition: outline-color 1.2s steps(4); }
 
-/* The quest log's switch (owner, Nov 6 2026): the logo's cover turns in three pixel steps, and the log swings open from the
-   panel's edge like a book's cover. */
-@keyframes qc-book-flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(0.2); } 100% { transform: scaleX(1); } }
-.qc-book-flip { display: inline-block; animation: qc-book-flip 0.26s steps(3, end); }
+/* The light follows the panel's actual state, including keyboard and controller toggles.
+   Transitions reverse mid-flight when the player closes the log straight away. */
+.qc-log-mark { position: relative; width: 36px; height: 36px; pointer-events: none; }
+.qc-log-mark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.qc-road-light {
+  stroke: #fffbe1; stroke-dasharray: 5 110; stroke-dashoffset: 6;
+  filter: drop-shadow(0 0 34px #ffab38) drop-shadow(0 0 12px #fff3b3);
+}
+.qc-castle-star {
+  fill: #fff9d9; transform-box: fill-box; transform-origin: center; transform: scale(.29);
+  filter: drop-shadow(0 0 22px #ffc04b);
+}
+[aria-pressed=true] .qc-road-light { stroke-dashoffset: -101; }
+[aria-pressed=true] .qc-castle-star { transform: scale(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .qc-road-light { transition: stroke-dashoffset .48s cubic-bezier(.32,.02,.42,1); }
+  .qc-castle-star { transition: transform .16s ease-out; }
+  [aria-pressed=true] .qc-castle-star { transition: transform .32s cubic-bezier(.18,1.8,.5,1) .38s; }
+}
+
+/* Keep the log panel swing (owner, Nov 6 2026). */
 @keyframes qc-log-swing-l { from { transform: perspective(1400px) rotateY(-75deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes qc-log-swing-r { from { transform: perspective(1400px) rotateY(75deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .qc-log-swing-l { transform-origin: right center; animation: qc-log-swing-l 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
 .qc-log-swing-r { transform-origin: left center; animation: qc-log-swing-r 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
-@media (prefers-reduced-motion: reduce) { .qc-book-flip, .qc-log-swing-l, .qc-log-swing-r { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .qc-log-swing-l, .qc-log-swing-r { animation: none; } }
 
 /* The Talk dock's round button (TalkMic.tsx, Dec 3 2026): a gentle voice wave when the mic level isn't known (Live), and
    the thinking dots. */

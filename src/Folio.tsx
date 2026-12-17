@@ -1,6 +1,6 @@
 import React, { useSyncExternalStore,useState } from 'react';
 import { useT,useLocale } from './i18n';
-import { Search, BookOpen, MapPin, Sparkles, ChevronDown, ChevronUp, ScrollText, PlayCircle, PanelsTopLeft, MessageCircle } from 'lucide-react';
+import { Search, BookOpen, MapPin, Sparkles, ChevronDown, ChevronUp, PlayCircle, PanelsTopLeft, MessageCircle } from 'lucide-react';
 import { useGameArt } from './utils/gameArt';
 import { sharpIgdb, useArt } from './utils/artCache';
 import { displayGameName } from './utils/gameName';
@@ -48,9 +48,6 @@ export function Banner({name,id,place}:{name:string,id:number,place:string}){
  </div>
 }
 export const ModeGlyph=({tab}:{tab:string})=>tab==='guide'?<BookOpen size={16}/>:<MessageCircle size={16}/>;
-export function LogSwitch({visible,ready}:{visible:boolean,ready:boolean}){
- const t=useT();return <button className="folio-log" type="button" aria-pressed={visible} disabled={!ready} title={t(!ready?'header.questLogEmpty':visible?'menu.questLogHide':'menu.questLogShow')} onClick={()=>window.dispatchEvent(new Event('qc-toggle-log'))}><ScrollText size={16}/>{t('tracker.logTitle')}</button>
-}
 export function Research({msg}:{msg:{searched?:boolean,guideRefs?:{area:string;name:string}[],visual?:{kind:string},visualHidden?:boolean,sourceLinks?:unknown[]}}){
  const w=wording[useLocale()],t=useT(),refs=msg.guideRefs||[],video=msg.visual?.kind==='video'&&!msg.visualHidden;
  if(msg.searched===undefined&&!refs.length&&!video&&!msg.sourceLinks?.length)return null;

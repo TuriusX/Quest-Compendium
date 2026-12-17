@@ -4797,7 +4797,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
             ) : (
               <ChatArea
                 activeTab={chatTab || activeTab}
-                folioLog={{visible:questLogVisible, ready:!!trackerPayload, place:activeTab?.place?.name||""}}
+                bannerPlace={activeTab?.place?.name}
                 quota={userData}
                 isGuest={!!user?.isGuest}
                 onSignIn={openSignIn}
