@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "aa38edea57e2426650e5a88dbd2ea99382b0eaa2",
+  "commit": "8349c2a61ddd035c460e008d895dc47db72a4322",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "4fb23ecc168db47d2a7a27b4e0d56641056bbc5f70cdbd212782119271808f11",
+  "catalog": "4371e9f5e907693498d4c1be98c71e9600b1a051656b383f0a528964ae183ba5",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -161,6 +161,26 @@
     "assets/act1/moonrise-towers-prison/hero.webp": "ee62f1c5c66d5f80da33e775b9700ace053566b7129823faec98f9dede62135d",
     "assets/act1/moonrise-towers-prison/1.webp": "aea18566c3e4f64382f42a7a3aa8f503ec44f79a178fbe056e01e0a648deec8e",
     "assets/act1/moonrise-towers-prison/2.webp": "2b785fb6d7a53e39e0a70fdfef6909ee9e1da431d6ee7a1f3a76e62aeaecffc6",
-    "assets/act1/moonrise-towers-prison/3.webp": "bb731016d18d1e58531497108bf0c9c3a468ca336a94c6a09bf4994463886a33"
+    "assets/act1/moonrise-towers-prison/3.webp": "bb731016d18d1e58531497108bf0c9c3a468ca336a94c6a09bf4994463886a33",
+    "assets/act1/mind-flayer-colony/hero.webp": "85fe83cc1cc5503a7055af5e59fed11457453f77b57c28e3bcb696a7c97a09fb",
+    "assets/act1/mind-flayer-colony/1.webp": "d9cda8143a61d9865415255a8f99efb1a95c9af66fcd8d90af613ba3b2886e3e",
+    "assets/act1/mind-flayer-colony/2.webp": "c84c147e0a436e4fe3d085b17e49d4c0579e2004e69c98c8ec712c3cba29635a",
+    "assets/act1/mind-flayer-colony/3.webp": "416d816913dde9fbf6718fc4a555f4089a4b9be1e5206a4104d8cadcce21fd59",
+    "assets/act1/gauntlet-of-shar/hero.webp": "7415bf2aed8f4e0f7abeb2d1e33caec2dcf660a48739df3ee6754acbe8945c1b",
+    "assets/act1/gauntlet-of-shar/1.webp": "501606ca325e07d1827b268c624cc0f953f5a252449d07451d8fdccc65fa6924",
+    "assets/act1/gauntlet-of-shar/2.webp": "c1a4f245fbd74d3119b15b78695b5684d8dc9473a96b8e2ae40ec0b9256bd77e",
+    "assets/act1/gauntlet-of-shar/3.webp": "9a7184dec0dc8d78a4385e68b83af0f84cf2f728ab2738c8d7b7e102b5264e7d",
+    "assets/act1/silent-library/hero.webp": "ff3a974592021c857d31c1e15fd3ae41aba43df2a723ae9ba86e14414aa51138",
+    "assets/act1/silent-library/1.webp": "9e4a9b162ede7116a128cace741f876ba004ca40fc08fea7a92dc43804bc992a",
+    "assets/act1/silent-library/2.webp": "41aedff167a03ae68e3694aa3aa5e72f2a93c9b84f90600b398bc4863d9d6cd9",
+    "assets/act1/silent-library/3.webp": "179071d4da3aa3068d9c19ce722885b580e0dfea063382caa396389fa5f244e8",
+    "assets/act1/shadowfell/hero.webp": "48a06561a1a6827aa35c065f21eccb0c6fa8531ab241d6728d781ecdcfe6c001",
+    "assets/act1/shadowfell/1.webp": "e8a82d3791df9291c9e10477efbf1f340852bf6f2fb6f3e39eb24562e0af2949",
+    "assets/act1/shadowfell/2.webp": "d648b03805fadb4d905e4bfb59ad46519927ddca210ff7fb66ebc8701c818670",
+    "assets/act1/shadowfell/3.webp": "ba8ff994cd01069309f5eaa353e3ebc208e65ff392b267092eae0e0632062bf3",
+    "assets/act1/moonrise-towers-act-2-assault/hero.webp": "1b71693cb31dffa8347baf23b5749072d1f77e3736060f1405d4b4d7d98a9571",
+    "assets/act1/moonrise-towers-act-2-assault/1.webp": "61e9e1501bbf27f8051c149a55192e70fbe4d488010c6a9aa5c6573c12304cb4",
+    "assets/act1/moonrise-towers-act-2-assault/2.webp": "174d2038caff54954776b84c3c1c2416cb0cb4bd14ed79a7a3d09b089a420110",
+    "assets/act1/moonrise-towers-act-2-assault/3.webp": "017520de40473e6c1d36db6fd446e595b67e2420addcf834d9f742ab475fd3ea"
   }
 }
