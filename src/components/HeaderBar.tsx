@@ -20,7 +20,7 @@ import { useT } from '../i18n';
 import { openDiscord, DISCORD_PATH } from '../utils/discord';
 import { GameSwitcher } from './GameSwitcher';
 import { GlainIcon } from './GlainIcon';
-import { QuestLogo, QuestLogoOpen } from './QuestLogo';
+import { QuestBook, QuestLogoOpen } from './QuestLogo';
 import type { Detection } from './DetectionLine';
 import { LiveTopButton } from './LivePanel';
 
@@ -428,7 +428,7 @@ const LogBook: React.FC<{ open: boolean; ready: boolean; peek?: { now?: string; 
         className={`relative w-10 h-10 rounded-lg flex items-center justify-center border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white ${open ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] shadow-[0_0_14px_var(--accent-glow)]' : 'border-transparent hover:bg-white/[0.06] hover:border-[var(--accent-border)]'} ${ready ? 'cursor-pointer' : 'opacity-50 cursor-default'}`}
       >
         <span key={flip} className={flip ? 'qc-book-flip' : undefined}>
-          {open ? <QuestLogoOpen size={30} /> : <QuestLogo size={30} compact />}
+          {open ? <QuestLogoOpen size={30} /> : <QuestBook size={30} compact />}
         </span>
         {!open && ready && !!peek?.steps && (
           // A round count, like a notification's, in the pixel look too (owner, Dec 3 2026: it showed as a square).

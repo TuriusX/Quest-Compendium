@@ -15,9 +15,9 @@ you've done, for any game.
 
 - **Answers over your game.** A small orb waits in a corner. Answers pop up beside it, are read aloud, and fold away
   when you're done, so you never leave the game.
-- **Quick and Full.** **Quick**: hold the orb, a key or your controller's button and just say it, and a short answer is
-  spoken in a few seconds. **Full**: the thorough answer, with steps, pictures, video and sources. One tap (or "tell me
-  more") takes a quick answer to the full one.
+- **Ask once.** Type your question or hold the orb, a key or your controller button to speak.
+  Ask where to find a key for directions, or ask how to beat a boss for a plan.
+  You can follow up on any step.
 - **Knows where you are.** It spots the game you start, works out where you are in it, and answers fit the spot you're
   standing in.
 - **Answers about your screen.** A screenshot goes with your question, so it can read the map, the menu or the puzzle in
@@ -39,9 +39,9 @@ you've done, for any game.
 
 | | A day |
 |---|---|
-| Guest (no sign-in) | 3 full answers and 6 quick answers |
-| Free account | 5 full answers and 12 quick answers |
-| Premium, $4.99 a month or $39.99 a year | 25 full answers and 50 quick answers, unused ones carry over |
+| Guest (no sign-in) | 3 questions |
+| Free account | 5 questions |
+| Premium, $4.99 a month or $39.99 a year | 25 questions, unused questions carry over |
 
 The monthly plan has a 7-day free trial. Signing in also keeps your playthrough (conversations, quest log, what you've done) on
 all your devices. One account works on Windows, the web app and Steam Deck.

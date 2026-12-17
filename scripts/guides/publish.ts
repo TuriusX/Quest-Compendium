@@ -1837,7 +1837,7 @@ function updateHomepageUpdates() {
     if (a < 0 || b < 0) continue;
     setLang(code);
     const nl = html.includes('\r\n') ? '\r\n' : '\n';
-    const items = CHANGELOG.slice(0, 6).map((e) => `          <li class="flex gap-3"><i data-lucide="sparkles" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">${esc(e.v)}:</strong> ${esc(releaseText(e, code))}</span></li>`).join(nl);
+    const items = CHANGELOG.filter(e => !/\b(?:quick|full) (?:and |or )?(?:quick|full|answers?|tab)\b/i.test(e.text)).slice(0, 6).map((e) => `          <li class="flex gap-3"><i data-lucide="sparkles" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">${esc(e.v)}:</strong> ${esc(releaseText(e, code))}</span></li>`).join(nl);
     const section = [
       '<section id="whats-new" class="max-w-6xl mx-auto px-6 pb-12">',
       '      <div class="border border-white/10 rounded-2xl p-6 sm:p-8">',

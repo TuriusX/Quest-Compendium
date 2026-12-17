@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quest Compendium: PC・Web・Steam Deck対応のAIゲーム攻略オーバーレイ</title>
-  <meta name="description" content="Quest Compendiumは、ゲーム画面を見てプレイヤーの現在地を把握し、ゲーム画面上に音声で直接回答してくれるAIゲームガイドです。Windows、ブラウザ、Steam Deckで、数秒のクイック回答から詳細な解説までお届け。まずはお無料でお試しください。">
+  <meta name="description" content="音声、テキスト、スクリーンショットで質問。Windows、ウェブ、Steam Deckでルートや戦略、攻略情報を確認できます。">
   <link rel="canonical" href="https://questcompendium.com/ja/">
   <!-- QC-HREFLANG:START -->
   <link rel="alternate" hreflang="en" href="https://questcompendium.com/">
@@ -30,7 +30,7 @@
   <meta property="og:site_name" content="Quest Compendium">
   <meta property="og:url" content="https://questcompendium.com/ja/">
   <meta property="og:title" content="Quest Compendium: PC・Web・Steam Deck対応のAIゲームガイド">
-  <meta property="og:description" content="ゲーム画面を認識し、現在地を把握するAIゲームガイド。クイック回答も詳細な解説も、ゲーム画面上にポップアップ＆音声読み上げ。無料でお試しいただけます。">
+  <meta property="og:description" content="音声、テキスト、スクリーンショットで質問。Windows、ウェブ、Steam Deckでルートや戦略、攻略情報を確認できます。">
   <meta property="og:image" content="https://questcompendium.com/icon.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:site" content="@QuestCompend">
@@ -101,7 +101,7 @@
 
     <!-- Header / Hero -->
     <header data-qc-hero class="max-w-4xl mx-auto px-6 pt-16 pb-12 text-center">
-      <img src="../logo.svg" alt="Quest Compendiumのロゴ：輝くグレインストーンがあしらわれたドット絵の魔道書" class="w-24 h-24 mx-auto mb-6 drop-shadow-[0_0_30px_rgba(168,127,251,0.4)]" style="image-rendering: pixelated;">
+      <img src="../logo.svg" alt="Quest Compendium" class="w-24 h-24 mx-auto mb-6 drop-shadow-[0_0_30px_rgba(168,127,251,0.4)]" style="image-rendering: auto;">
 
       <h1 class="text-4xl sm:text-5xl font-bold text-white mb-4 tracking-tight">Quest Compendium<span class="block mt-3 text-2xl sm:text-3xl font-semibold text-zinc-300">ゲームの隣に寄り添うAIゲームガイド</span></h1>
       <p class="text-lg sm:text-xl text-zinc-400 mb-3 max-w-2xl mx-auto">
@@ -138,7 +138,7 @@
         <div class="bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col">
           <i data-lucide="monitor" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
           <h3 class="text-xl font-bold text-white mb-2">Windows用オーバーレイ</h3>
-          <p class="text-zinc-400 text-base mb-6">フル機能を体験：小さなオーブからゲーム画面上に回答がポップアップし、音声で読み上げます。クイック＆詳細回答、クエストログ、実績解除のサポート、さらにコントローラーやキーボードでの操作にも対応。</p>
+          <p class="text-zinc-400 text-base mb-6">ゲーム中に質問し、回答を画面や音声で確認。コントローラーやキーボードでクエストログや実績を開けます。</p>
           <div class="mt-auto">
             <a href="https://apps.microsoft.com/detail/9NN4DDKMD1X3" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center w-full">
               <img src="https://get.microsoft.com/images/ja%20dark.svg" alt="Microsoft Storeからダウンロード" class="h-[52px] w-auto">
@@ -151,7 +151,7 @@
         <div class="order-first lg:order-none bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col">
           <i data-lucide="globe" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
           <h3 class="text-xl font-bold text-white mb-2">Webアプリ</h3>
-          <p class="text-zinc-400 text-base mb-6">インストール不要。スマホやサブモニター、ブラウザのタブから、あらゆるゲームのクイック回答や詳細解説をチェック。ゲストとして試すことも、サインインしてWindowsやSteam Deckとプレイ状況を同期することも可能です。</p>
+          <p class="text-zinc-400 text-base mb-6">スマホや別画面のブラウザで開けます。ゲストで試すか、ログインしてゲームを同期しましょう。</p>
           <div class="mt-auto">
             <a href="https://quest-compendium-890629309063.us-east1.run.app/?from=home" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 bg-white/10 text-white border border-white/20 font-bold px-6 py-2.5 rounded-full hover:bg-white/20 transition-colors w-full">
               <i data-lucide="external-link" class="w-4 h-4"></i> Webアプリを起動
@@ -163,7 +163,7 @@
         <div id="steam-deck" class="bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col">
           <i data-lucide="gamepad-2" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
           <h3 class="text-xl font-bold text-white mb-2">Steam Deck用プラグイン</h3>
-          <p class="text-zinc-400 text-base mb-4">クイックアクセスメニューで使えるDecky Loaderプラグイン。Aを押して話すだけで、ゲームの語り手が声で答え、文字も表示されます。スクリーンショット付きの詳しい回答、クエストログ、実績のヘルプはタブを切り替えるだけ。</p>
+          <p class="text-zinc-400 text-base mb-4">Deckyのクイックアクセスから開き、Aで話しかけましょう。スクリーンショットの添付や手順のチェックもできます。</p>
           <ol class="text-zinc-400 text-sm space-y-2 mb-4 list-decimal list-inside">
             <li>インストール <a href="https://decky.xyz" target="_blank" rel="noopener noreferrer" class="text-[#a87ffb] hover:text-white">Decky Loader</a></li>
             <li>Deckyの設定で次をオンにします： <strong class="text-white">Developer Mode</strong></li>
@@ -235,13 +235,13 @@
         </div>
         <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
           <i data-lucide="mic" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
-          <h3 class="text-xl font-bold text-white mb-2">クイックと詳細</h3>
-          <p class="text-zinc-400 text-base"><strong class="text-zinc-200">クイック</strong>：ボタンを押しながら話しかけるだけで、数秒で短い回答を音声でお届け。 <strong class="text-zinc-200">詳細</strong>：手順、画像、動画、情報ソースを含めた徹底解説。ワンタップでクイック回答から詳細解説に切り替えられます。</p>
+          <h3 class="text-xl font-bold text-white mb-2">質問はひとつの場所で</h3>
+          <p class="text-zinc-400 text-base">入力または音声で質問できます。質問に応じて詳しさが変わります。</p>
         </div>
         <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
           <i data-lucide="brain" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
           <h3 class="text-xl font-bold text-white mb-2">しっかりした回答</h3>
-          <p class="text-zinc-400 text-base">GoogleのGeminiモデルを搭載。ゲームを認識し、スクリーンショットを読み取り、必要に応じてWeb検索も行います。あいまいなヒントではなく、しっかりした答えを。</p>
+          <p class="text-zinc-400 text-base">Geminiはスクリーンショットを参考にし、必要に応じて情報源を検索します。</p>
         </div>
         <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
           <i data-lucide="trophy" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
@@ -309,10 +309,10 @@
           <h3 class="text-xl font-bold text-white mb-1">無料</h3>
           <p class="text-zinc-400 mb-6">クレカ登録不要で、購入前にお試し可能。1日の回答数は毎日深夜0時にリセットされます。</p>
           <ul class="space-y-3 text-zinc-300">
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">1日5回の詳細回答</strong>（スクリーンショット付き）</span></li>
-            <li class="flex gap-3" data-qc-until="2027-01-05"><i data-lucide="gift" class="w-5 h-5 text-emerald-300 shrink-0 mt-0.5"></i><span class="text-emerald-300">ホリデーボーナス：1月4日まで1日11回の詳細回答</span></li>
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">1日12回のクイック回答</strong>（詳細回答に加えて利用可能）</span></li>
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>アカウントなし：1日3回の詳細回答と6回のクイック回答</span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">1日5回の質問</strong></span></li>
+            <li class="flex gap-3" data-qc-until="2027-01-05"><i data-lucide="gift" class="w-5 h-5 text-emerald-300 shrink-0 mt-0.5"></i><span class="text-emerald-300">1月4日まで1日11回</span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>質問にスクリーンショットを添付</span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>ゲストは1日3回</span></li>
             <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>Windows、Webアプリ、Steam Deckに対応</span></li>
           </ul>
         </div>
@@ -322,17 +322,17 @@
           <p class="text-sm font-semibold text-emerald-300 mb-1" data-qc-until="2027-01-05">年末年始セール：初年度$29.99（1月4日まで）</p>
           <p class="text-zinc-400 mb-6">コンペンディウムをフル活用したい熱心なプレイヤーに。</p>
           <ul class="space-y-3 text-zinc-300">
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">1日25回の詳細回答</strong></span></li>
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">1日50回のクイック回答</strong></span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">1日25回の質問</strong></span></li>
+
             <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>使わなかった回答は繰り越し可能（最大100回まで）</span></li>
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>Premium Gemini読み上げ音声 <span class="text-zinc-500">· ベータ期間中は誰でも無料</span></span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>Geminiの読み上げ</span></li>
             <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>1つのサブスクでWindows、Web、Steam Deckに対応</span></li>
           </ul>
           <a href="https://quest-compendium-890629309063.us-east1.run.app/?premium=1&amp;from=site" class="mt-6 inline-flex items-center justify-center w-full gap-2 rounded-xl bg-[#a87ffb] px-5 py-3 font-bold text-[#16101f] hover:bg-white transition-colors">Premium を手に入れる</a>
           <p class="text-xs text-zinc-500 mt-2 text-center">月額プランは7日間の無料トライアル付き。サインインして、Stripeで安全にお支払い。いつでも解約できます。</p>
         </div>
       </div>
-      <p class="text-center text-zinc-400 mt-3"><strong class="text-white">ベータ期間中は、すべてのプレイヤーがGeminiの音声も使えます。</strong> <a href="https://quest-compendium-890629309063.us-east1.run.app/?premium=1&amp;from=site" class="text-[#a87ffb] hover:text-white underline">いつでもアップグレード可能</a>（アプリ内からも可能）</p>
+      <p class="text-center text-zinc-400 mt-3"><strong class="text-white">Geminiの読み上げ · 現在はどなたでも利用可能</strong> <a href="https://quest-compendium-890629309063.us-east1.run.app/?premium=1&amp;from=site" class="text-[#a87ffb] hover:text-white underline">いつでもアップグレード可能</a>（アプリ内からも可能）</p>
     </section>
 
     <!-- Community -->
@@ -362,11 +362,11 @@
       <div class="space-y-3">
         <details class="bg-white/5 border border-white/10 rounded-2xl p-5">
           <summary class="flex items-center justify-between gap-4 font-bold text-white">Quest Compendiumは無料ですか？<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
-          <p class="text-zinc-400 mt-3">クレジットカード不要で無料体験可能：無料アカウントなら1日5回の詳細回答と12回のクイック回答、アカウントなしなら1日3回の詳細回答と6回のクイック回答が利用できます。Premiumは月額$4.99、または年額$39.99（33%オフ）で、1日25回の詳細回答と50回のクイック回答が使え、未使用分の繰り越しも可能。月額プランには7日間の無料体験もあります。詳細はこちら： <a href="#pricing" class="text-[#a87ffb] hover:text-white">料金プラン</a>.</p>
+          <p class="text-zinc-400 mt-3">ゲストは1日3回. 無料アカウント · 1日5回の質問. Premium · 1日25回の質問. 未使用分は繰り越せます. <a href="#pricing" class="text-[#a87ffb] hover:text-white">料金プラン</a>.</p>
         </details>
         <details class="bg-white/5 border border-white/10 rounded-2xl p-5">
-          <summary class="flex items-center justify-between gap-4 font-bold text-white">クイックと詳細の違いは？<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
-          <p class="text-zinc-400 mt-3">クイックはプレイ中の素早いヘルプ向けです。Quest Compendiumボタンを長押しするかマイクボタンを押して質問を話しかければ、数秒で短い回答を画面表示＆音声読み上げします。詳細は、手順、スクリーンショット、情報ソース、さらに役立つ画像や動画を交えた徹底解説で、約20秒ほどかかります。クイック回答の下にある「詳細回答」をタップするか、「もっと詳しく」と話しかけるだけで詳細に切り替わります。それぞれ1日あたりの利用回数がカウントされます。</p>
+          <summary class="flex items-center justify-between gap-4 font-bold text-white">必要な情報を得るには？<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
+          <p class="text-zinc-400 mt-3">鍵の場所を聞けば道順が、ボスの倒し方を聞けば作戦がわかります。スクリーンショットを添えたり、手順について追加で質問したりできます。</p>
         </details>
         <details class="bg-white/5 border border-white/10 rounded-2xl p-5">
           <summary class="flex items-center justify-between gap-4 font-bold text-white">どんなゲームに対応していますか？<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
@@ -394,7 +394,7 @@
         </details>
         <details class="bg-white/5 border border-white/10 rounded-2xl p-5">
           <summary class="flex items-center justify-between gap-4 font-bold text-white">不具合の報告や機能のリクエストはどこからできますか？<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
-          <p class="text-zinc-400 mt-3">アプリの⋯メニューにある「ベータ版のフィードバックを送信」をご利用いただくか、 <span class="qc-discord-mention">公式 <a href="#community" class="text-[#a87ffb] hover:text-white">Discord</a>, </span>、またはメール（ <a href="mailto:hello@questcompendium.com" class="text-[#a87ffb] hover:text-white">hello@questcompendium.com</a>.</p>
+          <p class="text-zinc-400 mt-3">⋯ → フィードバックを送信 · <span class="qc-discord-mention">公式 <a href="#community" class="text-[#a87ffb] hover:text-white">Discord</a>, </span>、またはメール（ <a href="mailto:hello@questcompendium.com" class="text-[#a87ffb] hover:text-white">hello@questcompendium.com</a>.</p>
         </details>
       </div>
     </section>

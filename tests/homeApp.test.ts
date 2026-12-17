@@ -66,6 +66,8 @@ test('all localized homepages retain the publishing markers, fallback and entry 
     const src=fs.readFileSync('Marketing_Website_Files/'+(code==='en'?'':code+'/')+'index.html','utf8');
     const apply=(s:string)=>frontPage(s,code);
     const page=apply(src);
+    assert.equal(page.split('id="tower"').length,2,code+" one Q crest");
+    if(code==="en") assert.doesNotMatch(page,/\b(?:quick|full) (?:and |or )?(?:quick|full|answers?|tab)\b|during the beta/i);
     assert.equal(apply(page),page);
     assert.equal((page.match(/<h1\b/g)||[]).length,1);
     for(const id of ['download','steam-deck','pricing','faq','features','guide-in-app','guides','whats-new'])

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quest Compendium: PC, 웹 및 Steam Deck용 AI 게임 가이드 오버레이</title>
-  <meta name="description" content="Quest Compendium은 화면을 보고 플레이어의 위치를 파악해, 게임 화면 위에 바로 음성으로 답해주는 AI 게임 가이드입니다. Windows, 웹 브라우저, Steam Deck에서 몇 초 만에 듣는 간단한 답변부터 상세한 가이드까지 만나보세요. 무료로 체험해 보세요.">
+  <meta name="description" content="음성, 텍스트, 스크린샷으로 질문하세요. Windows, 웹, Steam Deck에서 경로와 전략, 공략을 확인할 수 있습니다.">
   <link rel="canonical" href="https://questcompendium.com/ko/">
   <!-- QC-HREFLANG:START -->
   <link rel="alternate" hreflang="en" href="https://questcompendium.com/">
@@ -30,7 +30,7 @@
   <meta property="og:site_name" content="Quest Compendium">
   <meta property="og:url" content="https://questcompendium.com/ko/">
   <meta property="og:title" content="Quest Compendium: PC, 웹 및 Steam Deck용 AI 게임 가이드">
-  <meta property="og:description" content="내 화면을 보고 위치까지 파악하는 똑똑한 AI 게임 가이드. 간단한 힌트부터 상세한 공략까지, 게임 화면 위에 바로 띄워 음성으로 읽어줍니다. 무료로 체험해 보세요.">
+  <meta property="og:description" content="음성, 텍스트, 스크린샷으로 질문하세요. Windows, 웹, Steam Deck에서 경로와 전략, 공략을 확인할 수 있습니다.">
   <meta property="og:image" content="https://questcompendium.com/icon.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:site" content="@QuestCompend">
@@ -101,7 +101,7 @@
 
     <!-- Header / Hero -->
     <header data-qc-hero class="max-w-4xl mx-auto px-6 pt-16 pb-12 text-center">
-      <img src="../logo.svg" alt="Quest Compendium 로고: 빛나는 글레인 스톤이 박힌 픽셀 아트 마법서" class="w-24 h-24 mx-auto mb-6 drop-shadow-[0_0_30px_rgba(168,127,251,0.4)]" style="image-rendering: pixelated;">
+      <img src="../logo.svg" alt="Quest Compendium" class="w-24 h-24 mx-auto mb-6 drop-shadow-[0_0_30px_rgba(168,127,251,0.4)]" style="image-rendering: auto;">
 
       <h1 class="text-4xl sm:text-5xl font-bold text-white mb-4 tracking-tight">Quest Compendium<span class="block mt-3 text-2xl sm:text-3xl font-semibold text-zinc-300">게임 옆에서 바로 보는 AI 게임 가이드</span></h1>
       <p class="text-lg sm:text-xl text-zinc-400 mb-3 max-w-2xl mx-auto">
@@ -138,7 +138,7 @@
         <div class="bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col">
           <i data-lucide="monitor" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
           <h3 class="text-xl font-bold text-white mb-2">Windows 오버레이</h3>
-          <p class="text-zinc-400 text-base mb-6">완벽한 몰입감: 작은 오브(구체)를 통해 게임 화면 위로 답변이 즉시 표시되고 음성으로 읽어줍니다. 간단한 답변과 상세 가이드, 퀘스트 일지, 업적 달성 지원까지 컨트롤러나 키보드로 편리하게 이용하세요.</p>
+          <p class="text-zinc-400 text-base mb-6">게임을 나가지 않고 질문하고 답변을 읽거나 들으세요. 컨트롤러나 키보드로 퀘스트 기록과 도전 과제를 여세요.</p>
           <div class="mt-auto">
             <a href="https://apps.microsoft.com/detail/9NN4DDKMD1X3" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center w-full">
               <img src="https://get.microsoft.com/images/ko%20dark.svg" alt="Microsoft Store에서 다운로드" class="h-[52px] w-auto">
@@ -151,7 +151,7 @@
         <div class="order-first lg:order-none bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col">
           <i data-lucide="globe" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
           <h3 class="text-xl font-bold text-white mb-2">웹 앱</h3>
-          <p class="text-zinc-400 text-base mb-6">설치가 필요 없습니다. 스마트폰, 보조 모니터, 브라우저 탭에서 어떤 게임이든 빠르고 상세한 답변을 받아보세요. 게스트로 바로 체험해 보고, 로그인하면 Windows와 Steam Deck에서도 게임 기록을 그대로 이어갈 수 있습니다.</p>
+          <p class="text-zinc-400 text-base mb-6">휴대폰이나 보조 화면에서 브라우저를 여세요. 게스트로 사용하거나 로그인해 게임을 동기화하세요.</p>
           <div class="mt-auto">
             <a href="https://quest-compendium-890629309063.us-east1.run.app/?from=home" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 bg-white/10 text-white border border-white/20 font-bold px-6 py-2.5 rounded-full hover:bg-white/20 transition-colors w-full">
               <i data-lucide="external-link" class="w-4 h-4"></i> 웹 앱 실행하기
@@ -163,7 +163,7 @@
         <div id="steam-deck" class="bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col">
           <i data-lucide="gamepad-2" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
           <h3 class="text-xl font-bold text-white mb-2">Steam Deck 플러그인</h3>
-          <p class="text-zinc-400 text-base mb-4">빠른 접근 메뉴에서 쓰는 Decky Loader 플러그인. A를 누르고 말하면 게임의 내레이터가 소리 내어 답하고 글로도 보여 줍니다. 스크린샷이 포함된 자세한 답변, 퀘스트 로그, 도전 과제 도움말은 탭 하나만 넘기면 됩니다.</p>
+          <p class="text-zinc-400 text-base mb-4">Decky의 빠른 액세스 메뉴에서 열고 A를 눌러 말하세요. 스크린샷을 첨부하거나 퀘스트 기록에서 단계를 체크할 수 있습니다.</p>
           <ol class="text-zinc-400 text-sm space-y-2 mb-4 list-decimal list-inside">
             <li>설치하기 <a href="https://decky.xyz" target="_blank" rel="noopener noreferrer" class="text-[#a87ffb] hover:text-white">Decky Loader</a></li>
             <li>Decky 설정에서 다음을 켜세요: <strong class="text-white">개발자 모드</strong></li>
@@ -235,13 +235,13 @@
         </div>
         <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
           <i data-lucide="mic" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
-          <h3 class="text-xl font-bold text-white mb-2">Quick &amp; Full</h3>
-          <p class="text-zinc-400 text-base"><strong class="text-zinc-200">Quick</strong>: 버튼을 누른 채 말하기만 하면, 몇 초 만에 간단한 핵심 답변을 음성으로 들려줍니다. <strong class="text-zinc-200">Full</strong>: 단계별 설명, 이미지, 영상, 출처까지 포함된 상세한 답변입니다. 탭 한 번으로 간단한 답변에서 전체 공략으로 바로 전환할 수 있습니다.</p>
+          <h3 class="text-xl font-bold text-white mb-2">한곳에서 질문하기</h3>
+          <p class="text-zinc-400 text-base">글이나 음성으로 질문하세요. 질문에 맞춰 답변의 길이가 달라집니다.</p>
         </div>
         <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
           <i data-lucide="brain" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
           <h3 class="text-xl font-bold text-white mb-2">자세한 답변</h3>
-          <p class="text-zinc-400 text-base">Google의 Gemini 모델 기반. 게임을 알아보고, 스크린샷을 읽고, 필요하면 웹을 검색합니다. 모호한 힌트가 아닌 제대로 된 답을 드립니다.</p>
+          <p class="text-zinc-400 text-base">Gemini는 스크린샷을 참고하고 필요할 때 자료를 검색합니다.</p>
         </div>
         <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
           <i data-lucide="trophy" class="w-8 h-8 text-[#a87ffb] mb-4"></i>
@@ -309,10 +309,10 @@
           <h3 class="text-xl font-bold text-white mb-1">무료</h3>
           <p class="text-zinc-400 mb-6">결제 정보 입력 없이 먼저 무료로 체험해 보세요. 매일 자정에 이용 가능 횟수가 초기화됩니다.</p>
           <ul class="space-y-3 text-zinc-300">
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">하루 Full 답변 5회</strong>, 스크린샷 포함</span></li>
-            <li class="flex gap-3" data-qc-until="2027-01-05"><i data-lucide="gift" class="w-5 h-5 text-emerald-300 shrink-0 mt-0.5"></i><span class="text-emerald-300">홀리데이 보너스: 1월 4일까지 하루 Full 답변 11회 제공</span></li>
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">하루 Quick 답변 12회</strong>(Full 답변과 별도로 추가 제공)</span></li>
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>비로그인 이용 시: 하루 Full 답변 3회, Quick 답변 6회</span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">하루 질문 5개</strong></span></li>
+            <li class="flex gap-3" data-qc-until="2027-01-05"><i data-lucide="gift" class="w-5 h-5 text-emerald-300 shrink-0 mt-0.5"></i><span class="text-emerald-300">1월 4일까지 하루 질문 11개</span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>질문에 스크린샷 첨부</span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>게스트는 하루 질문 3개</span></li>
             <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>Windows, 웹 앱, Steam Deck 지원</span></li>
           </ul>
         </div>
@@ -322,17 +322,17 @@
           <p class="text-sm font-semibold text-emerald-300 mb-1" data-qc-until="2027-01-05">연말 특가: 첫해 $29.99 (1월 4일까지)</p>
           <p class="text-zinc-400 mb-6">컴펜디움을 온전히 즐기고 싶은 열정적인 플레이어를 위해.</p>
           <ul class="space-y-3 text-zinc-300">
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">하루 Full 답변 25회</strong></span></li>
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">하루 Quick 답변 50회</strong></span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span><strong class="text-white">하루 질문 25개</strong></span></li>
+
             <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>미사용 답변 횟수 이월 (최대 100회)</span></li>
-            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>프리미엄 Gemini 내레이션 음성 <span class="text-zinc-500">· 베타 기간 동안 누구나 무료</span></span></li>
+            <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>Gemini 음성 안내</span></li>
             <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-[#a87ffb] shrink-0 mt-0.5"></i><span>Windows, 웹, Steam Deck 모두 포함된 단일 구독</span></li>
           </ul>
           <a href="https://quest-compendium-890629309063.us-east1.run.app/?premium=1&amp;from=site" class="mt-6 inline-flex items-center justify-center w-full gap-2 rounded-xl bg-[#a87ffb] px-5 py-3 font-bold text-[#16101f] hover:bg-white transition-colors">Premium 시작하기</a>
           <p class="text-xs text-zinc-500 mt-2 text-center">월간 요금제는 7일 무료 체험이 가능합니다. 로그인한 뒤 Stripe로 안전하게 결제하세요. 언제든 해지할 수 있습니다.</p>
         </div>
       </div>
-      <p class="text-center text-zinc-400 mt-3"><strong class="text-white">베타 기간에는 모든 플레이어가 Gemini 음성도 쓸 수 있습니다.</strong> <a href="https://quest-compendium-890629309063.us-east1.run.app/?premium=1&amp;from=site" class="text-[#a87ffb] hover:text-white underline">언제든지 업그레이드하세요</a>(앱 내에서도 가능합니다).</p>
+      <p class="text-center text-zinc-400 mt-3"><strong class="text-white">Gemini 음성 안내 · 현재 모두 사용 가능</strong> <a href="https://quest-compendium-890629309063.us-east1.run.app/?premium=1&amp;from=site" class="text-[#a87ffb] hover:text-white underline">언제든지 업그레이드하세요</a>(앱 내에서도 가능합니다).</p>
     </section>
 
     <!-- Community -->
@@ -362,11 +362,11 @@
       <div class="space-y-3">
         <details class="bg-white/5 border border-white/10 rounded-2xl p-5">
           <summary class="flex items-center justify-between gap-4 font-bold text-white">Quest Compendium은 무료인가요?<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
-          <p class="text-zinc-400 mt-3">신용카드 등록 없이 무료로 체험해 보세요. 무료 계정 생성 시 매일 Full 5회와 Quick 12회, 비로그인 시 매일 Full 3회와 Quick 6회가 제공됩니다. Premium은 월 $4.99 또는 연 $39.99(33% 할인)로 매일 Full 25회와 Quick 50회가 제공되며 남은 횟수는 이월됩니다. 월간 요금제는 7일 무료 체험도 제공됩니다. 자세히 보기 <a href="#pricing" class="text-[#a87ffb] hover:text-white">요금제</a>.</p>
+          <p class="text-zinc-400 mt-3">게스트는 하루 질문 3개. 무료 계정 · 하루 질문 5개. Premium · 하루 질문 25개. 남은 질문은 이월됩니다. <a href="#pricing" class="text-[#a87ffb] hover:text-white">요금제</a>.</p>
         </details>
         <details class="bg-white/5 border border-white/10 rounded-2xl p-5">
-          <summary class="flex items-center justify-between gap-4 font-bold text-white">Quick과 Full은 어떻게 다른가요?<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
-          <p class="text-zinc-400 mt-3">Quick은 플레이 중 빠른 도움이 필요할 때 씁니다. Quest Compendium 버튼을 누르고 있거나 마이크를 누른 뒤 궁금한 점을 말하면, 몇 초 만에 텍스트와 음성으로 핵심만 빠르게 알려줍니다. Full은 상세 공략으로, 단계별 가이드, 현재 스크린샷, 출처, 필요 시 참고 영상이나 이미지까지 제공하며 약 20초 정도 걸립니다. Quick 답변 아래의 'Full answer'를 탭하거나 &quot;자세히 알려줘&quot;라고 말하면 전체 답변을 확인할 수 있습니다. 일일 이용 횟수는 각각 별도로 차감됩니다.</p>
+          <summary class="flex items-center justify-between gap-4 font-bold text-white">원하는 정보는 어떻게 얻나요?<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
+          <p class="text-zinc-400 mt-3">열쇠 위치를 물으면 경로를, 보스 공략법을 물으면 전략을 알려 줍니다. 스크린샷을 추가하거나 특정 단계를 더 물어보세요.</p>
         </details>
         <details class="bg-white/5 border border-white/10 rounded-2xl p-5">
           <summary class="flex items-center justify-between gap-4 font-bold text-white">어떤 게임을 지원하나요?<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
@@ -394,7 +394,7 @@
         </details>
         <details class="bg-white/5 border border-white/10 rounded-2xl p-5">
           <summary class="flex items-center justify-between gap-4 font-bold text-white">버그 제보나 기능 제안은 어디서 하나요?<i data-lucide="chevron-down" class="qc-chevron w-5 h-5 text-zinc-500 transition-transform shrink-0"></i></summary>
-          <p class="text-zinc-400 mt-3">앱의 ⋯ 메뉴에서 '베타 피드백 보내기'를 이용하시거나, <span class="qc-discord-mention">공식 채널에 방문해 인사해 주세요. <a href="#community" class="text-[#a87ffb] hover:text-white">Discord</a>, </span>또는 다음 주소로 이메일을 보내주셔도 됩니다. <a href="mailto:hello@questcompendium.com" class="text-[#a87ffb] hover:text-white">hello@questcompendium.com</a>.</p>
+          <p class="text-zinc-400 mt-3">⋯ → 의견 보내기 · <span class="qc-discord-mention">공식 채널에 방문해 인사해 주세요. <a href="#community" class="text-[#a87ffb] hover:text-white">Discord</a>, </span>또는 다음 주소로 이메일을 보내주셔도 됩니다. <a href="mailto:hello@questcompendium.com" class="text-[#a87ffb] hover:text-white">hello@questcompendium.com</a>.</p>
         </details>
       </div>
     </section>

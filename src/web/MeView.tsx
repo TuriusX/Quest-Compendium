@@ -75,7 +75,7 @@ export function MeView({ who, status, style, onStyle, locale, onLocale, onPremiu
 
       <section className="w-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
         <div className="w-label">Today</div>
-        <div style={{ fontSize: 15 }}>{left === null ? 'Full answers left: checking…' : `${left} full answer${left === 1 ? '' : 's'} left today`}{premium ? ' · Premium' : ''}</div>
+        <div style={{ fontSize: 15 }}>{left === null ? 'Checking questions left…' : `${left} question${left === 1 ? '' : 's'} left today`}{premium ? ' · Premium' : ''}</div>
         {!premium && <button className="w-chip" style={{ justifySelf: 'start' }} onClick={onPremium}><Sparkles size={14} /> {who.user ? 'See Premium' : 'Premium: more answers'}</button>}
         {premium && <button className="w-chip" style={{ justifySelf: 'start' }} onClick={onPremium}><Sparkles size={14} /> Your plan</button>}
       </section>

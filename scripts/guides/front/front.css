@@ -15,7 +15,8 @@ html.qc-light body[data-qc-front]{--ground:#f8f7fb;--paper2:white;--ink:#211d2d;
 .front-nav>.front-width,.front-links,.front-tools,.wordmark,.front-get,.front-actions,.platforms,.platforms a,.front-shelf,.front-shelf>div,.front-kicker{display:flex;align-items:center}
 .front-nav>.front-width{height:74px;gap:clamp(22px,4.6vw,82px)}
 .front-nav .wordmark{gap:11px;font:600 23px/1 var(--serif);letter-spacing:-.8px;white-space:nowrap;color:var(--ink)}
-.crest{color:var(--violet);flex:none}
+.crest{color:#f4c573;flex:none}
+html.qc-light .crest{color:#915112}
 .front-links{gap:clamp(20px,2.2vw,38px);font-size:15px;font-weight:500;color:var(--dim)}
 .front-tools{margin-left:auto;gap:17px}
 .front-nav .front-tools>details:first-child>summary span{display:none}

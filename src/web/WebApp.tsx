@@ -342,7 +342,7 @@ function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act
       {turn.answer && modelLabel(turn.model) && <div style={{ fontSize: 11.5, color: 'var(--w-dim)' }}>{modelLabel(turn.model)}</div>}
       {/* A quick answer because today's thorough ones are used (the server switched): said, as on the desktop. */}
       {turn.answer && turn.switched && turn.answeredWith === 'fast' && (
-        <div style={{ fontSize: 12.5, color: 'var(--w-dim)' }}>A quick answer: today’s thorough answers are used up.</div>
+        <div style={{ fontSize: 12.5, color: 'var(--w-dim)' }}>{t('ask.lastBest')}</div>
       )}
       {/* A quick reply (one question tab, Dec 13 2026): its question asked properly, for the whole answer. */}
       {turn.answer && turn.chat && act?.onFull && !busy && (
@@ -906,7 +906,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
           {tab === 'guide' && (guide ? <GuideView guideKey={guide.key} lang={locale} place={state.place} target={guideTarget} onAsk={(q) => void send({ question: q })} /> : (
             <div className="w-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
               <h1 className="w-head" style={{ fontSize: 20, margin: 0 }}>No guide for {game.name} yet</h1>
-              <p style={{ margin: 0, color: 'var(--w-dim)', fontSize: 14.5 }}>Answers don't need one: ask anything in Full or Quick, and they use what's known about the game from checked sources.</p>
+              <p style={{ margin: 0, color: 'var(--w-dim)', fontSize: 14.5 }}>You can still ask about this game. Quest Compendium checks other sources when needed.</p>
               <button className="w-chip" style={{ justifySelf: 'start' }} onClick={() => setTab('ask')}><MessageCircle size={14} /> Ask a question</button>
             </div>
           ))}

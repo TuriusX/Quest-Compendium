@@ -4676,7 +4676,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                        ))}
                      </select>
                    </label>
-                   <div className="folio-wordmark">Quest Compendium</div>
+                   <div className="folio-wordmark"><img src="./gold.svg" width="25" height="22" alt=""/>Quest Compendium</div>
                    {/* Welcome art */}
                    <img
                      src={pixelSceneUrl}

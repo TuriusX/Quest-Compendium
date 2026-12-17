@@ -61,7 +61,7 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
               <MessageSquareQuote className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-fantasy text-xl font-bold text-white">Beta Feedback</h2>
+              <h2 className="font-fantasy text-xl font-bold text-white">{t('side.feedback')}</h2>
               <p className="text-xs text-zinc-400">Help us improve Quest Compendium</p>
             </div>
           </div>

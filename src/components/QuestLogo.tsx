@@ -25,7 +25,7 @@ export const QuestLogoOpen: React.FC<{ size?: number; className?: string }> = ({
   </svg>
 );
 
-export const QuestLogo: React.FC<{ size?: number; className?: string; large?: boolean; compact?: boolean; background?: string }> = ({
+export const QuestBook: React.FC<{ size?: number; className?: string; large?: boolean; compact?: boolean; background?: string }> = ({
   size = 32,
   className,
   large = false,
@@ -153,3 +153,8 @@ export const QuestLogo: React.FC<{ size?: number; className?: string; large?: bo
     </svg>
   );
 };
+
+/** Keep the two pixel books together on the Quest Log switch. */
+export const QuestLogo: typeof QuestBook = ({size=32,className}) => (
+  <img width={size} height={size} className={className} alt="" src={size<=32 ? "./gold.svg" : "./icon.svg"}/>
+);
