@@ -1,3 +1,4 @@
+import { SwitchLayout } from '../Folio';
 import React, { useState, useEffect } from 'react';
 import {
   Trophy,
@@ -155,7 +156,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   const menuItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left text-[13px] text-zinc-200 hover:bg-white/[0.07] focus:bg-white/[0.07] outline-none cursor-pointer';
 
   return (
-    <header className="qc-stars min-h-[56px] py-1 bg-[#0a0b10]/95 backdrop-blur-xl border-b border-white/[0.08] flex items-center gap-2 px-2.5 sm:px-3 select-none z-30 flex-shrink-0 relative shadow-[0_4px_20px_rgba(0,0,0,0.5)]" style={{ WebkitAppRegion: isDocked ? "no-drag" : "drag" } as any}>
+    <header className="folio-head qc-stars min-h-[56px] py-1 bg-[#0a0b10]/95 backdrop-blur-xl border-b border-white/[0.08] flex items-center gap-2 px-2.5 sm:px-3 select-none z-30 flex-shrink-0 relative shadow-[0_4px_20px_rgba(0,0,0,0.5)]" style={{ WebkitAppRegion: isDocked ? "no-drag" : "drag" } as any}>
       {/* The logo is the quest log's switch (desktop): a closed book while the log is away, open while it's out. */}
       {onToggleQuestLog && (
         <LogBook
@@ -295,7 +296,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-              <div ref={menuRef} role="menu" aria-label={t('header.menu')} onKeyDown={onMenuKey} className="absolute right-0 top-10 z-50 w-64 max-w-[calc(100vw-24px)] py-1.5 rounded-xl bg-[#161620] border border-white/15 shadow-2xl animate-in fade-in zoom-in-95 duration-100">
+              <div ref={menuRef} role="menu" aria-label={t('header.menu')} onKeyDown={onMenuKey} className="absolute right-0 top-10 z-50 max-h-[calc(100vh-75px)] overflow-y-auto w-64 max-w-[calc(100vw-24px)] py-1.5 rounded-xl bg-[#161620] border border-white/15 shadow-2xl animate-in fade-in zoom-in-95 duration-100">
+                <SwitchLayout cls={menuItem} close={()=>setMenuOpen(false)}/>
                 <button type="button" role="menuitem" onClick={pick(() => { playBlipSound(soundEnabled); window.dispatchEvent(new CustomEvent('qc-open-playthrough')); })} className={menuItem}>
                   <span className="w-4 h-4 flex items-center justify-center text-[13px]" aria-hidden="true">✦</span>
                   <span className="flex-1">{t('play.title')}</span>

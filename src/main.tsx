@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import { lazy, Suspense } from 'react';
 import './index.css';
+import './folio.css';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { captureSource } from './utils/source';
 import { reloadOnNewVersion } from './utils/newVersionReload';

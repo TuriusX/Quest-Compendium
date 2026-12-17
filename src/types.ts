@@ -83,6 +83,7 @@ export interface NearbyItem {
 }
 
 export interface ChatMessage {
+  searched?: boolean;
   id: string;
   /** A guest's answer that used their last question today (or their limit message): the sign-in card shows under it. */
   signInNudge?: boolean;

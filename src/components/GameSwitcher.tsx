@@ -141,7 +141,7 @@ export function GameSwitcher({
             </svg>
           </span>
           {active && (
-            <span {...(placeName ? {} : { 'data-qc-noplace': '' })} className={`min-w-0 flex items-center gap-1 text-[12px] leading-[1.2] ${placeName ? 'text-zinc-300' : 'text-zinc-500'}`}>
+            <span data-folio-place="" {...(placeName ? {} : { 'data-qc-noplace': '' })} className={`min-w-0 flex items-center gap-1 text-[12px] leading-[1.2] ${placeName ? 'text-zinc-300' : 'text-zinc-500'}`}>
               <MapPin className="w-3 h-3 flex-shrink-0 text-[var(--accent-color)]" aria-hidden="true" />
               <span className="truncate">{placeName || t('strip.noPlaceShort')}</span>
             </span>

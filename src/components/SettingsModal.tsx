@@ -263,6 +263,7 @@ function MicPicker({ value, onChange, tr }: { value: string; onChange: (id: stri
   );
 }
 
+import { useFolio, changeLayout, windowsLayout } from '../Folio';
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   onClose,
@@ -275,6 +276,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   gameName,
 }) => {
   const tr = useT();
+  const folioLayout=useFolio();
   const [activeTab, setActiveTab] = useState<TabId>('general');
   const desktop = typeof window !== 'undefined' && !!(window as any).electronAPI;
   const flip = (patch: Partial<AppSettings>) => { playBlipSound(soundEnabled); onUpdateSettings(patch); };
@@ -725,18 +727,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <Sparkles className="w-4 h-4 text-[var(--accent-color)]" />
                     <span>{tr('set.style')}</span>
                   </label>
+                  {windowsLayout && <button type="button" aria-pressed={folioLayout} className="w-full text-left px-3 py-2 border rounded-xl border-white/15 aria-pressed:bg-[var(--accent-dim)] text-sm font-semibold" onClick={()=>changeLayout(true)}>Quest Compendium · Folio {folioLayout?'✓':''}</button>}
                   <div className="grid grid-cols-2 gap-2">
                     {([
                       { id: 'lofi', name: tr('set.style.lofi'), desc: tr('set.style.lofiDesc') },
                       { id: 'classic', name: tr('set.style.classic'), desc: tr('set.style.classicDesc') },
                     ] as const).map((opt) => {
-                      const isSelected = (settings.uiStyle ?? 'lofi') === opt.id;
+                      const isSelected = !folioLayout && (settings.uiStyle ?? 'lofi') === opt.id;
                       return (
                         <button
                           key={opt.id}
                           onClick={() => {
                             playBlipSound(soundEnabled);
-                            onUpdateSettings({ uiStyle: opt.id });
+                            changeLayout(false);onUpdateSettings({ uiStyle: opt.id });
                           }}
                           aria-pressed={isSelected}
                           className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${

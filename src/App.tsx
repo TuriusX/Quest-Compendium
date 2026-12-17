@@ -175,7 +175,8 @@ const MOUSE_TOAST_TIMES = 10;
 /** Apply the interface style: <html data-ui> switches the Lo-fi pixel layer in index.css on or off. */
 function applyUiStyle(style: AppSettings['uiStyle'], accentHex: string) {
   const html = document.documentElement;
-  html.dataset.ui = style === 'classic' ? 'classic' : 'lofi';
+  html.dataset.savedUi = style === 'classic' ? 'classic' : 'lofi';
+  html.dataset.ui = html.dataset.design === 'new' ? 'folio' : html.dataset.savedUi;
   const hex = accentHex.replace('#', '');
   const n = parseInt(hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex, 16);
   if (!Number.isNaN(n)) {
@@ -3951,6 +3952,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           : {}),
         ...(typeof data.factsSaved === 'number' && data.factsSaved > 0 ? { factsSaved: data.factsSaved } : {}),
         ...(typeof data.qtype === 'string' ? { qtype: data.qtype } : {}),
+        ...(typeof data.searched === 'boolean' ? {searched:data.searched} : {}),
         ...(Array.isArray(data.sourceLinks) && data.sourceLinks.length
           ? { sourceLinks: data.sourceLinks.filter((l: any) => l && /^https:\/\//.test(String(l.url || '')) && l.title).slice(0, 3).map((l: any) => ({ url: String(l.url), title: String(l.title).slice(0, 80), site: String(l.site || '').slice(0, 40) })) }
           : {}),
@@ -4658,7 +4660,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           {/* Central Workspace: Chat OR Browser */}
           <main className="qc-scanlines flex-1 min-h-0 min-w-0 flex flex-col overflow-clip relative">
             {tabs.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center bg-[#07070b] crt-grid p-4 sm:p-6 overflow-y-auto">
+              <div className="folio-start flex-1 flex flex-col items-center justify-center bg-[#07070b] crt-grid p-4 sm:p-6 overflow-y-auto">
                  <div className="w-full max-w-lg flex flex-col items-center gap-5 text-center animate-in fade-in zoom-in-95 duration-200">
                    {/* Language: changes the interface and the language the AI answers in */}
                    <label className="self-end flex items-center gap-2 text-[11px] text-zinc-400">
@@ -4674,6 +4676,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                        ))}
                      </select>
                    </label>
+                   <div className="folio-wordmark">Quest Compendium</div>
                    {/* Welcome art */}
                    <img
                      src={pixelSceneUrl}
@@ -4794,6 +4797,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
             ) : (
               <ChatArea
                 activeTab={chatTab || activeTab}
+                folioLog={{visible:questLogVisible, ready:!!trackerPayload, place:activeTab?.place?.name||""}}
                 quota={userData}
                 isGuest={!!user?.isGuest}
                 onSignIn={openSignIn}

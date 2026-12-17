@@ -1,3 +1,4 @@
+import { useFolio, Banner, LogSwitch, ModeGlyph, Research } from '../Folio';
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle, forwardRef } from 'react';
 import { NextQuestionsLine } from './QuestionsPill';
 import { AnswerMeter } from './AnswerMeter';
@@ -85,6 +86,7 @@ const BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : { version: 
 const VOTE_REASONS = ['place', 'info', 'marker', 'unhelpful'] as const;
 
 interface ChatAreaProps {
+  folioLog?: {visible:boolean;ready:boolean;place:string};
   /** The player's questions left (the user status): Pro and Fast counts for the switch next to the send button. */
   quota?: any;
   /** A guest: the sign-in card can show under their last answer of the day (onSignIn opens sign-in). */
@@ -283,6 +285,7 @@ function ProPatience() {
 }
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
+  folioLog,
   markersOn = true,
   quota,
   isGuest = false,
@@ -595,12 +598,34 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
   // Auto-scroll to bottom on new messages. An answer that was shown as it came is left where the player is reading it.
   const soFarShownRef = useRef(false);
+  const folio = useFolio();
+  const lastSeen = useRef('');
+  // A late video, a vote or a step check updates the same turn. Leave the reader where they are.
+  const tail = activeTab?.messages?.at(-1);
+  const turnKey = activeTab?.id + '/' + (tail?.id || '') + '/' + (tail?.role || '');
   useEffect(() => {
+    const changed = lastSeen.current !== turnKey;
+    lastSeen.current = turnKey;
+    if (folio && !isLoading && chatContainerRef.current) {
+      soFarShownRef.current = false;
+      if (!changed) return;
+      if (tail?.role === 'assistant') {
+        const c = chatContainerRef.current;
+        const rows = c.querySelectorAll<HTMLElement>('[data-folio-author=player]');
+        const q = rows[rows.length-1];
+        if (q) {
+          const anchor = q.offsetHeight > c.clientHeight * .4 ? c.querySelectorAll<HTMLElement>('[data-folio-author=answer]') : null;
+          const start = anchor?.[anchor.length-1] || q;
+          c.scrollTop += start.getBoundingClientRect().top - c.getBoundingClientRect().top - 16;
+          return;
+        }
+      }
+    }
     if (soFarShownRef.current && !isLoading) { soFarShownRef.current = false; return; }
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
-  }, [activeTab?.messages, isLoading]);
+  }, [activeTab?.messages, isLoading,turnKey]);
   // The answer as it's written: followed down until its start reaches the top, so it's read from its beginning.
   useEffect(() => {
     const c = chatContainerRef.current;
@@ -1654,7 +1679,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   };
 
   const askForm = (
-      <form
+      <form data-folio-compose=""
         onSubmit={handleSubmit}
         className="p-3 sm:p-4 bg-[#0a0b10]/90 border-t border-white/[0.08] backdrop-blur-2xl"
       >
@@ -1920,7 +1945,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   }, [!!onTalkAsk]);
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-gradient-to-b from-[#0d0e14] via-[#090a0f] to-[#07070b] relative crt-grid">
+    <div className="folio-chat flex-1 flex flex-col h-full overflow-hidden bg-gradient-to-b from-[#0d0e14] via-[#090a0f] to-[#07070b] relative crt-grid">
       {/* (Find an answer is in the top bar's ⋯ menu and on Ctrl+F when the switch is up there: no room for its icon.) */}
       {activeTab && viewSlot && createPortal(
         <div role="tablist" data-qc-tabs="" aria-label={t('main.modeLabel')} title={t('main.modeHint')} className="qc-viewseg flex items-center p-[3px] rounded-lg bg-white/[0.05] border border-white/[0.08]">
@@ -1941,8 +1966,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         </div>,
         viewSlot,
       )}
+      {folio && activeTab && <Banner key={activeTab.id} name={activeTab.activeSteamGame?.name || activeTab.name} id={Number(activeTab.activeSteamGame?.appId)||0} place={folioLog?.place||activeTab.place?.name||""}/>}
       {activeTab && !viewSlot && (
-        <div className="flex-shrink-0 h-10 flex items-stretch min-w-0 border-b border-white/[0.08] bg-black/15">
+        <div className="folio-nav flex-shrink-0 h-10 flex items-stretch min-w-0 border-b border-white/[0.08] bg-black/15">
           {/* Ask | Guide, the full width (owner, Nov 5 2026) */}
           <div role="tablist" data-qc-tabs="" aria-label={t('main.modeLabel')} className="flex-1 min-w-0 flex items-stretch" title={t('main.modeHint')}>
             {(onTalkAsk && !ONE_TAB ? (['ask', 'talk', 'guide'] as const) : (['ask', 'guide'] as const)).map((m) => (
@@ -1956,10 +1982,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   mode === m ? 'text-white border-[var(--accent-color)]' : 'text-zinc-400 hover:text-zinc-200 border-transparent'
                 }`}
               >
-                {t(m === 'ask' ? (ONE_TAB ? 'main.one' : 'main.ask') : m === 'talk' ? 'main.talk' : 'main.guide')}
+                {folio&&<ModeGlyph tab={m}/>}{t(m === 'ask' ? (ONE_TAB ? 'main.one' : 'main.ask') : m === 'talk' ? 'main.talk' : 'main.guide')}
               </button>
             ))}
           </div>
+          {folio&&folioLog&&isDesktopApp&&<LogSwitch {...folioLog}/>}
           {/* (The "⚠ N missable" chip that sat here was removed: owner, Nov 15 2026, the app shouldn't be overfocused on
               missables; they show as badges in the quest log's Worth getting here and in its Watch out warning.) */}
           {onOpenSearch && (
@@ -2039,7 +2066,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         className={`flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 ${activeTab && mode !== 'ask' ? 'hidden' : ''}`}
       >
         {(!activeTab?.messages || activeTab.messages.length === 0) ? (
-          <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 max-w-2xl mx-auto select-none my-auto">
+          <div className="folio-empty h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 max-w-2xl mx-auto select-none my-auto">
             {/* Illuminated Center Crest */}
             <div className="relative mb-5 group">
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[var(--accent-dim)] to-black/60 border border-[var(--accent-border)] flex items-center justify-center shadow-[0_0_30px_var(--accent-glow)]">
@@ -2169,7 +2196,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             return (
               <div
                 key={msg.id}
-                data-msg-id={msg.id}
+                data-msg-id={msg.id} data-folio-author={isUser?"player":"answer"}
                 // Controller mode: each answer is one stop (A goes into it).
                 {...(!isUser ? { 'data-pad-stop': 'answer', tabIndex: -1 } : {})}
                 className={`group/msg flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-full`}
@@ -2209,6 +2236,23 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                       </button>
                     </div>
                   ) : (<>
+                  {folio&&!isUser&&<Research msg={msg}/>}
+                  {folio && msg.role==='assistant' && !msg.isStreaming && !msg.collapsed && !!msg.text && (typeof msg.searched==='boolean'||msg.sourceLinks?.length||msg.guideRefs?.length||isGoalAnswer(msg)||msg.visual) ? (()=>{
+                    const steps = isGoalAnswer(msg)?(msg.steps||[]).map((step,i)=>({step,i})).filter(({step})=>step.kind!=='warning'):[];
+                    const saved=!!questLog?.pins?.includes(msg.id);
+                    const checked=msg.doneSteps||[];
+                    return <>
+                      <div className="folio-tools">
+                        {steps.length>0 && onTrackOnScreen && <button type="button" title={t('chat.trackHint')} onClick={()=>onTrackOnScreen(msg.id)}><BookOpenText/>{t('chat.track')}</button>}
+                        <button type="button" onClick={()=>handlePlayTTS(msg.id,msg.text)}><Volume2/>{t(isAudioPlaying?'chat.stopNarration':'chat.readAloud')}</button>
+                        {onPinAnswer&&<button type="button" aria-pressed={saved} title={t(saved?'tracker.logUnpin':'tracker.logPin')} onClick={()=>onPinAnswer(msg.id)}><Bookmark fill={saved?'currentColor':'none'}/>{t(saved?'tracker.logPinnedAnswer':'tracker.logPin')}</button>}
+                      </div>
+                      {!!steps.length && onUpdateMessage && <details className="folio-steps">
+                        <summary>{t('tracker.sessionSteps',{n:steps.length})}<span>{steps.filter(({i})=>checked.includes(i)).length} / {steps.length}</span></summary>
+                        {steps.map(({i,step})=><label key={i}><input type="checkbox" checked={checked.includes(i)} onChange={e=>onUpdateMessage(msg.id,{doneSteps:e.target.checked?[...checked,i].sort((a,b)=>a-b):checked.filter(x=>x!==i)})}/><span>{step.label||step.text}{step.where&&<small>{step.where}</small>}</span></label>)}
+                      </details>}
+                    </>
+                  })():null}
                   {/* The answer's title (the server's short name for it, as the quest log uses) over a longer answer that
                       doesn't start with its own heading (owner, Nov 24 2026, answers as pages). */}
                   {!isUser && msg.title && msg.text.length > 400 && !/^\s*#/.test(msg.text) && (
@@ -2334,11 +2378,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   )}
                   {/* Visual answers (Nov 14 2026): the video or picture found for this answer, under its text. */}
                   {!isUser && msg.visual && !msg.visualHidden && (
-                    <VisualCard visual={msg.visual} compact={isDesktopApp} onEvent={(type) => {
+                    <div className="folio-clip" tabIndex={-1}><VisualCard visual={msg.visual} compact={isDesktopApp} onEvent={(type) => {
                       void sendVisualEvent(type, msg.visualRef);
                       // "Not right": its thanks line shows for a few seconds, then the card is gone for good.
                       if (type === 'wrong') setTimeout(() => onUpdateMessage?.(msg.id, { visualHidden: true }), 5000);
-                    }} />
+                    }} /></div>
                   )}
                   {isDesktopApp && markerCard(true)}
                   {!isUser && onSetNow && (() => {

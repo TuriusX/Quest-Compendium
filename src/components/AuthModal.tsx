@@ -119,7 +119,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSignInSuccess, initialMe
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4">
+    <div className="folio-auth fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4">
       <div className="relative w-full max-w-md bg-[#0c0d14] border border-white/15 rounded-2xl shadow-[0_0_40px_var(--accent-glow)] overflow-hidden flex flex-col items-center p-8 text-center">
         {onClose && (
           <button
@@ -132,7 +132,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSignInSuccess, initialMe
         )}
         <MagicalBookIcon className="w-16 h-16 mb-6 shadow-[0_0_30px_rgba(171,119,250,0.3)] rounded-2xl" />
         <h2 className="font-fantasy font-bold text-2xl text-white mb-2 tracking-wide">
-          QUEST COMPENDIUM
+          Quest Compendium
         </h2>
         <p className="text-zinc-400 text-sm mb-6 leading-relaxed">
           {alreadyGuest ? t('signin.why') : phone ? t('auth.taglinePhone') : t('auth.tagline')}

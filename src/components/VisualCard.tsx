@@ -77,12 +77,12 @@ export function VisualCard({ visual, compact, onEvent }: { visual: VisualData; c
             />
           ) : (
             <button type="button" onClick={play} className="group absolute inset-0 w-full h-full" aria-label={t('visual.play', { title: v.title })}>
-              <img src={bigThumbOf(v)} alt="" className="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100" />
+              <img src={bigThumbOf(v)} onError={e=>{e.currentTarget.style.visibility="hidden"}} onLoad={e=>{e.currentTarget.style.visibility="visible"}} alt="" className="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100" />
               <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
               <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[var(--accent-color)] text-black flex items-center justify-center shadow-[0_0_24px_var(--accent-glow)] group-hover:scale-105 transition-transform">
                 <Play className="w-5 h-5 ml-0.5" fill="currentColor" />
               </span>
-              <span className="absolute right-2 bottom-2 px-1.5 py-0.5 rounded bg-black/80 text-[11px] font-mono text-white">{mmss(v.seconds)}</span>
+              <span className="absolute right-2 bottom-2 px-1.5 py-0.5 rounded bg-black/80 text-[11px] font-mono text-white">{Number.isFinite(v.seconds)?mmss(v.seconds):""}</span>
               {start > 0 && <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded bg-black/80 text-[11px] text-white">{t('visual.startsAt', { time: mmss(start) })}</span>}
             </button>
           )}

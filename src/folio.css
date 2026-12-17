@@ -1,0 +1,133 @@
+.folio-wordmark{display:none}
+html[data-design=new] {
+ --paper:#141420;--edge:#ffffff19;--gold:#ffdb9a;--lav:color-mix(in srgb,var(--accent-color) 64%,white);
+ --title:Literata,Georgia,serif;
+ & .folio-auth{background:radial-gradient(ellipse at 52% 28%,#392844 0,#181726 44%,#100f1a 90%);overflow:auto;align-items:safe center}
+ & .folio-auth>div{border:1px solid #655175;background:linear-gradient(180deg,transparent 0,#17162391 90px,#171623 176px),url('../src/pixel-scene.png') center 9%/100% auto no-repeat,#171623;box-shadow:0 18px 66px #0006;border-radius:22px;padding:108px 28px 28px;flex-shrink:0}
+ & .folio-auth>div>button.absolute{background:#13121dcc;color:white}
+ & .folio-auth>div>.w-16{display:none}
+ & .folio-auth h2{font:500 30px/1.32 var(--title);letter-spacing:-.045em;text-transform:capitalize;font-variant:normal;text-shadow:0 3px 18px #130b17}
+ & .folio-auth p{color:#c4bfd3}
+ & .folio-head{background:#171622f7;border-bottom:1px solid var(--edge);box-shadow:none;padding:4px 11px;gap:6px}
+ & .folio-head [role=menu]{background:#201e2e;border-color:#544960;padding:6px;box-shadow:0 18px 34px #08071099}
+ & .folio-head [role=menuitem]{border-radius:7px}
+ & [data-design-switch]{background:var(--accent-dim);color:#eee7ff;margin-bottom:4px}
+ & .folio-start{background:radial-gradient(ellipse at 45% 20%,#30243e66,transparent 65%),#14131f;justify-content:safe center}
+ & .folio-start>div{gap:16px;position:relative}
+ & .folio-start .folio-wordmark{display:flex;align-items:center;position:absolute;left:0;top:4px;font-weight:700;font-size:14px;gap:10px;letter-spacing:-.02em}
+ & .folio-start small,.folio-place i{font:700 10px/1.4 'Segoe UI',sans-serif;color:#e1cfff;background:#3c3055;padding:2px 7px;letter-spacing:.12em;text-transform:uppercase;border-radius:5px}
+ & .folio-start img.qc-lofi-only{max-width:100%;width:100%;height:clamp(98px,23vh,212px)!important;object-fit:cover;object-position:center 55%;border:1px solid #6c5275;border-radius:16px;box-shadow:0 9px 30px #08061647}
+ & .folio-start h2,.folio-empty h2,.folio-chat [data-qc-answer-card]>.font-fantasy{font:500 26px/1.27 var(--title);letter-spacing:-.03em;text-wrap:balance}
+ & .folio-start p{font-size:14px;color:#bfbdce}
+ & .folio-start button.h-11{height:50px;background:#272539;color:#dfdaeb;font-size:15px;border-color:#716083}
+ & .folio-start button.h-11:hover{border-color:var(--accent-color);background:#302942}
+ & .folio-start .grid>button{background:#1e1d2b;font-size:13px;padding:11px;border-radius:11px}
+ & .folio-start .grid>button:hover{background:var(--accent-dim)}
+ & .folio-chat{background:var(--paper)}
+ & .folio-banner{position:relative;isolation:isolate;flex:none;display:flex;align-items:center;justify-content:space-between;padding:13px 18px 15px 21px;min-height:90px;gap:10px;overflow:hidden;background:radial-gradient(ellipse at 84% 85%,#824e60 0,transparent 48%),linear-gradient(123deg,#1d1830,#483568 67%,#655779)}
+ & .folio-banner:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(85deg,#100e1bea,#110e1a93 53%,#14132518),linear-gradient(transparent 48%,#1414206b)}
+ & .folio-banner img{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;pointer-events:none}
+ & .folio-place{min-width:0;text-shadow:0 1px 5px #0a0716}
+ & .folio-place>span{font:700 11px/1.5 'Segoe UI',sans-serif;letter-spacing:.11em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:6px}
+ & .folio-place i{font-size:9px;letter-spacing:.13em;margin-left:4px;background:#1915229c;color:#e2d8ff;border:1px solid #dacfff3a}
+ & .folio-place svg{width:14px;height:14px}
+ & .folio-place strong{font:500 27px/1.35 var(--title);color:white;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;letter-spacing:-.036em}
+ & .folio-banner button{display:grid;place-items:center;flex:none;background:#100e187a;color:white;border:1px solid #ffffff30;width:29px;height:29px;border-radius:8px;cursor:pointer}
+ & .folio-banner button:hover{background:#14131ed9}
+ & .folio-banner button svg{width:16px}
+ & .folio-banner.compact{min-height:36px;padding:4px 16px;background:#1d1b2d}
+ & .compact .folio-place>span{display:none}
+ & .compact .folio-place strong{font:600 14px/1.15 var(--chat-font-family);letter-spacing:0;-webkit-line-clamp:1}
+ & .folio-nav{background:#1d1c2a;height:auto;min-height:44px}
+ & .folio-nav [role=tab],& .folio-log{display:flex;justify-content:center;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.25;min-width:0;color:#c7c2d8;padding:8px 3px;overflow-wrap:anywhere}
+ & .folio-nav svg{flex:none}
+ & .folio-nav [role=tab][aria-selected=true],& .folio-log[aria-pressed=true]{color:var(--lav);background:linear-gradient(transparent,var(--accent-dim));box-shadow:inset 0 -2px var(--accent-color)}
+ & .folio-nav button:hover:not(:disabled){background-color:#ffffff09;color:white}
+ & .folio-log{flex:0 1 30%;cursor:pointer}
+ & .folio-log:disabled{color:#9994ae;cursor:default}
+ & .folio-chat>[data-qc-scroll]{padding:17px 21px;scroll-padding-block:14px}
+ & .folio-empty{justify-content:safe center;height:auto;min-height:100%;padding:12px 6px}
+ & .folio-empty>div:first-child{margin-bottom:20px}
+ & .folio-empty>div:first-child>div:first-child{height:64px;width:64px;border-radius:50%;box-shadow:0 0 46px var(--accent-dim)}
+ & .folio-empty>div:first-child svg{animation:none;width:38px}
+ & .folio-empty h2{display:none}
+ & .folio-empty p:first-of-type{font:500 24px/1.35 var(--title);letter-spacing:-.03em;text-wrap:balance}
+ & .folio-empty p+p{font-size:14px;max-width:360px;color:#bdb8cd;text-wrap:balance}
+ & .folio-empty>div:last-child{font:500 12px/1.45 var(--chat-font-family);color:#d2ccdf}
+ & .folio-empty>div:last-child>span{border:none;background:none;font-size:12px}
+ & [data-folio-author=player]{margin-bottom:8px}
+ & [data-folio-author=player]>div[title]{background:none;border:none;padding:0}
+ & [data-folio-author=player]>div[title]>div:first-child{color:var(--gold);letter-spacing:.12em;margin-bottom:6px}
+ & [data-folio-author=player] .qc-md{font-weight:600;font-size:calc(var(--chat-font-size) + 4px);letter-spacing:-.025em;line-height:1.42}
+ & [data-qc-answer-card]{padding:2px 0 12px;border:0;box-shadow:none;background:none;color:#e4e1ed}
+ & .folio-chat [data-qc-answer-card]>.font-fantasy{font-size:21px;margin-block:1px 10px}
+ & .folio-chat .qc-md{line-height:1.66;overflow-wrap:anywhere}
+ & .qc-md :is(h1,h2,h3){color:#f4efff;font-family:var(--chat-font-family);letter-spacing:-.025em;line-height:1.35}
+ & .qc-md :is(strong,b){color:#faf6ff}
+ & .qc-md li::marker{color:var(--lav);font-weight:700}
+ & .folio-proof{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0 15px;border-block:1px solid var(--edge);padding:9px 0;color:#c6bfd8;font-size:12px;line-height:1.5}
+ & .folio-proof details{flex:1;min-width:0}
+ & .folio-proof summary,& .folio-proof span,& .folio-proof button{display:flex;align-items:center;gap:5px}
+ & .folio-proof summary{list-style:none;flex-wrap:wrap;gap:5px 12px;cursor:pointer}
+ & .folio-proof summary:hover{color:#fff}
+ & .folio-proof svg{width:14px;height:14px}
+ & .folio-proof span.yes{color:#9de6c7}
+ & .folio-proof button{color:var(--lav);font-weight:600;margin-left:auto;cursor:pointer}
+ & .folio-proof details[open] summary>svg{transform:rotate(180deg)}
+ & .folio-proof p{margin-top:7px;font-size:13px}
+ & [data-folio-compose]{background:linear-gradient(#171623,#13131f);padding:12px 17px 14px;box-shadow:0 -10px 26px #0c0b151c}
+ & [data-folio-compose]>div:has(>textarea){background:#201f30;border-color:#554c69;box-shadow:0 4px 15px #08061624;border-radius:15px}
+ & [data-folio-compose]>div:has(>textarea:focus){border-color:var(--accent-color);box-shadow:0 0 0 2px var(--accent-dim)}
+ & [data-qc-ask-input]::placeholder{color:#b1a9c6}
+ & [data-qc-ask-input]{font-size:var(--chat-font-size);line-height:1.4}
+ & [data-folio-compose] [data-pad-stop=quick]{font-size:12px;color:#dad5e7;padding:6px 11px;background:#211f30}
+ & [data-folio-compose] [data-pad-stop=quick]:hover{background:#35304a}
+ & [data-qc-log]{background:linear-gradient(155deg,#211e30,#151520 50%)}
+ & [data-qc-log]>div:first-child{background:#201d2e;color:var(--gold);min-height:53px}
+ & [data-qc-log] [data-qc-log-where]{border-radius:12px}
+ & [data-qc-log] [data-qc-log-step]{border-radius:9px}
+ & :is(.folio-banner,.folio-proof,.folio-nav,.folio-start) button:focus-visible{outline:2px solid var(--lav);outline-offset:-2px}
+}
+@media(max-height:730px),(max-width:440px){
+ html[data-design=new] .folio-banner:not(.compact){min-height:62px;padding:7px 14px}
+ html[data-design=new] .folio-place strong{font-size:21px}
+ html[data-design=new] .folio-nav{min-height:38px}
+ html[data-design=new] .folio-nav [role=tab],html[data-design=new] .folio-log{font-size:12px;gap:4px}
+ html[data-design=new] .folio-wordmark small,html[data-design=new] .folio-empty>div:first-child{display:none}
+ html[data-design=new] .folio-chat>[data-qc-scroll]{padding:12px 15px}
+ html[data-design=new] .folio-empty p:first-of-type{font-size:20px}
+ html[data-design=new] .folio-start>div{gap:10px}
+ html[data-design=new] .folio-auth>div{padding:82px 20px 20px}
+ html[data-design=new] .folio-auth h2{font-size:24px}
+}
+@media(max-width:390px){
+ html[data-design=new] .folio-nav :is([role=tab],.folio-log) svg{display:none}
+ html[data-design=new] .folio-start .folio-wordmark{font-size:12px}
+}
+
+html[data-design=new] .folio-head [data-folio-place]{display:none}
+html[data-design=new] .folio-auth>div{background:linear-gradient(180deg,transparent 38px,#17162345 85px,#171623 152px),url('./pixel-scene.png') center -64px/100% auto no-repeat,#171623}
+html[data-design=new] .folio-auth>div>h2{font-size:30px;letter-spacing:-.03em}
+html[data-design=new] .folio-auth>div>button.absolute{z-index:1}
+html[data-design=new] .folio-auth input{background:#0f0e19;color:white}
+html[data-design=new] .folio-auth input::placeholder{color:#aea8bb}
+html[data-design=new] .folio-chat [role=tab]{border-bottom:none;margin-bottom:0}
+html[data-design=new] .folio-chat .folio-clip button:has(img){background-color:#212032}
+html[data-design=new] .folio-chat .folio-clip button img{font-size:0}
+html[data-design=new] [data-folio-compose] [role=group]{mask-image:linear-gradient(to left,transparent 0,#000 14px);padding-right:14px}
+@media(min-width:480px){html[data-design=new] .folio-start>div>div.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:430px){html[data-design=new] .folio-auth>div>h2{font-size:24px}}
+
+.folio-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:-4px 0 13px}
+.folio-tools button{display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;font-size:12px;color:#d5cbea;padding:7px 9px;border-radius:9px}
+.folio-tools button[title]:first-child,.folio-tools button:hover,.folio-tools button[aria-pressed=true]{background:var(--accent-dim);color:var(--lav)}
+.folio-tools button svg{width:15px;height:15px}
+.folio-tools button:last-child{margin-left:auto}
+.folio-steps{padding:0 12px;margin:0 0 14px;border:1px solid var(--edge);background:#1c1c2b;border-radius:10px;font-size:13px}
+.folio-steps summary{padding:8px 0;cursor:pointer;font-weight:600;color:#e6dafa}
+.folio-steps summary span{float:right;color:var(--lav);font-variant-numeric:tabular-nums}
+.folio-steps label{display:flex;align-items:baseline;gap:9px;cursor:pointer;padding:9px 0;border-top:1px solid var(--edge)}
+.folio-steps input{accent-color:var(--accent-color)}
+.folio-steps input:checked+span{color:#a9a4be;text-decoration:line-through}
+.folio-steps small{display:block;color:#afa9c9;font-size:12px}
+@media(max-width:420px){.folio-tools button{padding:6px 4px;font-size:11.5px}.folio-tools{gap:3px}}
