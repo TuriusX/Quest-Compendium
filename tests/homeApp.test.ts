@@ -67,6 +67,11 @@ test('all localized homepages retain the publishing markers, fallback and entry 
     const apply=(s:string)=>frontPage(s,code);
     const page=apply(src);
     assert.equal(page.split('id="tower"').length,2,code+" one Q crest");
+    assert.match(page, /class="wordmark" href="#top" aria-label="Quest Compendium"/);
+    assert(page.includes('id="skyGlow"') && page.includes('fill="url(#metal)"'),code+" full-color artwork");
+    const previous=page.replace(/<a class="wordmark"[^>]*>[\s\S]*?<\/a>/,
+      '<a class="wordmark" href="#top"><svg class="crest"></svg><span>Quest Compendium</span></a>');
+    assert.equal(apply(previous),page,code+" update an existing header");
     if(code==="en") assert.doesNotMatch(page,/\b(?:quick|full) (?:and |or )?(?:quick|full|answers?|tab)\b|during the beta/i);
     assert.equal(apply(page),page);
     assert.equal((page.match(/<h1\b/g)||[]).length,1);

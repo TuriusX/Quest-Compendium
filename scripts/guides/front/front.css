@@ -15,8 +15,8 @@ html.qc-light body[data-qc-front]{--ground:#f8f7fb;--paper2:white;--ink:#211d2d;
 .front-nav>.front-width,.front-links,.front-tools,.wordmark,.front-get,.front-actions,.platforms,.platforms a,.front-shelf,.front-shelf>div,.front-kicker{display:flex;align-items:center}
 .front-nav>.front-width{height:74px;gap:clamp(22px,4.6vw,82px)}
 .front-nav .wordmark{gap:11px;font:600 23px/1 var(--serif);letter-spacing:-.8px;white-space:nowrap;color:var(--ink)}
-.crest{color:#f4c573;flex:none}
-html.qc-light .crest{color:#915112}
+.front-nav .crest{flex:none}
+html.qc-light .front-nav .crest :is(#ring,#road){stroke:#854715;stroke-width:7;stroke-linejoin:round;paint-order:stroke}
 .front-links{gap:clamp(20px,2.2vw,38px);font-size:15px;font-weight:500;color:var(--dim)}
 .front-tools{margin-left:auto;gap:17px}
 .front-nav .front-tools>details:first-child>summary span{display:none}
@@ -119,7 +119,7 @@ html #guides .front-shelf+.grid>a{border:none;border-radius:0;background:transpa
 @media(max-width:740px){
  .front-nav>.front-width{height:62px;gap:8px}
  .front-nav .wordmark{gap:7px;font-size:19px}
- .crest{width:31px}
+ .front-nav .crest{width:38px}
  .front-hero .front-width{min-height:0;display:block;padding-top:min(54vw,330px)}
  .front-hero{background:#0e0f1a}
  .front-hero picture{height:min(71vw,430px)}
