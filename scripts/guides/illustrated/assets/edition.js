@@ -113,6 +113,127 @@
   article.parentElement.before(banner);
   article.prepend(route);
   document.body.append(dialog);
+
+  // Only the enhanced English visitor view. Move live nodes to retain event handlers,
+  // progress, fragment identifiers, notes and links in the original article.
+  function organizeReference() {
+    const parts = Array.from(article.children);
+    const end = parts.findIndex(el => el.matches('[data-qc-ask],#up-next'));
+    const limit=end<0 ? parts.findLastIndex(el=>el.matches('section,details'))+1 : end;
+    const heading = route.querySelector(':scope > h2:last-child');
+    if (!heading || limit < 2) return;
+    const items = parts.slice(1,limit).filter(el=>!el.matches('script,template,[data-resume],a.qc-site-only'));
+    // The recommended list repeats some checklist IDs. Give each one a single
+    // destination, carrying over the recommendation's extra rarity and effect.
+    for(const row of article.querySelectorAll('#worth-it .qc-check[id]')){
+      const dest=article.querySelector('#checklist #'+CSS.escape(row.id));
+      const name=row.querySelector('strong');
+      const title=dest?.querySelector('strong');
+      if(!name||!title||name.textContent!==title.textContent)continue;
+      const content=title.parentElement;
+      const extra=Array.from(name.parentElement.children).filter(node=>!content.textContent.includes(node.textContent));
+      title.after(...extra);
+      const link=document.createElement('a');
+      link.href='#'+dest.id;
+      link.textContent=name.textContent+' →';
+      link.className='ref-shortcut';
+      row.replaceWith(link);
+    }
+    // Several legacy choice tables restart at c1 mid-table. Keep the first link stable.
+    for(const row of article.querySelectorAll('#choices tr[id]')){
+      if(document.getElementById(row.id)===row)continue;
+      const base=row.id;
+      for(let i=2;document.getElementById(row.id)!==row;i++)row.id=base+'-'+i;
+    }
+    const groups = [
+      ['Items & secrets','checklist items dont-miss secrets worth-it before-you-leave','M3 8l4-5h10l4 5-9 13L3 8Zm0 0h18M9 8l3 13 3-13'],
+      ['Fights & enemies','fights enemies','M3 3l4 1 12 13-2 2L4 7Zm12 17 5-5m-2 3 3 3M21 3l-4 1-3 4m7-5-1 4-4 4M9 15l-6 6m1-6 5 5'],
+      ['Choices & people','choices shops people quests','M6 3a3 3 0 1 0 .01 0M18 3a3 3 0 1 0 .01 0M6 9v12m0-3q0-5 6-5t6-4'],
+      ['Tips & achievements','tips achievements','M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2q0 7 5 6m11-6h4q0 7-5 6m-5 3v6m-5 1h10'],
+      ['Area overview','','M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16']
+    ];
+    const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
+    const box=make('section'), header=make('div'), results=make('p'), field=make('input');
+    box.id='area-reference';
+    heading.textContent='Area reference';
+    const back=make('a','↑ Walkthrough');
+    back.href='#walkthrough';
+    header.append(heading,back);
+    field.type='search';
+    field.placeholder='Search items, enemies, choices and more';
+    field.setAttribute('aria-label','Search area reference');
+    results.setAttribute('role','status');
+    results.hidden=true;
+    box.append(header,field,results);
+    const jump=make('a',heading.textContent);
+    jump.href='#'+box.id;
+    banner.querySelector('.buttons')?.append(jump);
+    route.after(box);
+    const picker=nav.querySelector('[data-jump]');
+    if(picker)picker.add(new Option(heading.textContent,jump.hash));
+    const panes=[];
+    for(const el of items){
+      if(el.matches('nav[aria-label="On this page"]')) { el.hidden=true;continue; }
+      const group=groups.find(g=>el.id && g[1].split(' ').includes(el.id))||groups.at(-1);
+      (group.nodes??=[]).push(el);
+    }
+    for(const group of groups){
+      if(!group.nodes)continue;
+      const panel=make('details'), title=make('summary'), words=make('span');
+      const titles=group.nodes.map(el=>el.querySelector('h2,summary')?.textContent.trim()).filter(Boolean);
+      const name=group.nodes.length===1 && titles.length?titles[0]:group[0];
+      title.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+group[2]+'"/></svg>';
+      words.append(make('b',name));
+      if(titles.length>1) words.append(make('small',[...new Set(titles)].join(' · ')));
+      title.append(words);
+      panel.append(title,...group.nodes);
+      panes.push(panel);
+      box.append(panel);
+    }
+    const normalize=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').trim();
+    const index=panes.map(panel=>({panel,sections:Array.from(panel.children).slice(1).map(el=>({
+      el,text:normalize(el.textContent),rows:Array.from(el.querySelectorAll('tbody tr,.qc-check,li')).filter(row=>!row.parentElement.closest('tr,.qc-check,li'))
+    }))}));
+    let restore;
+    function filter(){
+      const q=normalize(field.value);
+      if(q && !restore)restore=panes.filter(p=>p.open);
+      let found=0;
+      for(const {panel,sections} of index){
+        const all=!q||normalize(panel.firstElementChild.querySelector('b').textContent).includes(q);
+        for(const {el,text,rows} of sections){
+          const duplicate=el.id==='worth-it' && [...el.querySelectorAll('.ref-shortcut')].some(a=>normalize(a.textContent).includes(q));
+          el.classList.toggle('ref-hide',!all&&(!text.includes(q)||duplicate));
+          const match=rows.filter(row=>normalize(row.textContent).includes(q));
+          for(const row of rows)row.classList.toggle('ref-hide',!all && match.length>0 && !match.includes(row));
+          if(q && !el.classList.contains('ref-hide') && el.matches('details'))el.open=true;
+        }
+        panel.hidden=sections.every(s=>s.el.classList.contains('ref-hide'));
+        if(!panel.hidden)found++;
+        if(q)panel.open=!panel.hidden;
+        else if(restore)panel.open=restore.includes(panel);
+      }
+      if(!q)restore=null;
+      results.hidden=!q||!!found;
+      results.textContent='No matches in the area reference. Try a shorter name or check the walkthrough.';
+    }
+    field.addEventListener('input',filter);
+    function reveal(){
+      const target=document.getElementById(location.hash.slice(1));
+      if(!target||!article.contains(target))return;
+      if(box.contains(target)&&field.value){field.value='';filter();}
+      for(let el=target;el&&el!==article;el=el.parentElement) if(el.matches('details'))el.open=true;
+      if(box.contains(target))target.scrollIntoView();
+    }
+    addEventListener('hashchange',reveal);
+    document.addEventListener('click',e=>{
+      const link=e.target.closest('a[href^="#"]');
+      if(!link)return;
+      if(link.hash===location.hash)requestAnimationFrame(reveal);
+    });
+    reveal();
+  }
+  organizeReference();
   const desktop = matchMedia('(min-width:1024px)');
   function positionNav() {
     if (desktop.matches) side.prepend(nav);

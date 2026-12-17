@@ -1,5 +1,8 @@
 // Run: npm run test:sync   (or: npx tsx tests/homeApp.test.ts)
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import {frontPage} from '../scripts/guides/front';
+import {copy} from '../scripts/guides/front/copy';
 import { pickExample, homeTryLink, homeAppBlock, HOME_APP_JS } from "../scripts/guides/homeApp";
 import { GUIDE_UI_EN } from "../scripts/guides/guide-ui";
 import { GENERATED } from "../scripts/guides/guide-ui.generated";
@@ -55,6 +58,28 @@ test("the question is kept across a redirect, and the script is valid", () => {
   assert.match(HOME_APP_JS, /qc-before-redirect/);
   assert.match(HOME_APP_JS, /qc-home-pending/);
   new Function(HOME_APP_JS);
+});
+
+test('all localized homepages retain the publishing markers, fallback and entry points across rebuilds',()=>{
+  assert.equal(Object.keys(copy).length,9);
+  for(const code of Object.keys(copy)){
+    const src=fs.readFileSync('Marketing_Website_Files/'+(code==='en'?'':code+'/')+'index.html','utf8');
+    const apply=(s:string)=>frontPage(s,code);
+    const page=apply(src);
+    assert.equal(apply(page),page);
+    assert.equal((page.match(/<h1\b/g)||[]).length,1);
+    for(const id of ['download','steam-deck','pricing','faq','features','guide-in-app','guides','whats-new'])
+      assert.equal(page.split('id="'+id+'"').length,2,code+' '+id);
+    for(const slot of ['LANGS','HOMEAPP','HOMETRY','GUIDES','ACCOUNT','HREFLANG'])
+      for(const loc of ['START','END'])assert.equal(page.split('<!-- QC-'+slot+':'+loc+' -->').length,2);
+    for(const url of ['apps.microsoft.com/','Setup.exe','steam-deck/','?from=home'])
+      assert(page.includes(url));
+    const on=apply(page.replace(/<!-- QC-HOMETRY:START -->[\s\S]*?<!-- QC-HOMETRY:END -->/,
+      '<!-- QC-HOMETRY:START -->'+homeTryLink('Try')+'<!-- QC-HOMETRY:END -->'));
+    assert(on.includes(copy[code][4]+'</a>'));
+    assert.equal(apply(on),on);
+    assert(!on.includes('undefined'));
+  }
 });
 
 console.log(`\n${passed} tests passed`);

@@ -1,0 +1,13 @@
+// The rest of the page keeps the existing translations, including the live offer and usage limits.
+type Copy = [eyebrow:string, title:string, accent:string, body:string, ask:string, browse:string, popular:string, features:string, web:string, previous:string, next:string, menu:string];
+export const copy: Record<string, Copy> = {
+  en: ['AI game companion','Your guide to','every quest.','Ask about a boss, share a screenshot, or follow a walkthrough. Get help right where you are in the game.','Ask a question','Browse guides','Popular guides','Features','Web app','Previous guides','Next guides','Menu'],
+  es: ['Asistente de juego con IA','Tu guía para','cada misión.','Pregunta por un jefe, comparte una captura o sigue una guía paso a paso. Recibe ayuda justo donde estás en el juego.','Haz una pregunta','Explorar guías','Guías populares','Funciones','Aplicación web','Guías anteriores','Guías siguientes','Menú'],
+  pt: ['Assistente de jogos com IA','Seu guia para','cada missão.','Pergunte sobre um chefe, compartilhe uma captura de tela ou siga um passo a passo. Receba ajuda no ponto em que está no jogo.','Faça uma pergunta','Ver guias','Guias populares','Recursos','App web','Guias anteriores','Próximos guias','Menu'],
+  fr: ['Assistant de jeu IA','Un guide pour','chaque quête.','Posez une question sur un boss, partagez une capture ou suivez un guide pas à pas. Obtenez de l’aide là où vous en êtes.','Poser une question','Voir les guides','Guides populaires','Fonctionnalités','Appli web','Guides précédents','Guides suivants','Menu'],
+  de: ['KI-Spielbegleiter','Dein Guide für','jede Quest.','Frag nach einem Boss, teile einen Screenshot oder folge einer Komplettlösung. Hol dir Hilfe genau dort, wo du gerade bist.','Frage stellen','Guides ansehen','Beliebte Guides','Funktionen','Web-App','Vorherige Guides','Nächste Guides','Menü'],
+  ru: ['Игровой ИИ-помощник','Твой гид по','всем квестам.','Спроси о боссе, поделись снимком экрана или открой пошаговое прохождение. Получи помощь на любом этапе игры.','Задать вопрос','Открыть гайды','Популярные гайды','Возможности','Веб-приложение','Предыдущие гайды','Следующие гайды','Меню'],
+  ja: ['AI ゲームアシスタント','あらゆる冒険に','頼れるガイドを。','ボスの倒し方を質問したり、スクリーンショットを共有したり、攻略手順を確認したり。今いる場所に合わせてサポートします。','質問する','攻略ガイドを見る','人気の攻略ガイド','機能','ウェブアプリ','前のガイド','次のガイド','メニュー'],
+  ko: ['AI 게임 도우미','모든 퀘스트를 위한','나만의 가이드.','보스 공략을 질문하거나 스크린샷을 공유하고 단계별 공략을 따라가세요. 지금 플레이하는 구간에 맞는 도움을 받을 수 있어요.','질문하기','공략 보기','인기 공략','기능','웹 앱','이전 공략','다음 공략','메뉴'],
+  zh: ['AI 游戏助手','每一段冒险，','都有攻略相伴。','询问首领打法、分享游戏截图，或跟着攻略一步步探索。根据你的游戏进度获取帮助。','提问','浏览攻略','热门攻略','功能','网页版','上一组攻略','下一组攻略','菜单'],
+};

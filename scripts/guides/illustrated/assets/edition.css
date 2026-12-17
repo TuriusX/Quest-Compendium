@@ -145,3 +145,34 @@ html.qc-light .qci.journey [data-view=diagram]{
  .qci .tiles{gap:10px}
  .qci .tiles button{grid-column:span 3;font-size:13px}
 }
+/* Keep the old guide controls in their native sections inside the reference. */
+#area-reference{--rim:#ffffff24;--card:#12131e;--main:#f5f3fc;--quiet:#b7b3c6;--tint:#c4acff;margin:42px auto 24px;scroll-margin-top:142px;color:var(--main);clear:both}
+.qc-light #area-reference{--rim:#28244522;--card:#fff;--main:#211d2c;--quiet:#59566a;--tint:#623cad}
+#area-reference>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#area-reference h2:first-child{margin-top:0}
+#area-reference>div h2{font:normal clamp(28px,3vw,40px)/1.2 Georgia,serif;letter-spacing:-.04em}
+#area-reference>div a{color:var(--tint);font-size:14px;white-space:nowrap}
+#area-reference>input{width:100%;padding:14px 18px;display:block;border-radius:12px;border:1px solid var(--rim);background:var(--card);color:inherit;margin:20px auto 16px}
+#area-reference>input::placeholder{color:var(--quiet)}
+#area-reference>details{background:var(--card);border:1px solid var(--rim);border-radius:14px;margin-top:10px;padding:0 20px}
+#area-reference>details[open]{padding-bottom:18px}
+#area-reference>details:hover,#area-reference>details[open]{border-color:var(--tint)}
+#area-reference>details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:16px;padding:18px 0;color:var(--main)}
+#area-reference>details>summary::-webkit-details-marker{display:none}
+#area-reference>details>summary:after{content:'+';margin-left:auto;font-size:24px;color:var(--tint)}
+#area-reference>details[open]>summary:after{content:'−'}
+#area-reference>details>summary svg{color:var(--tint);flex:none}
+#area-reference b{font-weight:600;font-size:17px}
+#area-reference summary small{display:block;color:var(--quiet);font-size:13px;line-height:1.5;margin-top:3px}
+#area-reference>details>:nth-child(2){margin-top:2px}
+#area-reference :is([hidden],.ref-hide),article>.qci.journey~nav[hidden]{display:none!important}
+#area-reference [id]{scroll-margin-top:142px}
+@media(max-width:640px){
+ #area-reference>details{padding-inline:10px}
+ #area-reference>details>summary{gap:10px;padding:14px 3px}
+ #area-reference>div a{font-size:12px}
+ #area-reference>input{font-size:16px;padding:12px}
+}
+#area-reference:target{background:none;box-shadow:none;outline:0}
+#area-reference .ref-shortcut{display:inline-block;color:var(--tint);padding:8px 14px;font-size:14px}
+#area-reference .ref-shortcut:hover{text-decoration:underline}

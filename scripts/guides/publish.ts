@@ -12,6 +12,7 @@
  * sitemap.xml and robots.txt. Pages that were held back by the checks are never published.
  */
 import { illustratedGuide } from './illustrated';
+import { writeFrontPages } from './front';
 import { MINE_HREF_JS } from './continueLink';
 import { recordFits } from './entryIds';
 import fs from 'fs';
@@ -3575,6 +3576,7 @@ async function main() {
   updateHomepageUpdates();
   updateVersion();
   inlineHomeIcons();
+  writeFrontPages(OUT);
   lintBuild();
   writeRedirects(moved, new Set([...sitemap, ...HELD_SERVED]));
   writeGuideIndex(guideIndex);
