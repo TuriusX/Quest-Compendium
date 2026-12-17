@@ -10341,6 +10341,1551 @@
         "w4": "539a281315807deb439e91b1c9464fdb00c45f58b4b63700243105b04c45ea97",
         "w5": "3c8f77987692aa73cef4396ac4e01e2e918b561832e06c28ba4b7fc9beb6d5b8"
       }
+    },
+    {
+      "key": "colony",
+      "slug": "mind-flayer-colony",
+      "name": "Mind Flayer Colony",
+      "act": 2,
+      "intro": "Come here after the rooftop battle. If you are still looking for Ketheric’s relic, start at the Gauntlet of Shar. Once you drop, you cannot return to camp before the final fight.",
+      "jump": [
+        [
+          "gauntlet-w1",
+          "Find the relic"
+        ],
+        [
+          "assault-w7",
+          "Before the drop"
+        ],
+        [
+          "colony-w2",
+          "Rescue Zevlor"
+        ],
+        [
+          "colony-mizora",
+          "Free Mizora"
+        ],
+        [
+          "colony-brain",
+          "Solve the puzzle"
+        ],
+        [
+          "colony-w8",
+          "Ketheric"
+        ],
+        [
+          "colony-avatar",
+          "Myrkul"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "colony-w1",
+          "area": "Morgue",
+          "title": "Get Us out of the cage",
+          "source": "Chop",
+          "text": [
+            "Bring Wyll down from the roof if you want his patron’s weapon. Cut through the membranes and check the morgue at **663, −74**. If the little brain survived the nautiloid, talk to Us in the cage before questioning Chop.",
+            "Ask to take Us with you. Try Persuasion (14) or Intimidation (18) for the key. A stealthy character can pick the cage (14) out of sight instead. If Chop turns hostile, kill the smaller brains before they surround your caster. Freeing your friend gives you **Summon Us**, reusable after a short rest."
+          ],
+          "exit": "Follow the passage north toward the rows of suspended pods.",
+          "choices": [
+            [
+              "colony-w2",
+              "Inspect the pods"
+            ]
+          ],
+          "stash": [
+            "Summon Us"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "colony-w2",
+          "area": "Tadpoling Centre",
+          "title": "Choose Open at the neural apparatus",
+          "source": "Find_Zevlor",
+          "text": [
+            "At **689, 17**, spread out along the pods before touching the apparatus. **Purge kills the prisoners**, including Zevlor. Open frees them alongside four mind flayers. Keep a ranged attacker wide on each flank so one Mind Blast cannot stun everyone.",
+            "Let the armed survivors hold the little brains while you focus one flayer at a time. Push enemies away from stunned allies before they can extract a brain. Speak to Zevlor afterwards and have him lead the survivors out."
+          ],
+          "exit": "Stay in the chamber. The lone pod to the northwest has a different set of controls.",
+          "choices": [
+            [
+              "colony-mizora",
+              "Check the lone pod"
+            ],
+            [
+              "colony-w3",
+              "Head east"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "The rows of pods share a release. Check the separate captive before leaving."
+        },
+        {
+          "anchor": "mizora",
+          "id": "colony-mizora",
+          "area": "Lone pod",
+          "title": "Release Wyll’s patron safely",
+          "source": "The_Blade_of_Frontiers",
+          "text": [
+            "At **676, 39**, examine the inscriptions with a character trained in Arcana (passive 10). Facing the controls, choose **Unleash on the right**. Annihilate on the left condemns Wyll to the Hells as a lemure. Do not leave her behind.",
+            "With Wyll present, press for a reward before Mizora leaves. Persuasion (14) earns the **Infernal Rapier**, which uses a spellcasting ability for attacks and can summon a cambion. Check the nearby brine pool for a Mind Flayer Parasite Specimen (Perception 16)."
+          ],
+          "exit": "Take the east passage from the pods.",
+          "choices": [
+            [
+              "colony-w3",
+              "Meet Kressa"
+            ]
+          ],
+          "stash": [
+            "Infernal Rapier",
+            "Mind Flayer Parasite Specimen"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "colony-w3",
+          "area": "Barracks",
+          "title": "Decide how much to ask Kressa",
+          "source": "Kressa_Bonedaughter",
+          "text": [
+            "Look northeast at **727, 41**. A traveller who wants to avoid combat can try Deception (21). An undisguised Dark Urge should expect a very personal account of the experiments here and a fight. Hear her out for the backstory.",
+            "Keep the party outside the doorway until your front line has pinned Kressa. Interrupt her spells and tie up Maghtew before sending softer targets inside. Search Kressa for the **Myrkulite Scourge** if you want a flail with extra necrotic damage."
+          ],
+          "exit": "Backtrack south past the morgue for the laboratory or head straight to the eastern lift.",
+          "choices": [
+            [
+              "colony-w4",
+              "Explore the laboratory"
+            ],
+            [
+              "colony-w6",
+              "Skip to the lift"
+            ]
+          ],
+          "stash": [
+            "Myrkulite Scourge"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "colony-w4",
+          "area": "Necrotic Laboratory",
+          "title": "Stop the dead coming back",
+          "source": "Necrotic_Laboratory",
+          "text": [
+            "Enter from the north and hold the narrow approach with Spirit Guardians. Send concentrated ranged attacks into the **Death Shepherd** first. Leaving it standing lets it raise the dead while the Winged Horrors slip past your defenders.",
+            "Look for Mol’s Eyepatch at **693, −111**. The **Resonance Stone** nearby at **692, −114** makes nearby creatures vulnerable to psychic damage. Leave it on the ground before fighting mind flayers. Putting it into a backpack still leaves the aura beside you."
+          ],
+          "exit": "Walk east along the edge of the laboratory to the console overlooking a suspended network.",
+          "choices": [
+            [
+              "colony-brain",
+              "Open the vault"
+            ],
+            [
+              "colony-w6",
+              "Leave the lab"
+            ]
+          ],
+          "stash": [
+            "Mol’s Eyepatch",
+            "Resonance Stone"
+          ]
+        },
+        {
+          "anchor": "brain",
+          "id": "colony-brain",
+          "area": "Neural network",
+          "title": "Trace four independent paths",
+          "source": "Brain_Mapping_Puzzle",
+          "text": [
+            "Select a starting node, then each neighbouring node in sequence until you reach the matching symbol across the web. On a controller use the left stick click for cursor mode. Rotate the camera to separate nodes at different depths. Lines can appear to cross, but two paths cannot share a node.",
+            "Start with the outside runs and leave the central junctions free. If a route blocks another, back out the obstructing colour. For the exact connections open Larian Studios’ **Brain puzzle solution** screenshot under Sources and illustrations.",
+            "In the vault near **750, −138**, take the **Waking Mind** and **Blade of Oppressed Souls**. Search the skeleton for **Braindrain Gloves** to inflict Mental Fatigue with psychic damage and the **Circlet of Mental Anguish** to heal when enemies fail mental saves against your spells."
+          ],
+          "exit": "Carry the jar back west to the speaking head.",
+          "choices": [
+            [
+              "colony-w5",
+              "Use the Waking Mind"
+            ]
+          ],
+          "stash": [
+            "Waking Mind",
+            "Blade of Oppressed Souls",
+            "Braindrain Gloves",
+            "Circlet of Mental Anguish"
+          ],
+          "image": 2,
+          "caption": "The jars hold individual voices. Save the one from behind the network for your chosen speaker."
+        },
+        {
+          "anchor": "w5",
+          "id": "colony-w5",
+          "area": "Mind Archive",
+          "title": "Give the permanent bonus to the right person",
+          "source": "Slack-Skinned_Head",
+          "text": [
+            "At **699, −117**, insert the Waking Mind into the Mind Archive Interface. Select the companion who needs protection against stuns before speaking to the Slack-Skinned Head. Agree to purge the githzerai’s mind for **Githzerai Mind Barrier**, permanent advantage on Intelligence saves.",
+            "Other jars have their own conversations. Remove the previous jar between interviews. You can leave as soon as the intended character has the condition."
+          ],
+          "exit": "Turn north out of the lab and follow the eastern corridor.",
+          "choices": [
+            [
+              "colony-w6",
+              "Prepare for the descent"
+            ]
+          ],
+          "stash": [
+            "Githzerai Mind Barrier"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "id": "colony-w6",
+          "area": "East platform",
+          "title": "Spend the restoration wisely",
+          "source": "Restoration",
+          "text": [
+            "At **752, −34**, look to the right of the lift. Treat the restoration device as single use on Honour. Finish side rooms first. Cast long-lasting protections, summon allies and then recharge the party.",
+            "Distribute healing potions, a way to become invisible and scrolls of persistent damage. Put a mobility spell on the character who will cross to the captive."
+          ],
+          "exit": "Gather everyone on the platform before activating it.",
+          "choices": [
+            [
+              "colony-w7",
+              "Ride down"
+            ],
+            [
+              "colony-w2",
+              "Check the prisoners"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w7",
+          "id": "colony-w7",
+          "area": "Overlook",
+          "title": "Keep Gale from ending the journey",
+          "source": "Mind_Flayer_Colony",
+          "text": [
+            "Watch the three Chosen at the brain. If Gale offers to detonate his orb, talk him down to continue into the city. The blast here ends the adventure before you can deal with the infected population.",
+            "Inspect the arena ahead from the approach. Assign one runner to the far right and a ranged attacker to cover the high ground on the left."
+          ],
+          "exit": "Approach Ketheric with the party member best at Persuasion.",
+          "choices": [
+            [
+              "colony-w8",
+              "Fight in two phases"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w8",
+          "id": "colony-w8",
+          "area": "Throne",
+          "title": "Free the captive and clear the ledges",
+          "source": "Defeat_Ketheric_Thorm",
+          "text": [
+            "If Aylin is bound, send your invisible runner to the right and use **Help** beside her. Until she is free, attacking her captor wastes actions. Kill the mind flayer on the high right first to prevent domination, then clear the Necromites on the left.",
+            "If you challenged Ketheric about his family upstairs, a Persuasion check (18) can take you straight to the Apostle. Surviving enemies stay in play. For a safer transition, refuse the shortcut, remove the support and finish Ketheric only when your party is spread around the rim."
+          ],
+          "exit": "Keep a mobile ally below the ladders to retrieve anyone who falls.",
+          "choices": [
+            [
+              "colony-avatar",
+              "Face the Apostle"
+            ],
+            [
+              "assault-w5",
+              "Find the letter before descending"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The central dais leaves room for ranged attackers on the outer ledges."
+        },
+        {
+          "anchor": "avatar",
+          "id": "colony-avatar",
+          "area": "Bone platform",
+          "title": "Break the supply of Necromites",
+          "source": "Apostle_of_Myrkul",
+          "text": [
+            "The Apostle cannot move. Lay **Wall of Fire** across its base and attack from separate ledges. Blind it if you can. On Honour, draw Gaze of the Dead with a summon’s first attack each round before committing your strongest hitter.",
+            "Break incubating pods and intercept Necromites before they can sacrifice themselves to heal the boss. Bone Chill blocks healing on the dais. Move off it before drinking a potion or shove a downed ally onto safe ground before trying to revive them.",
+            "Loot **Ketheric’s Netherstone**, **Reaper’s Embrace**, **Ketheric’s Shield** and **Ketheric’s Warhammer**. The shield improves spell attacks and save difficulty. Check the armour’s movement restrictions before equipping it."
+          ],
+          "exit": "Take the portal back to Moonrise. Speak to survivors and resolve Thaniel’s quest before taking the western road toward Baldur’s Gate.",
+          "choices": [
+            [
+              "reith-w7",
+              "Review the mausoleum route"
+            ],
+            [
+              "reith-w8",
+              "Reach the western road"
+            ]
+          ],
+          "stash": [
+            "Ketheric’s Netherstone",
+            "Reaper’s Embrace",
+            "Ketheric’s Shield",
+            "Ketheric’s Warhammer"
+          ],
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "File:MindFlayerColonyMap.png",
+        "Us",
+        "Infernal_Rapier",
+        "Myrkulite_Scourge",
+        "Resonance_Stone",
+        "File:Brain_puzzle_solution.png",
+        "Braindrain_Gloves",
+        "Circlet_of_Mental_Anguish",
+        "Blade_of_Oppressed_Souls",
+        "Githzerai_Mind_Barrier",
+        "Ketheric_Thorm/Combat",
+        "Reaper%27s_Embrace",
+        "Ketheric%27s_Shield",
+        "Ketheric%27s_Warhammer",
+        "Chop",
+        "Find_Zevlor",
+        "The_Blade_of_Frontiers",
+        "Kressa_Bonedaughter",
+        "Necrotic_Laboratory",
+        "Brain_Mapping_Puzzle",
+        "Slack-Skinned_Head",
+        "Restoration",
+        "Mind_Flayer_Colony",
+        "Defeat_Ketheric_Thorm",
+        "Apostle_of_Myrkul"
+      ],
+      "chart": [
+        "Inside the colony",
+        [
+          663,
+          -74,
+          "Chop",
+          "w1"
+        ],
+        [
+          689,
+          17,
+          "Pods",
+          "w2"
+        ],
+        [
+          676,
+          39,
+          "Mizora",
+          "mizora"
+        ],
+        [
+          727,
+          41,
+          "Barracks",
+          "w3"
+        ],
+        [
+          699,
+          -117,
+          "Archive",
+          "w5"
+        ],
+        [
+          752,
+          -34,
+          "Lift",
+          "w6"
+        ]
+      ],
+      "reviewed": {
+        "w1": "d44dbe173560365d25e25f06996bdd4db135cacbdb2304891b252dc6fef02762",
+        "w2": "0c99d525fec04a435e19fc0631f73bda986a96e2454c816683df64f99d8b5fea",
+        "w3": "c5e81bb36556d3d95b4570d5b77549a8c5855fd01d40c487da6d06b962a94ddc",
+        "w4": "065b734897b1efd2547af62057a94e8fb4aa5bbfaa6f973ffd6e5b8b487e6135",
+        "w5": "90cd2c879854af6e4ff669b3be793a9663c4ba591e80065823ee23a06a045f1a",
+        "w6": "e1446ac93d62df566047af6012fe2c2918c3716bbc5c091b567c97abed295b51",
+        "w7": "adf3e1d57cd847b53bf1ee0cd9a926aa7da683bc28a3208591227ffc063cc70e",
+        "w8": "a48e373138a9eb7e1227a3ac87f84eee56b90830a1eef5f3099900d9f94c3d25"
+      }
+    },
+    {
+      "key": "gauntlet",
+      "slug": "gauntlet-of-shar",
+      "name": "Gauntlet of Shar",
+      "act": 2,
+      "intro": "Collect one gem from each trial and a fourth beside Yurgir’s bed. Take Shadowheart to the library on the lower floor and leave the pool untouched until the prisoners are safe.",
+      "jump": [
+        [
+          "gauntlet-w1",
+          "Darken the hall"
+        ],
+        [
+          "gauntlet-w3",
+          "Balthazar"
+        ],
+        [
+          "gauntlet-soft",
+          "Soft-Step"
+        ],
+        [
+          "gauntlet-w4",
+          "Self-Same"
+        ],
+        [
+          "gauntlet-w5",
+          "Faith-Leap"
+        ],
+        [
+          "gauntlet-w6",
+          "Yurgir"
+        ],
+        [
+          "gauntlet-w7",
+          "Rats"
+        ],
+        [
+          "gauntlet-w8",
+          "Both pedestals"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "gauntlet-w1",
+          "area": "Grand entrance",
+          "title": "Reveal both gaps in the rings",
+          "source": "Gauntlet_of_Shar",
+          "text": [
+            "Under the mausoleum paintings press **Moonrise Towers, Grief, General**. Travel north and ride the platform. At Shar’s statue ungroup a scout. Check the two alcoves on each side for pressure plates before pulling all four levers.",
+            "Put out all eight lowered thuribles. Stow torches and the Moonlantern and switch off glowing weapon passives. Follow the exposed outer gap, turn between the rings and cross the inner gap to touch the pedestal. Misty Step into the centre also works. This gem opens the doors and does not count toward your four."
+          ],
+          "exit": "Go through the north door together. Mark the central pedestal for the return trip.",
+          "choices": [
+            [
+              "reith-w7",
+              "Back to the paintings"
+            ],
+            [
+              "gauntlet-w2",
+              "Clear the hall"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "gauntlet-w2",
+          "area": "Central hall",
+          "title": "Cut off each wave at its source",
+          "source": "Gauntlet_of_Shar",
+          "text": [
+            "As the skeletons call out, aim at the **Umbral Tremors**. Each surviving rift can put another Justiciar on the field. Split ranged attacks between new rifts while a melee fighter keeps existing enemies off the archers.",
+            "Check the hidden gilded chest near **−730, −800** for **Least Expected**, a bow for shooting from shadow. Activate the western waypoint. Follow the steps west to a second fight outside a sealed room. Break the Deep Umbral Tremor before it can deliver a much larger opponent."
+          ],
+          "exit": "Wait for the door to open after the last Justiciar falls.",
+          "choices": [
+            [
+              "gauntlet-w3",
+              "Enter the workshop"
+            ],
+            [
+              "gauntlet-soft",
+              "Go to the trials"
+            ]
+          ],
+          "stash": [
+            "Least Expected"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "gauntlet-w3",
+          "area": "Western outpost",
+          "title": "Choose where to fight Balthazar",
+          "source": "Balthazar",
+          "text": [
+            "Agree to look for the relic and ask for help (Persuasion 14) for the **Summon Golem Bell**. Ring it during a Gauntlet battle such as Yurgir’s to call Flesh. Do that before betraying his master. Leave the jar labelled Mother Dearest alone while bargaining.",
+            "To keep the Shadowfell clear, fight here before you go down. Start spread out, interrupt Cloudkill and step out of the cloud. Slow Flesh in the doorway while you focus the necromancer. Search him for the **Circle of Bones** to protect nearby allied undead.",
+            "North of the antechamber, pick the vault at **−822, −759** (30) or use Knock. The **Callous Glow Ring** adds radiant damage against illuminated enemies. Check for radiant retaliation before wearing it here."
+          ],
+          "exit": "Go east to the passage between the stairs at −758, −783. Enter the first door on the left.",
+          "choices": [
+            [
+              "gauntlet-soft",
+              "Start Soft-Step"
+            ],
+            [
+              "gauntlet-w6",
+              "Use the bell in the east"
+            ]
+          ],
+          "stash": [
+            "Summon Golem Bell",
+            "Circle of Bones",
+            "Callous Glow Ring"
+          ]
+        },
+        {
+          "anchor": "soft",
+          "id": "gauntlet-soft",
+          "area": "Soft-Step",
+          "title": "Open the route before offering blood",
+          "source": "Soft-Step_Trial",
+          "text": [
+            "At **−771, −755**, leave someone beside the bowl. Send a rogue ahead before the blood offering. Disarm the floor traps, work around the sliding walls and pick the gate at the far stairs. Leave the scout inside while the companion activates the bowl.",
+            "If the trial is running already, use turn-based mode. Let the two shadows pass and slip behind them under Invisibility. Attacking a patrol resets the attempt. Take the **Umbral Gem** from the far end and use the transporter."
+          ],
+          "exit": "Return to the hall and follow the same wall north.",
+          "choices": [
+            [
+              "gauntlet-w4",
+              "Fight the doubles"
+            ]
+          ],
+          "stash": [
+            "Umbral Gem"
+          ],
+          "image": 1,
+          "caption": "A scout can prepare the maze while a companion waits by the bowl."
+        },
+        {
+          "anchor": "w4",
+          "id": "gauntlet-w4",
+          "area": "Self-Same",
+          "title": "Match every attacker to a double",
+          "source": "Self-Same_Trial",
+          "text": [
+            "Enter **−767, −727** with only the characters you want copied. For a short duel, send one fighter in alone, remove their weapon before offering blood and re-equip it afterwards. Sneak up the side stairs to spot the ambush.",
+            "Attack your own image until it dies. Splash damage against another double risks **Cheater’s Folly**, a stacking penalty to ability scores. Use single-target attacks. Check where your character’s double fell for **Killer’s Sweetheart**, which lets you turn a later hit into a critical after a kill. Pick up the **Umbral Gem** where the last copy fell."
+          ],
+          "exit": "Teleport back and follow the spiral stairs down. Turn right at the bottom.",
+          "choices": [
+            [
+              "gauntlet-w5",
+              "Cross the dark room"
+            ]
+          ],
+          "stash": [
+            "Killer’s Sweetheart",
+            "Umbral Gem"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "gauntlet-w5",
+          "area": "Faith-Leap",
+          "title": "Read the floor from the bowl outward",
+          "source": "Faith-Leap_Trial",
+          "text": [
+            "Stop before the bowl. Look straight down at the mosaic with the far altar at the top of the screen. The near edge represents your starting ledge. Pick one continuous line and note its turns relative to the three statue platforms. Keep a second character here to consult the pattern. The Faith-Step Trial image on bg3.wiki under Sources and illustrations shows the in-game layout.",
+            "Offer blood and move only one character. Use short straight clicks to each bend. A long diagonal click can cut across empty space. Stop at each platform edge to line up the next segment. A wrong step can kill the walker. Take the **Umbral Gem** at the far altar and teleport back."
+          ],
+          "exit": "Go south on this same level for the spear. Afterwards return to the waypoint and cross east.",
+          "choices": [
+            [
+              "library-w1",
+              "Find the spear"
+            ],
+            [
+              "gauntlet-w6",
+              "Hunt the orthon"
+            ]
+          ],
+          "stash": [
+            "Umbral Gem"
+          ],
+          "image": 2,
+          "caption": "Use the mosaic at your feet for the actual path across the dark."
+        },
+        {
+          "anchor": "w6",
+          "id": "gauntlet-w6",
+          "area": "Eastern ruins",
+          "title": "Let Nessa lead if you want to talk",
+          "source": "Kill_Raphael%27s_Old_Enemy",
+          "text": [
+            "Jump the broken stairs east. **Follow the displacer beast through the lower entrance** for dialogue. Climbing around to the ambushers above can start combat immediately. Ask Yurgir to sing the contract. With Insight (14), point out the witnesses in order. Persuasion checks of 16, 21 and 21 can remove the Merregons, Nessa and finally Yurgir.",
+            "If you promised Raphael a kill for Astarion’s scars, finish the orthon and rest to meet Raphael. Offering to investigate instead (Persuasion 16) leads to the rats and risks losing Astarion. Speak to him before committing to that route.",
+            "In combat spread along the upper ledge, reveal invisibility with a wide area spell and throw timed bombs into empty space before they detonate. Avoid fire against the orthon. Collect **Hellfire Hand Crossbow** if he dies. Find the **Umbral Gem** beside the bed of corpses even if he leaves alive. Check the heavy chest north of Yurgir at **−632, −723** for **Boots of Brilliance** to recover Bardic Inspiration."
+          ],
+          "exit": "If you already have four gems, skip the rats unless you want the Justiciar’s equipment.",
+          "choices": [
+            [
+              "gauntlet-w7",
+              "End the contract"
+            ],
+            [
+              "gauntlet-w8",
+              "Use the gems"
+            ]
+          ],
+          "stash": [
+            "Hellfire Hand Crossbow",
+            "Umbral Gem",
+            "Boots of Brilliance"
+          ],
+          "image": 3,
+          "caption": "The lower approach brings you beneath the watching Merregons."
+        },
+        {
+          "anchor": "w7",
+          "id": "gauntlet-w7",
+          "area": "Below the statue",
+          "title": "Unmask the last Justiciar",
+          "source": "Lyrthindor",
+          "text": [
+            "From the lower trial corridor climb down the cragged rocks toward Shar’s feet. Inspect the broken effigy in the ritual circle. Speak with Animals reveals the rats’ bargain. Accept their treasure and the swarm leaves, closing this way to fulfil the contract.",
+            "Refuse and attack. Group around Spirit Guardians, keeping your concentrating caster behind a shield bearer. After the last waves, focus Lyrthindor and loot **Justiciar’s Scimitar** for attacks from hiding and **Justiciar’s Greatshield** to hide with Darkness Cloak."
+          ],
+          "exit": "Return to Yurgir if you promised to help him. Pick up the gem by his bed before leaving.",
+          "choices": [
+            [
+              "gauntlet-w6",
+              "Return to the lair"
+            ],
+            [
+              "gauntlet-w8",
+              "Ride down"
+            ]
+          ],
+          "stash": [
+            "Justiciar’s Scimitar",
+            "Justiciar’s Greatshield"
+          ]
+        },
+        {
+          "anchor": "w8",
+          "id": "gauntlet-w8",
+          "area": "Verge of the Shadows",
+          "title": "Spend one gem above and three below",
+          "source": "Gauntlet_of_Shar",
+          "text": [
+            "Put one gem into the Pedestal of Reckoning north of the entrance hall. Wait for everyone to stand fully on the disc before touching the traversal control. At the lower altar place all three remaining gems together. Check each companion’s inventory if one is missing.",
+            "Activate **Verge of the Shadows** before approaching the pool. You can still leave from here. Bring Shadowheart and the spear, buy what you need and finish the prison escape before accepting the warning."
+          ],
+          "exit": "Return to this waypoint when you are ready to leave the infiltration phase.",
+          "choices": [
+            [
+              "library-w1",
+              "Retrieve the spear"
+            ],
+            [
+              "prison-w1",
+              "Rescue the prisoners"
+            ],
+            [
+              "shadowfell-w1",
+              "Check the warning"
+            ]
+          ],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "File:GauntletSharUpper.png",
+        "File:Faith-Step_Trial.png",
+        "Least_Expected",
+        "Callous_Glow_Ring",
+        "Balthazar",
+        "Summon_Golem_Bell",
+        "Killer%27s_Sweetheart",
+        "Boots_of_Brilliance",
+        "Yurgir",
+        "Yurgir/Combat",
+        "Hellfire_Hand_Crossbow",
+        "Break_Yurgir%27s_Contract",
+        "Justiciar%27s_Greatshield",
+        "Justiciar%27s_Scimitar",
+        "Gauntlet_of_Shar",
+        "Soft-Step_Trial",
+        "Self-Same_Trial",
+        "Faith-Leap_Trial",
+        "Kill_Raphael%27s_Old_Enemy",
+        "Lyrthindor"
+      ],
+      "chart": [
+        "Gauntlet of Shar",
+        [
+          -730,
+          -800,
+          "Hidden bow",
+          "w2"
+        ],
+        [
+          -822,
+          -759,
+          "Vault",
+          "w3"
+        ],
+        [
+          -771,
+          -755,
+          "Soft-Step",
+          "soft"
+        ],
+        [
+          -767,
+          -727,
+          "Self-Same",
+          "w4"
+        ],
+        [
+          -658,
+          -754,
+          "Orthon",
+          "w6"
+        ],
+        [
+          -722,
+          -842,
+          "Verge",
+          "w8"
+        ]
+      ],
+      "reviewed": {
+        "w1": "16bffde07b46bf690e91ca72821003322cab1fe03d86646e858e963838bbacf3",
+        "w2": "5a3d1114d6a871e77f7562a125842dac60145bee6f3a0870342a25815d9e8d22",
+        "w3": "9300c1805f7f205193c09b9b12f0c56aed8672b36f6f8aebd03b8bdafcc8a441",
+        "w4": "3f6eb9973b3315c5f24da219ddb08e69aefbeeee67d50d238dd9bdf729322d73",
+        "w5": "6db184bd420ba7ffb8440b48d2de020ab64723764b25d9a691b73ef9f0ce013a",
+        "w6": "e39a09d21ebbb8e5424a0c9a24416f9e13af4de226504f95805a6f2ac452321f",
+        "w7": "25265a20cecbec32458cb4d6c5832ada41f8130f68e39c7d0374db553fcd558f",
+        "w8": "6afbcd075deccfffbae088c61bc8457f61d74ab0fb6800dab64ff5e9a041be91"
+      }
+    },
+    {
+      "key": "library",
+      "slug": "silent-library",
+      "name": "Silent Library",
+      "act": 2,
+      "intro": "Save the northeast shelf from splash damage. One fragile book opens the way to Shadowheart’s spear, and the armour and helmet are easy to miss on the way out.",
+      "jump": [
+        [
+          "library-w1",
+          "Lower floor"
+        ],
+        [
+          "library-w2",
+          "Silence"
+        ],
+        [
+          "library-w3",
+          "Find the book"
+        ],
+        [
+          "library-w4",
+          "Open the gate"
+        ],
+        [
+          "library-riddle",
+          "Answer the riddle"
+        ],
+        [
+          "library-w5",
+          "Empty the vault"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "library-w1",
+          "area": "Lower corridor",
+          "title": "Find the curtain of silence",
+          "source": "Silent_Library",
+          "text": [
+            "From the upper trial hall, pass both trial doors and take the spiral stairs down. Follow the lower passage **south from Faith-Leap**. The shimmering entrance beyond the trial leads to rows of books instead of a sacrificial bowl.",
+            "Split off a scout before crossing. Apply Bless or other spoken buffs in the corridor and put bows on the characters who normally cast spells. Bring trap kits and thieves’ tools inside."
+          ],
+          "exit": "Stop at the threshold and locate the dark sphere between the columns.",
+          "choices": [
+            [
+              "gauntlet-w5",
+              "Finish Faith-Leap"
+            ],
+            [
+              "library-w2",
+              "Enter the library"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "library-w2",
+          "area": "Reading hall",
+          "title": "Shoot the Librarian first",
+          "source": "The_Librarian",
+          "text": [
+            "The black sphere in the middle sustains Silence. Stay outside the field to cast or send arrows and thrown weapons into **the Librarian**. A fighter can sprint to it while a second character occupies the nearest Justiciar.",
+            "After the sphere breaks, use control spells in the centre and draw the remaining defenders away from the walls. Keep fire, explosives and sweeping attacks clear of the shelves. A destroyed puzzle book can cost you Shadowheart’s quest."
+          ],
+          "exit": "Finish combat, then send one trap specialist back to the northeast corner.",
+          "choices": [
+            [
+              "library-w3",
+              "Disarm the shelf"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "The sphere in the reading hall is the first target for your archers."
+        },
+        {
+          "anchor": "w3",
+          "id": "library-w3",
+          "area": "Northeast shelves",
+          "title": "Take the book that names the singer",
+          "source": "Teachings_of_Loss:_The_Nightsinger",
+          "text": [
+            "Search the northeast bookcase around **−772, −743**. Pause for Perception (15) and disarm the acid trap with Sleight of Hand (14). If the scout spots nothing, bring another observer before touching the shelf.",
+            "Read **Teachings of Loss: The Nightsinger** and put the actual book in your inventory. Other Teachings of Loss volumes share the first words of the title. Check the subtitle before walking away."
+          ],
+          "exit": "Move west between the pillars toward the barred room.",
+          "choices": [
+            [
+              "library-w4",
+              "Open the portcullis"
+            ]
+          ],
+          "stash": [
+            "Teachings of Loss: The Nightsinger"
+          ],
+          "image": 2,
+          "caption": "Keep the volume about the Nightsinger in the inventory of the character solving the puzzle."
+        },
+        {
+          "anchor": "w4",
+          "id": "library-w4",
+          "area": "Iron portcullis",
+          "title": "Use the safe column switch",
+          "source": "Silent_Library",
+          "text": [
+            "Look for the button at **−784, −747**. The note by the skeleton in the far southwest gives a clue if your scout missed it. The other three column buttons can set off Chain Lightning. Keep everyone else well back.",
+            "If the switch is hard to select, pick the gate (21) or adjust the camera until a ranged attacker can hit the lever on the far side through the bars."
+          ],
+          "exit": "Leave the group outside while one character checks the floor around the plinth.",
+          "choices": [
+            [
+              "library-riddle",
+              "Solve the plinth"
+            ],
+            [
+              "library-w3",
+              "Get the book"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "riddle",
+          "id": "library-riddle",
+          "area": "Riddle of the Night",
+          "title": "Answer with the whole volume",
+          "source": "Silent_Library",
+          "text": [
+            "Check around the pedestal for four vents. Disarm them (21) to avoid a field of grasping tentacles. Ask what can silence the Nightsong. The text points to Shar herself, the Nightsinger.",
+            "Interact with the plinth and place **Teachings of Loss: The Nightsinger** into the open slot. Confirm the combination. If the expected book is missing, search the inventories of the companions who looted the shelves before testing a different title."
+          ],
+          "exit": "Walk through the newly opened wall beyond the pedestal.",
+          "choices": [
+            [
+              "library-w5",
+              "Collect the spear"
+            ],
+            [
+              "library-w3",
+              "Check the correct shelf"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "id": "library-w5",
+          "area": "Hidden shrine",
+          "title": "Take both pieces at the altar",
+          "source": "Spear_of_Night",
+          "text": [
+            "Approach the shrine at **−820, −756**. Pick up the **Spear of Night** and highlight loose objects at the base for the **Dark Justiciar Half-Plate**. Its advantage on Constitution saves helps a proficient wearer maintain concentration.",
+            "Give the spear to Shadowheart and leave it in her inventory even if she usually carries a shield and mace. Selling it or sending it to camp creates a problem at the pool."
+          ],
+          "exit": "Walk behind the altar before heading out.",
+          "choices": [
+            [
+              "library-chest",
+              "Find the helmet"
+            ]
+          ],
+          "stash": [
+            "Spear of Night",
+            "Dark Justiciar Half-Plate"
+          ],
+          "image": 3,
+          "caption": "The shrine holds the spear. Check the floor and the space behind the altar separately."
+        },
+        {
+          "anchor": "chest",
+          "id": "library-chest",
+          "area": "Back of the vault",
+          "title": "Open the gilded chest",
+          "source": "Dark_Justiciar_Helmet",
+          "text": [
+            "At **−822, −753**, open the gilded chest for the **Dark Justiciar Helmet**. Give it to a medium-armour wearer who attacks from obscured ground to lower the roll needed for a critical hit.",
+            "Retrace your steps through the gate. The library supplies the spear but no Umbral Gem. If you have three from the trials, the remaining one is by Yurgir’s bed in the eastern wing."
+          ],
+          "exit": "Return upstairs for the orthon or travel to the Verge if both pedestals are already filled.",
+          "choices": [
+            [
+              "gauntlet-w6",
+              "Find the fourth gem"
+            ],
+            [
+              "gauntlet-w8",
+              "Unlock the Verge"
+            ],
+            [
+              "shadowfell-w1",
+              "Check the party"
+            ]
+          ],
+          "stash": [
+            "Dark Justiciar Helmet"
+          ]
+        }
+      ],
+      "refs": [
+        "Gauntlet_of_Shar",
+        "Silence",
+        "Dark_Justiciar_Half-Plate_%28Rare%29",
+        "File:TrialsSharAll.png",
+        "Silent_Library",
+        "The_Librarian",
+        "Teachings_of_Loss:_The_Nightsinger",
+        "Spear_of_Night",
+        "Dark_Justiciar_Helmet"
+      ],
+      "chart": [
+        "Silent Library",
+        [
+          -772,
+          -743,
+          "Book",
+          "w3"
+        ],
+        [
+          -784,
+          -747,
+          "Button",
+          "w4"
+        ],
+        [
+          -820,
+          -756,
+          "Spear",
+          "w5"
+        ],
+        [
+          -822,
+          -753,
+          "Chest",
+          "chest"
+        ]
+      ],
+      "reviewed": {
+        "w1": "19c356e0c11f4880010b5ebe5406642e10178a5714fe2ad704eb57bf0152eba0",
+        "w2": "c9a9b4c950ee6817b979b21c547fd5c2bc4e9840f0b39ab7c736f1746a71b18d",
+        "w3": "f88af3e02d7f51f3cdc7ca87934f54158a7ab9ba898d2ca395db1f0a43879ca5",
+        "w4": "0245da6ce6824a8290a9105d005b06685e2e43dfcc9236bf8348014362c1fa82",
+        "w5": "5be1f1d855d53503961c60d3338c5773f2b6810cd64af195fa69ae58f70b00e6"
+      }
+    },
+    {
+      "key": "shadowfell",
+      "slug": "shadowfell",
+      "name": "Shadowfell",
+      "act": 2,
+      "intro": "The pool closes earlier regions and rescue routes. Bring Shadowheart, settle the prisoners’ escape and decide whether to fight for Aylin before jumping to the lowest platform.",
+      "jump": [
+        [
+          "shadowfell-w1",
+          "Before the pool"
+        ],
+        [
+          "shadowfell-rocks",
+          "Descend"
+        ],
+        [
+          "shadowfell-w2",
+          "Balthazar"
+        ],
+        [
+          "shadowfell-w3",
+          "Shadowheart"
+        ],
+        [
+          "shadowfell-mercy",
+          "Spare Aylin"
+        ],
+        [
+          "shadowfell-shar",
+          "Follow Shar"
+        ],
+        [
+          "shadowfell-w4",
+          "Leave"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "shadowfell-w1",
+          "area": "Verge of the Shadows",
+          "title": "Make the last trip back now",
+          "source": "Shadowfell",
+          "text": [
+            "**Stop at the warning.** Finish Act I travel, buy from Moonrise merchants and free the prisoners. Visit Last Light and advance Halsin’s search for Thaniel. Rest and put Shadowheart in the active party with the Spear of Night. Deciding the Nightsong’s fate without her can make her leave permanently.",
+            "If Balthazar is still in his workshop, you can fight him on solid ground now. Otherwise prepare Counterspell and movement skills. Once through the pool, you cannot go back for a forgotten spear or a prisoner."
+          ],
+          "exit": "Accept the warning only when the party is ready. Walk to the first broken lip.",
+          "choices": [
+            [
+              "prison-w1",
+              "Rescue the prisoners"
+            ],
+            [
+              "library-w5",
+              "Get the spear"
+            ],
+            [
+              "gauntlet-w3",
+              "Deal with Balthazar"
+            ],
+            [
+              "shadowfell-rocks",
+              "Enter the pool"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "rocks",
+          "id": "shadowfell-rocks",
+          "area": "Floating ruins",
+          "title": "Land one shelf above the circle",
+          "source": "Shadowfell",
+          "text": [
+            "The crossing gives you Feather Fall. For a view of the prison, see Stimona Milanova’s artwork linked under Sources and illustrations. Use Jump toward the next broad slab below you and wait for each follower to land. Switch to anyone left behind and start closer to the edge. Falling into empty space still kills.",
+            "Check beside the skeleton near **−516, −1397** for a **Dark Justiciar Helm**. Another lies at **−544, −1447**. This is the helm from the ruins, distinct from the helmet in the library chest."
+          ],
+          "exit": "Regroup above the large circular prison. Heal and spread out before the last jump.",
+          "choices": [
+            [
+              "shadowfell-w2",
+              "Approach the captive"
+            ]
+          ],
+          "stash": [
+            "Dark Justiciar Helm"
+          ],
+          "image": 1,
+          "caption": "Search the broken landings before committing to the final jump."
+        },
+        {
+          "anchor": "w2",
+          "id": "shadowfell-w2",
+          "area": "Prison circle",
+          "title": "Keep your back away from the drop",
+          "source": "Balthazar",
+          "text": [
+            "At **−606, −1435**, go straight to Aylin if Balthazar is dead. Otherwise refuse to let him carry her away to keep Shadowheart’s decision open. Handing her over preserves Ketheric’s protection and can send you into captivity at Moonrise.",
+            "If you fight, try to counter the opening raise spell. Move inside the rim before the large skeletons can shove you. Clear small undead with Spirit Guardians and focus ranged fire on Balthazar. Move out of Cloudkill before ending turns. Keep him on the rock if you want **Circle of Bones** from the body."
+          ],
+          "exit": "Talk to the captive with Shadowheart present after the circle is clear.",
+          "choices": [
+            [
+              "shadowfell-w3",
+              "Hear Aylin out"
+            ],
+            [
+              "assault-audience",
+              "Follow Balthazar’s route"
+            ]
+          ],
+          "stash": [
+            "Circle of Bones"
+          ],
+          "image": 2,
+          "caption": "The centre offers room to survive a shove. The broken edge leaves very little."
+        },
+        {
+          "anchor": "w3",
+          "id": "shadowfell-w3",
+          "area": "Shadowheart’s choice",
+          "title": "Listen for the clue about her past",
+          "source": "Nightsong_Point",
+          "text": [
+            "Let Aylin speak about Shadowheart’s childhood. If you want Aylin alive, ask Shadowheart to spare her and hear what she knows. Avoid ordering her to finish the ritual or threatening to fight her.",
+            "At 40 or more approval the appeal to learn more can work without a roll. Below that, look for the same appeal (Persuasion 14) or the warning that she will regret the killing (21). Earlier conversations affect the options. In some middle-approval states neither check appears. Simply staying silent is risky when trust is low."
+          ],
+          "exit": "Follow the outcome you actually see before planning the assault.",
+          "choices": [
+            [
+              "shadowfell-mercy",
+              "The spear goes over the edge"
+            ],
+            [
+              "shadowfell-shar",
+              "Shadowheart strikes"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "mercy",
+          "id": "shadowfell-mercy",
+          "area": "Daughter of the Moon",
+          "title": "Collect the reward now and return later",
+          "source": "Moonlight_Glaive",
+          "text": [
+            "If Shadowheart casts the spear away, Aylin flies toward Moonrise. Check for the **Moonlight Glaive** now. Its light can help a front-line fighter illuminate enemies, but it can spoil a stealth approach.",
+            "After defeating Ketheric, invite Aylin to camp and let Shadowheart speak with her. That later conversation brings **Selûne’s Spear of Night** and answers about Shadowheart’s family. You do not need to retrieve the discarded weapon yourself."
+          ],
+          "exit": "Use the exit and check in with Shadowheart outside.",
+          "choices": [
+            [
+              "shadowfell-w4",
+              "Leave the prison"
+            ]
+          ],
+          "stash": [
+            "Moonlight Glaive",
+            "Selûne’s Spear of Night"
+          ],
+          "branchOnly": true
+        },
+        {
+          "anchor": "shar",
+          "id": "shadowfell-shar",
+          "area": "Dark Justiciar",
+          "title": "Prepare for the loss of Last Light",
+          "source": "Shar%27s_Spear_of_Evening",
+          "text": [
+            "If Shadowheart kills Aylin, she becomes a Dark Justiciar and receives **Shar’s Spear of Evening**. Its blindness immunity lets the wielder fight inside magical darkness. Keep allied archers outside with a clear lane.",
+            "If Last Light still stood, Isobel loses her protection and the curse overtakes the inn. Do not count on its traders, quest rewards or a Harper assault force. Bring your own healing and a reliable source of protection from the deep curse."
+          ],
+          "exit": "Regroup at the portal for the return to the surface.",
+          "choices": [
+            [
+              "shadowfell-w4",
+              "Return to the cursed lands"
+            ]
+          ],
+          "stash": [
+            "Shar’s Spear of Evening"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "shadowfell-w4",
+          "area": "Exit portal",
+          "title": "Regroup outside the mausoleum",
+          "source": "Shadowfell",
+          "text": [
+            "Loot the platform now. The glowing exit brings you **outside the Grand Mausoleum** and there is no trip back into the prison. Speak with Shadowheart about Shar’s response before travelling.",
+            "Check your light protection, rest and travel to the Moonrise waypoint. If Aylin flew ahead, look for Jaheira by the bridge. With no allies waiting, scout the entrance under cover."
+          ],
+          "exit": "Advance on Moonrise from the north.",
+          "choices": [
+            [
+              "assault-w1",
+              "Meet the assault party"
+            ],
+            [
+              "assault-audience",
+              "Report to Ketheric"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The portal takes the party out of the prison for good."
+        }
+      ],
+      "refs": [
+        "Dark_Justiciar_Helm",
+        "Circle_of_Bones",
+        "The_Chosen_of_Shar",
+        "Sel%C3%BBne%27s_Spear_of_Night",
+        "File:Stimona-milanova-stimona-milanova-nsp-1.jpg",
+        "Shadowfell",
+        "Balthazar",
+        "Nightsong_Point",
+        "Moonlight_Glaive",
+        "Shar%27s_Spear_of_Evening"
+      ],
+      "chart": [
+        "Nightsong’s Prison",
+        [
+          -516,
+          -1397,
+          "First helm",
+          "rocks"
+        ],
+        [
+          -544,
+          -1447,
+          "Lower skeleton",
+          "rocks"
+        ],
+        [
+          -606,
+          -1435,
+          "Prison",
+          "w2"
+        ]
+      ],
+      "reviewed": {
+        "w1": "27de900f1304963d090bb8acd34288000d982efca23e198b3261fae9a8242394",
+        "w2": "8e5e2066e32b35ae1555e54e432a5c0368897bafafd41c6e8a69dbfa3b92e1da",
+        "w3": "46eb01ee9e2b4737be3df5f7d45b093853b09bb2b3615bd2d9df974cc8f67874",
+        "w4": "e992ccd854ce09f5937ff15df43e12d819a813ac624e312fffdfd312237207fb"
+      }
+    },
+    {
+      "key": "assault",
+      "slug": "moonrise-towers-act-2-assault",
+      "name": "Moonrise Towers (Act 2 Assault)",
+      "act": 2,
+      "intro": "Follow Aylin from the Shadowfell, keep Jaheira alive through the hall and read Melodia’s letter before climbing to the roof. If Balthazar took the prisoner, check the audience route first.",
+      "jump": [
+        [
+          "assault-w1",
+          "Bridge"
+        ],
+        [
+          "assault-w2",
+          "Z’rell"
+        ],
+        [
+          "assault-w4",
+          "Radija"
+        ],
+        [
+          "assault-w5",
+          "Hidden study"
+        ],
+        [
+          "assault-letter",
+          "Family letter"
+        ],
+        [
+          "assault-w6",
+          "Roof"
+        ],
+        [
+          "assault-w7",
+          "Descent"
+        ],
+        [
+          "assault-audience",
+          "Captured route"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "assault-w1",
+          "area": "Northern bridge",
+          "title": "Take command of Jaheira",
+          "source": "Jaheira",
+          "text": [
+            "From the waypoint at **−158, −99**, head south to the bridge. If Jaheira and the Harpers have assembled, ask her to fight beside you. Insist that her people can handle themselves. As a temporary ally you can direct her turns without emptying a party slot.",
+            "Keep her behind the front line, casting from cover or using Wild Shape for extra health. Her survival matters for recruiting Minsc in the city. If Last Light fell, approach with a hidden scout and keep the party outside until you have a clear opening."
+          ],
+          "exit": "Stop short of the main doors and separate your ranged characters.",
+          "choices": [
+            [
+              "assault-w2",
+              "Break the defence"
+            ],
+            [
+              "assault-flank",
+              "Use the rafters"
+            ],
+            [
+              "assault-audience",
+              "Aylin was handed over"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "assault-w2",
+          "area": "Main hall",
+          "title": "Get clear of the doorway",
+          "source": "Disciple_Z%27rell",
+          "text": [
+            "Send one mobile attacker past the threshold and move the others to opposite sides. Z’rell can pull a packed group together with **Black Hole**. Break her line of sight or disable her. Save Counterspell for the adepts casting Hunger of Hadar.",
+            "If darkness lands, jump or teleport out and hit the concentrating caster repeatedly. Take the ladder near **−139, −162** for a shot at the archers. Check the floor below before pushing anyone off the beams onto your allies.",
+            "Search Z’rell for **Absolute’s Protector** and a **Mind Flayer Parasite Specimen**. A shield user can use the former for another source of Fire Shield. Sweep behind the throne before advancing."
+          ],
+          "exit": "Climb the main staircase for the direct route or stay above the west side for the bedroom approach.",
+          "choices": [
+            [
+              "assault-w4",
+              "Take the stairs"
+            ],
+            [
+              "assault-flank",
+              "Cross the beams"
+            ]
+          ],
+          "stash": [
+            "Absolute’s Protector",
+            "Mind Flayer Parasite Specimen"
+          ],
+          "image": 1,
+          "caption": "The rafters let a ranged attacker cover the hall from outside the crush at the doors."
+        },
+        {
+          "anchor": "flank",
+          "id": "assault-flank",
+          "area": "Western beams",
+          "title": "Reach the family rooms from above",
+          "source": "Moonrise_Towers",
+          "text": [
+            "From the ladder cross the rafters toward the west above the prison passage. Look for climbable roots around **−179, −198** leading to Isobel’s room. If you are outside by the cracked dormitory wall at **−183, −206**, return inside to reach the beams.",
+            "Use this way to bring a scout behind the landing guards. If Harpers are already fighting downstairs, secure their route before going upstairs. A scout on the next floor cannot protect Jaheira in the hall."
+          ],
+          "exit": "Open the connecting rooms cautiously or rejoin the party at the main landing.",
+          "choices": [
+            [
+              "assault-w4",
+              "Secure the landing"
+            ],
+            [
+              "assault-letter",
+              "Search the bedrooms"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "id": "assault-w4",
+          "area": "Upper landing",
+          "title": "Interrupt Radija before a second wave",
+          "source": "Radija",
+          "text": [
+            "Pause below the stair crest. If Radija is still guarding the corridor, send one fighter abreast of her and keep the others apart to limit Fireball. Silence or stun her before clearing the Necromites.",
+            "Break the skeletal involucres she plants with Incubate Death. Each can explode and hatch another Necromite on the next turn. Step away from one you cannot break. Regroup before crossing the hallway."
+          ],
+          "exit": "Check the workshop and private chambers before opening the heavy doors to the roof.",
+          "choices": [
+            [
+              "assault-w5",
+              "Open the study"
+            ],
+            [
+              "assault-letter",
+              "Go to Ketheric’s room"
+            ],
+            [
+              "assault-w6",
+              "Already read the letter"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "id": "assault-w5",
+          "area": "Balthazar’s room",
+          "title": "Pull the top-right volume",
+          "source": "Moonrise_Towers",
+          "text": [
+            "Near the torture rack, inspect the bookcase for protruding books. Choose **Musty Tomes** at the top right. The other labelled shelves are trapped. Pick up a loose Heart from the room and insert it into the exposed Ancient Altar.",
+            "Enter the hidden room. Read the Research Notes and pick the Opulent Chest (14) for the **Coldbrim Hat**. Give it to a caster who frequently inflicts conditions to add Encrusted with Frost. If you cleared the room while undercover, move on."
+          ],
+          "exit": "Return to the upper corridor and enter Ketheric’s private chambers.",
+          "choices": [
+            [
+              "assault-letter",
+              "Read Melodia’s message"
+            ]
+          ],
+          "stash": [
+            "Coldbrim Hat"
+          ]
+        },
+        {
+          "anchor": "letter",
+          "id": "assault-letter",
+          "area": "Family quarters",
+          "title": "Read the letter at the foot of the bed",
+          "source": "Letter_to_Ketheric",
+          "text": [
+            "Use Speak with Animals to reassure Squire if the dog is still here. Pick the Opulent Chest at the foot of Ketheric’s bed (14). Take the **Cloak of Elemental Absorption** for protection against elemental hits and actually read **Letter to Ketheric** from Melodia to prepare the rooftop appeal.",
+            "In Melodia’s adjoining room, separate the scout before approaching the suspicious chest. Attack the Mimic from a distance and keep a spare weapon ready in case it disarms someone. Its **Spineshudder Amulet** adds Reverberation to damaging ranged spell attacks such as Eldritch Blast."
+          ],
+          "exit": "Rest if necessary. Select your best speaker before climbing to the double doors.",
+          "choices": [
+            [
+              "assault-w6",
+              "Confront Ketheric"
+            ]
+          ],
+          "stash": [
+            "Cloak of Elemental Absorption",
+            "Letter to Ketheric",
+            "Spineshudder Amulet"
+          ],
+          "image": 2,
+          "caption": "The bedside chest contains the letter. Treat the chest in the next room as a threat."
+        },
+        {
+          "anchor": "w6",
+          "id": "assault-w6",
+          "area": "Rooftop",
+          "title": "Offer redemption before drawing steel",
+          "source": "Ketheric_Thorm/Combat",
+          "text": [
+            "Raise Ketheric’s family and offer a way back. With the letter, try Persuasion (18) or Intimidation (21). Without it you may face a second Persuasion check (30). Aylin can interrupt even a successful appeal. You are setting up another chance below.",
+            "Disable Susdera at the front and sweep both stair flanks for Necromites. Keep Squire occupied if hostile. Make Ketheric spend movement reaching you instead of standing together within smiting distance. If he marks a target, move that ally behind cover and intercept his followers.",
+            "Once Ketheric retreats through the breach, check the locked heavy chest behind his starting position for the **Ring of Exalted Marrow**. If Aylin was taken by the tentacle, you will have another chance to release her below."
+          ],
+          "exit": "Return to the hole and speak to Jaheira before interacting with it.",
+          "choices": [
+            [
+              "assault-w7",
+              "Assemble the party"
+            ],
+            [
+              "assault-letter",
+              "Review the dialogue setup"
+            ]
+          ],
+          "stash": [
+            "Ring of Exalted Marrow"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "id": "assault-w7",
+          "area": "Hollow tower",
+          "title": "Recruit Jaheira before the plunge",
+          "source": "Jaheira",
+          "text": [
+            "Ask Jaheira to join permanently if she survived. Make room if you want her in the active four. Bring Wyll if you want to bargain for the Infernal Rapier. Long rest and stock up on healing, invisibility and movement scrolls before returning to the roof.",
+            "**The drop cuts off camp access.** Finish looting the fortress and check your active party one last time. Interact with the hollow tower to follow Ketheric."
+          ],
+          "exit": "After landing, look for the morgue before following the path to the lift.",
+          "choices": [
+            [
+              "colony-w1",
+              "Enter the Colony"
+            ],
+            [
+              "colony-w2",
+              "Find Zevlor"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "Finish the party change at the breach before taking the one-way descent.",
+          "branchOnly": true
+        },
+        {
+          "anchor": "audience",
+          "id": "assault-audience",
+          "area": "Alternate audience",
+          "title": "Escape the necromancer’s ritual",
+          "source": "Defeat_Ketheric_Thorm",
+          "text": [
+            "If you let Balthazar take Aylin and Isobel was killed or kidnapped, the audience can expose your artefact and send you straight to the laboratory. Check who is still imprisoned in a Profane Womb. Each womb has 18 hit points and silences its captive. Use weapon attacks to break the remaining restraints before the ritual ends.",
+            "Focus Balthazar before his undead servants surround you. Former enemies can appear among the corpses. Once clear, search the laboratory and go north for the pods before using the eastern lift. If your audience instead leads to open combat on the roof, follow the rooftop route."
+          ],
+          "exit": "Check your current floor before moving on.",
+          "choices": [
+            [
+              "colony-w4",
+              "Start in the laboratory"
+            ],
+            [
+              "assault-w6",
+              "Fight on the roof"
+            ]
+          ],
+          "stash": [],
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "File:MoonriseMainFloorMap.png",
+        "Absolute%27s_Protector",
+        "Coldbrim_Hat",
+        "Squire",
+        "Spineshudder_Amulet",
+        "Cloak_of_Elemental_Absorption",
+        "Susdera",
+        "Profane_Womb",
+        "Ring_of_Exalted_Marrow",
+        "Jaheira",
+        "Disciple_Z%27rell",
+        "Moonrise_Towers",
+        "Radija",
+        "Letter_to_Ketheric",
+        "Ketheric_Thorm/Combat",
+        "Defeat_Ketheric_Thorm"
+      ],
+      "chart": [
+        "Moonrise approaches",
+        [
+          -158,
+          -99,
+          "Waypoint",
+          "w1"
+        ],
+        [
+          -139,
+          -162,
+          "Ladder",
+          "w2"
+        ],
+        [
+          -179,
+          -198,
+          "Climb",
+          "flank"
+        ],
+        [
+          -183,
+          -206,
+          "Dormitory wall",
+          "flank"
+        ]
+      ],
+      "reviewed": {
+        "w1": "40044035f10613287079414042bd969c23a2f55e4db01457d9ab7ca96f46507f",
+        "w2": "edd039625aac488241762e02f47918bbb87e29deabfdb95c92c7a17fdd5d8a94",
+        "w4": "7408a2eb5526a11cb082b77a3fa35977b9d5a603c159fd3ce6cfff72e4f7a106",
+        "w5": "18ec21e3ccddc1d29dedd7ac19948ea92c063cfe4d5ceb0899fc132f0d19d481",
+        "w6": "9b303d38966e032de680c192965a83a8b81090955fd2c74b11fd45e2a39de437",
+        "w7": "27f27c3096ae314b1747df4da1b05b9e5f63f7e53262a89b2f08b3f07418dae0"
+      }
     }
   ],
   "aliases": {
