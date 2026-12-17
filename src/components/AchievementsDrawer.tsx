@@ -195,7 +195,9 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
               {t('common.achievements')}
             </span>
             <span className="text-[10px] text-zinc-400 font-mono uppercase truncate">
-              {gameData?.name ? t('ach.fromSteam', { game: gameData.name }) : t('header.noGame')}
+              {gameData?.name
+                ? (totalCount || patchNotes.length ? t('ach.fromSteam', { game: gameData.name }) : gameData.name)
+                : t('header.noGame')}
             </span>
           </div>
         </div>
@@ -250,7 +252,7 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
       {activeView === 'medals' ? (
         <>
           {/* Progress & Medal Tallies Card (not for Steam's public list: nothing in it is the player's) */}
-          {!publicOnly && <div className="px-4 py-3 bg-[#1e2029] border-b border-white/[0.08] space-y-2 flex-shrink-0 relative overflow-hidden">
+          {ownList.length > 0 && <div className="px-4 py-3 bg-[#1e2029] border-b border-white/[0.08] space-y-2 flex-shrink-0 relative overflow-hidden">
             {isPlatinum ? (
               <div className="flex flex-col gap-1.5 z-10 relative">
                 <div className="flex items-center justify-between">
@@ -353,7 +355,7 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
             )}
             {filtered.length === 0 ? (
               <div className="text-center py-12 text-zinc-500 text-xs">
-                {t('ach.empty')}
+                {t(totalCount ? 'ach.empty' : 'ach.unavailable')}
               </div>
             ) : (
               filtered.map((ach) => {

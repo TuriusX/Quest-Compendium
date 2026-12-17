@@ -2,6 +2,15 @@ import assert from "node:assert/strict";
 import { batchState, helpStatus, firstBatches, batchOf, readTips, batchPrompt, asGuide, forApp, achKey, type HelpDoc } from "../achievementHelp";
 import { achievementRecords } from "../scripts/guides/records";
 import { parseAchLine } from "../scripts/guides/achievementPrompt";
+import { POPULAR_STEAM_GAMES } from "../src/data/mockGames";
+
+// Steam may return no data for a new player. The picker must not seed a sample save.
+assert(POPULAR_STEAM_GAMES.length >= 4);
+for (const game of POPULAR_STEAM_GAMES) {
+  assert(game.appId && game.name);
+  for (const field of ["achievements", "totalAchievements", "unlockedAchievements", "patchNotes"])
+    assert(!(field in game), game.name + " supplies " + field);
+}
 
 const ach = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `Ach ${i + 1}`, desc: `Do thing ${i + 1}`, rarity: 50, icon: "", hidden: false }));
 const now = Date.parse("2026-12-03T12:00:00Z");

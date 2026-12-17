@@ -4691,7 +4691,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                    <div className="space-y-2">
                      <h2 className="text-2xl font-fantasy font-bold text-white tracking-wide">{tr('welcome.title')}</h2>
                      <p className="text-xs sm:text-sm text-zinc-400 max-w-sm mx-auto leading-relaxed">
-                       {tr('welcome.body')}
+                       {tr(user?.isGuest ? 'welcome.guest' : 'welcome.body')}
                      </p>
                    </div>
 
