@@ -1,61 +1,71 @@
-# Quest Compendium
+<p align="center">
+  <a href="https://questcompendium.com/"><img src="Marketing_Website_Files/icon.png" width="84" alt="Quest Compendium home"></a>
+</p>
 
-Stop alt-tabbing to a wiki. Quest Compendium sits over your game on Windows: hold a button, ask out loud, and the answer
-pops up beside the game, read aloud, while you keep playing. It knows the game you started, where you are in it and what
-you've done, for any game.
+<h1 align="center">Quest Compendium</h1>
 
-**[Microsoft Store](https://apps.microsoft.com/detail/9NN4DDKMD1X3)** ·
-**[Direct download](https://github.com/TuriusX/Quest-Compendium/releases/latest/download/Quest-Compendium-Setup.exe)** ·
-**[Steam Deck plugin](https://github.com/TuriusX/Quest-Compendium-Decky)** ·
-**[Web app](https://questcompendium.com)**
+<p align="center">
+  Ask about your screen. Follow the answer in your Quest Log.
+</p>
 
-![Quest Compendium beside Elden Ring: the quest log with what to do now, a warning before a point of no return, and what's worth getting in the area](docs/readme/quest-log.jpg)
+<p align="center">
+  <strong><a href="https://apps.microsoft.com/detail/9NN4DDKMD1X3">Microsoft&nbsp;Store</a></strong> ·
+  <a href="https://github.com/TuriusX/Quest-Compendium/releases/latest/download/Quest-Compendium-Setup.exe">Windows&nbsp;installer</a> ·
+  <a href="https://github.com/TuriusX/Quest-Compendium-Decky">Steam&nbsp;Deck</a> ·
+  <a href="https://quest-compendium-890629309063.us-east1.run.app/">Open&nbsp;web&nbsp;app</a> ·
+  <a href="https://questcompendium.com/guides/">Browse&nbsp;guides</a>
+</p>
 
-## What it does
+![Windows overlay showing where to find the Whetstone Knife in Elden Ring, with the first of three steps complete](docs/readme/limgrave.png)
 
-- **Answers over your game.** A small orb waits in a corner. Answers pop up beside it, are read aloud, and fold away
-  when you're done, so you never leave the game.
-- **Ask once.** Type your question or hold the orb, a key or your controller button to speak.
-  Ask where to find a key for directions, or ask how to beat a boss for a plan.
-  You can follow up on any step.
-- **Knows where you are.** It spots the game you start, works out where you are in it, and answers fit the spot you're
-  standing in.
-- **Answers about your screen.** A screenshot goes with your question, so it can read the map, the menu or the puzzle in
-  front of you. Answers bring a picture or a video when that helps, and the sources they came from.
-- **A quest log beside the game.** What to do now and next, what's worth getting in this area (with an item card for
-  each: what it does, where and how to get it, its wiki page), and the achievements you can still earn here.
-- **Achievement help.** Open any Steam achievement for how to get it and where, then ask about it or watch how it's done.
-- **Your playthrough.** Answers remember your choices and finds, so they fit your run. Edit it or turn it off any time.
-- **Play with a controller.** Pick one button as your Quest Compendium button: tap it for the quick menu over your game,
-  hold it to talk. Xbox, PlayStation and D-input pads all work.
-- **Immersive narrators.** Hear answers from a character of the game's world, in a voice picked for each game. Or keep
-  it Standard.
-- **Streaming too.** On GeForce NOW, Xbox Cloud Gaming and other streaming apps it works out which game you're playing.
-- **Nine languages:** English, Spanish, Portuguese, German, French, Russian, Japanese, Korean and Chinese.
+*“Where is the Whetstone Knife?” In this illustrated [Limgrave](https://questcompendium.com/guides/elden-ring/limgrave/) example, you’ve found the cellar. Now open the chest and try the skill.*
 
-![An item card in the detached quest log: picture, rarity, what it does, where and how to get it, and its wiki page](docs/readme/item-card.jpg)
+## Your first question in [1.0](https://github.com/TuriusX/Quest-Compendium/releases/latest)
 
-## Free and Premium
+Start a game on Windows and open **Ask**. Edit a suggested question, type your own, or hold your talk button and ask out loud. Choose **See how screenshots work** for a free example. It uses an illustration and never captures your screen.
 
-| | A day |
-|---|---|
-| Guest (no sign-in) | 3 questions |
-| Free account | 5 questions |
-| Premium, $4.99 a month or $39.99 a year | 25 questions, unused questions carry over |
+- **Show what you see.** Include a screenshot of a puzzle, map or inventory. Read the answer over your game or listen while you play.
+- **Check the answer.** See when a web search ran, open cited sources and watch a video when one is available.
+- **Keep your place.** Click the gold **Q** to open the Quest Log beside your answer. Check off steps, follow up on one you’re stuck on or detach the log onto a second screen.
 
-The monthly plan has a 7-day free trial. Signing in also keeps your playthrough (conversations, quest log, what you've done) on
-all your devices. One account works on Windows, the web app and Steam Deck.
+<details>
+<summary><strong>See the Quest Log in Baldur’s Gate 3</strong></summary>
+
+![Illustrated example showing the Quest Log beside a plan for rescuing the gnomes and fighting Nere in Grymforge](docs/readme/grymforge.png)
+
+[Read the Grymforge walkthrough](https://questcompendium.com/guides/baldur-s-gate-3/grymforge/)
+
+</details>
 
 ## Install
 
-- **Microsoft Store:** [Quest Compendium](https://apps.microsoft.com/detail/9NN4DDKMD1X3). The Store keeps it up to date.
-- **Direct download:** [Quest-Compendium-Setup.exe](https://github.com/TuriusX/Quest-Compendium/releases/latest/download/Quest-Compendium-Setup.exe).
-  It isn't code-signed yet, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**. The app
-  updates itself. Every version is on the [Releases](../../releases) page.
-- **Steam Deck:** see the [Quest Compendium Decky plugin](https://github.com/TuriusX/Quest-Compendium-Decky).
-- **Phone, console or any browser:** the [web app](https://questcompendium.com), nothing to install.
+| Where you play | Get started |
+| --- | --- |
+| Windows 10 or 11 | [Microsoft Store](https://apps.microsoft.com/detail/9NN4DDKMD1X3) or [download the installer](https://github.com/TuriusX/Quest-Compendium/releases/latest/download/Quest-Compendium-Setup.exe) |
+| Steam Deck | [Install the Decky Loader plugin](https://questcompendium.com/steam-deck/) |
+| Phone or second screen | [Open the web app](https://quest-compendium-890629309063.us-east1.run.app/) in your browser |
 
-Windows 10 or 11. Settings has **Start with Windows** if you want it ready whenever you play.
+The Store handles updates for Store installs. The direct installer updates through [GitHub Releases](https://github.com/TuriusX/Quest-Compendium/releases). Windows may show a SmartScreen warning for the unsigned installer.
+
+## More ways to play
+
+- Open **Guides** to look up an area. You can also read the [walkthroughs](https://questcompendium.com/guides/) in a browser without installing anything.
+- Check **Worth getting here** for nearby equipment, spells and quests. Select a Steam achievement for help unlocking it.
+- Tap your controller shortcut for the in-game menu or hold it to talk. Xbox, PlayStation and DirectInput controllers are supported.
+- When streaming through GeForce NOW or Xbox Cloud Gaming, Quest Compendium can identify the game inside the streaming app.
+- Switch games without mixing up conversations. Edit what the app remembers about your playthrough or turn memory off.
+- Choose a narrator or use the standard voice. The app supports English, Spanish, Portuguese, German, French, Russian, Japanese, Korean and Chinese.
+
+## Free and Premium
+
+| Plan | Questions per day |
+| --- | --- |
+| Guest, no sign-in | 3 |
+| Free account | 5 |
+| Premium · $4.99/month or $39.99/year | 25, with unused questions carrying over up to 100 |
+
+One account works on Windows, Steam Deck and the web. Sign in to sync your playthrough and Quest Log across devices.
+The monthly plan includes a seven-day free trial. [Compare plans](https://questcompendium.com/#pricing)
 
 ## Privacy
 
@@ -76,12 +86,12 @@ you can check them.
 ## Feedback
 
 Use 👍 / 👎 or **Report** under any answer in the app, join the [Discord](https://discord.gg/WxdgNMXWyg), or open an
-[issue](../../issues) here.
+[issue](https://github.com/TuriusX/Quest-Compendium/issues) here.
 
 ## Built with
 
 React, Vite, Tailwind CSS and Electron for the app; Node.js and Express on Google Cloud Run for the server; Firebase
 (sign-in and database); Google's Gemini models for answers; Stripe for Premium.
 
-Much of the code was written with the help of AI assistants (Claude, by Anthropic, and Google AI Studio), directed and
+Much of the code was written with the help of AI assistants (Claude, Gemini and OpenAI Codex), directed and
 tested by the maintainer.
