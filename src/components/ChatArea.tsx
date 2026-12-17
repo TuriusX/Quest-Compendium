@@ -1,4 +1,6 @@
 import { useFolio, Banner, ModeGlyph, Research } from '../Folio';
+import { FirstAsk } from './FirstAsk';
+import { isFirstAsk } from '../utils/firstAsk';
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle, forwardRef } from 'react';
 import { NextQuestionsLine } from './QuestionsPill';
 import { AnswerMeter } from './AnswerMeter';
@@ -408,7 +410,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [firstRunHint] = useState(showFirstRunHints);
   const pendingText = useRef('');
   const hasTextRef = useRef<HasTextHandle>(null);
-  const setHasText = useCallback((h: boolean) => hasTextRef.current?.set(h), []);
+  const [blockedStarter, setBlockedStarter] = useState<string | null>(null);
+  const setHasText = useCallback((h: boolean) => {
+    hasTextRef.current?.set(h);
+    if (!h) setBlockedStarter(null);
+  }, []);
   const getInputQuestion = () => askRef.current?.get() ?? pendingText.current;
   const setInputQuestion = useCallback((v: string) => {
     if (askRef.current) askRef.current.set(v);
@@ -427,7 +433,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // switches back to the answer. The guide stays loaded once opened, so switching back and forth keeps your place.
   // The status strip: where you are and the Ask/Guide switch.
   // (The tour teaches the desktop's shortcuts and screenshots: not in the companion app.)
-  const [showTour, setShowTour] = useState(() => !walkthroughDone() && !isCompanion());
+  const folio = useFolio();
+  const [showTour, setShowTour] = useState(() => !folio && !walkthroughDone() && !isCompanion());
   // The ⋯ menu's "Quick tour" opens it again.
   useEffect(() => {
     const open = () => setShowTour(true);
@@ -598,7 +605,22 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
   // Auto-scroll to bottom on new messages. An answer that was shown as it came is left where the player is reading it.
   const soFarShownRef = useRef(false);
-  const folio = useFolio();
+  const firstAsk = folio && !!activeTab && !isCompanion() && !isLoading && isFirstAsk(activeTab.messages ?? []);
+  const starterDraft = useRef<{ tab: string; text: string } | null>(null);
+  const chooseStarter = (text: string) => {
+    if (!activeTab) return;
+    const draft = getInputQuestion();
+    const last = starterDraft.current;
+    const canReplace = !draft.trim() || (last?.tab === activeTab.id && draft === last.text);
+    setBlockedStarter(canReplace ? null : activeTab.id);
+    if (canReplace) {
+      starterDraft.current = { tab: activeTab.id, text };
+      setInputQuestion(text);
+    }
+    const box = document.querySelector<HTMLTextAreaElement>('[data-qc-ask-input]');
+    box?.focus();
+    if (canReplace) requestAnimationFrame(() => box?.setSelectionRange(text.length, text.length));
+  };
   const lastSeen = useRef('');
   // A late video, a vote or a step check updates the same turn. Leave the reader where they are.
   const tail = activeTab?.messages?.at(-1);
@@ -609,6 +631,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (folio && !isLoading && chatContainerRef.current) {
       soFarShownRef.current = false;
       if (!changed) return;
+      if (firstAsk) { chatContainerRef.current.scrollTop = 0; return; }
       if (tail?.role === 'assistant') {
         const c = chatContainerRef.current;
         const rows = c.querySelectorAll<HTMLElement>('[data-folio-author=player]');
@@ -1695,14 +1718,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             for (let i = last - 1; i >= 0; i--) if (msgs[i].role === 'user') { shot = msgs[i].imageUrl; break; }
           }
           const lastAnswer = lastAssistantId ? msgs.find((m) => m.id === lastAssistantId) : undefined;
-          const { shown, extra } = quickChips({ asked: asked && !!lastAssistantId, combat: !!lastAnswer?.combat, canShowWhere: markersOn && !!shot });
+          const chips = quickChips({ asked: asked && !!lastAssistantId, combat: !!lastAnswer?.combat, canShowWhere: markersOn && !!shot });
+          const { shown, extra } = firstAsk ? { shown: [], extra: [...chips.shown, ...chips.extra] } : chips;
           const ask = (id: QuickId) => {
             setShowMoreQuick(false);
             askQuick(id, id === 'where' && !isDesktopApp ? shot : undefined);
           };
           return (
             <div className="relative mb-2 flex items-center gap-1.5">
-              <div role="group" aria-label={t('quick.label')} className="min-w-0 flex flex-nowrap gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {firstAsk && <button type="button" data-pad-stop="quick" className="rounded-full cursor-pointer mr-auto" onClick={() => setShowTour(true)}>{t('tour.title')}</button>}
+              {!firstAsk && <div role="group" aria-label={t('quick.label')} className="min-w-0 flex flex-nowrap gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {shown.map((id) => (
                   <button
                     key={id}
@@ -1715,7 +1740,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                     {t(quickLabelKey(id))}
                   </button>
                 ))}
-              </div>
+              </div>}
               <button
                 ref={moreQuickBtnRef}
                 type="button"
@@ -2064,7 +2089,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         data-qc-scroll
         className={`flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 ${activeTab && mode !== 'ask' ? 'hidden' : ''}`}
       >
-        {(!activeTab?.messages || activeTab.messages.length === 0) ? (
+        {firstAsk && activeTab ? (
+          <FirstAsk key={activeTab.id} name={activeTab.activeSteamGame?.name || activeTab.name}
+            appId={Number(activeTab.activeSteamGame?.appId) || 0}
+            keys={screenshotKeys} busy={blockedStarter === activeTab.id} choose={chooseStarter} />
+        ) : (!activeTab?.messages || activeTab.messages.length === 0) ? (
           <div className="folio-empty h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 max-w-2xl mx-auto select-none my-auto">
             {/* Illuminated Center Crest */}
             <div className="relative mb-5 group">

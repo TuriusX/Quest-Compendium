@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { QUICK_MAIN, QUICK_MORE, QUICK_PROMPTS, isQuickId, quickChips, quickLabelKey } from "../src/utils/quickQuestions";
 import { SOURCE_STRINGS, HAND_WRITTEN } from "../src/i18n";
 import { GENERATED } from "../src/locales.generated";
+import { isFirstAsk, starterCopy, starterGame } from "../src/utils/firstAsk";
+import { POPULAR_STEAM_GAMES } from "../src/data/mockGames";
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -46,6 +48,31 @@ test("every label is translated into all nine languages", () => {
   for (const key of [...ALL.map((id) => quickLabelKey(id)), "quick.more", "quick.less", "quick.label"]) {
     assert.ok(SOURCE_STRINGS[key], `en ${key}`);
     for (const l of langs) assert.ok((HAND_WRITTEN as any)[l]?.[key] || GENERATED[l]?.[key], `${l} ${key}`);
+  }
+});
+
+test("first ask replaces only a blank chat or the app greeting", () => {
+  const greeting = { role: 'assistant', modelUsed: 'app' };
+  assert(isFirstAsk([]));
+  assert(isFirstAsk([greeting]));
+  assert(!isFirstAsk([{ role: 'user' }]));
+  assert(!isFirstAsk([{ role: 'assistant' }]));
+  assert(!isFirstAsk([greeting, { role: 'user' }]));
+});
+
+test("all starter games and unsupported titles have localized questions and offline examples", () => {
+  assert.equal(Object.keys(starterCopy).length, 9);
+  for (const game of POPULAR_STEAM_GAMES) {
+    const key = starterGame(game.appId, game.name);
+    assert.notEqual(key, 'other');
+    assert.equal(starterGame(0, game.name), key);
+  }
+  assert.equal(starterGame(0, 'Baldur’s Gate 3'), 'baldur');
+  assert.equal(starterGame(0, 'Hollow Knight: Silksong'), 'other');
+  assert.equal(starterGame(42, 'Elden Ring'), 'other');
+  for (const copy of Object.values(starterCopy)) {
+    for (const value of Object.values(copy).flat()) assert(value.trim().length);
+    for (const q of copy.other) assert(q.includes('{game}'));
   }
 });
 
