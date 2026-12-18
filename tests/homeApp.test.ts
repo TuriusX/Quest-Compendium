@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {frontPage} from '../scripts/guides/front';
+import {guideActions} from '../scripts/guides/front/demo';
 import {copy} from '../scripts/guides/front/copy';
 import { pickExample, homeTryLink, homeAppBlock, HOME_APP_JS } from "../scripts/guides/homeApp";
 import { GUIDE_UI_EN } from "../scripts/guides/guide-ui";
@@ -66,6 +67,17 @@ test('all localized homepages retain the publishing markers, fallback and entry 
     const src=fs.readFileSync('Marketing_Website_Files/'+(code==='en'?'':code+'/')+'index.html','utf8');
     const apply=(s:string)=>frontPage(s,code);
     const page=apply(src);
+    assert.equal(page.split('id="qc-trial"').length,2);
+    assert.equal(page.split('data-deck-install').length,2,code+' DeckyHub entry');
+    const trial=page.split('<!-- QC-DEMO:START -->')[1].split('<!-- QC-DEMO:END -->')[0];
+    assert(!/\bask=|<form|<script|<img src=/.test(trial));
+    assert(trial.includes('data-scene="bg3"') && trial.includes('data-scene="elden"'));
+    for(const [game,demo] of [['Elden Ring','elden'],['Baldur’s Gate 3','bg3'],['Hades','']]){
+      const actions=guideActions(code,'../../../',game);
+      assert.equal(actions.includes('#demo-'),Boolean(demo));
+      if(demo) assert(actions.includes('../../../'+(code==='en'?'':code+'/')+'?from=guide#demo-'+demo));
+      assert(!actions.includes('ask=') && actions.includes('steam-deck/?from=guide') && actions.includes('9NN4DDKMD1X3'));
+    }
     assert.equal(page.split('id="tower"').length,2,code+" one Q crest");
     assert.match(page, /class="wordmark" href="#top" aria-label="Quest Compendium"/);
     assert(page.includes('id="skyGlow"') && page.includes('fill="url(#metal)"'),code+" full-color artwork");

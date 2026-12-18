@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {copy} from './copy';
+import {withDemo} from './demo';
 
 const paths={
   stars:'M10 3q.8 8 8 9-7.2.9-8 9-.8-8-8-9 7.2-1 8-9Z M19 2v6m-3-3h6 M20 17v4m-2-2h4',
@@ -75,7 +76,7 @@ export function frontPage(raw:string,lang:string){
   }else{
     html=html.replace(/<a class="wordmark" href="#top"[^>]*>[\s\S]*?<\/a>/,()=>wordmark);
   }
-  return html
+  return withDemo(html,lang,up)
     .replace(/<!-- QC-HOMETRY:START -->[\s\S]*?<!-- QC-HOMETRY:END -->/,block=>block.includes('href="#qc-app"')?
       `<!-- QC-HOMETRY:START --><a class="qa-try" href="#qc-app">${icon('stars')}${ask}</a><!-- QC-HOMETRY:END -->`:block)
     .replace(/<!-- QC-GUIDES:START -->[\s\S]*?<!-- QC-GUIDES:END -->/,block=>{
@@ -89,6 +90,8 @@ export function frontPage(raw:string,lang:string){
 
 export function writeFrontPages(out:string){
   const base=path.resolve('scripts/guides/front');
+  for(const name of ['er.webp','rosymorn-monastery.webp'])
+    fs.copyFileSync(path.join('public/folio',name),path.join(out,'assets',name));
   for(const name of ['dusk.webp','dusk-small.webp','front.js','front.css'])
     fs.copyFileSync(path.join(base,name),path.join(out,'assets',name));
   for(const lang of Object.keys(copy)){

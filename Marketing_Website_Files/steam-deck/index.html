@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Install Quest Compendium on Steam Deck</title>
-  <meta name="description" content="Install the Quest Compendium AI game guide on your Steam Deck: install it by URL in Decky Loader. Talk to it from the Quick Access menu without leaving your game.">
+  <meta name="description" content="Install the Quest Compendium AI game guide on your Steam Deck through DeckyHub or by URL in Decky Loader. Talk to it from the Quick Access menu without leaving your game.">
   <link rel="canonical" href="https://questcompendium.com/steam-deck/">
   <meta name="theme-color" content="#07070a">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
@@ -16,8 +16,8 @@
   <meta property="og:site_name" content="Quest Compendium">
   <meta property="og:url" content="https://questcompendium.com/steam-deck/">
   <meta property="og:title" content="Install Quest Compendium on Steam Deck">
-  <meta property="og:description" content="An AI game guide in your Steam Deck's Quick Access menu. Install it by URL in Decky Loader.">
-  <meta property="og:image" content="https://questcompendium.com/steam-deck/img/panel.jpg">
+  <meta property="og:description" content="An AI game guide in your Steam Deck's Quick Access menu. Use DeckyHub or install by URL in Decky Loader.">
+  <meta property="og:image" content="https://questcompendium.com/steam-deck/img/ask.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@QuestCompend">
   <link rel="stylesheet" href="/assets/site.css">
@@ -28,8 +28,19 @@
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     a:focus-visible, button:focus-visible { outline: 2px solid #a87ffb; outline-offset: 3px; border-radius: 6px; }
     .qc-pixel { image-rendering: pixelated; }
+    .deck-start{background:linear-gradient(125deg,#241d3a,#131321);border:1px solid #504268;border-radius:20px;color:#e9e5f4;padding:clamp(18px,4vw,32px);margin-bottom:28px}
+    .deck-start h2{color:#fff;font-size:1.25rem;font-weight:700;margin-bottom:6px}
+    .deck-links{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;margin-top:20px;font-weight:600}
+    html .deck-links a{color:#e1d5ff}
+    html .deck-links a:first-child,#deck-copy{background:#c9b3ff;color:#171127;border-radius:24px;display:inline-block;padding:10px 18px;font-weight:700}
+    html .deck-links a:first-child:hover,#deck-copy:hover{background:#ebdeff}
+    .deck-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:550px;margin:0 auto 40px;gap:16px;text-align:center}
+    .deck-shots img{border-radius:12px;width:100%;margin-bottom:10px;border:1px solid #8171ab70}
+    .deck-shots figcaption{font-size:.95rem;font-weight:600}
+    #deck-copy{margin-bottom:16px}
+    #deck-copy[hidden]{display:none}
   </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Install Quest Compendium on Steam Deck","totalTime":"PT5M","step":[{"@type":"HowToStep","name":"Install Decky Loader","url":"https://questcompendium.com/steam-deck/#decky"},{"@type":"HowToStep","name":"Install Quest Compendium by URL in Decky's Developer settings","url":"https://questcompendium.com/steam-deck/#install"},{"@type":"HowToStep","name":"Open Quest Compendium from the Quick Access menu","url":"https://questcompendium.com/steam-deck/#first-steps"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Install Quest Compendium on Steam Deck","totalTime":"PT5M","step":[{"@type":"HowToStep","name":"Install Decky Loader","url":"https://questcompendium.com/steam-deck/#decky"},{"@type":"HowToStep","name":"Install Quest Compendium through DeckyHub or by URL","url":"https://questcompendium.com/steam-deck/#install"},{"@type":"HowToStep","name":"Open Quest Compendium from the Quick Access menu","url":"https://questcompendium.com/steam-deck/#first-steps"}]}</script>
 </head>
 <body id="top" class="antialiased pb-12">
   <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 bg-[#a87ffb] text-black font-bold px-4 py-2 rounded-full">Skip to content</a>
@@ -53,15 +64,22 @@
     <header class="pt-12 pb-8">
       <p class="text-sm font-semibold text-[#a87ffb] mb-2">Steam Deck</p>
       <h1 class="text-3xl sm:text-4xl font-bold text-white mb-4">Install Quest Compendium on your Steam Deck</h1>
-      <p class="text-zinc-400 text-lg">An AI game guide in the Quick Access menu. Press <strong class="text-white">A</strong> and say what you need: it looks at your game, and the game's narrator answers out loud while the words appear. Track steps in the Quest Log and get help with achievements. About five minutes to set up.</p>
+      <p class="text-zinc-400 text-lg">Ask by voice or text in Quick Access. Include a screenshot to show where you’re stuck, then check off the answer one step at a time. You can start as a guest.</p>
     </header>
 
-    <!-- Video slot: Noah's 60-second install video goes here (a YouTube link, or a <video> with a poster). -->
-
-    <!-- (panel.jpg, the Nov 16 panel with Help me here, left the page Dec 3 2026: a new capture of the Talk tab goes here.) -->
-    <figure class="mb-12" style="max-width:420px;margin-left:auto;margin-right:auto">
-      <img src="img/answer.jpg" alt="An answer on the Steam Deck, with the wiki pages it came from" class="w-full rounded-xl border border-white/10" loading="lazy" width="720" height="450">
-    </figure>
+    <section class="deck-start">
+      <h2>Already use DeckyHub?</h2>
+      <p>Open <strong>Discover</strong> on your Deck and search for <strong>Quest Compendium</strong>. Choose the listing by <strong>TuriusX</strong> and select <strong>Install</strong>. Then skip to <a href="#first-steps" style="color:inherit;text-decoration:underline">First steps</a>.</p>
+      <div class="deck-links">
+        <a href="https://deckyhub.com/plugins/quest-compendium-decky.html">View on DeckyHub ↗</a>
+        <a href="#install">Install by URL ↓</a>
+        <a href="#decky">New to Decky? ↓</a>
+      </div>
+    </section>
+    <div class="deck-shots">
+      <figure><a href="img/ask.png"><img src="img/ask.png" alt="Quest Compendium’s Ask panel on Steam Deck" width="640" height="1000"></a><figcaption>Ask in Quick Access</figcaption></figure>
+      <figure><a href="img/quest-log.png"><img src="img/quest-log.png" alt="Steps in the Steam Deck Quest Log" width="640" height="1044"></a><figcaption>Track your next steps</figcaption></figure>
+    </div>
 
     <section id="decky" class="mb-12">
       <h2 class="text-2xl font-bold text-white mb-3">1. Install Decky Loader</h2>
@@ -75,13 +93,35 @@
 
     <section id="install" class="mb-12">
       <h2 class="text-2xl font-bold text-white mb-3">2. Install Quest Compendium</h2>
+      <p class="text-zinc-400 mb-3">DeckyHub is an independent catalog for Decky Loader. If you don’t use it, install directly from our GitHub release with the steps below.</p>
       <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
         <ol class="text-zinc-400 space-y-2 list-decimal list-inside mb-3">
           <li>Open the Quick Access menu (the <strong class="text-white">⋯</strong> button), then Decky (the plug icon), then the settings cog.</li>
           <li>Turn on <strong class="text-white">Developer Mode</strong>.</li>
           <li>Open <strong class="text-white">Developer</strong>, choose <strong class="text-white">Install Plugin from URL</strong> and enter:</li>
         </ol>
-        <code class="block text-xs bg-black/40 border border-white/10 rounded-lg p-3 text-zinc-300 break-all select-all mb-3">https://github.com/TuriusX/Quest-Compendium-Decky/releases/latest/download/quest-compendium-decky.zip</code>
+        <code id="deck-url" class="block text-xs bg-black/40 border border-white/10 rounded-lg p-3 text-zinc-300 break-all select-all mb-3">https://github.com/TuriusX/Quest-Compendium-Decky/releases/latest/download/quest-compendium-decky.zip</code>
+        <button type="button" id="deck-copy" hidden>Copy install URL</button>
+        <span role="status" id="deck-status"></span>
+        <script>
+          (function(){
+            const btn=document.getElementById('deck-copy'), url=document.getElementById('deck-url'), status=document.getElementById('deck-status');
+            btn.hidden=false;
+            btn.addEventListener('click',async()=>{
+              try{
+                await navigator.clipboard.writeText(url.textContent.trim());
+                status.textContent=' URL copied';
+              }catch{
+                const range=document.createRange();
+                range.selectNodeContents(url);
+                const selection=window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                status.textContent=' Copy the selected address manually.';
+              }
+            });
+          })();
+        </script>
         <p class="text-sm text-zinc-400">Already installed? Open <strong class="text-white">Settings</strong> in Quest Compendium and select <strong class="text-white">Check for updates</strong>. If a new version is available, select <strong class="text-white">Update now</strong> and confirm in Decky. You can also reinstall using the same address above.</p>
       </div>
     </section>
@@ -101,7 +141,7 @@
     <section class="mb-12">
       <h2 class="text-2xl font-bold text-white mb-3">Good to know</h2>
       <ul class="text-zinc-400 space-y-2 list-disc list-inside">
-        <li>Nothing leaves your Deck until you ask or talk. Then your question (or what you said) and, with screenshots on in Settings, one screenshot go to Quest Compendium's server.</li>
+        <li>When you ask, the server receives your question and, if enabled, a screenshot. The plugin also reports setup and usage milestones, such as the first question, separately from the question content.</li>
         <li>It doesn't need root, and it never reads your Steam login. Your achievements are read from Steam's own files on the Deck, so your profile doesn't need to be public.</li>
         <li>The full source is on <a href="https://github.com/TuriusX/Quest-Compendium-Decky" target="_blank" rel="noopener noreferrer" class="text-[#a87ffb] hover:text-white">GitHub</a>, with the privacy and security notes.</li>
         <li>Your questions and Talk follow you between the Deck, the desktop app and the web app once your account is linked. One Premium plan works on all three. <a href="/#pricing" class="text-[#a87ffb] hover:text-white">See pricing</a>.</li>

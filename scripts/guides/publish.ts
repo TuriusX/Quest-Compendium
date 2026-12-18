@@ -13,6 +13,7 @@
  */
 import { illustratedGuide } from './illustrated';
 import { writeFrontPages } from './front';
+import { guideActions } from './front/demo';
 import { MINE_HREF_JS } from './continueLink';
 import { recordFits } from './entryIds';
 import fs from 'fs';
@@ -800,8 +801,7 @@ function page(opts: { title: string; description: string; depth: number; canonic
 const cta = (up: string, game: string) => `
   <div class="qc-site-only mt-10 rounded-2xl border border-[#a87ffb]/30 bg-gradient-to-br from-[#a87ffb]/15 to-transparent p-6">
     <h2 class="text-lg font-bold text-white mb-1">${esc(ui('ctaTitle', { game }))}</h2>
-    <p class="text-zinc-300 text-sm mb-4">${esc(ui('ctaBody'))}</p>
-    <a href="${up}${LP}index.html?from=guide#download" class="inline-block bg-[#a87ffb] text-black font-bold px-5 py-2 rounded-full hover:bg-white">${esc(ui('ctaButton'))}</a>
+    ${guideActions(LANG,up,game)}
   </div>`;
 
 const ICON = {

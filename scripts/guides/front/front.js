@@ -38,3 +38,55 @@
   window.addEventListener('resize',update);
   update();
 })();
+
+// A local, illustrated walkthrough. Only load an image after a player chooses a demo.
+;(()=>{
+  const dialog=document.getElementById('qc-trial'), open=document.querySelector('.trial-open');
+  if(!dialog?.showModal || !open) return;
+  const games=dialog.querySelectorAll('[data-game]');
+  const scenes=dialog.querySelectorAll('[data-scene]');
+  function choose(game){
+    for(const button of games) button.setAttribute('aria-pressed',String(button.dataset.game===game));
+    for(const scene of scenes){
+      scene.hidden=scene.dataset.scene!==game;
+      const img=scene.querySelector('img');
+      if(!scene.hidden && !img.hasAttribute('src')) img.src=img.dataset.src;
+    }
+    dialog.scrollTop=0;
+  }
+  for(const button of games) button.onclick=()=>choose(button.dataset.game);
+  for(const scene of scenes){
+    const reveal=scene.querySelector('[data-reveal]'), answer=scene.querySelector('[data-answer]');
+    reveal.onclick=()=>{
+      reveal.hidden=true;
+      answer.hidden=false;
+      answer.focus({preventScroll:true});
+      if(answer.getBoundingClientRect().top>dialog.getBoundingClientRect().bottom-85)
+        answer.scrollIntoView({block:'nearest'});
+    };
+    scene.onchange=()=>{
+      const done=scene.querySelectorAll('input:checked').length;
+      scene.querySelector('[aria-live]').textContent=done+' / '+scene.querySelectorAll('input').length;
+    };
+  }
+  function start(game){
+    choose(game);
+    if(!dialog.open) dialog.showModal();
+    dialog.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  }
+  const deepLink=()=>location.hash.match(/^#demo-(elden|bg3)$/)?.[1];
+  function follow(){
+    const game=deepLink();
+    if(game) start(game);
+    else if(dialog.open) dialog.close();
+  }
+  open.hidden=false;
+  open.onclick=()=>start('elden');
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{
+    if(deepLink()) history.replaceState(history.state,'',location.pathname+location.search);
+    open.focus({preventScroll:true});
+  });
+  window.addEventListener('hashchange',follow);
+  follow();
+})();
