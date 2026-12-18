@@ -1,7 +1,7 @@
 // Run: npm run test:sync   (or: npx tsx tests/worthOnDemand.test.ts)
 // "Worth getting here" on demand (Nov 15 2026): any game, guide or not.
 import assert from "node:assert/strict";
-import { mainArea, ASKS_WHATS_WORTH, allEntries, areaSlug } from "../worthOnDemand";
+import { mainArea, ASKS_WHATS_WORTH, allEntries, areaSlug, hasLogPage } from "../worthOnDemand";
 import { freeLocatePrompt, parseFreeLocateReply, isConfident, seenTextNamesArea } from "../locateMe";
 import { applyWorth, finish, type GameRecord } from "../scripts/guides/records";
 
@@ -10,6 +10,13 @@ function test(name: string, fn: () => void) {
   try { fn(); passed++; console.log("PASS  " + name); }
   catch (e: any) { console.log("FAIL  " + name + "   -> " + String(e.message).split("\n")[0]); process.exitCode = 1; }
 }
+
+test("the log can use a published area under its normalized address", () => {
+  const pages = [{ slug: "hollow" }];
+  for (const name of ["The Hollow", "Hollow", "Hollow, Arron"]) assert.ok(hasLogPage(areaSlug(name), pages));
+  assert.ok(!hasLogPage(areaSlug("Hollow Tree"), pages));
+  assert.ok(!hasLogPage("hollow", undefined));
+});
 
 test("an area is the main place, without its detail", () => {
   assert.equal(mainArea("South Figaro, Relic Shop"), "South Figaro");

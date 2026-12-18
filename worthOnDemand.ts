@@ -332,11 +332,18 @@ export async function topUpFromAnswer(a: AreaRef | null, facts: { subject?: stri
  * The area's facts (areaFacts) with its status, for the app. Its achievements whatever the list's status (Dec 2 2026:
  * achievement help, achievementHelp.ts, places achievements in any game's areas, with or without a worth list).
  */
+// A normalized address can match a published page even when the literal name
+// did not ("The Hollow" vs "Hollow"). Keep fill versions and tickets untouched.
+export function hasLogPage(slug: string, areas?: { slug: string }[]) {
+  return !!areas?.some(area => area.slug === slug);
+}
+
 async function factsFor(a: AreaRef, status: WorthStatus | 'limited', log?: {place:string;lang:string}) {
   if (log) {
     // Keep "missing" intact for existing one-time tickets. Having guide items does
     // not mean an area pass has run, and opening the log never starts one.
-    const facts = await areaFacts(a.key,a.slug,{...log,guided:a.guided}).catch(()=>null);
+    const guided = a.guided || hasLogPage(a.slug, (await guideAreasByKey(a.key).catch(() => null))?.areas);
+    const facts = await areaFacts(a.key, a.slug, { ...log, guided }).catch(() => null);
     return {key:a.key,slug:a.slug,name:a.name,status,log:1,...(facts || {})};
   }
   const facts: any = await areaFacts(a.key, a.slug).catch(() => null);
