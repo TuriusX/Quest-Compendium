@@ -232,9 +232,12 @@ export async function runAuditWork(max: number, upkeepMax = max): Promise<{ line
   // Google (the queue's front items), nothing else, from that month's pipeline cap.
   const after = month() > AUDIT_MONTH;
   if (month() !== AUDIT_MONTH && !after && !process.env.AUDIT_FORCE) return none;
-  // A new weekly Search Console pull: pages that now get impressions join the front (frontTraffic).
+  // Refresh the verification queue when the weekly report or the daily protection list changes.
   {
-    const pulled = Number(((await db().collection('system').doc('searchConsolePages').get()).data() as any)?.pulledAt || 0);
+    const { TRAFFIC_DOC } = await import('./searchHold');
+    const system = db().collection('system');
+    const pulled = Math.max(Number((await system.doc('searchConsolePages').get()).data()?.pulledAt || 0),
+      Number((await system.doc(TRAFFIC_DOC).get()).data()?.changedAt || 0));
     const cur: any = (await ref().get()).data() || {};
     if (pulled && Number(cur.frontPulledAt || 0) < pulled) {
       try { await frontTraffic(false, pulled); } catch (e: any) { console.warn(`front of the queue not refreshed: ${e?.message}`); }
@@ -385,15 +388,13 @@ export async function upkeepQueue(old: Work[]): Promise<Work[]> {
 
 /**
  * Unchecked pages people find in Google go first (owner, Nov 7 2026, roadmap 27; kept first after November): the
- * queue's items for live unchecked pages with HOLD_IMPRESSIONS (10) or more search impressions in the last window, most
+ * queue's items for live unchecked pages with a click or 10+ search impressions in either window, most
  * impressions first, marked front, ahead of the rest; such a page not queued at all is added as a re-verification.
- * Pages under that are kept out of Google until verified instead (searchHold.ts). Run again by itself after each
- * weekly Search Console pull (runAuditWork). The work done stays as it was.
+ * Refresh after the weekly pull or a change in the daily list. Preserve completed work.
  */
 export async function frontTraffic(dry: boolean, pulledAt = 0): Promise<{ line: string; first: Work[] }> {
-  const { HOLD_IMPRESSIONS } = await import('./searchHold');
-  const { loadPageStats } = await import('./pageStats');
-  const stats = await loadPageStats();
+  const { hasTraffic, loadHoldState } = await import('./searchHold');
+  const { stats } = await loadHoldState();
   const st: any = (await ref().get()).data() || {};
   const next = Number(st.next || 0);
   const old: Work[] = st.queue || [];
@@ -402,7 +403,7 @@ export async function frontTraffic(dry: boolean, pulledAt = 0): Promise<{ line: 
     if (g.id.includes('--')) continue;
     for (const d of (await g.ref.collection('areas').where('status', '==', 'published').get()).docs) {
       const n = Number(stats[`${g.id}/${d.id}`]?.[0]) || 0;
-      if ((d.data() as any).verified === false && n >= HOLD_IMPRESSIONS) want.set(`${g.id}/${d.id}`, n);
+      if ((d.data() as any).verified === false && hasTraffic(stats[`${g.id}/${d.id}`])) want.set(`${g.id}/${d.id}`, n);
     }
   }
   const isFront = (w: Work) => (w.kind === 'walkthrough' || w.kind === 'reverify') && want.has(`${w.key}/${w.ref}`);
@@ -414,7 +415,7 @@ export async function frontTraffic(dry: boolean, pulledAt = 0): Promise<{ line: 
   const rest = later.filter((w) => !isFront(w)).map(({ front: _f, ...w }) => w);
   const queue = [...old.slice(0, next), ...first, ...rest];
   if (!dry) await ref().set({ queue, frontPulledAt: pulledAt || Date.now() }, { merge: true });
-  return { first, line: `Front of the queue: ${first.length} unchecked page(s) with ${HOLD_IMPRESSIONS}+ impressions (${front.length} moved up, ${added.length} added), ${first.reduce((n, w) => n + (w.impressions || 0), 0)} impressions; queue from item ${next}: ${queue.length - next} item(s).` };
+  return { first, line: `Front of the queue: ${first.length} unchecked page(s) with clicks or substantial impressions (${front.length} moved up, ${added.length} added), ${first.reduce((n, w) => n + (w.impressions || 0), 0)} impressions; queue from item ${next}: ${queue.length - next} item(s).` };
 }
 
 async function main() {

@@ -3505,7 +3505,7 @@ async function main() {
     fs.writeFileSync(path.join(OUT, 'llms.txt'), lines.join('\n'));
     console.log(`llms.txt: ${byName.length} guides.`);
   }
-  console.log(`Kept out of Google until verified (searchHold.ts): ${HELD.size} unchecked page(s) with under ${HOLD_IMPRESSIONS} impressions, noindex and out of the sitemap.`);
+  console.log(`Kept out of Google until verified (searchHold.ts): ${HELD.size} unchecked page(s) with no clicks and under ${HOLD_IMPRESSIONS} impressions, noindex and out of the sitemap.`);
   if (!PREVIEW && HOLD) {
     // New pages' first-seen day, and (a full publish) tonight's count for Monday's summary.
     // Only tonight's new pages are added, each as its own field: writing the map itself with merge replaced the stored

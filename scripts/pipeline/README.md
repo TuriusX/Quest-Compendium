@@ -4,6 +4,26 @@ Keeps the guides growing on its own: finds games worth a guide, builds, upgrades
 monthly budget, rebuilds the website, deploys it to Netlify, and posts a summary to Discord. The logic is in
 `run.ts` (read its header for what it does and every setting).
 
+## Google Web traffic
+
+The daily job checks Search Console before budgeted work. It skips this step in dry runs and when the
+pipeline is disabled. The check uses the existing read-only Search Console access and makes no AI calls.
+It compares clicks and impressions separately with the median of the previous seven completed Pacific
+days. A drop of at least 50% triggers a warning when the median is at least 10 clicks or 100 impressions.
+Yesterday's preliminary numbers are labelled separately. Today is excluded. Missing days, reports more
+than three days behind and failed reads need attention. A prolonged decline retains its pre-drop baseline.
+
+The daily summary includes the result. The latest successful check in `system/searchTraffic` includes
+28 days of daily totals and a map of guide pages with at least one click or ten impressions. This uses
+page totals because Google omits anonymized queries from the weekly query report. Either report can
+protect a published page from automatic exclusion. Drafts and guides held after review remain excluded.
+When the eligibility list changes, the normal publish and verification queues pick up the change.
+Monitoring never initiates a paid rebuild. A failed fetch leaves the saved snapshot intact.
+
+For a read-only check on Cloud Run, use the job argument override
+`--args=tsx,scripts/pipeline/searchTraffic.ts`. Append `,--save` only to store a new snapshot and
+mark changed eligibility for publication. This standalone command never posts a message or deploys.
+
 ## Try it on your PC first
 
     npx tsx scripts/pipeline/run.ts --dry-run     # shows what it would do, changes nothing

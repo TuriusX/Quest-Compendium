@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { pageRefOf, summarise, isStriking, HIGH_IMPRESSIONS } from "../scripts/pipeline/searchConsole";
 import { parseQueryFixLines, applyQueryFixes } from "../scripts/guides/queryRepair";
 import { compactPageStats, statOf } from "../scripts/guides/pageStats";
+import { isHeld, protectedStats } from "../scripts/guides/searchHold";
+import { assessTraffic, trafficPages } from "../scripts/pipeline/searchTraffic";
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -93,6 +95,54 @@ test("the page map stays under the size limit, dropping the pages with the fewes
   assert.equal(map["a-very-long-guide-key-for-the-size-test/page-number-4999"], undefined);
   // The real limit holds every guide page with room to spare (the site has about 2,500 English pages).
   assert.equal(Object.keys(compactPageStats(many)).length, 5000);
+});
+
+test("Daily traffic protects low-volume clicks and anonymous searches without double counting", () => {
+  const row = (path: string, clicks: number, impressions: number) =>
+    ({ keys: ["https://questcompendium.com/" + path], clicks, impressions, position: 9 });
+  const daily = trafficPages([row("guides/g/a/", 1, 1), row("guides/g/b/", 0, 7), row("es/guides/g/b/", 0, 3),
+    row("guides/g/c/", 0, 9), row("guides/g/", 10, 100)]);
+  assert.deepEqual(daily, { "g/a": [1, 1, 9], "g/b": [10, 0, 9] });
+  const stats = protectedStats({ "g/a": [1, 1, 9], "g/d": [3, 1, 8] }, daily);
+  assert.equal(stats["g/a"][1], 1);
+  const old = Date.UTC(2026, 8, 1), now = Date.UTC(2026, 11, 17);
+  const state = { firstSeen: { "g/a": old, "g/b": old, "g/c": old, "g/d": old, "g/new": now },
+    windowStart: Date.UTC(2026, 10, 15), stats };
+  for (const slug of ["a", "b", "d", "new"]) assert.equal(isHeld(state, "g", slug, false, now), false);
+  assert.equal(isHeld(state, "g", "c", false, now), true);
+  assert.equal(isHeld(state, "g", "c", true, now), false);
+});
+
+const baseline = Array.from({ length: 8 }, (_, i) => ({ date: "2026-12-" + (10+i), clicks: 100, impressions: 21000, position: 8 }));
+test("A provisional collapse is marked separately from completed days", () => {
+  const days = [...baseline, { date: "2026-12-18", clicks: 0, impressions: 243, position: 17.6 }];
+  const result = assessTraffic(days, "2026-12-18", "2026-12-18");
+  assert.equal(result.latest.date, "2026-12-17");
+  assert.equal(result.warning, true);
+  assert.match(result.line, /preliminary/);
+  assert.equal(assessTraffic(days, "2026-12-18").warning, true);
+  assert.equal(assessTraffic(baseline, "2026-12-17").warning, false);
+});
+test("A delayed or missing date does not turn into a zero-click day", () => {
+  const result = assessTraffic(baseline, "2026-12-21");
+  assert.equal(result.warning, true);
+  assert.doesNotMatch(result.line, /\b0 clicks/);
+  assert.throws(() => assessTraffic([], "2026-12-21"));
+});
+test("Clicks and impressions alert independently against seven completed days", () => {
+  for (const drop of [{ clicks: 50 }, { impressions: 10500 }]) {
+    const days = [...baseline, { ...baseline[0], date: "2026-12-18", ...drop }];
+    assert.ok(assessTraffic(days, "2026-12-18").warning);
+  }
+});
+
+test("A week of losses cannot reset the comparison to zero and report a false recovery", () => {
+  const low = baseline.map(day => ({ ...day, clicks: 0, impressions: 243 }));
+  const prior = { clicks: 100, impressions: 21000 };
+  const result = assessTraffic(low, "2026-12-17", undefined, prior);
+  assert.ok(result.warning);
+  assert.deepEqual(result.incident, prior);
+  assert.equal(assessTraffic(baseline, "2026-12-17", undefined, prior).incident, null);
 });
 
 console.log(`\n${passed} tests passed`);

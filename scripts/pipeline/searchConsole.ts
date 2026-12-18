@@ -105,8 +105,8 @@ export const isStriking = (p: { position: number; impressions: number }) => p.po
 
 // ---------------------------------------------------------------- Search Console API
 
-export async function token(): Promise<string> {
-  const r = await fetch(`http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token?scopes=${encodeURIComponent(SCOPE)}`, { headers: { 'Metadata-Flavor': 'Google' } });
+export async function token(signal?: AbortSignal): Promise<string> {
+  const r = await fetch(`http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token?scopes=${encodeURIComponent(SCOPE)}`, { signal, headers: { 'Metadata-Flavor': 'Google' } });
   if (!r.ok) throw new Error(`no token from the metadata server (HTTP ${r.status}): this runs on Cloud Run`);
   return String((await r.json()).access_token || '');
 }

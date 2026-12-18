@@ -90,6 +90,7 @@ import { searchMonth, pipelineSearchRoom, pipelineShare, PLAYER_MONTHLY, searchB
 import { spendReport } from './spendAlert';
 import { FieldPath } from 'firebase-admin/firestore';
 import { postDiscord, summaryText } from './summary';
+import { refreshSearchTraffic } from './searchTraffic';
 import { pendingLine } from '../guides/illustrated/editorial';
 import { waitForGuideLock, isRefusal, lockedLine, SITE_LOCK } from '../guides/guideLock';
 import { apiLimits, searchesToday, pipelineRoom, searchDayLine } from '../../apiLimits';
@@ -244,6 +245,17 @@ async function main() {
   if (!enabled) {
     console.log('The guide pipeline is switched off (system/pipeline.enabled is false). Nothing to do.');
     process.exit(0);
+  }
+
+  // Always check traffic before the budgeted work, even if there is no remaining AI budget.
+  if (!DRY) {
+    try {
+      RUN.head.push(await refreshSearchTraffic(true));
+    } catch {
+      const warning = '⚠️ Google Web traffic check failed. Review the publisher logs and Search Console.';
+      console.warn(warning);
+      RUN.head.push(warning);
+    }
   }
 
   // ---- 1. candidates ----
