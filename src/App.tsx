@@ -43,6 +43,7 @@ import { playBlipSound } from './utils/audio';
 import { samePlace, placeAfterMove, singleArea, dropDoingIfMoved } from './utils/placeName';
 import { addDone, doneForRequest, areaMovedPast, endedFight, type DoneKind } from './utils/progressMemory';
 import { watchPlan, stopWatchingPlan } from './utils/billing';
+import { localTabKeys, saveLocalTabs } from './utils/localTabs';
 import { useCloudSync } from './hooks/useCloudSync';
 import { recordTombstone } from './hooks/tabMerge';
 import pixelSceneUrl from './pixel-scene.png';
@@ -3157,19 +3158,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     if (isInitializing) return;
 
     try {
-      if (user?.isGuest) {
-        localStorage.setItem('quest_guest_tabs', JSON.stringify(legacyTabs));
-      } else if (user && !user.isGuest) {
-        localStorage.setItem(`quest_compendium_tabs_${user.uid}`, JSON.stringify(legacyTabs));
-        localStorage.setItem('quest_compendium_tabs', JSON.stringify(legacyTabs));
-      } else {
-        const isGuestSaved = typeof window !== 'undefined' && Boolean(localStorage.getItem('quest_guest_session'));
-        if (isGuestSaved) {
-          localStorage.setItem('quest_guest_tabs', JSON.stringify(legacyTabs));
-        } else {
-          localStorage.setItem('quest_compendium_tabs', JSON.stringify(legacyTabs));
-        }
-      }
+      const guest = !user && !!localStorage.getItem('quest_guest_session');
+      saveLocalTabs(localStorage, legacyTabs, localTabKeys(user, guest));
     } catch {}
   }, [legacyTabs, user, isInitializing]);
 
@@ -4228,14 +4218,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
 
     // Immediately persist remaining tabs locally
     try {
-      if (user?.isGuest) {
-        localStorage.setItem('quest_guest_tabs', JSON.stringify(remaining));
-      } else if (user && !user.isGuest) {
-        localStorage.setItem(`quest_compendium_tabs_${user.uid}`, JSON.stringify(remaining));
-        localStorage.setItem('quest_compendium_tabs', JSON.stringify(remaining));
-      } else {
-        localStorage.setItem('quest_compendium_tabs', JSON.stringify(remaining));
-      }
+      saveLocalTabs(localStorage, remaining, localTabKeys(user, !user && !!localStorage.getItem('quest_guest_session')));
     } catch {}
 
     // Trigger immediate flush of tab deletion to cloud

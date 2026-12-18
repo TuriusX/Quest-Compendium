@@ -1,3 +1,4 @@
+import { localTabKeys, saveLocalTabs } from '../utils/localTabs';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { deviceTimeZone } from '../utils/answerModel';
 import { appSource } from '../utils/source';
@@ -159,10 +160,7 @@ export function useCloudSync(
       if (outcome.localChanged && localDataRef.current.tabs === startTabs) {
         setLocalGameTabs(outcome.merged.tabs);
         try {
-          const json = JSON.stringify(outcome.merged.tabs);
-          localStorage.setItem(`quest_compendium_tabs_${uid}`, json);
-          localStorage.setItem('quest_compendium_tabs', json);
-          localStorage.setItem('quest_compendium_tabs_backup', json);
+          saveLocalTabs(localStorage, outcome.merged.tabs, [...localTabKeys({ uid }), 'quest_compendium_tabs_backup']);
         } catch {}
       }
       writeTombstones(outcome.merged.deleted);
@@ -577,10 +575,7 @@ export function useCloudSync(
               setLocalGameTabs(outcome.merged.tabs);
               addEvent('TABS_MERGED_LOCAL', `${outcome.reason}; applied to local state`);
               try {
-                const json = JSON.stringify(outcome.merged.tabs);
-                localStorage.setItem(`quest_compendium_tabs_${user.uid}`, json);
-                localStorage.setItem('quest_compendium_tabs', json);
-                localStorage.setItem('quest_compendium_tabs_backup', json);
+                saveLocalTabs(localStorage, outcome.merged.tabs, [...localTabKeys({ uid: user.uid }), 'quest_compendium_tabs_backup']);
               } catch {}
             }
             writeTombstones(outcome.merged.deleted);
