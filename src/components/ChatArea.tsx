@@ -1,3 +1,4 @@
+import { chatPage } from '../utils/chatPage';
 import { spokenAnswer, speechChunks } from '../utils/spokenAnswer';
 import { useFolio, Banner, ModeGlyph, Research } from '../Folio';
 import { FirstAsk } from './FirstAsk';
@@ -371,6 +372,10 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     }, 150);
     return () => clearTimeout(id);
   }, [latestAnswerId]);
+  // Only the display is paged. Search, account sync, screenshots and model context
+  // continue to use the entire original conversation.
+  const [selected, selectPage] = useState<{turn: string; id: string} | null>(null);
+  const scrollTarget = useRef('');
   // A saved answer picked on the quest log, or an answer found by the search: the conversation (the Ask tab) scrolls to
   // it and it flashes. (A game just opened draws first: it's looked for over a few frames.)
   useEffect(() => {
@@ -378,16 +383,26 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       const id = String((e as CustomEvent).detail?.id || '');
       if (!id) return;
       setMode('ask');
+      scrollTarget.current = id;
       let tries = 0;
       const look = () => {
+        if (scrollTarget.current !== id) return;
         const el = document.querySelector<HTMLElement>(`[data-msg-id="${CSS.escape(id)}"]`);
         if (el) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.classList.add('qc-flash'); setTimeout(() => el.classList.remove('qc-flash'), 1600); }
-        else if (tries++ < 20) requestAnimationFrame(look);
+        else if (tries++ < 20) {
+          const tab = activeTabRef.current;
+          if (tab?.messages.some(m => m.id === id)) {
+            const last = tab.messages.at(-1);
+            const turn = tab.id + '/' + (last?.id || '') + '/' + (last?.role || '');
+            selectPage(prev => prev?.turn === turn && prev.id === id ? prev : {turn, id});
+          }
+          requestAnimationFrame(look);
+        }
       };
       requestAnimationFrame(look);
     };
     window.addEventListener('qc-scroll-to-msg', on);
-    return () => window.removeEventListener('qc-scroll-to-msg', on);
+    return () => { scrollTarget.current = ''; window.removeEventListener('qc-scroll-to-msg', on); };
   }, []);
   // The question box's text lives in AskTextarea (typing never re-renders the conversation); this reads and sets it.
   const askRef = useRef<AskTextareaHandle>(null);
@@ -1638,6 +1653,22 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     return null;
   })();
   const isDesktopApp = typeof window !== 'undefined' && !!(window as any).electronAPI;
+  const historyRows = activeTab?.messages ?? [];
+  const paged = isDesktopApp && !isCompanion() && historyRows.length > 2 && !firstAsk;
+  const page = paged ? chatPage(historyRows, selected?.turn === turnKey ? selected.id : undefined)
+    : { start: 0, end: historyRows.length };
+  const atLatest = page.end === historyRows.length;
+  const showPage = (index: number) => {
+    scrollTarget.current = '';
+    selectPage({turn: turnKey, id: historyRows[index].id});
+    requestAnimationFrame(() => {
+      const list = chatContainerRef.current;
+      if (!list) return;
+      const stop = list.querySelector<HTMLElement>('[data-pad-stop="answer"]');
+      if (stop) window.dispatchEvent(new CustomEvent('qc-pad-focus', {detail: {el: stop}}));
+      list.scrollTop = 0;
+    });
+  };
   const gameLabel = displayGameName(activeGame?.name || activeTab?.activeSteamGame?.name);
 
   submitRef.current = () => {
@@ -2026,6 +2057,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         />
       )}
 
+      {paged && mode === 'ask' && !isLoading && (
+        <div className="flex shrink-0 items-center gap-4 px-5 py-1 text-xs text-zinc-300 border-b border-white/10">
+          {page.start > 0 && <button type="button" data-pad-stop="history" className="py-1 hover:text-white"
+            onClick={() => showPage(page.start - 1)}>← {t('chat.older')}</button>}
+          {!atLatest && <button type="button" data-pad-stop="history" className="py-1 hover:text-white"
+            onClick={() => showPage(page.end)}>{t('chat.newer')} →</button>}
+          {!atLatest && page.end < chatPage(historyRows).start && <button type="button" data-pad-stop="history"
+            className="ml-auto py-1 text-[var(--accent-color)]" onClick={() => showPage(historyRows.length - 1)}>{t('chat.latest')}</button>}
+        </div>
+      )}
       {/* Messages List Area */}
       <div 
         ref={chatContainerRef}
@@ -2078,7 +2119,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             </div>
           </div>
         ) : (
-          activeTab.messages.map((msg, msgIndex) => {
+          activeTab.messages.slice(page.start, page.end).map((msg, offset) => {
+            const msgIndex = page.start + offset;
             const isUser = msg.role === 'user';
             const isAudioPlaying = playingAudioId === msg.id;
             const isNoteSaved = savedNoteMessageId === msg.id;
@@ -2670,15 +2712,15 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         )}
 
         {/* A guest's last question today: one card under it (what signing in gives), dismissible for the day. */}
-        {isGuest && onSignIn && !isLoading && activeTab?.messages?.length && activeTab.messages[activeTab.messages.length - 1].signInNudge ? (
+        {atLatest && isGuest && onSignIn && !isLoading && activeTab?.messages?.length && activeTab.messages[activeTab.messages.length - 1].signInNudge ? (
           <SignInCard onSignIn={onSignIn} pro={quota?.signedInPro} fast={quota?.signedInFlash} />
         ) : null}
         {/* The web app: the desktop and Steam Deck card under an answer (GetAppCard.tsx). */}
-        {!isDesktopApp && !isLoading && activeTab?.messages?.length && activeTab.messages[activeTab.messages.length - 1].getAppNudge ? (
+        {atLatest && !isDesktopApp && !isLoading && activeTab?.messages?.length && activeTab.messages[activeTab.messages.length - 1].getAppNudge ? (
           <GetAppCard />
         ) : null}
         {/* A free player out of questions: the Premium card under the limit message (not a pop-up), dismissible for the day. */}
-        {!isGuest && onOpenPremium && !isLoading && quota?.isPremium !== true && activeTab?.messages?.length && activeTab.messages[activeTab.messages.length - 1].premiumNudge ? (
+        {atLatest && !isGuest && onOpenPremium && !isLoading && quota?.isPremium !== true && activeTab?.messages?.length && activeTab.messages[activeTab.messages.length - 1].premiumNudge ? (
           <PremiumCard onSeePremium={onOpenPremium} />
         ) : null}
 

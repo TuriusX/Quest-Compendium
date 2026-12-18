@@ -1,3 +1,4 @@
+import { refreshSteam, refreshTabSteam, shouldPollSteam } from './utils/steamRefresh';
 import { answerVoice, restoreAnswerVoice } from './utils/answerVoice';
 import { clearLogMarks } from './logMarks';
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
@@ -357,7 +358,13 @@ export default function App() {
   const spaceTabs = useMemo(() => (spaces ? toTabs(spaces, unknownName) : null), [spaces, unknownName]);
   const tabs: GameTab[] = spacesOn && spaceTabs ? spaceTabs : legacyTabs;
   const setTabs: React.Dispatch<React.SetStateAction<GameTab[]>> = useCallback((u: React.SetStateAction<GameTab[]>) => {
-    if (spacesOn && spacesRef.current) setSpaces((cur) => (cur ? applyTabs(cur, typeof u === 'function' ? u(toTabs(cur, unknownName)) : u) : cur));
+    if (spacesOn && spacesRef.current) setSpaces((cur) => {
+      if (!cur) return cur;
+      const before = toTabs(cur, unknownName);
+      const next = typeof u === 'function' ? u(before) : u;
+      // A no-op (notably an unchanged Steam poll) must not rewrite the entire history.
+      return next === before ? cur : applyTabs(cur, next);
+    });
     else setLegacyTabs(u);
   }, [spacesOn, unknownName]);
 
@@ -3210,12 +3217,23 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     fetchProfile();
   }, [settings.steamId]);
 
-    // Fetch Steam achievements and patch notes
+  // Fetch Steam achievements and patch notes
+  const drawerOpen = useRef(false);
+  drawerOpen.current = isAchDrawerOpen;
   useEffect(() => {
     if (!activeGame || !activeTab) return;
     let isMounted = true;
     
-    // Extracted separate function just for polling achievements without fetching news again
+    const desktop = !!(window as any).electronAPI?.fetchAchievementsLocally;
+    const update = (rows: NonNullable<SteamGameData['achievements']>, news?: string[]) => {
+      if (!isMounted) return;
+      if (activeGame.isAutoDetected) {
+        setGlobalActiveGame(prev => prev?.appId === activeGame.appId ? refreshSteam(prev, rows, news) : prev);
+      } else {
+        setTabs(prev => refreshTabSteam(prev, activeTab.id, activeGame, rows, news));
+      }
+    };
+    // Only one request at a time, including the initial load.
     const pollAchievements = async () => {
       try {
         let newAchievements: any = null;
@@ -3234,47 +3252,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           }
         }
 
-        if (isMounted && newAchievements !== null) {
-          // Merge to fix Steam CDN cache desyncs: never revert an unlocked achievement to locked
-          const mergeAchievements = (oldAchs: any[], newAchs: any[]) => {
-            if (!oldAchs || oldAchs.length === 0) return newAchs;
-            return newAchs.map(newAch => {
-              const oldAch = oldAchs.find(a => a.name === newAch.name || a.apiname === newAch.apiname);
-              if (oldAch && oldAch.unlocked && !newAch.unlocked) {
-                return oldAch; 
-              }
-              return newAch;
-            });
-          };
-
-          if (activeGame.isAutoDetected) {
-            setGlobalActiveGame(prev => {
-              if (prev && prev.appId === activeGame.appId) {
-                return { ...prev, achievements: mergeAchievements(prev.achievements || [], newAchievements) } as SteamGameData;
-              }
-              return prev;
-            });
-          } else {
-            setTabs(prev => prev.map(t => {
-              if (t.id === activeTab.id) {
-                const currentAchs = t.activeSteamGame?.achievements || [];
-                return {
-                  ...t,
-                  activeSteamGame: {
-                    ...(t.activeSteamGame?.appId === activeGame.appId ? t.activeSteamGame : {
-                      name: activeGame.name,
-                      appId: activeGame.appId
-                    }),
-                    ...(activeGame.headerImage ? { headerImage: activeGame.headerImage } : {}),
-                    achievements: mergeAchievements(currentAchs, newAchievements),
-                    patchNotes: t.activeSteamGame?.patchNotes || activeGame.patchNotes
-                  }
-                };
-              }
-              return t;
-            }));
-          }
-        }
+        if (newAchievements !== null) update(newAchievements);
       } catch (err) {
         console.error('Failed to poll Steam achievements:', err);
       }
@@ -3318,47 +3296,25 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           }
         }
 
-        if (isMounted) {
-          
-          if (activeGame.isAutoDetected) {
-            setGlobalActiveGame(prev => prev && prev.appId === activeGame.appId ? { ...prev, achievements, patchNotes } as SteamGameData : prev);
-          } else {
-            setTabs(prev => prev.map(t => {
-              if (t.id === activeTab.id) {
-                return {
-                  ...t,
-                  activeSteamGame: {
-                    ...(t.activeSteamGame?.appId === activeGame.appId ? t.activeSteamGame : {
-                      name: activeGame.name,
-                      appId: activeGame.appId
-                    }),
-                    ...(activeGame.headerImage ? { headerImage: activeGame.headerImage } : {}),
-                    achievements,
-                    patchNotes
-                  }
-                };
-              }
-              return t;
-            }));
-          }
-        }
+        update(achievements, patchNotes);
       } catch (err) {
         console.error('Failed to fetch Steam data:', err);
       }
     };
 
-    fetchData();
-    
-    // Dynamically poll for achievements in the background every 15 seconds
+    let busy = true;
+    void fetchData().finally(() => { busy = false; });
     const intervalId = setInterval(() => {
-      pollAchievements();
+      if (busy || !shouldPollSteam(desktop, runningOpen, drawerOpen.current)) return;
+      busy = true;
+      void pollAchievements().finally(() => { busy = false; });
     }, 15000);
 
-    return () => { 
-      isMounted = false; 
+    return () => {
+      isMounted = false;
       clearInterval(intervalId);
     };
-  }, [activeGame?.appId, settings.steamId, activeTab?.id]);
+  }, [activeGame?.appId, activeGame?.isAutoDetected, settings.steamId, activeTab?.id, runningOpen]);
 
   // Handle Sending Message to Server Gemini API
   /** Hide the markers on screen if they're a fight's (they never outlast one turn's worth of play). */

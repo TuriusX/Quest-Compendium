@@ -790,8 +790,8 @@
   /**
    * The glass orb, drawn in WebGL: a translucent violet sphere (the game shows through its body) with a fresnel rim, a
    * sharp highlight, soft made-up reflections (a studio sky and a window; nothing of the real screen is ever captured),
-   * light gathered at the far rim and low inside, and nothing else: clear glass in the theme's colour. It drifts and shimmers at a few
-   * frames a second while resting (it costs next to nothing), at full speed only while the mouse is on it or it morphs.
+   * light gathered at the far rim and low inside, and nothing else: clear glass in the theme's colour. It settles into a still frame both at rest
+   * and under a parked pointer. Voice, unread replies and the card morph wake it again.
    */
   const Glass = (() => {
     const cv = $('orbGl');
@@ -934,14 +934,15 @@
       gl.uniform3fv(U.uTint, tint());
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
-    // Frames: full speed while hovered, easing or morphing; 12 a second while a card waits (the pulse); else 5.
+    // A pointer can sit on the orb throughout a game. Only draw through the hover
+    // transition, then keep the last frame. A waiting card still pulses at 12 fps.
     function tick() {
       timerId = 0; rafId = 0;
       if (!running) return;
       draw();
-      const quick = !!talk || level > 0.01 || think > 0.01 || flash > 0.01 || hoverTo > 0 || Math.abs(hover - hoverTo) > 0.01 || performance.now() < fast;
+      const quick = !!talk || level > 0.01 || think > 0.01 || flash > 0.01 || Math.abs(hover - hoverTo) > 0.01 || performance.now() < fast;
       if (quick) rafId = requestAnimationFrame(tick);
-      else timerId = setTimeout(tick, pulse ? 1000 / 12 : 1000 / 5);
+      else if (pulse) timerId = setTimeout(tick, 1000 / 12);
     }
     function kick() {
       if (!running) return;
@@ -950,7 +951,17 @@
     }
     return {
       init,
-      run(on) { if (on === running) return; running = on; if (on) kick(); else { clearTimeout(timerId); cancelAnimationFrame(rafId); } },
+      run(on) {
+        if (!on) {
+          running = false;
+          clearTimeout(timerId); cancelAnimationFrame(rafId);
+          timerId = rafId = 0;
+          return;
+        }
+        // Repaint after a theme, size or display change even if we're already at rest.
+        running = true;
+        if (!timerId && !rafId) kick();
+      },
       hover(on) { hoverTo = typeof on === 'number' ? on : on ? 1 : 0; kick(); },
       pulse(on) { if (pulse !== !!on) { pulse = !!on; kick(); } },
       fastFor(ms) { fast = performance.now() + ms; kick(); },
@@ -966,6 +977,9 @@
     };
   })();
   Glass.init();
+  window.addEventListener('resize', () => {
+    if (document.body.classList.contains('orbshow') && !O.icon && !document.hidden) Glass.draw();
+  });
 
   // ---- The morph: the orb stretches and flattens into the card, and folds back into it ----------------------------
   let isOpen = false; // the card is out (or opening)

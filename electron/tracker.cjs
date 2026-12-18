@@ -196,7 +196,10 @@ const defaultSpot = (wa, width = 420) => ({ x: wa.x + wa.width - width - 20, y: 
 function setMouse(on) {
   if (!alive() || (typeof mouseOn === 'boolean' && on === mouseOn)) return;
   mouseOn = on;
-  win.setIgnoreMouseEvents(!on, { forward: true });
+  // On Windows forwarding installs a low-level mouse hook even when the
+  // transparent tracker is invisible. The cursor watch already handles entry
+  // and exit independently, just like the orb. Keep desktop input out of IPC.
+  win.setIgnoreMouseEvents(!on);
   console.log(`[tracker] mouse ${on ? 'on' : 'off'}`);
 }
 function startMouseWatch() {
@@ -248,7 +251,7 @@ function createWindow(x, y) {
   // Like the markers: in recordings (OBS, Game Bar) unless the player turned that off. The app's own screenshots for
   // the AI never include it either way (hideForCapture).
   win.setContentProtection(!inRecordings);
-  win.setIgnoreMouseEvents(true, { forward: true });
+  win.setIgnoreMouseEvents(true);
   const w = win;
   win.on('closed', () => {
     // A window closed on purpose (the panel opened, or hide()) is already detached: nothing to clean up here.

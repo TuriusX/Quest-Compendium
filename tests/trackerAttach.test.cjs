@@ -13,7 +13,7 @@ const wins = [];
 class FakeWin {
   constructor(o) {
     this.b = { x: o.x, y: o.y, width: o.width, height: o.height };
-    this.visible = false; this.opacity = 1; this.destroyed = false; this.handlers = {}; this.js = [];
+    this.mouse = []; this.visible = false; this.opacity = 1; this.destroyed = false; this.handlers = {}; this.js = [];
     const self = this;
     this.webContents = {
       executeJavaScript: (code) => { self.js.push(code); return Promise.resolve(); },
@@ -22,7 +22,7 @@ class FakeWin {
     };
     wins.push(this);
   }
-  setAlwaysOnTop() {} setContentProtection() {} setIgnoreMouseEvents() {} moveTop() {} loadFile() {}
+  setAlwaysOnTop() {} setContentProtection() {} setIgnoreMouseEvents(ignore, options) { this.mouse.push({ ignore, forward: !!options?.forward }); } moveTop() {} loadFile() {}
   on(ev, cb) { this.handlers[ev] = cb; } once(ev, cb) { this.handlers[ev] = cb; }
   isDestroyed() { return this.destroyed; } destroy() { this.destroyed = true; }
   isVisible() { return this.visible; } showInactive() { this.visible = true; }
@@ -54,7 +54,7 @@ async function setup({ existing }) {
   tracker.init({
     app: { getPath: () => dir, on: () => {} },
     ipcMain: { on: (n, f) => { handlers[n] = f; }, handle: (n, f) => { handlers[n] = f; } },
-    screen: { getDisplayMatching: screenOf, getDisplayNearestPoint: () => SCREENS[0], getCursorScreenPoint: () => ({ x: 10, y: 10 }) },
+    screen: { getDisplayMatching: screenOf, getDisplayNearestPoint: () => SCREENS[0], getCursorScreenPoint: () => env.cursor || { x: 10, y: 10 } },
     getMainWindow: () => ({ isDestroyed: () => false, webContents: { send: (c, p) => env.told.push(p) } }),
     getPanelRect: () => env.panel,
     getDock: () => env.dock,
@@ -80,6 +80,36 @@ async function test(name, fn) {
 }
 
 (async () => {
+  await test('tracker stays click-through when invisible, accepts real clicks and drags without forwarding desktop movement', async () => {
+    const { tracker, win, env, handlers } = await setup({ existing: false });
+    const tick = () => new Promise(resolve => setTimeout(resolve, 90));
+    try {
+      env.panel = { x: 1370, y: 0, width: 550, height: 800 };
+      tracker.panelShown();
+      env.cursor = { x: win.b.x + 1, y: win.b.y + 1 };
+      await tick();
+      assert.equal(win.mouse.at(-1).ignore, true);
+      assert.equal(win.mouse.some(m => m.forward), false, 'no system-wide mouse forwarding while hidden');
+      env.panel = null;
+      tracker.panelHidden();
+      env.spine = { rect: { x: 1894, y: 344, width: 26, height: 112 }, right: true };
+      tracker.anchorChanged();
+      assert.equal(tracker.heads('Dig'), true);
+      env.cursor = { x: win.b.x + 1, y: win.b.y + 1 };
+      await tick();
+      assert.equal(win.mouse.at(-1).ignore, false);
+      const press = down => handlers['tracker-msg']({ sender: win.webContents }, { type: 'press', down });
+      press(true);
+      env.cursor = { x: -100, y: -100 };
+      await tick();
+      assert.equal(win.mouse.at(-1).ignore, false);
+      press(false);
+      await tick();
+      assert.equal(win.mouse.at(-1).ignore, true);
+      assert.equal(win.mouse.some(m => m.forward), false, 'no forwarding after a drag either');
+    } finally { tracker.hide(); }
+  });
+
   await test('docked by default: out, it is the column inside the panel, so this window is invisible beside it', async () => {
     const { tracker, win, env } = await setup({ existing: false });
     env.panel = { x: 1370, y: 0, width: 550, height: 800 };

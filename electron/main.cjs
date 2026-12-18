@@ -1677,7 +1677,7 @@ let mouseTips = { logSeen: 0, dismissed: false };
 const MOUSE_TIP_STRONG = 10;
 const { formatAccelerator } = require('./accelerator.cjs');
 
-const { exec } = require('child_process');
+const checkSteam = process.platform === 'win32' ? require('./steamRunning.cjs').createSteamCheck() : null;
 const fs = require('fs');
 const os = require('os');
 let lastRunningAppId = 0;
@@ -1823,18 +1823,7 @@ function processNewAppId(currentAppId) {
 // Checks the local Windows Registry or Linux VDF for Steam's active game ID every 3 seconds
 setInterval(() => {
   if (process.platform === 'win32') {
-    exec('reg query HKCU\\Software\\Valve\\Steam /v RunningAppId', (error, stdout) => {
-      if (error) {
-        processNewAppId(0);
-        return;
-      }
-      const match = stdout.match(/0x([0-9a-fA-F]+)/);
-      if (match) {
-        processNewAppId(parseInt(match[1], 16));
-      } else {
-        processNewAppId(0);
-      }
-    });
+    checkSteam(processNewAppId);
   } else if (process.platform === 'linux') {
     const registryPaths = [
       path.join(os.homedir(), '.steam', 'registry.vdf'),
