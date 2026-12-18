@@ -90,3 +90,39 @@
   window.addEventListener('hashchange',follow);
   follow();
 })();
+
+// The screenshots are ordinary links so visitors can inspect the full-size panels.
+;(()=>{
+  const picker=document.querySelector('.show-choices');
+  if(picker){
+    picker.hidden=false;
+    const buttons=picker.querySelectorAll('[data-platform]');
+    function show(platform){
+      for(const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.platform===platform));
+      for(const item of document.querySelectorAll('.showcase [data-preview]'))
+        item.hidden=item.dataset.preview!==platform;
+    }
+    for(const b of buttons) b.onclick=()=>show(b.dataset.platform);
+    if(/Steam Deck|SteamDeck/i.test(navigator.userAgent)) show('deck');
+  }
+  const btn=document.querySelector('[data-install-copy]');
+  const zip=document.querySelector('#steam-deck code');
+  const status=document.querySelector('[data-install-status]');
+  if(btn && zip && status){
+    btn.hidden=false;
+    btn.onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(zip.textContent.trim());
+        status.textContent=btn.dataset.done;
+      }catch{
+        const range=document.createRange();
+        range.selectNodeContents(zip);
+        const selection=window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent=btn.dataset.fallback;
+      }
+    };
+  }
+  if(location.hash==='#qc-app') location.replace('#download');
+})();

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {copy} from './copy';
 import {withDemo} from './demo';
+import {showcase} from './showcase';
 
 const paths={
   stars:'M10 3q.8 8 8 9-7.2.9-8 9-.8-8-8-9 7.2-1 8-9Z M19 2v6m-3-3h6 M20 17v4m-2-2h4',
@@ -23,9 +24,9 @@ function homeWordmark(){
 }
 
 // The publisher owns everything between QC markers. Keep the app, account, locale picker,
-// guide cards and releases live across repeated builds, including when siteAsk turns off.
+// guide cards and releases live across repeated builds, including previously published copies with the question form.
 export function frontPage(raw:string,lang:string){
-  const [tag,title,accent,body,ask,browse,popular,features,web,prev,next,menu]=copy[lang];
+  const [tag,title,accent,body,,browse,popular,features,web,prev,next,menu]=copy[lang];
   const up=lang==='en'?'':'../';
   const wordmark=homeWordmark();
   let html=raw;
@@ -76,9 +77,13 @@ export function frontPage(raw:string,lang:string){
   }else{
     html=html.replace(/<a class="wordmark" href="#top"[^>]*>[\s\S]*?<\/a>/,()=>wordmark);
   }
-  return withDemo(html,lang,up)
-    .replace(/<!-- QC-HOMETRY:START -->[\s\S]*?<!-- QC-HOMETRY:END -->/,block=>block.includes('href="#qc-app"')?
-      `<!-- QC-HOMETRY:START --><a class="qa-try" href="#qc-app">${icon('stars')}${ask}</a><!-- QC-HOMETRY:END -->`:block)
+  // The web app remains a platform link. Strip the old form and its script even on cached builds.
+  const get=html.match(/<a class="front-get" href="#download">([\s\S]*?)<\/a>/)?.[1];
+  if(!get) throw Error('Homepage download link missing: '+lang);
+  html=html.replace(/<!-- QC-HOMEAPP:START -->[\s\S]*?<!-- QC-HOMEAPP:END -->/,'<!-- QC-HOMEAPP:START --><!-- QC-HOMEAPP:END -->')
+    .replace(/<!-- QC-HOMETRY:START -->[\s\S]*?<!-- QC-HOMETRY:END -->(?:<a class="front-web"[^>]*>[\s\S]*?<\/a>)?/,
+      ()=>'<!-- QC-HOMETRY:START --><a class="front-install" href="#download">'+get+'</a><!-- QC-HOMETRY:END -->');
+  return showcase(withDemo(html,lang,up),lang,up)
     .replace(/<!-- QC-GUIDES:START -->[\s\S]*?<!-- QC-GUIDES:END -->/,block=>{
       if(block.includes('front-shelf')||!block.includes('<h2')) return block;
       const more=block.match(/<a href="[^"]*guides\/[^"]*"[^>]*>[^<]+<\/a>/)?.[0];
@@ -92,7 +97,7 @@ export function writeFrontPages(out:string){
   const base=path.resolve('scripts/guides/front');
   for(const name of ['er.webp','rosymorn-monastery.webp'])
     fs.copyFileSync(path.join('public/folio',name),path.join(out,'assets',name));
-  for(const name of ['dusk.webp','dusk-small.webp','front.js','front.css'])
+  for(const name of ['dusk.webp','dusk-small.webp','windows-limgrave.webp','front.js','front.css'])
     fs.copyFileSync(path.join(base,name),path.join(out,'assets',name));
   for(const lang of Object.keys(copy)){
     const file=path.join(out,lang==='en'?'':lang,'index.html');

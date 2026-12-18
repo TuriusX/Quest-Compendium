@@ -29,7 +29,7 @@
     a:focus-visible, button:focus-visible { outline: 2px solid #a87ffb; outline-offset: 3px; border-radius: 6px; }
     .qc-pixel { image-rendering: pixelated; }
     .deck-start{background:linear-gradient(125deg,#241d3a,#131321);border:1px solid #504268;border-radius:20px;color:#e9e5f4;padding:clamp(18px,4vw,32px);margin-bottom:28px}
-    .deck-start h2{color:#fff;font-size:1.25rem;font-weight:700;margin-bottom:6px}
+    .deck-start h3{color:#fff;font-size:1.25rem;font-weight:700;margin-bottom:6px}
     .deck-links{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;margin-top:20px;font-weight:600}
     html .deck-links a{color:#e1d5ff}
     html .deck-links a:first-child,#deck-copy{background:#c9b3ff;color:#171127;border-radius:24px;display:inline-block;padding:10px 18px;font-weight:700}
@@ -37,7 +37,14 @@
     .deck-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:550px;margin:0 auto 40px;gap:16px;text-align:center}
     .deck-shots img{border-radius:12px;width:100%;margin-bottom:10px;border:1px solid #8171ab70}
     .deck-shots figcaption{font-size:.95rem;font-weight:600}
-    #deck-copy{margin-bottom:16px}
+    .deck-choose{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin:20px 0}
+    .deck-start{padding:21px;margin:0;line-height:1.5;font-size:15px}
+    #deck-url{display:block;overflow-wrap:anywhere;user-select:all;color:#ede7ff;background:#100e1d;margin:14px 0}
+    #deck-copy{margin-right:10px}
+    .deck-hint{margin-top:20px;color:#ccc1df}
+    .deck-zip{display:inline-block;color:#d6bdff;font-size:14px;font-weight:600;margin-top:12px}
+    #deck-status:not(:empty){display:block;margin-top:8px}
+    @media(max-width:685px){.deck-choose{grid-template-columns:1fr}}
     #deck-copy[hidden]{display:none}
   </style>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Install Quest Compendium on Steam Deck","totalTime":"PT5M","step":[{"@type":"HowToStep","name":"Install Decky Loader","url":"https://questcompendium.com/steam-deck/#decky"},{"@type":"HowToStep","name":"Install Quest Compendium through DeckyHub or by URL","url":"https://questcompendium.com/steam-deck/#install"},{"@type":"HowToStep","name":"Open Quest Compendium from the Quick Access menu","url":"https://questcompendium.com/steam-deck/#first-steps"}]}</script>
@@ -64,42 +71,16 @@
     <header class="pt-12 pb-8">
       <p class="text-sm font-semibold text-[#a87ffb] mb-2">Steam Deck</p>
       <h1 class="text-3xl sm:text-4xl font-bold text-white mb-4">Install Quest Compendium on your Steam Deck</h1>
-      <p class="text-zinc-400 text-lg">Ask by voice or text in Quick Access. Include a screenshot to show where you’re stuck, then check off the answer one step at a time. You can start as a guest.</p>
+      <p class="text-zinc-400 text-lg">Ask by voice or text in Quick Access. Include a screenshot to show where you’re stuck, then check off the answer one step at a time.</p>
     </header>
 
-    <section class="deck-start">
-      <h2>Already use DeckyHub?</h2>
-      <p>Open <strong>Discover</strong> on your Deck and search for <strong>Quest Compendium</strong>. Choose the listing by <strong>TuriusX</strong> and select <strong>Install</strong>. Then skip to <a href="#first-steps" style="color:inherit;text-decoration:underline">First steps</a>.</p>
-      <div class="deck-links">
-        <a href="https://deckyhub.com/plugins/quest-compendium-decky.html">View on DeckyHub ↗</a>
-        <a href="#install">Install by URL ↓</a>
-        <a href="#decky">New to Decky? ↓</a>
-      </div>
-    </section>
-    <div class="deck-shots">
-      <figure><a href="img/ask.png"><img src="img/ask.png" alt="Quest Compendium’s Ask panel on Steam Deck" width="640" height="1000"></a><figcaption>Ask in Quick Access</figcaption></figure>
-      <figure><a href="img/quest-log.png"><img src="img/quest-log.png" alt="Steps in the Steam Deck Quest Log" width="640" height="1044"></a><figcaption>Track your next steps</figcaption></figure>
-    </div>
-
-    <section id="decky" class="mb-12">
-      <h2 class="text-2xl font-bold text-white mb-3">1. Install Decky Loader</h2>
-      <p class="text-zinc-400 mb-3">Quest Compendium is a plugin for <a href="https://decky.xyz" target="_blank" rel="noopener noreferrer" class="text-[#a87ffb] hover:text-white">Decky Loader</a>, the plugin loader for Steam Deck. If you already have it, skip to step 2.</p>
-      <ol class="text-zinc-400 space-y-2 list-decimal list-inside">
-        <li>Press the Steam button, then <strong class="text-white">Power</strong>, then <strong class="text-white">Switch to Desktop</strong>.</li>
-        <li>In the browser, open <a href="https://decky.xyz" target="_blank" rel="noopener noreferrer" class="text-[#a87ffb] hover:text-white">decky.xyz</a> and download the installer.</li>
-        <li>Run it, choose the recommended release, then go back to Gaming Mode.</li>
-      </ol>
-    </section>
-
     <section id="install" class="mb-12">
-      <h2 class="text-2xl font-bold text-white mb-3">2. Install Quest Compendium</h2>
-      <p class="text-zinc-400 mb-3">DeckyHub is an independent catalog for Decky Loader. If you don’t use it, install directly from our GitHub release with the steps below.</p>
-      <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
-        <ol class="text-zinc-400 space-y-2 list-decimal list-inside mb-3">
-          <li>Open the Quick Access menu (the <strong class="text-white">⋯</strong> button), then Decky (the plug icon), then the settings cog.</li>
-          <li>Turn on <strong class="text-white">Developer Mode</strong>.</li>
-          <li>Open <strong class="text-white">Developer</strong>, choose <strong class="text-white">Install Plugin from URL</strong> and enter:</li>
-        </ol>
+      <h2 class="text-2xl font-bold text-white mb-3">Choose one install method</h2>
+      <p class="text-zinc-400 mb-3">Both use the same plugin and require <a href="#decky" class="text-[#a87ffb] hover:text-white">Decky Loader</a>. Either way, you can start as a guest.</p>
+      <div class="deck-choose">
+        <div class="deck-start">
+          <h3>Copy and paste the URL</h3>
+          <p>In Quick Access, open Decky’s settings and turn on <strong>Developer Mode</strong>. Under <strong>Developer</strong>, choose <strong>Install Plugin from URL</strong>. Paste this address and confirm.</p>
         <code id="deck-url" class="block text-xs bg-black/40 border border-white/10 rounded-lg p-3 text-zinc-300 break-all select-all mb-3">https://github.com/TuriusX/Quest-Compendium-Decky/releases/latest/download/quest-compendium-decky.zip</code>
         <button type="button" id="deck-copy" hidden>Copy install URL</button>
         <span role="status" id="deck-status"></span>
@@ -122,12 +103,36 @@
             });
           })();
         </script>
-        <p class="text-sm text-zinc-400">Already installed? Open <strong class="text-white">Settings</strong> in Quest Compendium and select <strong class="text-white">Check for updates</strong>. If a new version is available, select <strong class="text-white">Update now</strong> and confirm in Decky. You can also reinstall using the same address above.</p>
+          <a href="https://github.com/TuriusX/Quest-Compendium-Decky/releases/latest/download/quest-compendium-decky.zip" class="deck-zip">Download ZIP ↓</a>
+        </div>
+        <div class="deck-start">
+          <h3>Use DeckyHub</h3>
+          <p>In DeckyHub’s <strong>Discover</strong> tab, search for <strong>Quest Compendium</strong>. Choose the listing by <strong>TuriusX</strong> and select <strong>Install</strong>.</p>
+          <div class="deck-links"><a href="https://deckyhub.com/plugins/quest-compendium-decky.html">View on DeckyHub ↗</a></div>
+          <p class="deck-hint">DeckyHub is an independent catalog. You can skip it entirely with the URL method.</p>
+        </div>
       </div>
+      <p class="text-sm text-zinc-400">Already installed? Open <strong class="text-white">Settings</strong> in Quest Compendium and select <strong class="text-white">Check for updates</strong>. If a new version is available, select <strong class="text-white">Update now</strong> and confirm in Decky.</p>
+      <p class="mt-4"><a class="text-[#a87ffb] hover:text-white" href="#first-steps">Just installed? Ask your first question →</a></p>
+    </section>
+
+    <div class="deck-shots">
+      <figure><a href="img/ask.png"><img src="img/ask.png" alt="Quest Compendium’s Ask panel on Steam Deck" width="640" height="1000"></a><figcaption>Ask in Quick Access</figcaption></figure>
+      <figure><a href="img/quest-log.png"><img src="img/quest-log.png" alt="Steps in the Steam Deck Quest Log" width="640" height="1044"></a><figcaption>Track your next steps</figcaption></figure>
+    </div>
+
+    <section id="decky" class="mb-12">
+      <h2 class="text-2xl font-bold text-white mb-3">New to Decky Loader?</h2>
+      <p class="text-zinc-400 mb-3">Quest Compendium is a plugin for <a href="https://decky.xyz" target="_blank" rel="noopener noreferrer" class="text-[#a87ffb] hover:text-white">Decky Loader</a>, the plugin loader for Steam Deck. Once it’s running, choose <a href="#install" class="text-[#a87ffb]">either install method</a> above.</p>
+      <ol class="text-zinc-400 space-y-2 list-decimal list-inside">
+        <li>Press the Steam button, then <strong class="text-white">Power</strong>, then <strong class="text-white">Switch to Desktop</strong>.</li>
+        <li>In the browser, open <a href="https://decky.xyz" target="_blank" rel="noopener noreferrer" class="text-[#a87ffb] hover:text-white">decky.xyz</a> and download the installer.</li>
+        <li>Run it, choose the recommended release, then go back to Gaming Mode.</li>
+      </ol>
     </section>
 
     <section id="first-steps" class="mb-12">
-      <h2 class="text-2xl font-bold text-white mb-3">3. First steps</h2>
+      <h2 class="text-2xl font-bold text-white mb-3">First steps</h2>
       <ol class="text-zinc-400 space-y-2 list-decimal list-inside">
         <li>Start a game, open the Quick Access menu, and open <strong class="text-white">Quest Compendium</strong> (the gold Q icon).</li>
         <li>In a new conversation, open <strong class="text-white">Ask</strong> and select <strong class="text-white">See how screenshots work</strong> for a free example. It uses a built-in illustration and never captures your screen.</li>

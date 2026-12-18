@@ -27,7 +27,6 @@ import { GUIDE_UI_EN } from './guide-ui';
 import { mergeSameSpot } from '../../src/utils/trackerPayload';
 import { entryKind, entryIconSvg, type EntryKind } from '../../src/utils/entryKind';
 import { liveTitles, withBrand } from '../pipeline/searchTitleRules';
-import { homeAppBlock, homeTryLink, HOME_APP_JS, pickExample, type HomeExample, type HomeTile } from './homeApp';
 import { entityKind, shortGame, areaSeo, entitySeo, searchName, relatedQuests, achFlags, ACH_FLAGS, finalLinks, redirectLines, entitySegments, fuzzyScore, chapterPage, coveringPage, singularLabel, type AchFlag } from './siteText';
 import { compile, optimize } from '@tailwindcss/node';
 import { Scanner } from '@tailwindcss/oxide';
@@ -2595,60 +2594,23 @@ const ASK_JS = String.raw`// "Stuck? Ask about this" (scripts/guides/publish.ts 
 })();
 `;
 
+// The existing switch still controls homepage sign-in and its Firebase routing.
+// The storefront is static in either state. It no longer builds game tiles or fetches
+// guide records to populate the former question widget.
 let HOME_APP_ON = false;
-/** The widget's words in the page's language (homeApp.ts). */
-function homeAppWords(): Record<string, string> {
-  const w: Record<string, string> = {};
-  for (const k of Object.keys(GUIDE_UI_EN)) if (k.startsWith('home')) w[k[4].toLowerCase() + k.slice(5)] = ui(k);
-  return w;
-}
-/**
- * The homepage's app between the QC-HOMEAPP markers, per language (homeApp.ts), and what it reads. config/siteAsk.homeApp off: that spot
- * stays empty; the hero's logo and Launch Web App button are there either way.
- */
-async function updateHomeApp(games: { key: string; game: string; published: number; appId?: number }[]) {
+async function updateHomeAccount() {
   const on = ((await db().collection('config').doc('siteAsk').get()).data() as any)?.homeApp === true;
   HOME_APP_ON = on;
-  const top = games.slice().sort((x, y) => (DEMAND.get(y.key) || 0) - (DEMAND.get(x.key) || 0) || y.published - x.published).slice(0, 6);
-  const tiles: HomeTile[] = top.map((g) => {
-    const c = IGDB.get(g.key);
-    const sa = STEAM_ART.get(g.key) || {};
-    return { key: g.key, name: shortGame(g.game), art: c && !c.missing && c.cover ? coverSet(c.cover).src : sa.library || (g.appId ? steamAsset(g.appId, 'library_600x900.jpg') : '') };
-  });
   for (const code of Object.keys(HOME_GUIDES)) {
     const file = code === 'en' ? path.join(OUT, 'index.html') : path.join(OUT, code, 'index.html');
     if (!fs.existsSync(file)) continue;
     const html = fs.readFileSync(file, 'utf8');
-    const m = html.match(/<!-- QC-HOMEAPP:START -->[\s\S]*?<!-- QC-HOMEAPP:END -->/);
-    if (!m) { console.log(`Homepage app: no markers in ${path.relative(OUT, file)}; skipped.`); continue; }
     setLang(code);
     const up = code === 'en' ? '' : '../';
-    const block = on ? homeAppBlock({ api: SERVER_URL, lang: code, T: homeAppWords(), tiles, up }) : '';
-    let next = html.replace(m[0], () => `<!-- QC-HOMEAPP:START -->\n      ${block}\n      <!-- QC-HOMEAPP:END -->`);
-    next = next.replace(/<!-- QC-HOMETRY:START -->[\s\S]*?<!-- QC-HOMETRY:END -->/, () => `<!-- QC-HOMETRY:START -->${on ? homeTryLink(ui('homeTry')) : ''}<!-- QC-HOMETRY:END -->`);
-    // Signing in on the homepage only with the app there (the account's script needs its slot).
-    next = next.replace(/<!-- QC-ACCOUNT:START -->[\s\S]*?<!-- QC-ACCOUNT:END -->/, () => `<!-- QC-ACCOUNT:START -->${on ? `${accountSlot().replace('data-qc-account', 'data-qc-account data-from="homepage"')}<script src="${up}assets/account.js" defer></script>` : ''}<!-- QC-ACCOUNT:END -->`);
+    const next = html.replace(/<!-- QC-ACCOUNT:START -->[\s\S]*?<!-- QC-ACCOUNT:END -->/, () => `<!-- QC-ACCOUNT:START -->${on ? `${accountSlot().replace('data-qc-account', 'data-qc-account data-from="homepage"')}<script src="${up}assets/account.js" defer></script>` : ''}<!-- QC-ACCOUNT:END -->`);
     if (next !== html) fs.writeFileSync(file, next);
   }
   setLang('en');
-  fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-  fs.writeFileSync(path.join(OUT, 'assets', 'home-app.js'), HOME_APP_JS);
-  // Each guide's fitting example questions: only what it really has.
-  const examples: Record<string, HomeExample> = {};
-  for (const g of games) {
-    const info: any = (await db().collection('guides').doc(g.key).get()).data() || {};
-    const areas = (await db().collection('guides').doc(g.key).collection('areas').where('status', '==', 'published').get()).docs.map((d) => d.data() as any);
-    const comp: any = (await db().doc(`guideCompendium/${g.key}`).get()).data() || {};
-    const bp: any = (await db().doc(`guideBlueprints/${g.key}`).get()).data() || {};
-    examples[g.key] = pickExample({
-      hasAchievements: info.hasAchievements === true,
-      missablesByArea: areas.map((a) => ({ name: String(a.name || ''), n: [...(a.items || []), ...(a.secrets || [])].filter((x: any) => x?.missable).length })),
-      sectionNames: [...(Array.isArray(comp.taxonomy) ? comp.taxonomy.map((t: any) => String(t.label || t.id || '')) : []), ...(Array.isArray(bp.sections) ? bp.sections.map((t: any) => String(t.title || t.id || '')) : [])],
-    });
-  }
-  fs.mkdirSync(path.join(OUT, 'guides'), { recursive: true });
-  fs.writeFileSync(path.join(OUT, 'guides', 'home-examples.json'), JSON.stringify(examples));
-  console.log(`Homepage app: ${on ? 'on' : 'off (empty spot)'}; example questions for ${Object.keys(examples).length} guide(s).`);
 }
 
 /** The compendium as compSections made it last (guide.json): live sections first, then the ones only coming soon. */
@@ -3572,7 +3534,7 @@ async function main() {
     console.log(`Owner edits: ${st.applied} applied, ${st.kept} already in the page${st.stale ? `, ${st.stale} no longer fit their page (see Your edits)` : ''}.`);
   }
   updateHomepage(games.filter((g) => g.published > 0));
-  await updateHomeApp(games.filter((g) => g.published > 0));
+  await updateHomeAccount();
   updateHomepageUpdates();
   updateVersion();
   inlineHomeIcons();

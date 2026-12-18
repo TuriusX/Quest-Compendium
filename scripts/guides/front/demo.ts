@@ -59,12 +59,5 @@ export function withDemo(html:string, lang:string, up:string){
       <div class="trial-links">${links(locale,up,'demo')}</div>
     </dialog><!-- QC-DEMO:END -->`;
   const old=/<!-- QC-DEMO:START -->[\s\S]*?<!-- QC-DEMO:END -->/;
-  // Keep the existing translated manual instructions available without making
-  // Developer Mode look like a prerequisite for people who use DeckyHub.
-  if(!html.includes('data-deck-install')){
-    html=html.replace(/(<div id="steam-deck"[^>]*>[\s\S]*?<\/p>\s*)(<ol\b[^>]*>[\s\S]*?<\/ol>\s*<code\b[^>]*>[^<]*quest-compendium-decky\.zip<\/code>)/,
-      (_,intro,manual)=>intro+`<a data-deck-install class="text-[#a87ffb] font-semibold mb-3" href="https://deckyhub.com/plugins/quest-compendium-decky.html">DeckyHub → Discover → Quest Compendium ↗</a>
-          <details class="mb-4"><summary class="mb-2 cursor-pointer">Decky Loader · ZIP / URL</summary>${manual}</details>`);
-  }
   return old.test(html) ? html.replace(old,()=>block) : html.replace('<header class="front-hero">',s=>s+block);
 }

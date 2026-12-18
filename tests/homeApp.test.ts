@@ -95,7 +95,14 @@ test('all localized homepages retain the publishing markers, fallback and entry 
       assert(page.includes(url));
     const on=apply(page.replace(/<!-- QC-HOMETRY:START -->[\s\S]*?<!-- QC-HOMETRY:END -->/,
       '<!-- QC-HOMETRY:START -->'+homeTryLink('Try')+'<!-- QC-HOMETRY:END -->'));
-    assert(on.includes(copy[code][4]+'</a>'));
+    const restored=apply(on.replace('<!-- QC-HOMEAPP:START -->','<!-- QC-HOMEAPP:START --><form id="qc-app"><script src="assets/home-app.js"></script></form>'));
+    assert.equal(restored,page);
+    assert(!/qc-app|home-app[.]js|class="front-web"/.test(page));
+    assert(page.includes('class="front-install" href="#download"'));
+    assert(page.includes('windows-limgrave.webp') && page.includes('data-platform="deck"'));
+    const installer=page.split('id="steam-deck"')[1].split('</div>')[0];
+    assert(!installer.includes('<details') && installer.includes('data-install-copy'));
+    assert.equal(installer.split('quest-compendium-decky.zip').length,2);
     assert.equal(apply(on),on);
     assert(!on.includes('undefined'));
   }
