@@ -1,3 +1,4 @@
+import { clearLogMarks } from '../logMarks';
 /**
  * What the new web app keeps on this device: the games the player picked (most recent first) and, per game, where they
  * are and the last questions and answers. Photos aren't kept (a small preview at most), so it stays well inside the
@@ -59,6 +60,7 @@ export function rememberGame(g: Game): void {
 
 /** The game off this device: off Your games, its questions and answers, where the player is, and its Talk. */
 export function forgetGame(g: Pick<Game, 'name' | 'appId'>): void {
+  clearLogMarks(gameId(g));
   write(GAMES, recentGames().filter((x) => gameId(x) !== gameId(g)));
   try {
     localStorage.removeItem(GAME(gameId(g)));

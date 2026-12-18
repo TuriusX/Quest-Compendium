@@ -1,3 +1,4 @@
+import { clearLogMarks } from './logMarks';
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
 import { balancesOf, deviceTimeZone, topUpLine, untilReset } from './utils/answerModel';
 import { BookOpen, Plus, Sparkles, Gamepad2, Search, Camera, Mic, Moon, FileText, Globe, MapPin } from './components/icons';
@@ -1038,6 +1039,7 @@ export default function App() {
     {
       appId: Number(activeTab?.activeSteamGame?.appId || activeGame?.appId) || undefined,
       guideKey: activeTab?.guideKey || trackerGame.guideKey || null,
+      locale: worthLocale || 'en', scope: JSON.stringify([activeTab?.id, ptId]),
       english: !worthLocale || worthLocale === 'en',
       token: async () => (user && typeof (user as any).getIdToken === 'function' ? await (user as any).getIdToken().catch(() => null) : (user as any)?.isGuest ? String((user as any).uid) : null),
     },
@@ -4300,6 +4302,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const appId = Number(gone.activeSteamGame?.appId) || 0;
     const keys = eraseKeys(names, appId);
     const shared = tabs.some((t) => t.id !== tabId && eraseKeys([t.name, t.memoryKey, t.activeSteamGame?.name], Number(t.activeSteamGame?.appId) || 0).some((k) => keys.includes(k)));
+    clearLogMarks(tabId);
     if (!shared) {
       // Its record on this computer: cleared (a copy that merges as nothing), and nothing still waiting to be saved.
       if (playUid) for (const n of names) playSaver.current.cancel(playUid, n);
@@ -4435,7 +4438,6 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       // (No Help me here button: owner, Dec 2-3 2026, "get rid of the help me here function altogether"; the place is found by itself.)
       onPickPlace={moveToArea}
       locateKeys={formatShortcut(settings.locateShortcut || 'CmdOrCtrl+Shift+K')}
-      foldMissables={!!worthHere.worth || !!(trackerGame.guideArea?.page as any)?.worth}
       facts={(() => {
         // The area's database sections (item 30; any game, guide or not, from Nov 15 2026: hooks/useWorthHere), only
         // beside what the log already shows. Being found: one quiet line.
@@ -4448,6 +4450,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         }
         return (
           <LogFacts
+            key={JSON.stringify([activeTab?.id, ptId, w.key, w.slug, worthLocale])}
+            scope={activeTab?.id} play={ptId}
             facts={{ slug: w.slug, worth: w.worth, achievements: w.achievements }}
             game={activeGame?.name || activeTab?.name || ''}
             gameKey={w.key}

@@ -632,7 +632,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     // Asked out loud, answered out loud (one question tab, Dec 13 2026: what Talk did).
     if (o.audio && r.answer) setTimeout(() => readRef.current?.(done as Turn), 0);
     const place = (r.place as Place | undefined) || state.place;
-    if (r.worth) setTimeout(() => redeemWorth(r.worth), 0);
+    if (r.worth) setTimeout(() => redeemWorthRef.current(r.worth), 0);
     setState((s) => ({ ...s, ...(r.place ? { place: r.place as Place } : {}), ...(r.done?.length ? { done: [...r.done, ...(s.done || [])].slice(0, 30) } : {}) }));
     // Your playthrough: what the answer noted, then the save record from this answer (its own small call).
     if (r.remember?.length) changePlay((p) => addEntries(p, r.remember!.map((x) => ({ kind: x.kind, text: x.text, source: 'answer' as const, msgId: turn.id }))));
@@ -702,11 +702,13 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
   // Worth getting here (the desktop quest log's list, from the fact database): the player's area, any game. An answer
   // that settles where they are hands a ticket that fills an area with no list yet (signed in).
   const { here: worth, redeem: redeemWorth } = useWorthHere(game.name, state.place?.name ? String(state.place.name) : undefined,
-    { appId: game.appId || undefined, guideKey: guide?.key || null, english: locale === 'en', token: voiceToken(who) });
+    { appId: game.appId || undefined, guideKey: guide?.key || null, locale, english: locale === 'en', token: voiceToken(who) });
+  const redeemWorthRef = useRef(redeemWorth);
+  redeemWorthRef.current = redeemWorth;
   const worthFacts = worth.status === 'filling'
     ? <LogFacts facts={{ slug: worth.slug || '' }} game="" gameKey="" done={worth.done} onRemove={() => {}} finding />
     : worth.status === 'ready' && worth.key && worth.slug
-      ? <LogFacts facts={{ slug: worth.slug, worth: worth.worth, achievements: worth.achievements }} game={game.name} gameKey={worth.key} done={worth.done}
+      ? <LogFacts key={JSON.stringify([gameId(game), worth.key, worth.slug, locale])} scope={gameId(game)} facts={{ slug: worth.slug, worth: worth.worth, achievements: worth.achievements }} game={game.name} gameKey={worth.key} done={worth.done}
           onRemove={(id) => { const k = worth.key!, sl = worth.slug!; setEntryDone(k, sl, id.split(':').slice(2).join(':') || id, true); }} />
       : null;
 

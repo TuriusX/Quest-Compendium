@@ -10,6 +10,7 @@
  *   GET /api/guides/:key/achievements  the achievement guide (or /api/achievements?game=NAME)
  *   add ?lang=pt (es, pt, de, fr, ru, ja, ko, zh) to get a translated guide where one exists (English otherwise)
  */
+import { buildAreaPicks, type PickItem } from './questPicks';
 import type { Express } from 'express';
 import { singularLabel, entityKind } from './scripts/guides/siteText';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -272,9 +273,11 @@ export function guideList(): Promise<{ key: string; game: string; areas: number;
 }
 
 /** A guide's published areas in order, by its key (cached): the Discord bot's area autocomplete. */
-export async function guideAreasByKey(key: string): Promise<{ game: string; areas: { slug: string; name: string }[] } | null> {
+export async function guideAreasByKey(key: string, locale?: string): Promise<{ game: string; areas: { slug: string; name: string }[] } | null> {
   const g = await gameAreas(key);
-  return g ? { game: g.game, areas: g.areas.map((a: any) => ({ slug: a.slug, name: a.name })) } : null;
+  const lang = langOf(locale);
+  const view = lang && g ? localizeAreas(g, await translation(key, lang)) : g;
+  return view ? { game: view.game, areas: view.areas.map((a: any) => ({ slug: a.slug, name: a.name })) } : null;
 }
 
 /** One published area page's raw entries, by key and slug (cached): the Discord bot's entry autocomplete. */
@@ -609,23 +612,49 @@ export function registerGuidesApi(app: Express): void {
 /** A new list for an area (worthOnDemand.ts): its cached facts go, so the next read has it. */
 export function forgetAreaFacts(key: string, slug: string): void {
   cache.delete(`areaFacts:${key}:${slug}`);
+  cache.delete(`pickups:${key}:${slug}`);
 }
 
-export async function areaFacts(key: string, slug: string): Promise<Record<string, unknown> | null> {
+// The log only needs the public pickup fields. The cache contains no player context.
+async function guidePicks(key: string, slug: string, lang: string): Promise<PickItem[]> {
+  const rows = await cached('pickups:'+key+':'+slug, async () => {
+    const doc = await getFirestore().collection('guides').doc(key).collection('areas').doc(slug).get();
+    const page = doc.data();
+    if (page?.status !== 'published' || !Array.isArray(page.items)) return [];
+    const clean = (v: unknown) => typeof v === 'string' && !/^(none|unknown|n\/a|nothing|-+)$/i.test(v.trim()) ? v.trim() : '';
+    return page.items.filter((x:any) => x?.id && clean(x.name)).map((x:any) => ({
+      id: String(x.id), name: clean(x.name), where: clean(x.where), how: clean(x.how),
+      missable: !!x.missable, lockout: clean(x.lockout),
+    }));
+  });
+  if (!lang || !rows.length) return rows;
+  const translated = (await translation(key, lang))?.areas?.[slug]?.items;
+  if (!Array.isArray(translated)) return [];
+  return rows.flatMap(row => {
+    const t = translated.find((v:any) => v.id === row.id);
+    const str = (x:unknown) => typeof x==='string' ? x.trim() : '';
+    return str(t?.name) ? [{...row,name:str(t.name),where:str(t.where),how:str(t.how),lockout:str(t.lockout)}] : [];
+  });
+}
+
+export async function areaFacts(key: string, slug: string, log?: { place: string; lang?: string; guided: boolean }): Promise<Record<string, unknown> | null> {
   const ref = getFirestore().collection('gameRecords').doc(key);
-  const [snap, main, links, times, cardSnap] = await Promise.all([
+  const lang = langOf(log?.lang);
+  const [snap, main, links, times, cardSnap, guide] = await Promise.all([
+    // Only read a guide when the server has actually resolved this place to it.
     ref.collection('records').where('place', '==', slug).get(),
     ref.collection('spine').doc('main').get(),
     ref.collection('spine').doc('links').get(),
-    ref.collection('times').doc(slug).get(),
+    log ? null : ref.collection('times').doc(slug).get(),
     ref.collection('cards').where('place', '==', slug).get(),
+    log?.guided ? guidePicks(key,slug,lang).catch(() => []) : [],
   ]);
   // Item cards (itemCards.ts): the wiki page and a checked picture for each item in Worth getting here.
   const cards = new Map(cardSnap.docs.map((d) => [d.id, d.data() as any]));
   // Rough time ranges on the walkthrough's steps (stepTimes.ts; item 30, step 4): { stepId: { lo, hi, from } }.
-  const stepTimes = ((times.data() as any)?.steps || {}) as Record<string, { lo: number; hi: number; from: string }>;
+  const stepTimes = ((times?.data() as any)?.steps || {}) as Record<string, { lo: number; hi: number; from: string }>;
   const recs = snap.docs.map((d) => d.data() as any).filter((r) => r.status !== 'disputed');
-  if (!recs.length) return Object.keys(stepTimes).length ? { times: stepTimes } : null;
+  if (!log && !recs.length) return Object.keys(stepTimes).length ? { times: stepTimes } : null;
   const lockName = new Map<string, string>();
   for (const a of ((main.data() as any)?.acts || [])) for (const s of a.steps || []) if (s.kind === 'lock') lockName.set(s.id, String(s.name));
   const link: Record<string, { lost?: string; if?: string }> = (links.data() as any)?.links || {};
@@ -654,6 +683,31 @@ export async function areaFacts(key: string, slug: string): Promise<Record<strin
     name: String(r.name), how: f(r, 'how') || r.short || undefined, missable: !!r.missable,
     lost: lockName.get(link[r.id]?.lost || '') || undefined, if: link[r.id]?.if || undefined, rarity: f(r, 'rarity') || undefined,
   }));
+  if (log) {
+    const excluded = new Set<string>();
+    for (const doc of snap.docs) {
+      const r = doc.data();
+      if (r.status === 'disputed') {
+        excluded.add(tick(r));
+        excluded.add('name:'+String(r.name || '').normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim());
+      }
+    }
+    // Unranked records can have approved pictures too. Use only the matching entry's
+    // current card, including its picture takedown flag. Do not recycle a cached picture.
+    const records = new Map(recs.filter(r => r.origin?.from==='area' && r.type==='item').map(r=>[tick(r),r]));
+    const items = guide.map(g=>{
+      const r=records.get(g.id);
+      if (!r) return g;
+      const record=item(r);
+      return lang ? {...g,card:record.card} : {...record,...g,where:g.where||record.where,how:g.how||record.how,lockout:g.lockout||record.lockout,missable:g.missable||record.missable};
+    });
+    const gear=buildAreaPicks({key,slug,place:log.place,ranked:worth.gear,guide:items,localized:!!lang}, excluded);
+    const list=lang ? {gear,quests:[],people:[],todo:[]} : {...worth,gear};
+    return {
+      ...(gear.length || list.quests.length || list.people.length || list.todo.length ? {worth:list} : {}),
+      ...(!lang && achievements.length ? {achievements} : {}),
+    };
+  }
   const any = worth.gear.length + worth.quests.length + worth.people.length + worth.todo.length;
   return { ...(any ? { worth } : {}), ...(achievements.length ? { achievements } : {}), ...(Object.keys(stepTimes).length ? { times: stepTimes } : {}) };
 }

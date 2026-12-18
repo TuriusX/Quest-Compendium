@@ -63,14 +63,19 @@ export function areaSlug(name: string): string {
 }
 
 /** Which area a place is in, for a game (guide or not). Null for something that isn't a place. */
-export async function areaRef(game: string, place: string, appId?: number, guideHint?: string | null): Promise<AreaRef | null> {
+export async function areaRef(game: string, place: string, appId?: number, guideHint?: string | null, logLanguage?: string): Promise<AreaRef | null> {
   const g = String(game || '').trim().slice(0, 120);
   const name = mainArea(place);
   if (!g || !name || name.length < 3 || NOT_A_PLACE.test(name) || !/\p{L}/u.test(name)) return null;
   const guideKey = await guideKeyFor(g, appId, undefined, guideHint).catch(() => null);
   if (guideKey) {
     const ga = await guideAreasByKey(guideKey).catch(() => null);
-    const hit = ga?.areas.find((a) => placeKey(a.name) === placeKey(name)) || ga?.areas.find((a) => placeKey(a.name) === placeKey(place));
+    let hit = ga?.areas.find((a) => placeKey(a.name) === placeKey(name)) || ga?.areas.find((a) => placeKey(a.name) === placeKey(place));
+    if (!hit && logLanguage && logLanguage !== 'en') {
+      const localized = await guideAreasByKey(guideKey, logLanguage).catch(() => null);
+      const translated = localized?.areas.find(a => placeKey(a.name) === placeKey(name));
+      if (translated) hit = ga?.areas.find(a => a.slug === translated.slug);
+    }
     if (hit) {
       const info: any = (await db().collection('guides').doc(guideKey).get()).data() || {};
       return { key: guideKey, slug: hit.slug, name: hit.name, game: String(info.game || ga?.game || g), guided: true, version: Number(info.rebuiltAt || info.updatedAt || info.createdAt || 0) };
@@ -327,7 +332,13 @@ export async function topUpFromAnswer(a: AreaRef | null, facts: { subject?: stri
  * The area's facts (areaFacts) with its status, for the app. Its achievements whatever the list's status (Dec 2 2026:
  * achievement help, achievementHelp.ts, places achievements in any game's areas, with or without a worth list).
  */
-async function factsFor(a: AreaRef, status: WorthStatus | 'limited') {
+async function factsFor(a: AreaRef, status: WorthStatus | 'limited', log?: {place:string;lang:string}) {
+  if (log) {
+    // Keep "missing" intact for existing one-time tickets. Having guide items does
+    // not mean an area pass has run, and opening the log never starts one.
+    const facts = await areaFacts(a.key,a.slug,{...log,guided:a.guided}).catch(()=>null);
+    return {key:a.key,slug:a.slug,name:a.name,status,log:1,...(facts || {})};
+  }
   const facts: any = await areaFacts(a.key, a.slug).catch(() => null);
   const shown = status === 'ready' ? facts || {} : facts?.achievements?.length ? { achievements: facts.achievements } : {};
   return { key: a.key, slug: a.slug, name: a.name, status, ...shown };
@@ -340,9 +351,10 @@ async function factsFor(a: AreaRef, status: WorthStatus | 'limited') {
 export function registerWorthRoutes(app: Express, deps: { requireAuth: any }): void {
   app.get('/api/worth', async (req: Request, res: Response) => {
     try {
-      const a = await areaRef(String(req.query.game || ''), String(req.query.place || ''), Number(req.query.appId) || undefined, String(req.query.guideKey || '') || null);
+      const a = await areaRef(String(req.query.game || ''), String(req.query.place || ''), Number(req.query.appId) || undefined, String(req.query.guideKey || '') || null, req.query.log === '1' ? String(req.query.lang || '') : undefined);
       if (!a) return res.status(400).json({ error: 'A game and a place are required.' });
-      res.json(await factsFor(a, await worthStatus(a)));
+      res.json(await factsFor(a, await worthStatus(a), req.query.log === '1'
+        ? {place:String(req.query.place || '').slice(0,160),lang:String(req.query.lang || '')} : undefined));
     } catch (e: any) {
       res.status(500).json({ error: String(e?.message || e) });
     }
@@ -358,7 +370,8 @@ export function registerWorthRoutes(app: Express, deps: { requireAuth: any }): v
       await ref.delete().catch(() => {});
       const a: AreaRef = { key: t.key, slug: t.slug, name: t.name, game: t.game, guided: !!t.guided, version: Number(t.version || 0) };
       const r = await fillArea(a, uid, 'player');
-      res.json(await factsFor(r.area, r.status));
+      res.json(await factsFor(r.area, r.status, req.body?.log === 1
+        ? {place:String(req.body?.place || r.area.name).slice(0,160),lang:'en'} : undefined));
     } catch (e: any) {
       res.status(500).json({ error: String(e?.message || e) });
     }

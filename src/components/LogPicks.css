@@ -1,0 +1,53 @@
+.qc-pick {
+  border-radius: 10px;
+  border: 1px solid #ffffff1a;
+  background: linear-gradient(110deg, #a084ff10, #ffffff04);
+  overflow: hidden;
+  color: #f8f7ff;
+  font-size: 13px;
+}
+.qc-pick[data-pinned=true] { border-color: #eabf6780; }
+.qc-pick-main {
+  display: grid;
+  grid-template-columns: clamp(38px, 17%, 60px) minmax(0, 1fr) 14px;
+  gap: 9px;
+  padding: 10px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.qc-pick-main:hover { background: #ffffff08; }
+.qc-pick-main > svg { margin: auto; }
+.qc-pick-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  color: #e6ca8a;
+  font-size: 24px;
+  background: radial-gradient(ellipse at top, #38314c, #15131f);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px #e3dcff21;
+  overflow: hidden;
+}
+.qc-pick-art img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.qc-pick-copy { overflow-wrap: anywhere; line-height: 1.38; }
+.qc-pick-copy small { filter: brightness(1.25); }
+.qc-pick-copy strong { font-size: 14px; }
+.qc-pick-copy small { display: inline-block; margin-left: 5px; font-size: 11px; font-weight: 650; }
+.qc-pick-copy > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 3px; overflow: hidden; color: #d0cfdc; }
+.qc-pick-copy > span:not(.qc-pick-place) { display: block; }
+.qc-pick-copy .qc-pick-place { color: #bdb3e2; font-size: 12px; }
+.qc-pick-copy .qc-pick-warning { display:block; color: #ffda86; font-size: 12px; }
+.qc-pick-actions { display:flex; flex-wrap:wrap; border-top: 1px solid #ffffff0d; }
+.qc-pick-actions button, .qc-pick-shelf button, .qc-pick-more {
+  cursor: pointer; color: #d1c9f1; min-height: 32px; padding: 5px 8px; font-size: 12px; font-weight: 600;
+}
+.qc-pick-actions button { display: flex; justify-content:center; align-items:center; gap: 5px; flex:1 0 auto; }
+.qc-pick-actions button[aria-pressed=true] { color: #ffda86; }
+.qc-pick-actions button:nth-child(2) { color: #95e4c2; }
+.qc-pick-shelf { font-size: 13px; border-top: 1px solid #ffffff16; }
+.qc-pick-shelf > div:not(.qc-pick) { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.qc-pick-shelf > .qc-pick { margin-top: 6px; }
+.qc-pick-actions button:hover, .qc-pick-shelf button:hover, .qc-pick-more:hover { background:#ffffff0d; }
+.qc-pick button:focus-visible, .qc-pick-shelf button:focus-visible, .qc-pick-more:focus-visible { outline: 2px solid #e3dcff; outline-offset:-2px; }
+@media (pointer: coarse) { .qc-pick-actions button, .qc-pick-shelf button, .qc-pick-more { min-height: 42px; } }

@@ -1,7 +1,11 @@
+import { PickSymbol } from './PickSymbol';
 import React, { useEffect, useRef, useState } from 'react';
 import { ItemCard, type CardItem } from './ItemCard';
 import { ChevronDown, ChevronRight, Pin, Trophy, X } from './icons';
-import { useT } from '../i18n';
+import { itemMark, partitionPicks, pickText, useLogMarks } from '../logMarks';
+import { getApiBaseUrl } from '../utils/api';
+import './LogPicks.css';
+import { useLocale, useT } from '../i18n';
 import { achKey } from '../utils/achievementGuide';
 import type { Achievement } from '../types';
 
@@ -36,6 +40,7 @@ const readOpen = (): Record<string, boolean> => { try { return JSON.parse(localS
 const SHOW = 10;
 
 export function LogFacts(p: {
+  scope?: string; play?: string;
   facts: AreaFacts;
   game: string;
   /** The guide's key, for the item cards' "Not right". */
@@ -62,7 +67,17 @@ export function LogFacts(p: {
   const clearHover = () => { if (hoverTimer.current) clearTimeout(hoverTimer.current); hoverTimer.current = null; };
   // The card opens beside the quest log (its whole column), level with the item, never over the list itself.
   const anchorOf = (el: HTMLElement) => { const r = el.getBoundingClientRect(); const col = (el.closest('[data-qc-log-worth]') as HTMLElement | null)?.getBoundingClientRect(); return col ? new DOMRect(col.left, r.top, col.width + 14, r.height) : r; };
-  const showSoon = (item: CardItem, el: HTMLElement) => { clearHover(); hoverTimer.current = setTimeout(() => setCard((c) => (c?.kept ? c : { item, rect: anchorOf(el), kept: false, doc: el.ownerDocument })), 350); };
+  const showSoon = (item: CardItem, el: HTMLElement) => {
+    clearHover();
+    // No room beside the list on phones or in a narrow pop-out. Leave the actions
+    // available and wait for an explicit tap rather than covering them on hover.
+    const view = el.ownerDocument.defaultView;
+    const r = anchorOf(el);
+    if (!view || !view.matchMedia('(hover: hover)').matches || Math.max(r.left, view.innerWidth - r.right) < 318) return;
+    hoverTimer.current = setTimeout(() => setCard(c => c?.kept ? c : {
+      item, rect: anchorOf(el), kept: false, doc: el.ownerDocument,
+    }), 350);
+  };
   const hideSoon = () => { clearHover(); hoverTimer.current = setTimeout(() => setCard((c) => (c?.kept ? c : null)), 200); };
   useEffect(() => {
     if (!card?.kept) return;
@@ -96,43 +111,80 @@ export function LogFacts(p: {
   // ---- Worth getting here ----
   const w = p.facts.worth;
   const gear = w?.gear || [];
-  // What's left: removed items (and ones ticked before) stay off.
-  const left = gear.filter((g) => !p.done.has(g.id));
+  const { marks, mark } = useLogMarks(p.scope || p.gameKey, p.gameKey, p.facts.slug, p.play);
+  const words = pickText(useLocale());
+  const [unavailable, setUnavailable] = useState<Set<string>>(new Set());
+  const noPic = (id: string) => setUnavailable(s => new Set(s).add(id));
+  const groups = partitionPicks(gear, p.done, marks);
+  const { featured, elsewhere, hidden, found } = groups;
+  const count = featured.length + groups.more.length;
   const extras = (w?.quests.length || 0) + (w?.people.length || 0) + (w?.todo.length || 0);
-  const worth = w && (left.length || extras) ? (
-    <div data-qc-log-worth="">
-      {head('worth', t('logfacts.worth'), gear.length ? t('logfacts.bestFirst') : '')}
+  const flip = (id: string) => setAll(a => ({ ...a, [id]: !a[id] }));
+  const row = (entry: CardItem) => {
+    const g = unavailable.has(entry.id) ? { ...entry, card: { ...entry.card!, pic: undefined } } : entry;
+    const pinned = itemMark(g, marks) === 'pin';
+    const change = (action?: 'pin' | 'found' | 'hide') => {
+      clearHover();
+      setCard(null);
+      mark(g.id, action, g.aliases);
+    };
+    return (
+      <div key={g.id} data-qc-worth-item={g.id} data-pinned={pinned} className="qc-pick"
+        onContextMenu={e => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, id: 'g:' + p.facts.slug + ':' + g.id, text: g.name }); }}>
+        <button type="button" className="qc-pick-main" data-qc-item-name={g.id}
+          onMouseEnter={e => showSoon(g, e.currentTarget)} onMouseLeave={hideSoon}
+          aria-expanded={card?.item.id === g.id}
+          onClick={e => {
+            clearHover();
+            const rect = anchorOf(e.currentTarget);
+            const doc = e.currentTarget.ownerDocument;
+            setCard(c => c?.kept && c.item.id === g.id ? null : { item: g, rect, kept: true, doc });
+          }}>
+          <span className="qc-pick-art" aria-hidden="true">
+            {g.card?.pic ? <img src={getApiBaseUrl() + g.card.pic} alt="" onError={() => noPic(g.id)} /> : <PickSymbol name={g.name} />}
+          </span>
+          <span className="qc-pick-copy">
+            <strong>{(g.missable || g.lost) && missDot('mr-1.5 align-middle')}{g.name}</strong>
+            {g.rarity && <small title={g.rarity} style={{ color: rarityColor(g.rarity) }}>{shortRarity(g.rarity)}</small>}
+            {g.why && <span>{g.why}</span>}
+            {(g.where || (!g.why && g.how)) && <span className="qc-pick-place">{g.where || g.how}</span>}
+            {(g.lost || g.lockout) && <span className="qc-pick-warning">{g.lost ? t('logfacts.goneAt', { when: g.lost }) : g.lockout}</span>}
+          </span>
+          <ChevronRight className="w-3.5 h-3.5 text-zinc-400" />
+        </button>
+        <div className="qc-pick-actions" role="group" aria-label={g.name}>
+          <button type="button" aria-pressed={pinned} onClick={() => change(pinned ? undefined : 'pin')}>
+            <Pin className="w-3 h-3" />{pinned ? words.unpin : words.pin}
+          </button>
+          <button type="button" onClick={() => change('found')}>{words.collect}</button>
+          <button type="button" onClick={() => change('hide')}>{words.hide}</button>
+        </div>
+      </div>
+    );
+  };
+  const shelf = (id: 'elsewhere' | 'found' | 'hidden', list: CardItem[]) => list.length > 0 && (
+    <div className="qc-pick-shelf">
+      <button type="button" onClick={() => flip(id)} aria-expanded={!!all[id]}>
+        {all[id] ? '▾' : '▸'} {words[id]} · {list.length}
+      </button>
+      {all[id] && list.map(g => id === 'elsewhere' ? row(g) : (
+        <div key={g.id}><span>{g.name}</span><button type="button" onClick={() => mark(g.id, undefined, g.aliases)}>{words.restore}</button></div>
+      ))}
+    </div>
+  );
+  const worth = w && (count || elsewhere.length || found.length || hidden.length || extras) ? (
+    <div data-qc-log-worth="" className="mb-3">
+      {head('worth', t('logfacts.worth'), count || '')}
       {isOpen('worth') && (
         <div className="flex flex-col gap-1.5">
-          {(all.worth ? left : left.slice(0, SHOW)).map((g) => {
-            const tid = `g:${p.facts.slug}:${g.id}`;
-            return (
-              <div key={g.id} data-qc-worth-item={g.id} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, id: tid, text: g.name }); }}
-                className="group/row flex gap-2 items-start">
-                {g.missable || g.lost
-                  ? missDot('mt-[7px]')
-                  : <span className="flex-shrink-0 mt-[7px] w-1.5 h-1.5 rounded-full" style={{ background: g.rarity ? rarityColor(g.rarity) : '#71717a' }} aria-hidden="true" />}
-                <div className="min-w-0 flex-1 text-[13px] leading-snug">
-                  {/* The name, and its rarity at the row's end on one line ("Story Item / Unique" shows "Unique", the whole in
-                      its tooltip): owner, Nov 24 2026, overlay audit, rarities wrapped mid-label. */}
-                  <div className="flex items-baseline gap-2">
-                  <button type="button" data-qc-item-name={g.id}
-                    onMouseEnter={(e) => showSoon(g, e.currentTarget)} onMouseLeave={hideSoon}
-                    onClick={(e) => { clearHover(); const r = anchorOf(e.currentTarget); const doc = e.currentTarget.ownerDocument; setCard((c) => (c?.kept && c.item.id === g.id ? null : { item: g, rect: r, kept: true, doc })); }}
-                    className="min-w-0 font-semibold text-white text-left hover:underline decoration-white/30 underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-white rounded cursor-pointer">{g.name}</button>
-                  {g.rarity && <span title={g.rarity} className="ml-auto flex-shrink-0 whitespace-nowrap text-[10.5px] font-bold uppercase tracking-wide" style={{ color: rarityColor(g.rarity) }}>{shortRarity(g.rarity)}</span>}
-                  </div>
-                  {/* One line per item (owner, Nov 15 2026): what it does, where and how are in its card (hover or click the name). */}
-                  {(g.lost || g.lockout) && <div className="text-[11.5px] text-amber-300/90">{g.lost ? t('logfacts.goneAt', { when: g.lost }) : g.lockout}</div>}
-                </div>
-                <button type="button" data-qc-log-remove={tid} onClick={() => p.onRemove(tid, g.name)} title={t('tracker.logRemove')} aria-label={`${t('tracker.logRemove')}: ${g.name}`}
-                  className="flex-shrink-0 self-start w-5 h-5 flex items-center justify-center rounded text-zinc-500 hover:text-white hover:bg-white/[0.08] opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 outline-none focus-visible:ring-2 focus-visible:ring-white">
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            );
-          })}
-          {more('worth', left.length)}
+          {featured.map(row)}
+          {all.worth && groups.more.map(row)}
+          {groups.more.length > 0 && <button type="button" className="qc-pick-more" onClick={() => flip('worth')} aria-expanded={!!all.worth}>
+            {all.worth ? t('logfacts.showLess') : t('logfacts.showAll', { n: count })}
+          </button>}
+          {shelf('elsewhere', elsewhere)}
+          {shelf('found', found)}
+          {shelf('hidden', hidden)}
           {extras > 0 && (
             <>
               <button type="button" onClick={() => setAll((a) => ({ ...a, people: !a.people }))} aria-expanded={!!all.people}
@@ -142,7 +194,7 @@ export function LogFacts(p: {
               {all.people && (
                 <ul className="flex flex-col gap-1 text-[12.5px] leading-snug">
                   {w.quests.map((q) => <li key={q.id}><span className="font-semibold text-white">{q.name}</span><span className="text-zinc-400">{[q.giver && ` · ${t('logfacts.from', { who: q.giver })}`, q.reward && ` · ${t('logfacts.reward', { what: q.reward })}`].filter(Boolean).join('')}</span></li>)}
-                  {w.people.map((x) => <li key={x.id}><span className="font-semibold text-white">{x.name}</span>{x.why && <span className="text-zinc-400"> · {x.why}</span>}</li>)}
+                  {w.people.map((x) => <li key={x.id}><span className="font-semibold text-white">{x.name}</span>{x.where && <span className="text-zinc-300"> · {x.where}</span>}{x.why && <span className="text-zinc-400"> · {x.why}</span>}</li>)}
                   {w.todo.map((x) => <li key={x.id}><span className="font-semibold text-white">{x.name}</span>{x.why && <span className="text-zinc-400"> · {x.why}</span>}</li>)}
                 </ul>
               )}
@@ -238,7 +290,7 @@ export function LogFacts(p: {
         </>
       )}
       {card && (
-        <ItemCard item={card.item} anchor={card.rect} doc={card.doc} gameKey={p.gameKey} color={card.item.rarity ? rarityColor(card.item.rarity, '#ffffff') : '#ffffff'}
+        <ItemCard key={card.item.id} onWrong={() => noPic(card.item.id)} item={card.item} anchor={card.rect} doc={card.doc} gameKey={p.gameKey} color={card.item.rarity ? rarityColor(card.item.rarity, '#ffffff') : '#ffffff'}
           onClose={() => setCard(null)} onEnter={clearHover} onLeave={() => { if (!card.kept) hideSoon(); }} />
       )}
     </>

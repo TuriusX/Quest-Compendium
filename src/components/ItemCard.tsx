@@ -11,16 +11,17 @@ import { getApiBaseUrl } from '../utils/api';
  * (the same card as under answers). Hover shows it, click keeps it; Esc or a click elsewhere closes it.
  */
 export type CardItem = {
+  aliases?: string[]; elsewhere?: boolean;
   id: string; name: string; kind?: string; rarity?: string; why?: string; where?: string; how?: string;
   missable?: boolean; lockout?: string; lost?: string; confirmed?: boolean;
   card?: { rid: string; page?: { url: string; title: string; site: string }; pic?: string };
 };
 
-export function ItemCard({ item, anchor, doc, gameKey, color, onClose, onEnter, onLeave }: {
+export function ItemCard({ item, anchor, doc, gameKey, color, onClose, onEnter, onLeave, onWrong }: {
   item: CardItem; anchor: DOMRect; gameKey: string; color: string;
   /** The document the log is in: the panel's, or the popped-out log's window. */
   doc?: Document;
-  onClose: () => void; onEnter?: () => void; onLeave?: () => void;
+  onWrong?: () => void; onClose: () => void; onEnter?: () => void; onLeave?: () => void;
 }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
@@ -35,7 +36,8 @@ export function ItemCard({ item, anchor, doc, gameKey, color, onClose, onEnter, 
     if (!el) return;
     const place = () => {
       const w = el.offsetWidth, h = el.offsetHeight, vw = view.innerWidth, vh = view.innerHeight;
-      const left = anchor.right + 10 + w <= vw - 8 ? anchor.right + 10 : Math.max(8, anchor.left - 10 - w);
+      const left = anchor.right + 10 + w <= vw - 8 ? anchor.right + 10
+        : anchor.left >= w + 18 ? anchor.left - 10 - w : Math.max(8, (vw - w) / 2);
       const top = Math.max(8, Math.min(anchor.top - 8, vh - h - 8));
       setPos((p) => (p.left === left && p.top === top ? p : { left, top }));
     };
@@ -43,7 +45,8 @@ export function ItemCard({ item, anchor, doc, gameKey, color, onClose, onEnter, 
     // The picture loads after the card shows: it's placed again whenever its size changes, so it never runs off screen.
     const ro = new view.ResizeObserver(place);
     ro.observe(el);
-    return () => ro.disconnect();
+    view.addEventListener('resize', place);
+    return () => { ro.disconnect(); view.removeEventListener('resize', place); };
   }, [anchor, item.id, picGone]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -54,6 +57,7 @@ export function ItemCard({ item, anchor, doc, gameKey, color, onClose, onEnter, 
   const pic = !picGone && item.card?.pic ? `${getApiBaseUrl()}${item.card.pic}` : '';
   const page = item.card?.page;
   const wrong = async () => {
+    onWrong?.();
     setReported(true);
     setPicGone(true);
     try {
