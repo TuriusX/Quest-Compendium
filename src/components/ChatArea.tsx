@@ -73,7 +73,7 @@ import { ENTRY_ICON_PATHS, ENTRY_COLORS, type EntryKind } from '../utils/entryKi
 import { isGoalAnswer } from '../utils/questLogView';
 import { isCompanion } from '../utils/companion';
 import { TtsPlayer, audioAfterMic, audioForMic, loudness, type VoiceTap } from '../utils/ttsPlayer';
-import { voiceEnd, rmsOf, wordsMeter } from '../utils/voiceEnd';
+import { voiceEnd, rmsOf, wordsMeter, voiceRoute } from '../utils/voiceEnd';
 import type { Detection } from './DetectionLine';
 import { padClicking } from '../utils/padClick';
 import { TalkView, TALK_VOICES, type TalkAsk } from './TalkView';
@@ -353,8 +353,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // (Read aloud's voice and style, as set: a Talk reply on the card uses Talk's instead, handlePlayTTS.)
   const ttsVoiceSetting = ttsVoice;
   const aiModeSetting = aiMode;
-  // This recording is Talk (the orb's quick menu), not a question.
-  const talkVoiceRef = useRef(false);
   // (immersive here is the voice: Quick replies on the card spoken by the game's narrator.)
   const talkPrefsRef = useRef({ voice: talkVoice || ttsVoice, immersive: talkNarrator ?? talkImmersive });
   talkPrefsRef.current = { voice: talkVoice || ttsVoice, immersive: talkNarrator ?? talkImmersive };
@@ -601,7 +599,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const ttsCacheRef = useRef<Map<string, string[]>>(new Map());
   const ttsAbortControllerRef = useRef<AbortController | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<BlobPart[]>([]);
+  const voiceSessionRef = useRef<{ cancelled: boolean } | null>(null);
 
   // Auto-scroll to bottom on new messages. An answer that was shown as it came is left where the player is reading it.
   const soFarShownRef = useRef(false);
@@ -691,6 +689,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // Cleanup media recorder & audio on unmount
   useEffect(() => {
     return () => {
+      if (voiceSessionRef.current) voiceSessionRef.current.cancelled = true;
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         mediaRecorderRef.current.stop();
       }
@@ -708,14 +707,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
   // Hold to talk (controller button or the held voice shortcut): immersive mode. Letting go sends the question with a
   // fresh screenshot, the panel steps aside, and the answer is read aloud (immersiveReadAloud).
-  const immersiveRef = useRef(false);
-  const stopPendingRef = useRef(false);
   const readAloudPendingRef = useRef(false);
-  // Listening was cancelled (B in the controller's quick menu): the recording stops and nothing is sent.
-  const cancelRecordingRef = useRef(false);
-  // Voice from the quick menu (owner, Nov 20 2026): it listens for the player to stop talking and sends by itself
-  // (utils/voiceEnd.ts); this stops that watch (any way the recording ends).
-  const autoEndRef = useRef<(() => void) | null>(null);
   const voiceDone = (state: 'end' | 'cancel') => (window as any).electronAPI?.voiceDone?.(state);
   // The orb moves with the voices (Dec 1 2026, owner: "the orb feeling sentient"): the player's while Talk listens, the
   // narrator's while the card's answer is read. Levels 0-1, 20 a second, only while one of them is going.
@@ -725,7 +717,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   activeTabRef.current = activeTab;
   // Go deeper while an answer is still being written: its question, asked once that's done.
   const pendingDeeperRef = useRef('');
-  const micMeterEndRef = useRef<(() => void) | null>(null);
   // Nothing heard (owner, Dec 6 2026: never count a question that heard no words): nothing is sent, and the player is
   // told: on the card over the game (main.cjs voice-nothing), or beside the mic with the panel up.
   const [notHeard, setNotHeard] = useState(false);
@@ -736,32 +727,42 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (notHeardTimer.current) clearTimeout(notHeardTimer.current);
     notHeardTimer.current = setTimeout(() => setNotHeard(false), 4000);
   };
-  // Talk over the game (Dec 1 2026): the orb is green while the microphone is open for Talk.
-  useEffect(() => { (window as any).electronAPI?.talkListening?.(isRecording && talkVoiceRef.current); }, [isRecording]);
-
-  // (auto: only a real `true`: as an event listener this gets the Event.)
-  const startVoiceRecording = async (autoArg?: unknown) => {
-    const auto = autoArg === true;
-    if (isRecording) {
-      if (auto) voiceDone('cancel');
-      return;
-    }
-    stopPendingRef.current = false;
-    cancelRecordingRef.current = false;
-
+  // Talk over the game (Dec 1 2026): the orb is green while its microphone is open.
+  const recordVoice = async ({ auto, orb, talkOnly, immersive }: ReturnType<typeof voiceRoute>) => {
+    if (voiceSessionRef.current) return;
+    // Reserve the mic before asking Windows for access. Release can arrive before that promise resolves.
+    const session = { cancelled: false };
+    voiceSessionRef.current = session;
+    let stream: MediaStream | undefined;
+    let words: ReturnType<typeof wordsMeter> | undefined;
+    let stopAuto: (() => void) | undefined;
+    let stopMeter: (() => void) | undefined;
+    const finish = () => {
+      stopAuto?.();
+      stopMeter?.();
+      words?.stop();
+      stream?.getTracks().forEach(track => track.stop());
+      audioAfterMic();
+      mediaRecorderRef.current = null;
+      voiceSessionRef.current = null;
+      setIsRecording(false);
+      if (orb) (window as any).electronAPI?.talkListening?.(false);
+    };
+    if (talkOnly) quickFace.wake();
     playBlipSound(soundEnabled);
     try {
       // The microphone picked in Settings, else Windows' default (also when the picked one is unplugged). An iPhone
       // asked for playback only can't record: Safari chooses while recording (utils/ttsPlayer audioForMic).
       audioForMic();
-      const stream = await (micDeviceId
+      stream = await (micDeviceId
         ? navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: micDeviceId } } }).catch(() => navigator.mediaDevices.getUserMedia({ audio: true }))
         : navigator.mediaDevices.getUserMedia({ audio: true }));
+      if (session.cancelled) { finish(); quickFace.quiet(); return; }
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
-      const words = wordsMeter(stream);
+      words = wordsMeter(stream);
       // Talk (Dec 1 2026): the orb ripples with the player's voice while it listens.
-      if (talkVoiceRef.current) {
+      if (orb) {
         try {
           const mctx = new AudioContext();
           const an = mctx.createAnalyser();
@@ -769,62 +770,43 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           mctx.createMediaStreamSource(stream).connect(an);
           const mbuf = new Float32Array(an.fftSize);
           micLevelRef.current = () => { an.getFloatTimeDomainData(mbuf); let s = 0; for (const v of mbuf) s += v * v; return loudness(Math.sqrt(s / mbuf.length)); };
-          micMeterEndRef.current = () => { micLevelRef.current = null; void mctx.close().catch(() => {}); };
+          stopMeter = () => { micLevelRef.current = null; void mctx.close().catch(() => {}); };
         } catch { /* no meter: the orb still turns green */ }
       }
-      audioChunksRef.current = [];
+      const chunks: BlobPart[] = [];
 
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
+          chunks.push(event.data);
         }
       };
 
       mediaRecorder.onstop = async () => {
-        autoEndRef.current?.();
-        autoEndRef.current = null;
-        micMeterEndRef.current?.();
-        micMeterEndRef.current = null;
-        const heardWords = words.heard();
-        words.stop();
-        if (cancelRecordingRef.current) {
-          cancelRecordingRef.current = false;
-          immersiveRef.current = false;
-          quickFace.quiet();
-          stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
-          return;
-        }
+        const heardWords = words?.heard();
+        finish();
+        if (session.cancelled) { quickFace.quiet(); return; }
         // No words in it (silence, a cough, the game): thrown away, no question used.
         if (!heardWords) {
-          if (talkVoiceRef.current) quickFace.quiet();
-          talkVoiceRef.current = false;
-          immersiveRef.current = false;
-          stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
+          if (talkOnly) quickFace.quiet();
           heardNothing();
           return;
         }
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const audioBlob = new Blob(chunks, { type: 'audio/webm' });
         const reader = new FileReader();
         // Talk (the orb's quick menu): the words only, sent as a Talk message.
-        if (talkVoiceRef.current) {
-          talkVoiceRef.current = false;
-          immersiveRef.current = false;
+        if (talkOnly) {
           // Let go almost at once (push-to-talk, Dec 1 2026): nothing to send.
           if (audioBlob.size < 3000) {
             quickFace.quiet();
-            stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
             return;
           }
           reader.onloadend = () => { onTalkSpokenRef.current?.(String(reader.result || '')); };
           reader.readAsDataURL(audioBlob);
-          stream.getTracks().forEach((track) => track.stop()); audioAfterMic();
           return;
         }
         
         // Auto-capture screenshot if one isn't already attached
         let finalImage = attachedImageRef.current;
-        const immersive = immersiveRef.current;
-        immersiveRef.current = false;
         const api = (window as any).electronAPI;
         if (immersive && api?.captureFresh) {
           // Immersive: the panel steps aside first, so the screenshot is the game as it is now.
@@ -846,17 +828,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           attachedImageRef.current = null;
           setInputQuestion('');
         };
-        // Stop all tracks to release microphone
-        stream.getTracks().forEach(track => track.stop()); audioAfterMic();
       };
 
       mediaRecorder.start();
       setIsRecording(true);
-      // Let go before the microphone was ready: send what there is.
-      if (stopPendingRef.current) {
-        stopPendingRef.current = false;
-        setTimeout(() => { if (mediaRecorder.state === 'recording') { playBlipSound(soundEnabled); mediaRecorder.stop(); setIsRecording(false); } }, 300);
-      } else if (auto) {
+      if (orb) (window as any).electronAPI?.talkListening?.(true);
+      if (auto) {
         // From the quick menu: the microphone's loudness every 50 ms; quiet for a moment after speaking, it sends (and
         // the menu closes); nothing said in time, it stops without sending.
         const ctx = new AudioContext();
@@ -871,26 +848,31 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           analyser.getFloatTimeDomainData(buf);
           const state = decide(rmsOf(buf), performance.now() - t0);
           if (state === 'listen') return;
-          if (state === 'nothing') cancelRecordingRef.current = true;
+          if (state === 'nothing') session.cancelled = true;
           playBlipSound(soundEnabled);
           mediaRecorder.stop();
           setIsRecording(false);
           voiceDone(state === 'end' ? 'end' : 'cancel');
         }, 50);
-        autoEndRef.current = () => { clearInterval(iv); void ctx.close().catch(() => {}); };
+        stopAuto = () => { clearInterval(iv); void ctx.close().catch(() => {}); };
       }
     } catch (err: any) {
-      console.warn('Microphone access warning:', err?.message || err); audioAfterMic();
-      setIsRecording(false);
+      console.warn('Microphone access warning:', err?.message || err);
+      if (mediaRecorderRef.current) mediaRecorderRef.current.onstop = null;
+      finish();
+      if (talkOnly) quickFace.quiet();
       if (auto) voiceDone('cancel');
     }
   };
 
+  const startVoiceRecording = () => recordVoice(voiceRoute('panel', ONE_TAB));
   const stopVoiceRecording = () => {
-    if (isRecording && mediaRecorderRef.current) {
+    const recorder = mediaRecorderRef.current;
+    if (recorder?.state === 'recording') {
       playBlipSound(soundEnabled);
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
+      recorder.stop();
+    } else if (!recorder && voiceSessionRef.current) {
+      voiceSessionRef.current.cancelled = true;
     }
   };
 
@@ -898,7 +880,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // as Voice in the quick menu does; pressing again sends sooner. The screenshot is taken as it's sent (onstop).
   const toggleVoiceRecording = () => {
     if (isRecording) stopVoiceRecording();
-    else startVoiceRecording(true);
+    else void recordVoice({ ...voiceRoute('panel', ONE_TAB), auto: true });
   };
 
   /** Hold to talk: 'start' while held, 'end' when let go. */
@@ -926,8 +908,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       // Never lost without a word (owner, Dec 6 2026: Go deeper on the card "does nothing"). Talk listening again
       // (back and forth): that listen is dropped, so its "Didn't catch that" can't take this answer's card. An answer
       // still being written: this one is asked the moment it's done.
-      if (isRecording && mediaRecorderRef.current) {
-        cancelRecordingRef.current = true;
+      if (voiceSessionRef.current) {
+        voiceSessionRef.current.cancelled = true;
         stopVoiceRecording();
       }
       if (isLoading) pendingDeeperRef.current = q;
@@ -941,35 +923,18 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     }
     // One question tab (owner, Dec 13 2026): talking to the orb, holding the Quest Compendium button or the wheel's Ask
     // is a question like any other (with a screenshot over the game); the server picks the quick reply or a real answer.
-    if (ONE_TAB && (state === 'tauto' || state === 'tstart')) return handleTalk(new CustomEvent('qc-talk', { detail: { state: state === 'tauto' ? 'auto' : 'start' } }));
-    if (state === 'tauto' || state === 'tstart') {
-      // Talk from the orb: listening as for Voice, never a screenshot, the panel stays where it is. 'tstart' (the Quest
-      // Compendium button held, Dec 1 2026: push-to-talk) listens until 'end', when the button is let go.
-      if (isRecording) { if (state === 'tauto') voiceDone('cancel'); return; }
-      talkVoiceRef.current = true;
-      immersiveRef.current = false;
-      // A face for Quick (Dec 7 2026, owner-only test): the orb grows into it as the player starts asking.
-      quickFace.wake();
-      void startVoiceRecording(state === 'tauto');
-      return;
-    }
-    if (state === 'start' || state === 'auto') {
-      if (isLoading) {
-        if (state === 'auto') voiceDone('cancel');
+    if (state === 'tauto' || state === 'tstart' || state === 'start' || state === 'auto') {
+      const route = voiceRoute(state, ONE_TAB);
+      if (voiceSessionRef.current || (isLoading && !route.talkOnly)) {
+        if (route.auto) voiceDone('cancel');
         return;
       }
-      if (mode !== 'ask') setMode('ask');
-      talkVoiceRef.current = false;
-      immersiveRef.current = true;
-      void startVoiceRecording(state === 'auto');
-    } else if (state === 'end') {
-      if (isRecording && mediaRecorderRef.current) stopVoiceRecording();
-      else stopPendingRef.current = true;
-    } else if (state === 'cancel') {
-      if (isRecording && mediaRecorderRef.current) {
-        cancelRecordingRef.current = true;
-        stopVoiceRecording();
-      }
+      if (route.immersive && mode !== 'ask') setMode('ask');
+      // A face for Quick (Dec 7 2026, owner-only test) remains specific to the separate Talk route.
+      void recordVoice(route);
+    } else if (state === 'end' || state === 'cancel') {
+      if (state === 'cancel' && voiceSessionRef.current) voiceSessionRef.current.cancelled = true;
+      stopVoiceRecording();
     }
   };
 
@@ -1101,7 +1066,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         playChimeSound(soundEnabled);
       }
 
-      stream.getTracks().forEach(track => track.stop()); audioAfterMic();
       if (video.parentNode) video.parentNode.removeChild(video);
       setIsCapturingScreen(false);
       return dataUrl;

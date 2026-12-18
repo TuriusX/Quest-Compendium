@@ -990,7 +990,7 @@ app.whenReady().then(() => {
   function talkFromOrb(state, keepCard = false) {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     if (state !== 'end') talkKeepCard = keepCard;
-    if (state !== 'end') answerCard.listening(true, keepCard);
+    // The renderer confirms when the mic actually opens. A denied or busy mic must leave the orb idle.
     mainWindow.webContents.send('quick-action', `talk-${state}`);
   }
   // The voices' loudness for the orb (Dec 1 2026: it moves with them), 20 a second while one is going.

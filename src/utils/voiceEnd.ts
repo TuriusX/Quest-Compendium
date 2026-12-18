@@ -98,3 +98,10 @@ export function rmsOf(samples: Float32Array): number {
   for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
   return Math.sqrt(sum / samples.length);
 }
+
+/** The orb and QC button still need listening feedback when a single Ask tab handles their questions. */
+export function voiceRoute(state: 'tstart' | 'tauto' | 'start' | 'auto' | 'panel', oneTab: boolean) {
+  const orb = state === 'tstart' || state === 'tauto';
+  const talkOnly = orb && !oneTab;
+  return { orb, talkOnly, immersive: state !== 'panel' && !talkOnly, auto: state === 'tauto' || state === 'auto' };
+}

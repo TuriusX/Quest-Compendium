@@ -1,6 +1,14 @@
 // Voice from the quick menu ends by itself (src/utils/voiceEnd.ts): run with npx tsx tests/voiceEnd.test.ts
 import assert from 'node:assert/strict';
-import { voiceEnd, rmsOf } from '../src/utils/voiceEnd';
+import { voiceEnd, rmsOf, voiceRoute } from '../src/utils/voiceEnd';
+
+// Both the orb and QC hold send tstart. One Ask tab changes the answer route, never the listening feedback.
+assert.deepEqual(voiceRoute('tstart', true), { orb: true, auto: false, immersive: true, talkOnly: false });
+assert.deepEqual(voiceRoute('tauto', true), { orb: true, auto: true, immersive: true, talkOnly: false });
+assert.deepEqual(voiceRoute('tstart', false), { orb: true, auto: false, immersive: false, talkOnly: true });
+assert.deepEqual(voiceRoute('start', true), { orb: false, auto: false, immersive: true, talkOnly: false });
+assert.deepEqual(voiceRoute('auto', true), { orb: false, auto: true, immersive: true, talkOnly: false });
+assert.deepEqual(voiceRoute('panel', true), { orb: false, auto: false, immersive: false, talkOnly: false });
 
 /** Feeds levels every 50 ms (a function of time) until it says something other than 'listen'. */
 function run(level: (t: number) => number, opts = {}) {
