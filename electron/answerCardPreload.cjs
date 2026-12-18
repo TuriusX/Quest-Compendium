@@ -6,6 +6,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('qcCard', {
   onShow: (cb) => ipcRenderer.on('card-show', (e, data) => cb(data || {})),
   onHide: (cb) => ipcRenderer.on('card-hide', () => cb()),
+  onControls: (cb) => ipcRenderer.on('card-controls', (e, on) => cb(!!on)),
+  onNavigate: (cb) => ipcRenderer.on('card-navigate', (e, key) => cb(key)),
   onMore: (cb) => ipcRenderer.on('card-more', () => cb()),
   // More of the answer to read aloud (Nov 23 2026): the footer says how to hear it.
   onRead: (cb) => ipcRenderer.on('card-read', (e, r) => cb(r || {})),

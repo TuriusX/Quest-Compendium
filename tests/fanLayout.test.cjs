@@ -234,6 +234,7 @@ const HUB = { tr: { x: 1920 - 33, y: 33 }, tl: { x: 33, y: 33 }, br: { x: 1920 -
     setOpacity(o) { this.opacity = o; }
     isDestroyed() { return this.destroyed; } destroy() { this.destroyed = true; this.visible = false; }
     isVisible() { return this.visible; } showInactive() { this.visible = true; } show() { this.visible = true; } hide() { this.visible = false; }
+    isFocused() { return !!this.focused && this.focusable; }
     focus() { if (this.focusable) this.focused = true; }
     getBounds() { return { ...this.b }; } setBounds(b) { this.b = { ...b }; }
   }
@@ -256,7 +257,9 @@ const HUB = { tr: { x: 1920 - 33, y: 33 }, tl: { x: 33, y: 33 }, br: { x: 1920 -
 
   const { createWheel } = require('../electron/wheel.cjs');
   const chosen = [], talked = [], taken = [];
+  const readerInput = [];
   const wheel = createWheel({
+    onReaderInput: (k) => readerInput.push(k),
     focusHelper: { other: () => 'game', take: (w) => { taken.push(w); return 'game'; }, restore: () => {} },
     display: () => ({ workArea: AREA }),
     whenReleased: () => Promise.resolve(),
@@ -375,6 +378,25 @@ const HUB = { tr: { x: 1920 - 33, y: 33 }, tl: { x: 33, y: 33 }, br: { x: 1920 -
   });
 
   // ---- The orb: resting the mouse on it opens the fan (and nothing else) -------------------------------------------------
+  await test('only a focused controller menu can drive the reader, even after focus fallback', async () => {
+    wheel.show(ITEMS, { mode: 'pad', reader: true });
+    tick(1);
+    const choose = k => handlers['wheel-choose']({ sender: win().webContents }, k);
+    assert.equal(lastOpen().reader, true);
+    choose('reader-prev');
+    choose('reader-next');
+    choose('reader-media');
+    wheel.giveFocusBack();
+    choose('reader-next');
+    await wheel.close();
+    wheel.show(ITEMS, { mode: 'pad', reader: true, noFocus: true });
+    tick(1);
+    assert.equal(lastOpen().reader, false);
+    choose('reader-next');
+    await wheel.close();
+    assert.deepEqual(readerInput, ['prev','next','media']);
+  });
+
   const { createAnswerCard } = require('../electron/answerCard.cjs');
   const orbAsked = [], cardActions = [];
   const card = createAnswerCard({

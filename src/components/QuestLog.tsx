@@ -87,8 +87,17 @@ export function QuestLog(p: QuestLogProps) {
   const v = p.view;
   const [showPins, setShowPins] = useState(false);
   const [showEarlier, setShowEarlier] = useState(false);
-  // Watch out's full text (it shows two lines until clicked).
+  // Keep one objective visible, expand the rest on demand.
+  const [expandedRoute, setExpandedRoute] = useState<string | null>(null);
+  const routeKey = JSON.stringify([v.place?.name, v.now?.id, v.next.map(s => s.id)]);
+  const routeOpen = expandedRoute === routeKey;
+  // A controller cycle may target a folded row. Reveal that row without stealing game focus.
+  useEffect(() => {
+    if (p.sel && v.next.some(s => s.id === p.sel)) setExpandedRoute(routeKey);
+  }, [p.sel, routeKey]);
+  // The warning shows its reason on demand.
   const [watchOpen, setWatchOpen] = useState(false);
+  useEffect(() => setWatchOpen(false), [v.watch?.id]);
   // Earlier's sessions: the newest open, older ones folded until tapped (by key).
   const [openSession, setOpenSession] = useState<string | null>(null);
   const locale = useLocale();
@@ -110,6 +119,13 @@ export function QuestLog(p: QuestLogProps) {
   }, [v.done?.goal]);
 
   const focusStep = (id: string) => {
+    if (!routeOpen && v.next.some(s => s.id === id)) {
+      setExpandedRoute(routeKey);
+      requestAnimationFrame(() => {
+        root.current?.querySelector<HTMLElement>(`[data-qc-log-step="${CSS.escape(id)}"]`)?.focus();
+      });
+      return;
+    }
     const el = root.current?.querySelector<HTMLElement>(`[data-qc-log-step="${CSS.escape(id)}"]`);
     if (el) { el.focus(); p.onSelect(id); }
   };
@@ -144,7 +160,7 @@ export function QuestLog(p: QuestLogProps) {
   // An item's words: open its details; focus picks it (the keys act on it).
   const stepAttrs = (s: LogStep) => (s.tick ? { 'data-qc-log-step': s.id, onFocus: () => p.onSelect(s.id) } : {});
   const details = (s: LogStep) =>
-    openId === s.id && (s.detail || s.sub) ? <div className="mt-1 text-[12px] leading-snug text-zinc-400">{s.detail || s.sub}</div> : null;
+    openId === s.id && s.detail && s.detail !== s.sub && s.detail !== s.text ? <div className="mt-1 text-[12px] leading-snug text-zinc-400">{s.detail}</div> : null;
   // The Now answer's video or picture, under whichever of its steps is open (they share one answer).
   const answerMsg = v.now?.source === 'question' ? v.now.msgId : v.now ? p.helpMsgFor?.(v.now.id) : undefined;
   const answerVisual = answerMsg ? p.visualFor?.(answerMsg) : undefined;
@@ -227,7 +243,7 @@ export function QuestLog(p: QuestLogProps) {
 
       {p.previously}
       {/* Where the player is, at the top: "You're in Rivington · Change" and Locate me (owner, Oct 31 2026). */}
-      {place?.name && (
+      {place?.name && (p.popped || v.locating || p.onLocate || (p.onPickPlace && pickNames.length)) ? (
         <div className="px-3.5 pt-2.5">
           <div className="flex items-center gap-2 min-w-0">
             <MapPin className="w-4 h-4 flex-shrink-0 text-[var(--accent-color)]" />
@@ -247,7 +263,7 @@ export function QuestLog(p: QuestLogProps) {
           </div>
           {picker}
         </div>
-      )}
+      ) : null}
       {/* The place isn't known (owner, Nov 19 2026, idea #2: the box was too big): one slim line. The guess or the last
           place with its answer buttons right there; the chip itself opens the guide's areas to pick from. Nothing from
           the guide shows below until the place is known (never the start of the guide). */}
@@ -304,7 +320,7 @@ export function QuestLog(p: QuestLogProps) {
         {v.done && (
           <div className="rounded-md border border-emerald-400/40 bg-emerald-500/[0.07] p-3">
             <div className="font-bold text-[15px] flex items-center gap-1.5"><Check className="w-4 h-4 text-emerald-400" />{t('tracker.logDone', { goal: v.done.goal })}</div>
-            <button type="button" data-qc-log-now="" data-qc-log-next-q="" onClick={() => p.onAsk(t('tracker.logWhatsNext'))}
+            <button type="button" data-qc-log-now="" aria-expanded={openId === n.id} data-qc-log-next-q="" onClick={() => p.onAsk(t('tracker.logWhatsNext'))}
               className="mt-2 px-2.5 py-1 rounded bg-[var(--accent-color)] text-black text-[12px] font-mono font-bold outline-none focus-visible:ring-2 focus-visible:ring-white">{t('tracker.logWhatsNext')}</button>
           </div>
         )}
@@ -321,7 +337,7 @@ export function QuestLog(p: QuestLogProps) {
 
         {n && (
           <div>
-            {label(t('tracker.logNow'), (
+            {label(t('tracker.title'), (
               <span className={`ml-auto normal-case tracking-normal font-sans font-semibold text-[11px] ${mine ? 'text-[var(--accent-color)]' : 'text-zinc-400'}`}>
                 {/* Only a question's Now says where it came from; the guide's blends in (owner, Nov 15 2026). A click opens that
                     answer (Nov 20 2026: no extra line for it). */}
@@ -332,7 +348,7 @@ export function QuestLog(p: QuestLogProps) {
               </span>
             ))}
             <div
-              className={`relative rounded-md p-3 ${p.onMoveOn ? 'pr-8' : ''} border ${
+              className={`relative rounded-lg p-2.5 ${p.onMoveOn ? 'pr-8' : ''} border ${
                 mine || n.source === 'loaded'
                   ? 'bg-gradient-to-b from-[rgba(168,127,251,.15)] to-[rgba(168,127,251,.07)] border-[var(--accent-border)] shadow-[inset_3px_0_0_var(--accent-color)]'
                   : 'bg-white/[0.03] border-white/[0.14] shadow-[inset_3px_0_0_#6d6880]'
@@ -347,7 +363,7 @@ export function QuestLog(p: QuestLogProps) {
               )}
               <div className="flex gap-2.5 items-start" onContextMenu={n.tick ? onMenu(n) : undefined}>
                 <button type="button" data-qc-log-now="" {...stepAttrs(n)} onClick={() => setOpenId((o) => (o === n.id ? null : n.id))} className="text-left min-w-0 outline-none focus-visible:underline">
-                  <div className="font-bold text-[16.5px] leading-tight tracking-[-0.005em] text-white">{n.text}</div>
+                  <div className="font-bold text-[14px] leading-tight tracking-[-0.005em] text-white">{n.text}</div>
                   {n.sub && <div className="mt-1 text-[12.5px] leading-snug text-zinc-400">{n.sub}</div>}
                   {details(n)}
                 </button>
@@ -373,29 +389,22 @@ export function QuestLog(p: QuestLogProps) {
                 </div>
               )}
               {/* The goal these steps are for (no "n of total": nothing is ticked any more, owner Nov 20 2026). */}
-              {n.total > 0 && n.goal && n.goal !== n.text && (
+              {openId === n.id && n.total > 0 && n.goal && n.goal !== n.text && (
                 <div className="mt-2 text-[11.5px] font-semibold text-zinc-500 truncate">{n.goal}</div>
               )}
             </div>
           </div>
         )}
 
-        {/* The last tick, for a few seconds: Undo. */}
-        {p.cleared && (
-          <div className="-mt-2 flex items-center gap-1.5 text-[12px] text-zinc-500" role="status">
-            {p.cleared.from === 'moved' || p.cleared.from === 'removed' ? <ChevronRight className="w-3 h-3 text-[var(--accent-color)]" /> : <Check className="w-3 h-3 text-emerald-400" />}
-            <span className="truncate" data-qc-log-undo={p.cleared.from || 'removed'}>{p.cleared.from === 'moved' ? t('tracker.logMovedOn', { step: p.cleared.text }) : p.cleared.from === 'now' ? t('tracker.logNowFromQuestion', { goal: p.cleared.text }) : p.cleared.from === 'question' ? t('tracker.logTickedFromQuestion', { step: p.cleared.text }) : t('tracker.logRemoved', { step: p.cleared.text })}</span>
-            <button type="button" onClick={p.onUndo} className="ml-1 font-bold text-[var(--accent-color)] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-white rounded">{t('tracker.logUndo')}</button>
-            {p.cleared.from === 'moved' && p.cleared.msgId && n?.msgId === p.cleared.msgId && (
-              <><span className="text-zinc-600">·</span><button type="button" onClick={p.onClearNow} className="flex-shrink-0 font-semibold text-zinc-400 hover:text-white hover:underline outline-none focus-visible:ring-2 focus-visible:ring-white rounded">{t('tracker.logStopFollowing')}</button></>
-            )}
-          </div>
-        )}
-
         {v.next.length > 0 && (
-          <div>
-            {label(t('tracker.logNext'))}
-            <div className="flex flex-col gap-0.5">
+          <div className="-mt-3">
+            <button type="button" data-qc-log-route="" aria-expanded={routeOpen}
+              onClick={() => setExpandedRoute(routeOpen ? null : routeKey)}
+              className="flex gap-1.5 w-full items-center text-[12px] font-semibold text-zinc-400 hover:text-white rounded px-1 py-1 focus-visible:ring-2 focus-visible:ring-white">
+              <ChevronRight className={`w-3.5 h-3.5 ${routeOpen ? 'rotate-90' : ''}`} />
+              {t('tracker.logNext')} · {v.next.length}
+            </button>
+            <div hidden={!routeOpen}>
               {v.next.map((s) => (
                 <React.Fragment key={s.id}>
                   <div onContextMenu={s.tick ? onMenu(s) : undefined} className={`group/row flex gap-2 items-start px-2 py-1.5 rounded ${p.sel === s.id ? 'bg-white/[0.04] outline outline-1 outline-white/[0.14]' : ''}`}>
@@ -411,6 +420,18 @@ export function QuestLog(p: QuestLogProps) {
                 </React.Fragment>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* The last tick, for a few seconds: Undo. */}
+        {p.cleared && (
+          <div className="-mt-2 flex items-center gap-1.5 text-[12px] text-zinc-500" role="status">
+            {p.cleared.from === 'moved' || p.cleared.from === 'removed' ? <ChevronRight className="w-3 h-3 text-[var(--accent-color)]" /> : <Check className="w-3 h-3 text-emerald-400" />}
+            <span className="truncate" data-qc-log-undo={p.cleared.from || 'removed'}>{p.cleared.from === 'moved' ? t('tracker.logMovedOn', { step: p.cleared.text }) : p.cleared.from === 'now' ? t('tracker.logNowFromQuestion', { goal: p.cleared.text }) : p.cleared.from === 'question' ? t('tracker.logTickedFromQuestion', { step: p.cleared.text }) : t('tracker.logRemoved', { step: p.cleared.text })}</span>
+            <button type="button" onClick={p.onUndo} className="ml-1 font-bold text-[var(--accent-color)] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-white rounded">{t('tracker.logUndo')}</button>
+            {p.cleared.from === 'moved' && p.cleared.msgId && n?.msgId === p.cleared.msgId && (
+              <><span className="text-zinc-600">·</span><button type="button" onClick={p.onClearNow} className="flex-shrink-0 font-semibold text-zinc-400 hover:text-white hover:underline outline-none focus-visible:ring-2 focus-visible:ring-white rounded">{t('tracker.logStopFollowing')}</button></>
+            )}
           </div>
         )}
 
@@ -463,10 +484,10 @@ export function QuestLog(p: QuestLogProps) {
           // space... ugly and distracting"): a small amber sign, plain text, two lines at most (a click shows the rest).
           <div data-qc-log-watch="" className="group/watch flex gap-2 items-start">
             <AlertTriangle className="w-3.5 h-3.5 mt-[3px] flex-shrink-0 text-amber-300/90" aria-label={t('tracker.logWatch')} />
-            <button type="button" onClick={() => setWatchOpen((o) => !o)} title={watchOpen ? undefined : t('tracker.expandHint')}
+            <button type="button" aria-expanded={watchOpen} onClick={() => setWatchOpen((o) => !o)} title={watchOpen ? undefined : t('tracker.expandHint')}
               className={`min-w-0 flex-1 text-left text-[12.5px] leading-snug text-zinc-300 outline-none focus-visible:ring-2 focus-visible:ring-white rounded ${watchOpen ? '' : 'line-clamp-2'}`}>
               {v.watch.text}
-              {v.watch.why && v.watch.why !== v.watch.text ? <span className="text-zinc-400"> · {v.watch.why}</span> : null}
+              {watchOpen && v.watch.why && v.watch.why !== v.watch.text ? <span className="text-zinc-400"> · {v.watch.why}</span> : null}
             </button>
             <button type="button" onClick={() => p.onHideWatch(v.watch!.id)} title={t('tracker.logHideWatch')} aria-label={t('tracker.logHideWatch')}
               className="self-start mt-[2px] text-zinc-500 hover:text-white opacity-0 group-hover/watch:opacity-100 focus-visible:opacity-100 outline-none focus-visible:ring-2 focus-visible:ring-white rounded"><X className="w-3.5 h-3.5" /></button>

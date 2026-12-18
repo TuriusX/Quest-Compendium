@@ -232,7 +232,7 @@ export function VoiceChip({
               <NarratorMask className="w-4 h-4 text-[var(--accent-color)] flex-shrink-0" />
               <span className="min-w-0">
                 <span className="block font-semibold">{labels.narrator}</span>
-                <span className="block text-[11.5px] text-zinc-500">{labels.narratorNote}</span>
+                <span className="block text-[11.5px] leading-snug mt-0.5 text-zinc-300">{labels.narratorNote}</span>
               </span>
               {immersive && <Check className="w-3.5 h-3.5 ml-auto text-[var(--accent-color)] flex-shrink-0" />}
             </button>
@@ -245,7 +245,7 @@ export function VoiceChip({
             return (
               <div key={v.id} className="flex items-center gap-1">
                 <button type="button" role="menuitemradio" aria-checked={on} data-qc-talk-voice={v.id} onClick={() => pick({ immersive: false, voice: v.id })} className={`${item} min-w-0 ${on ? 'bg-[var(--accent-dim)]' : ''}`}>
-                  <span className="min-w-0 truncate">{v.name} {v.note && <span className="text-[11.5px] text-zinc-500 font-normal">{v.note}</span>}</span>
+                  <span className="min-w-0 truncate">{v.name} {v.note && <span className="text-[11.5px] text-zinc-400 font-normal">{v.note}</span>}</span>
                   {on && <Check className="w-3.5 h-3.5 ml-auto text-[var(--accent-color)] flex-shrink-0" />}
                 </button>
                 {hearBtn(v.id, { immersive: false, voice: v.id }, v.name)}

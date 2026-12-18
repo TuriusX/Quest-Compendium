@@ -47,4 +47,32 @@ test("a WAV whose data chunk claims more than it holds is cut at its end; nothin
   assert.equal(ttsPcm(Buffer.from("RIFF\0\0\0\0WAVEjunk"), "audio/wav"), null);
 });
 
+import { spokenAnswer, speechChunks } from '../src/utils/spokenAnswer';
+import { answerVoice, restoreAnswerVoice } from '../src/utils/answerVoice';
+import type { AppSettings } from '../src/types';
+
+test('one choice controls writing and narration for old and new saves', () => {
+  assert.deepEqual(answerVoice(true, 'kore'), { fullNarrator: true, aiMode: 'roleplay' });
+  assert.deepEqual(answerVoice(false, 'device'), { fullNarrator: false, ttsVoice: 'device', aiMode: 'standard' });
+  const old = { aiMode: 'roleplay', fullNarrator: false, ttsVoice: 'puck' } as AppSettings;
+  assert.equal(restoreAnswerVoice(old).aiMode, 'standard');
+  assert.equal(restoreAnswerVoice({ ...old, fullNarrator: undefined }).fullNarrator, true);
+  assert.equal(restoreAnswerVoice({ ...old, aiMode: 'standard', fullNarrator: true }).aiMode, 'roleplay');
+});
+
+test('Grove narration keeps the route, effect and explicit destinations, skips incidental map references', () => {
+  const text = '## 1. The Hollow\n• **Arron** (X: 205, Y: 516): buy the Ring of Flinging\n- Visit Dammon’s Forge (X: −55, Y: 65). Take 1d4 damage. Go to (X: 1, Y: 2).';
+  const words = spokenAnswer(text);
+  assert.equal(words, 'The Hollow. Arron: buy the Ring of Flinging. Visit Dammon’s Forge. Take 1d4 damage. Go to (X: 1, Y: 2).');
+  assert.equal(spokenAnswer(words), words);
+  assert.equal(spokenAnswer('X: 25, Y: -12'), 'X: 25, Y: -12');
+  assert.equal(spokenAnswer('Use (3, 5) at 2.5 m.'), 'Use (3, 5) at 2.5 m.');
+});
+
+test('a decimal or punctuation inside a long answer cannot eat an earlier clause', () => {
+  const t = 'Go 1.5 m. '.repeat(145).trim();
+  assert.equal(speechChunks(t).join(' '), t);
+  assert.equal(speechChunks('最初の指示。次の指示！').join('').replaceAll(' ', ''), '最初の指示。次の指示！');
+});
+
 console.log(`\n${passed} passed`);

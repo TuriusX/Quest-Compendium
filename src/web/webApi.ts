@@ -182,6 +182,7 @@ export async function ask(w: Who, o: {
   language: string;
   /** 'pro' (Thorough, the default) or 'flash' (Quick); the server switches when one is used up. */
   model?: 'pro' | 'flash';
+  immersive?: boolean;
   guideKey?: string;
   playthrough?: unknown;
   done?: string[];
@@ -213,6 +214,7 @@ export async function ask(w: Who, o: {
         history,
         imageBase64: o.image,
         audioBase64: o.audio,
+        aiMode: o.immersive ? 'roleplay' : 'standard',
         answerModel: o.model === 'flash' ? 'fast' : 'pro',
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         ...(o.quick ? { quick: o.quick } : {}),

@@ -79,13 +79,16 @@ function spokenParts(text) {
   // Paragraphs: blank lines, and each list item on its own.
   const paras = String(text || '')
     .split(/\n\s*\n|\n(?=\s*(?:[-•*]|\d+[.)])\s)/)
-    .map(plainSpoken)
+    .map((para, i, all) => {
+      const words = plainSpoken(para);
+      return words && i + 1 < all.length && !/[.!?…:;,。！？]$/.test(words) ? words + '.' : words;
+    })
     .filter(Boolean);
   const parts = [];
   let cur = '';
   for (const p of paras) {
     // A long paragraph goes sentence by sentence (so a part can end inside it, at a sentence's end).
-    const pieces = wordCount(p) > READ_WORDS * 1.5 ? (p.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || [p]).map((x) => x.trim()).filter(Boolean) : [p];
+    const pieces = wordCount(p) > READ_WORDS * 1.5 ? p.split(/(?<=[.!?…])\s+|(?<=[。！？])/u).map((x) => x.trim()).filter(Boolean) : [p];
     for (const piece of pieces) {
       // (A paragraph that would take it well past the mark waits for the next part; up to 30% over, it's finished.)
       if (cur && wordCount(cur) + wordCount(piece) > READ_WORDS * 1.3 && wordCount(cur) >= READ_WORDS * 0.5) {
@@ -197,6 +200,7 @@ function createAnswerCard(opts) {
   let dwellFrom = 0; // since when the mouse has rested on the orb (the fan opens after DWELL_MS)
   let dwellDone = false;
   let lastOrbClick = null; // the orb's last click (a second one soon after: the main window)
+  let cardControls = false;
   let fanOn = false; // the quick menu's fan is out of the orb: it glows
   // Seen in the player's own screenshots and recordings (owner, Nov 24 2026: Settings' "Show the overlay in screenshots
   // and recordings", so he can take real in-game shots); always kept out of the app's own screenshots for the AI
@@ -473,6 +477,7 @@ function createAnswerCard(opts) {
     pausedLeft = 0;
     timer = setTimeout(() => hide('timer'), ms);
     send('card-timer', { left: ms, total: ms, paused: false });
+    if (cardControls || fanOn || mouseOver || speakingNow || videoOn) pause();
   }
 
   function showFor(ms, kind) {
@@ -574,7 +579,7 @@ function createAnswerCard(opts) {
     send('card-timer', { left: pausedLeft, total, paused: true });
   }
   function resume() {
-    if (!shownAt || !pausedLeft || mouseOver || speakingNow || videoOn) return;
+    if (!shownAt || !pausedLeft || mouseOver || speakingNow || videoOn || cardControls || fanOn) return;
     const left = pausedLeft;
     pausedLeft = 0;
     endsAt = Date.now() + left;
@@ -617,6 +622,7 @@ function createAnswerCard(opts) {
   ipcMain.on('card-action', (event, what) => {
     if (!fromCard(event)) return;
     cardLog('action', what, { last: last ? { caption: !!last.caption, id: last.id } : null, thinking: !!thinkingNow, speaking: speakingNow });
+    if (what === 'keep' && canKeepReading()) return void api.keepReading();
     if (what === 'close') return void api.hide();
     if (what === 'open') opts.onAction('open', current);
     if (what === 'deeper' && last && last.caption) opts.onAction('deeper', last);
@@ -756,7 +762,7 @@ function createAnswerCard(opts) {
       const steps = (Array.isArray(a.steps) ? a.steps : []).slice(0, 8).map((s) => ({ kind: s.kind === 'warning' ? 'warning' : 'step', label: String(s.label || '').slice(0, 160), where: String(s.where || '').slice(0, 160) }));
       current = {
         state: 'answer', mode,
-        id: String(a.id || ''), question: asked || String(a.question || ''), title: String(a.title || ''), text: String(a.text || '').slice(0, 6000),
+        id: String(a.id || ''), question: asked || String(a.question || ''), title: String(a.title || ''), text: String(a.text || '').slice(0, 32000),
         steps, model: a.model === 'Pro' || a.model === 'Fast' ? a.model : '', place: String(a.place || ''), combat: !!a.combat,
         picture: pictureOf(a.picture),
         // (No summary since Nov 23 2026, owner: "just reading the actual full answer is going to be more valuable".)
@@ -777,8 +783,8 @@ function createAnswerCard(opts) {
       if (speakingNow) stopSpeaking();
       showFor(readingMs(`${current.title} ${current.text.split(/\s+/).slice(0, 180).join(' ')}`, steps.some((s) => s.kind === 'warning')), 'answer');
       send('card-show', { ...current, ...look() });
-      if (again) paintRead();
-      else speak(current.talk);
+      paintRead();
+      if (!again) speak(current.talk);
     },
     /**
      * A short note over the game (a followed achievement can be done here, or was just unlocked; Dec 2 2026): the card
@@ -802,9 +808,10 @@ function createAnswerCard(opts) {
     update(a) {
       if (!current || !a || String(a.id || '') !== current.id || !shownAt) return false;
       // The same answer with new text (it changed in the app): the card shows it, with time to read it.
-      const text = String(a.text || '').slice(0, 6000);
+      const text = String(a.text || '').slice(0, 32000);
       if (text && text !== current.text) {
         current.text = text;
+        current.picture = pictureOf(a.picture);
         current.steps = (Array.isArray(a.steps) ? a.steps : []).slice(0, 8).map((s) => ({ kind: s.kind === 'warning' ? 'warning' : 'step', label: String(s.label || '').slice(0, 160), where: String(s.where || '').slice(0, 160) }));
         moreState = { more: false, part: 0, parts: 0 };
         last = current;
@@ -843,6 +850,7 @@ function createAnswerCard(opts) {
       if (!shownAt || thinkingNow) return;
       if (on && !speakingNow) {
         speakingNow = true;
+        paintRead();
         talkMode('speak');
         if (!pausedLeft) {
           clearTimeout(timer);
@@ -880,9 +888,10 @@ function createAnswerCard(opts) {
      * Reading aloud stops now and the card goes with it (the controller's combo or the shortcut opened the quick menu;
      * owner, Nov 23 2026: muting "also dismisses it"). Keep reading brings it back and starts that part again.
      */
-    stopReading() {
+    stopReading(keepVisible = false) {
       if (!speakingNow) return;
       stopSpeaking();
+      if (keepVisible && api.hasReader()) return;
       hide('close');
     },
     hide() {
@@ -902,6 +911,20 @@ function createAnswerCard(opts) {
       if (current && current.id === id) { current = null; if (shownAt) hide('close'); }
     },
     isThinking: () => !!thinkingNow,
+    hasReader: () => !!shownAt && !thinkingNow && current?.state === 'answer' && !current.caption,
+    readerFocus(on) {
+      cardControls = !!on;
+      if (on) pause();
+      else resume();
+      send('card-controls', cardControls);
+    },
+    readerInput(key) {
+      if (!cardControls || !api.hasReader()) return;
+      if (key === 'prev' || key === 'next' || key === 'media') {
+        if (pausedLeft) pausedLeft = Math.max(pausedLeft, 15000);
+        send('card-navigate', key);
+      }
+    },
     /** Talk is listening (the orb turns green; a card that's out goes, so the orb shows) or not any more. */
     listening(on, keepCard = false) {
       if (on) {
@@ -1043,6 +1066,7 @@ function createAnswerCard(opts) {
     setFan(on) {
       if (fanOn === !!on) return;
       fanOn = !!on;
+      if (!fanOn) resume();
       send('orb-fan', fanOn);
     },
     /** The app's look changed (its theme's colour): the orb and the card redraw in it. */

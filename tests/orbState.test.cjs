@@ -296,6 +296,29 @@ const run = (s, ...evs) => evs.reduce(reduce, s);
     card.hide();
   });
 
+  await test('controller reader pauses without closing, keeps the answer and gates paging to the menu', () => {
+    card.answer({ ...ANSWER, id: 'reader', text: 'The route. '.repeat(900) + 'Final step.' });
+    card.speaking(true);
+    card.stopReading(true);
+    assert.ok(card.hasReader());
+    const events = () => win().sent.filter(([c]) => c === 'card-navigate').map(([, key]) => key);
+    card.readerInput('next');
+    assert.deepEqual(events(), []);
+    card.readerFocus(true);
+    tick(120000);
+    assert.ok(card.isShowing());
+    for (const k of ['next', 'prev', 'media', 'other']) card.readerInput(k);
+    assert.deepEqual(events(), ['next', 'prev', 'media']);
+    const payload = win().sent.filter(([c]) => c === 'card-show').at(-1)[1];
+    assert.ok(payload.text.endsWith('Final step.'));
+    card.readerFocus(false);
+    card.readerInput('next');
+    assert.equal(events().length, 3);
+    fromPage('card-action', 'keep');
+    assert.ok(spoken.at(-1)?.text);
+    card.hide();
+  });
+
   mock.timers.reset();
   Module._load = realLoad;
   console.log(`\n${passed} tests passed`);

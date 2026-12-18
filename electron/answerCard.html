@@ -91,7 +91,6 @@
   /* The answer itself (owner, Nov 23 2026: no summaries; smaller type, "the font already seemed too big ... even from
      sitting on a couch"). */
   .body { font-size: calc(15px * var(--s)); line-height: 1.5; color: #e2deec; white-space: pre-line; overflow: hidden; }
-  body.expanded .body { overflow-y: auto; scrollbar-width: thin; }
   .body::-webkit-scrollbar { width: 6px; } .body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .2); border-radius: 3px; }
   .stages { display: flex; flex-direction: column; gap: calc(7px * var(--s)); font-weight: 500; font-size: calc(15px * var(--s)); }
   .stages span { display: flex; align-items: center; gap: calc(9px * var(--s)); }
@@ -274,6 +273,80 @@
   @keyframes faceFloat { 50% { transform: translateY(-4px) rotate(-1.2deg); } }
   #faceArt .wisp { animation: wispSway 2.6s ease-in-out infinite; transform-origin: 100px 52px; }
   @keyframes wispSway { 50% { transform: rotate(7deg); } }
+
+  /* Reader. Only the text scrolls; the controls and optional visual stay accessible. */
+  body.answer:not(.caption) .card {
+    --tint: var(--accent); border-width: 1px; border-color: color-mix(in srgb,var(--tint) 45%,#292737);
+    background: radial-gradient(ellipse 95% 240px at 0 0, color-mix(in srgb,var(--tint) 10%,transparent),transparent), rgba(17,16,26,.985);
+  }
+  body.immersive.answer:not(.caption) .card { --tint:#ebc889; }
+  body.fight.answer:not(.caption) .card { border-color:#ff7a7a; }
+  body.answer:not(.caption) .in {
+    gap:calc(11px * var(--s)); box-sizing:border-box; max-height:calc(var(--room) - 10px);
+    padding:calc(15px * var(--s)) calc(18px * var(--s)) calc(12px * var(--s));
+  }
+  body.answer:not(.caption) .in > :not(.body) {flex-shrink:0}
+  body.answer:not(.caption) .btns {display:flex}
+  body.answer .btn {font-size:calc(12px * var(--s)); font-weight:600; line-height:1.4; min-height:calc(29px * var(--s))}
+  body.answer .chip {display:none}
+  body.answer .place {color:var(--tint); font:700 calc(11px * var(--s)) 'Segoe UI',sans-serif;letter-spacing:.14em}
+  body.answer .place:not(:empty)::before {content:"✦";margin-right:8px;font-size:1.2em}
+  body.answer .head {min-width:0; grid-template-columns:minmax(0,1fr)}
+  body.answer .t {margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  body.answer:not(.caption) .q {display:none}
+  body.answer:not(.caption) .steps:empty {display:none}
+  body.answer:not(.caption) .body {
+    font:400 calc(15px * var(--s))/1.52 'Segoe UI',sans-serif;color:#e2dfea;white-space:normal;
+    overflow-y:auto;overscroll-behavior:contain;min-height:0;overflow-wrap:anywhere;scrollbar-width:thin;
+    scrollbar-color:#615974 transparent;padding-right:calc(6px * var(--s));overflow-anchor:none;
+  }
+  .body p {margin:0 0 .63em}
+  .body p:last-child {margin-bottom:0}
+  .body .chapter {color:var(--tint); font-weight:650; margin-top:.92em; margin-bottom:.34em;line-height:1.34}
+  .body .chapter:first-child {margin-top:0}
+  .body .number {display:inline-block;min-width:1.42em;line-height:1.42em;border-radius:5px;text-align:center;
+    margin-right:.5em;font-weight:700;font-size:.88em;background:color-mix(in srgb,var(--tint) 15%,transparent)}
+  .body .bullet {position:relative;padding-left:1em;margin-bottom:.45em}
+  .body .bullet:before {position:absolute;left:.1em;top:.61em;content:"";background:var(--tint);width:.33em;height:.33em;border-radius:50%}
+  .body strong {color:white;font-weight:650}
+  .body .coord {font-size:.87em;color:#b6afc8;white-space:normal;font-variant-numeric:tabular-nums}
+  body.answer .warn {font-size:calc(13px * var(--s));padding:calc(6px * var(--s)) calc(10px * var(--s)); border:0;border-left:2px solid #e3ab58;border-radius:4px}
+  #warnText {max-height:3.99em;overflow-y:auto;overflow-wrap:anywhere}
+  body.answer #body {order:1}
+  body.answer #media,body.answer #wide {order:2}
+  body.answer #foot, body.answer #capRow {order:3}
+  #media:not(.viewing) {display:flex;flex-direction:row;align-items:center;gap:calc(12px * var(--s));background:#ffffff08;border:1px solid #ffffff14;border-radius:10px;padding:5px;cursor:pointer}
+  #media:not(.viewing):hover {background:#ffffff10}
+  #media:not(.viewing) .frame {flex:none;width:calc(92px * var(--s));height:calc(53px * var(--s));border-radius:7px}
+  #media:not(.viewing) .frame img {height:100%;width:100%;object-fit:contain;cursor:pointer}
+  #media.vid:not(.viewing) .frame img {object-fit:cover}
+  #media:not(.viewing) .badge {display:none}
+  #media:not(.viewing) .play {width:26px;height:26px;margin:-13px 0 0 -13px}
+  #media:not(.viewing) .row {flex:1}
+  #media:not(.viewing) .cap {white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#eeeaf6;line-height:1.35;overflow-wrap:anywhere}
+  #media:not(.viewing) .btn {margin-right:4px}
+  #mMeta {font-size:calc(11px * var(--s));color:var(--tint);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .media .captionText {min-width:0;flex:1}
+  #media.viewing .cap {display:block}
+  #media.viewing #mMeta {display:none}
+  #media.viewing .frame {max-height:calc(var(--room)*.42);align-self:center}
+  #media.pic.viewing img,body.answer .wide img {max-height:calc(var(--room)*.28);object-fit:contain;cursor:zoom-in}
+  #media.pic.viewing img,body.bigpic.answer .wide img {max-height:calc(var(--room)*.54);cursor:zoom-out}
+  .foot #hint {min-width:0; overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px * var(--s))}
+  .foot kbd {display:inline-block;font:700 .91em 'Segoe UI',sans-serif;line-height:1.45;padding:0 .36em;color:#f6f2ff;border:1px solid #605871;border-radius:5px;background:#2c2838}
+  .foot kbd:not(:first-child) {margin-left:.36em}
+  .foot #more {font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+  .foot .pages {display:flex;flex:none;gap:6px;align-items:center;margin-left:auto}
+  .foot .pages .btn {padding:0;min-width:calc(32px * var(--s));font:600 calc(19px * var(--s))/1 system-ui}
+  .foot .btn:disabled {opacity:.38;cursor:default}
+  .foot #bKeep {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tint)}
+  body.answer .timer {height:2px}
+  body.answer.tight .in {gap:6px;padding:9px 12px}
+  body.answer.tight .t {-webkit-line-clamp:1;font-size:calc(17px * var(--s))}
+  body.answer.tight #warnText {max-height:1.36em}
+  body.answer.tight .foot {padding-top:5px}
+  body.answer.tight #media.viewing .frame,body.answer.tight #wideImg {max-height:calc(var(--room)*.34)}
+
 </style>
 </head>
 <body>
@@ -282,7 +355,7 @@
   <div class="goo" id="goo"></div>
   <div class="in" id="in">
     <div class="top" id="topRow"><span class="place" id="place"></span><span class="topR"><span class="chip" id="chip"></span>
-      <span class="btns"><button class="btn primary" id="bMore"></button><button class="btn" id="bOpen"></button><button class="btn" id="bClose">✕</button></span>
+      <span class="btns"><button class="btn" id="bOpen"></button><button class="btn" id="bClose">✕</button></span>
       <button class="spk" id="bSpeak" hidden></button></span></div>
     <div class="line" id="line" hidden></div>
     <div class="head" id="head">
@@ -296,10 +369,11 @@
     <div class="warn" id="warn" hidden><span>⚠</span><span id="warnText"></span></div>
     <ol class="steps" id="steps"></ol>
     <div class="media" id="media" hidden><div class="frame" id="mFrame"><img id="mImg" alt=""><span class="play" id="mPlay"></span><span class="badge at" id="mAt" hidden></span><span class="badge len" id="mLen" hidden></span></div>
-      <div class="row"><span class="cap" id="mCap"></span><button class="btn" id="mPin" hidden></button></div></div>
+      <div class="row"><div class="captionText"><div id="mMeta"></div><span class="cap" id="mCap"></span></div><button class="btn" id="mBack" hidden></button><button class="btn" id="mPin" hidden></button></div></div>
     <div class="body" id="body" hidden></div>
     <div class="caprow" id="capRow" hidden><button class="btn primary" id="bDeeper"></button><span class="caphint" id="capHint"></span></div>
-    <div class="foot" id="foot"><span id="hint"></span><span id="more"></span></div>
+    <div class="foot" id="foot"><button class="btn" id="bKeep" hidden></button><span id="hint"></span>
+      <span id="pages" class="pages" hidden><button class="btn" id="bBack">‹</button><span id="more"></span><button class="btn primary" id="bMore">›</button></span></div>
   </div>
   <div class="timer" id="timerBar"><i id="timer"></i></div>
 </div>
@@ -345,7 +419,6 @@
   let L = { on: false }; // Live mode on the orb (Dec 3 2026)
   let liveOffered = false;
   let cur = null; // what's on the card
-  let expanded = false;
   let readMore = false; // more of the answer to read aloud (Keep reading on the quick menu)
   let proTimer = null;
   // The orb (from the app: answerCard.cjs orbLook): on, orb (showing), card, dot, menu, geo { d, box, pad }, speak.
@@ -412,18 +485,21 @@
   function setMedia(p) {
     const m = $('media');
     const show = !!(p && p.url && !p.wide);
-    const key = show ? `${p.videoId || ''}|${p.url}` : '';
-    if (m.dataset.key === key) { m.hidden = !show || (expanded && !playing); return; } // the same one (an update): a playing video goes on
+    const key = show ? `${p.videoId || ''}|${p.url}|${p.start || 0}` : '';
+    if (m.dataset.key === key && show) return; // the same one (an update): a playing video goes on
     stopVideo();
+    m.classList.remove('viewing');
+    $('mBack').hidden = true;
     m.dataset.key = key;
     m.hidden = !show;
     document.body.classList.remove('bigpic');
-    if (!show) { $('mImg').removeAttribute('src'); return; }
+    if (!show) { $('mImg').onerror = null; $('mImg').onload = null; $('mImg').removeAttribute('src'); return; }
     const vid = !!p.videoId;
     m.classList.toggle('vid', vid || !!p.video);
     m.classList.toggle('pic', !vid && !p.video);
     $('mPlay').hidden = !(vid || p.video);
-    $('mCap').textContent = vid && p.title ? `${p.title} · ${p.credit || 'YouTube'}` : p.credit || '';
+    $('mMeta').textContent = [vid ? S.video : S.picture, vid && p.start > 0 ? fmt(S.startsAt || 'Starts at {time}', {time:mmss(p.start)}) : '', vid && p.seconds ? mmss(p.seconds) : ''].filter(Boolean).join(' · ');
+    $('mCap').textContent = vid && p.title ? `${p.title} · ${p.credit || 'YouTube'}` : p.credit || S.picture || '';
     $('mLen').hidden = !(vid && p.seconds);
     $('mLen').textContent = vid ? mmss(p.seconds) : '';
     $('mAt').hidden = !(vid && p.start > 0);
@@ -436,7 +512,7 @@
     $('mFrame').title = vid ? fmt(S.play || 'Play: {title}', { title: p.title || '' }) : '';
     const img = $('mImg');
     if (vid) videoThumb(p.videoId);
-    else { img.onload = () => { m.classList.toggle('tall', img.naturalHeight > img.naturalWidth * 0.62); report(); }; img.onerror = null; img.src = p.url; }
+    else { img.onload = () => { m.classList.toggle('tall', img.naturalHeight > img.naturalWidth * 0.62); report(); }; img.onerror = () => { m.hidden = true; report(); }; img.src = p.url; }
   }
 
   function setPicture(p) {
@@ -470,27 +546,92 @@
   function report() {
     requestAnimationFrame(() => { window.qcCard.size(Math.ceil($('card').getBoundingClientRect().height)); hits(); });
   }
-  // Parts of a long answer: More shows the next part of the text, in place.
+
+  // Keep the text readable as a continuous document. Page buttons move by just less
+  // than a viewport so the last line can be picked up again even at larger text sizes.
+  let controls = false;
+  const reader = () => cur?.state === 'answer' && !cur.caption;
   function partInfo() {
     const b = $('body');
-    if (!expanded || b.hidden) return { more: !!(cur && cur.state === 'answer' && cur.hasMore), part: 0, parts: 0 };
-    const parts = Math.max(1, Math.ceil((b.scrollHeight - 2) / Math.max(1, b.clientHeight)));
-    const part = Math.min(parts, Math.floor((b.scrollTop + 2) / Math.max(1, b.clientHeight)) + 1);
-    return { more: part < parts, part, parts };
+    if (!reader() || b.hidden || !b.clientHeight) return { more: false, part: 0, parts: 0 };
+    const stride = Math.max(1, b.clientHeight - Math.ceil(parseFloat(getComputedStyle(b).lineHeight)));
+    const end = Math.max(0, b.scrollHeight - b.clientHeight);
+    const parts = 1 + Math.ceil(Math.max(0, end - 2) / stride);
+    const more = b.scrollTop < end - 2;
+    const part = more ? Math.min(parts - 1, Math.floor((b.scrollTop + 2) / stride) + 1) : parts;
+    return { more, part, parts, stride, end };
   }
   function paintFoot() {
     if (!cur) return;
-    const pi = partInfo();
-    // More of the answer to read aloud (answerCard.cjs): how to hear it comes first.
-    const keep = readMore && cur.state === 'answer';
-    $('hint').textContent = cur.state === 'thinking' ? '' : cur.mode === 'pad' ? fmt(keep ? S.padKeep : pi.more ? S.padMore : S.padOpen, { combo: S.combo || '' }) : keep ? (S.keysKeep || '') : (S.keysOpen || '');
-    $('more').textContent = expanded && pi.parts > 1 ? fmt(S.part, { n: pi.part, total: pi.parts }) : (!expanded && pi.more ? S.moreBelow || '' : '');
-    $('bMore').textContent = pi.more ? S.more || 'More' : S.open || 'Open';
-    $('bMore').dataset.act = pi.more ? 'more' : 'open';
-    $('bOpen').hidden = !pi.more;
+    const pi = partInfo(), pages = pi.parts > 1;
+    const keep = readMore && reader() && !playing;
+    $('bKeep').hidden = !keep || controls;
+    $('bKeep').textContent = S.keep || S.keysKeep || '';
+    $('hint').hidden = keep && !controls;
+    const media = cur.picture && !$('media').hidden ? (cur.picture.video ? S.video : S.picture) : !$('wide').hidden ? S.picture : '';
+    const hint = $('hint');
+    hint.replaceChildren();
+    if (reader() && controls) {
+      for (const [key, action] of [...(pages ? [['LB','←'],['RB','→']] : []), ...(media ? [['X', media]] : []), ['B','↩']]) {
+        const k = document.createElement('kbd');
+        k.textContent = key;
+        hint.append(k, document.createTextNode(' ' + action + ' '));
+      }
+    } else if (reader()) hint.textContent = cur.mode === 'pad' ? [S.combo, S.menu].filter(Boolean).join(' · ') : S.keysOpen || '';
+    $('more').textContent = pages ? pi.part + ' / ' + pi.parts : '';
+    $('more').title = pages ? fmt(S.part, {n:pi.part,total:pi.parts}) : '';
+    $('pages').hidden = !pages;
+    $('bBack').disabled = $('body').scrollTop <= 2;
+    $('bMore').disabled = !pi.more;
+    $('bMore').title = S.more || 'More';
+    $('bBack').title = S.back || 'Back';
     $('bOpen').textContent = S.open || 'Open';
+    $('bClose').title = S.close || 'Close';
+    for (const id of ['bBack','bMore','bClose']) $(id).setAttribute('aria-label', $(id).title);
     window.qcCard.state({ more: pi.more, part: pi.part, parts: pi.parts });
   }
+  function pageBy(delta) {
+    const b = $('body'), pi = partInfo();
+    if (!pi.stride) return;
+    // The final page may be much shorter. Return to the preceding page boundary.
+    b.scrollTop = delta < 0 ? Math.max(0, (Math.ceil((b.scrollTop - 2) / pi.stride) - 1) * pi.stride)
+      : Math.min(pi.end, b.scrollTop + pi.stride);
+    paintFoot();
+  }
+  function renderText(raw) {
+    const b = $('body');
+    b.replaceChildren();
+    for (const line of String(raw || '').split('\n')) {
+      let content = line.trim().replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+      if (!content) continue;
+      const p = document.createElement('p');
+      const num = content.match(/^(\d{1,3})[.)]\s+/);
+      if (num || /^#{1,6}\s/.test(content)) {
+        p.className = 'chapter';
+        if (num) {
+          const badge = document.createElement('span');
+          badge.className = 'number';
+          badge.textContent = num[1];
+          p.append(badge);
+          content = content.slice(num[0].length);
+        }
+      } else if (/^[-*•+]\s/.test(content)) {
+        p.className = 'bullet';
+        content = content.slice(2);
+      }
+      for (const run of content.split(/(\*\*[^*]+\*\*|\(X:?\s*[-−\d]+[,\s]+Y:?\s*[-−\d]+\))/gi)) {
+        if (!run) continue;
+        const el = document.createElement(run.startsWith('**') ? 'strong' : 'span');
+        if (/^\(X/i.test(run)) el.className = 'coord';
+        el.textContent = (/^\s/.test(run) ? ' ' : '') + plain(run) + (/\s$/.test(run) ? ' ' : '');
+        p.append(el);
+      }
+      b.append(p);
+    }
+  }
+  // Media and fonts can finish loading in either order. Remeasure without re-showing the answer.
+  new ResizeObserver(() => { if (reader()) { paintFoot(); report(); } }).observe($('body'));
+  document.fonts?.ready.then(() => { if (reader()) { paintFoot(); report(); } });
 
   /** The card's own parts back (the orb's hint line hides them). */
   function cardParts(hint) {
@@ -502,7 +643,7 @@
   }
 
   function showThinking(d) {
-    cur = d; expanded = false;
+    cur = d;
     $('capRow').hidden = true;
     cardParts(false);
     document.body.classList.remove('expanded', 'fight', 'answer', 'immersive');
@@ -555,7 +696,22 @@
   }
 
   function showAnswer(d) {
-    cur = d; expanded = false;
+    const previousPicture = cur?.picture?.url, previousStart = cur?.picture?.start;
+    const same = !!d.id && cur?.state === 'answer' && cur.id === d.id && cur.text === d.text && document.body.classList.contains('on');
+    cur = d;
+    const room = Math.max(250, (d.maxHeight || 700) - (d.orb ? 32 : 0));
+    document.documentElement.style.setProperty('--room', room + 'px');
+    document.body.classList.toggle('tight', room / (d.scale || 1) < 650);
+    if (same) {
+      if (d.picture?.url !== previousPicture || d.picture?.start !== previousStart) setPicture(d.picture);
+      paintSpeaker(d);
+      paintFoot();
+      report();
+      return;
+    }
+    stopVideo();
+    $('media').dataset.key = '';
+    document.body.classList.remove('bigpic');
     // A Talk caption: Go deeper, and where the rest of Talk's actions are.
     $('capRow').hidden = !d.caption;
     // (With the quick menu's Go deeper mark, a magnifier with a plus: Dec 2 2026.)
@@ -564,7 +720,6 @@
     $('capHint').textContent = S.capHint || '';
     cardParts(false);
     clearTimeout(proTimer);
-    document.body.classList.remove('expanded');
     document.body.classList.add('answer');
     document.body.classList.toggle('fight', !!d.combat);
     document.body.classList.toggle('immersive', !!d.immersive);
@@ -576,31 +731,31 @@
     const text = plain(d.text);
     const steps = Array.isArray(d.steps) ? d.steps : [];
     const warns = steps.filter((s) => s.kind === 'warning');
-    $('title').hidden = !d.title;
-    $('title').textContent = d.title || '';
+    $('title').hidden = !d.title && !d.question;
+    $('title').textContent = d.title || d.question || '';
+    $('title').title = d.question || '';
     setPicture(d.picture);
     paintSpeaker(d);
-    // The answer itself (owner, Nov 23 2026: no summaries, "just reading the actual full answer is going to be more
-    // valuable"): its warnings first, then its text, about 14 lines; More grows the card to show the rest.
+    // Show the actual answer with its structure intact. No summary call.
     $('sum').hidden = true;
     $('intro').hidden = true;
     $('steps').innerHTML = '';
     $('warn').hidden = !warns.length;
     $('warnText').textContent = warns.map((w) => w.label || w.text).join(' · ');
     const body = $('body');
-    body.textContent = text;
+    if (d.caption) body.textContent = text;
+    else renderText(d.text);
     body.hidden = false;
     body.scrollTop = 0;
-    body.style.maxHeight = `calc(${Math.round(14 * 1.5 * 15)}px * var(--s))`;
-    d.hasMore = false;
+    body.style.maxHeight = 'calc(345px * var(--s))';
     $('timerBar').hidden = false;
     report();
-    requestAnimationFrame(() => { d.hasMore = body.scrollHeight > body.clientHeight + 2; paintFoot(); report(); });
+    requestAnimationFrame(() => { paintFoot(); report(); });
   }
 
   /** The orb's line on how to ask, when there's no answer to bring back yet. */
   function showHint(d) {
-    cur = d; expanded = false;
+    cur = d;
     $('capRow').hidden = true;
     clearTimeout(proTimer);
     document.body.classList.remove('expanded', 'fight', 'answer', 'immersive');
@@ -614,29 +769,18 @@
     report();
   }
 
-  // More: the full answer in place, then the next part of it; after the last part, the panel.
-  function more() {
-    if (!cur || cur.state !== 'answer') return;
-    const b = $('body');
-    if (!expanded) {
-      expanded = true;
-      document.body.classList.add('expanded');
-      $('steps').innerHTML = '';
-      $('warn').hidden = true;
-      $('intro').hidden = true;
-      $('sum').hidden = true;
-      b.hidden = false;
-      // The whole answer to read: the picture makes room (a playing video stays, and the text is shorter).
-      $('media').hidden = !playing;
-      document.body.classList.remove('bigpic');
-      b.style.maxHeight = `${Math.max(120, (cur.maxHeight || 600) - 190 - (playing ? $('media').offsetHeight + 12 : 0))}px`;
-      b.scrollTop = 0;
-    } else if (partInfo().more) {
-      b.scrollTop += b.clientHeight - 4;
-    } else {
-      window.qcCard.action('open');
-      return;
-    }
+  function more() { pageBy(1); }
+  function toggleMedia() {
+    if (!reader()) return;
+    if (!$('wide').hidden) { $('wideImg').click(); return; }
+    if ($('media').hidden) return;
+    const wasOpen = $('media').classList.contains('viewing');
+    if (!wasOpen && cur.picture?.video && !cur.picture.videoId) return window.qcCard.action('open');
+    $('media').classList.toggle('viewing', !wasOpen);
+    $('mBack').hidden = wasOpen;
+    $('mBack').textContent = S.back || 'Back';
+    if (wasOpen) stopVideo();
+    else if (cur.picture?.videoId) playVideo();
     paintFoot();
     report();
   }
@@ -1210,6 +1354,12 @@
       requestAnimationFrame(openMorph);
     } else requestAnimationFrame(() => hits());
   });
+  window.qcCard.onControls((on) => { controls = on; if (reader()) paintFoot(); });
+  window.qcCard.onNavigate((key) => {
+    if (!controls || !reader()) return;
+    if (key === 'media') toggleMedia();
+    else if (key === 'next' || key === 'prev') pageBy(key === 'next' ? 1 : -1);
+  });
   window.qcCard.onMore(() => more());
   window.qcCard.onRead((r) => { readMore = !!r.more; if (cur) paintFoot(); });
   window.qcCard.onTimer((t) => {
@@ -1221,36 +1371,35 @@
   });
   window.qcCard.onHide(() => {
     stopVideo();
-    document.body.classList.remove('on');
+    $('media').classList.remove('viewing');
+    $('mBack').hidden = true;
+    document.body.classList.remove('on', 'bigpic');
     // A caption fades out by itself (the card's own transition); the orb was out all along.
     if (captionOpen) { captionOpen = false; paintOrb(); hits(); return; }
     if (O.on) foldMorph();
     else hits();
   });
   $('body').addEventListener('scroll', () => paintFoot());
-  $('bMore').addEventListener('click', () => {
-    const act = $('bMore').dataset.act;
-    if (act === 'more') more();
-    else window.qcCard.action('open');
-  });
+  $('bMore').addEventListener('click', more);
+  $('bBack').addEventListener('click', () => pageBy(-1));
+  $('bKeep').addEventListener('click', () => window.qcCard.action('keep'));
   $('bOpen').addEventListener('click', () => window.qcCard.action('open'));
   $('bDeeper').addEventListener('click', () => window.qcCard.action('deeper'));
   $('bClose').addEventListener('click', () => window.qcCard.action('close'));
   $('bSpeak').addEventListener('click', () => window.qcCard.action('speak'));
   $('wideImg').addEventListener('click', () => { document.body.classList.toggle('bigpic'); report(); });
   $('wideImg').addEventListener('load', () => report());
+  $('wideImg').addEventListener('error', () => { $('wide').hidden = true; report(); });
   // The mini player: a click on the video plays it here; on a picture, bigger and back.
-  $('mFrame').addEventListener('click', () => {
-    const p = cur && cur.picture;
-    if (!p) return;
-    if (p.videoId) playVideo();
-    else if (p.video) window.qcCard.action('open');
-    else if ($('media').classList.contains('tall')) { document.body.classList.toggle('bigpic'); report(); }
+  $('media').addEventListener('click', (e) => {
+    if (e.target.closest('#mPin')) {
+      if ($('media').classList.contains('viewing')) toggleMedia();
+      window.qcCard.action('pin');
+    } else toggleMedia();
   });
-  $('mPin').addEventListener('click', (e) => { e.stopPropagation(); window.qcCard.action('pin'); stopVideo(); });
   // With the orb, the answer's text opens the panel at it (owner, Nov 19 2026: the panel comes only when asked for).
   for (const id of ['sum', 'title', 'intro', 'steps']) $(id).addEventListener('click', () => { if (O.on && cur && cur.state === 'answer') window.qcCard.action('open'); });
-  $('body').addEventListener('click', () => { if (O.on && cur && cur.state === 'answer' && !expanded) window.qcCard.action('open'); });
+  // Scrolling and clicking text stay in the card. Open and the title explicitly open the panel.
   // The orb (owner, Dec 6 2026: "single mouse clicking the orb doing a quick question ... makes too many accidental
   // clicks that waste questions"): pressed and HELD it talks until it's let go (main.cjs); a click opens the quick
   // menu's fan, which asks nothing by itself; a right click opens its menu.

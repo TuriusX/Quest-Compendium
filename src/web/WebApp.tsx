@@ -608,6 +608,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     stopRef.current = stop;
     let words = '';
     const r = await ask(who, {
+      immersive: talkImmersive,
       game, question: o.audio ? t('chat.voiceMessage') : question, image, audio: o.audio, quick: o.quick, history, talk: linesOfMessages(talk), place: state.place, language,
       model: style, guideKey: guide?.key, playthrough: playthroughForRequest(playRef.current) || undefined, done: state.done,
       onText: setSoFar, onStep: setStep, onHeard: (h) => { words = h; setHeard(h); }, signal: stop.signal,
@@ -945,7 +946,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
                     immersive={talkImmersive}
                     voice={talkVoice}
                     voices={TALK_VOICES.map((v) => ({ id: v.id, name: v.name || t('talk.voiceDevice'), note: v.label ? t(v.label) : '' }))}
-                    labels={{ narrator: t('talk.narrator'), narratorNote: t('talk.narratorNote'), voices: t('talk.voices'), title: t('talk.voiceChip'), hear: t('talk.hear'), stopHearing: t('talk.stopHearing') }}
+                    labels={{ narrator: t('set.answerStyle.immersive'), narratorNote: t('talk.narrator') + ' · ' + t('talk.narratorNote'), voices: t('talk.voices'), title: t('talk.voiceChip'), hear: t('talk.hear'), stopHearing: t('talk.stopHearing') }}
                     onSample={(p, onEnd) => {
                       stopReading();
                       return playVoiceSample({

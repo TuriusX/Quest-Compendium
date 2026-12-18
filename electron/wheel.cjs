@@ -81,6 +81,8 @@ function createWheel(opts) {
       queue = [];
     });
     win.loadFile(path.join(__dirname, 'wheel.html'));
+    win.on('focus', () => { if (open && reader) opts.onReaderFocus?.(true); });
+    win.on('blur', () => { if (reader) opts.onReaderFocus?.(false); });
     win.on('closed', () => {
       win = null;
       ready = false;
@@ -89,6 +91,7 @@ function createWheel(opts) {
   }
 
   let open = false;
+  let reader = false;
   let focused = false; // the menu took focus from the game when it opened (the controller and keyboard ways)
   // Keyboard and mouse (owner, Nov 18 2026): the mouse points from where the cursor was when the menu opened, as an
   // offset, so a game that hides the cursor or holds it in the middle of the screen doesn't matter. Read here (not
@@ -221,7 +224,8 @@ function createWheel(opts) {
     // The menu (owner, Dec 7 2026: everything but Quick, Full and Type): its items, and whether it opens on it (the orb's
     // right-click).
     const menu = Array.isArray(how.menu) ? how.menu.filter((i) => i && i.key && i.label).slice(0, 16) : [];
-    send('wheel-open', { items: list, menu, view: how.view === 'menu' && menu.length ? 'menu' : 'wheel', strings, questions, mode: how.noPad ? 'mouse' : mode, keys: keys && Array.isArray(how.keys) ? how.keys : [], fan: fanPage, talkKey: String(how.talkKey || '').slice(0, 20), ...(Number.isInteger(how.select) && how.select >= 0 && how.select < list.length ? { select: how.select } : {}) });
+    reader = !!how.reader && mode === 'pad' && !how.noFocus && !how.noPad;
+    send('wheel-open', { reader, items: list, menu, view: how.view === 'menu' && menu.length ? 'menu' : 'wheel', strings, questions, mode: how.noPad ? 'mouse' : mode, keys: keys && Array.isArray(how.keys) ? how.keys : [], fan: fanPage, talkKey: String(how.talkKey || '').slice(0, 20), ...(Number.isInteger(how.select) && how.select >= 0 && how.select < list.length ? { select: how.select } : {}) });
     if (keys) startAim();
     if (f) startFanWatch();
     if (mode === 'mouse' || how.noFocus) {
@@ -240,6 +244,7 @@ function createWheel(opts) {
     previous = opts.focusHelper.other ? opts.focusHelper.other() : null;
     w.show();
     w.focus();
+    if (reader && w.isFocused()) opts.onReaderFocus?.(true);
     const took = opts.focusHelper.take ? opts.focusHelper.take(w) : null;
     if (!previous && took) previous = took;
     console.log(f ? `[wheel] open (fan, ${mode})` : '[wheel] open');
@@ -301,6 +306,11 @@ function createWheel(opts) {
   // The page picked something, or closed. ('q:<id>': a quick question from its list.)
   ipcMain.on('wheel-choose', (event, key) => {
     if (!win || event.sender !== win.webContents || !open) return;
+    if (['reader-prev', 'reader-next', 'reader-media'].includes(key)) {
+      // A background game can receive these buttons too. Never bind them in that mode.
+      if (reader && focused && win.isFocused() && !talking) opts.onReaderInput?.(key.slice(7));
+      return;
+    }
     if (key === 'speak' || key === 'talk') {
       // Voice keeps the menu up, listening, and asks by itself once the player stops talking (owner, Nov 20 2026; the
       // app's voiceEnd.ts): A / Enter / a click asks sooner, B / Esc cancels.
@@ -363,6 +373,8 @@ function createWheel(opts) {
     giveFocusBack() {
       if (!open || !focused || !win || win.isDestroyed()) return;
       focused = false;
+      if (reader) opts.onReaderFocus?.(false);
+      reader = false;
       const back = previous;
       previous = null;
       if (opts.focusHelper.restore) opts.focusHelper.restore(win, back, {});

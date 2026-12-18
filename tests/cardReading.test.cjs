@@ -26,7 +26,7 @@ test('a short answer is read whole, in one part', () => {
 
 test('markdown, links and list marks are not read out', () => {
   const [p] = spokenParts('## Getting there\n- Go [north](https://x.y/z) to the `gate`\n1. Open it');
-  assert.equal(p, 'Getting there. Go north to the gate Open it');
+  assert.equal(p, 'Getting there. Go north to the gate. Open it');
 });
 
 test('a long answer stops where a paragraph ends, after enough has been said', () => {

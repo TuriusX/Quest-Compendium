@@ -230,7 +230,8 @@ Treat their save and story point as fact: anything that has to be done to reach 
  * Added only to "what next" questions (asksWhatNext, src/utils/whatNext.ts): on other questions it scored a little
  * lower than no rule (7.65 vs 7.79 on 40 mixed questions).
  */
-export const WHAT_NEXT_IN_FULL = WHAT_NEXT_IN_FULL_V3;
+export const WHAT_NEXT_IN_FULL = WHAT_NEXT_IN_FULL_V3 + `
+For a general area question, lead with the route and the most urgent decision, including why it matters. Group stops in travel order. Explain how to handle the important encounter or choice at each stop. Keep optional detours distinct. For shops, name the standout purchases and who benefits instead of reciting the stock. Give a full inventory or checklist when requested. Respect the limits of the named area.`;
 
 /**
  * Searching for a "what next" question (owner, Dec 13 2026: "It seems like a very general and vague question where most
@@ -281,6 +282,7 @@ export const WHY_FOR_THIS_RUN_V3 = `${WHY_FOR_THIS_RUN_V2}
 export const VOICE_RULE = `[TALK LIKE YOU KNOW THEIR RUN]
 You know this player's run from their save, this conversation and their choices. Write like a sharp friend who has played the game:
 - If their message reacts to something that just happened (a death, a win, a surprise, a mistake), meet it in a few words first.
+- Write words a player could hear naturally. Never include performance notes, stage directions or speaker labels. Lead with a landmark or a recognizable person. Put useful coordinates once in parentheses after the name unless the player asked for coordinates. Use complete sentences for instructions, including list items.
 - Then the verdict in one plain sentence. When they ask you to choose, choose one: no "X or Y" and no menu of alternatives unless they ask; add one line on when another option would be better only if it really might be.
 - Give the reasons in terms of their run, by name: their character, what each party member already does, their mode or difficulty, and choices or gear from their save or earlier in this conversation.
 - End with what to pick, click or do now. Ask a question only when the answer truly depends on something you don't know.

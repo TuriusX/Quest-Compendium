@@ -1,3 +1,4 @@
+import { spokenAnswer } from './spokenAnswer';
 /**
  * Read aloud for a whole answer (owner, Dec 4 2026: the web app's read aloud was "not there at all in ask"). One
  * /api/tts request for the whole answer, streamed: the server sends the first sentences' sound quickly and the rest
@@ -20,6 +21,7 @@ export type ReadAloudOpts = {
 export type Reading = { stop: () => void };
 
 export function readAloud(text: string, o: ReadAloudOpts): Reading {
+  text = spokenAnswer(text);
   let stopped = false;
   let ended = false;
   const ac = new AbortController();
@@ -49,7 +51,7 @@ export function readAloud(text: string, o: ReadAloudOpts): Reading {
           method: 'POST',
           signal: ac.signal,
           headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson, application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ text, voice: o.voice, stream: true, ...(o.immersiveGame ? { style: 'immersive', game: o.immersiveGame } : {}) }),
+          body: JSON.stringify({ text, voice: o.immersiveGame ? 'puck' : o.voice, stream: true, ...(o.immersiveGame ? { style: 'immersive', game: o.immersiveGame } : {}) }),
         });
         if (!res.ok) throw new Error(`tts ${res.status}`);
         player = new TtsPlayer(end);

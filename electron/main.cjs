@@ -1053,7 +1053,9 @@ app.whenReady().then(() => {
   quickWheel = createWheel({
     focusHelper,
     // The pop-up answer's time runs again once the menu closes (and the orb stops glowing for the fan).
-    onClose: () => { if (answerCard) { answerCard.resume(); answerCard.setFan(false); } },
+    onClose: () => { if (answerCard) { answerCard.readerFocus(false); answerCard.setFan(false); answerCard.resume(); } },
+    onReaderFocus: (on) => answerCard.readerFocus(on),
+    onReaderInput: (key) => answerCard.readerInput(key),
     display: () => gameDisplay() || screen.getDisplayNearestPoint(screen.getCursorScreenPoint()),
     whenReleased: () => (controllerService && controllerService.whenReleased ? controllerService.whenReleased() : Promise.resolve()),
     onChoose: (key) => {
@@ -1295,7 +1297,8 @@ app.whenReady().then(() => {
       // The controller's combo (or the keyboard's shortcut) stops the voice at once (owner, Nov 23 2026: "we will need
       // to be able to mute immediately"; holding B would press B in the game too). Keep reading then starts that part
       // again. (The mouse resting on the orb doesn't: it opens the fan without meaning to stop anything.)
-      if (how.mode !== 'mouse') answerCard.stopReading();
+      // In the controller menu stop the voice but keep the text in view for paging.
+      if (how.mode !== 'mouse') answerCard.stopReading(how.mode === 'pad' && !isAppVisible);
       // Always the quick menu, over the game or the panel (owner, Nov 17 2026: wheel first), split in two (owner, Dec 7
       // 2026: "make the radial wheel just show quick and full questions and then some way to bring up the keyboard ...
       // Everything else can be placed in a right click on the orb"): the wheel is Quick, Full and Type, always in the
@@ -1323,6 +1326,7 @@ app.whenReady().then(() => {
       // prompt").
       shown.talkKey = qcTalkKeyName();
       // The menu goes along; how.view 'menu' (the orb's right-click) opens on it.
+      shown.reader = pad && !shown.noFocus && answerCard.hasReader();
       shown.menu = menu;
       if (how.view === 'menu') shown.view = 'menu';
       const s = quickWheel.strings() || {};

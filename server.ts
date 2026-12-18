@@ -57,8 +57,9 @@ import { currentOffer, currentTrial, trialEligible, trialStep } from './offers';
 import { questionType } from './src/utils/questionType';
 import { registerReviewQueue, isAdmin } from './reviewQueue';
 import { registerGuideImages } from './guideImages';
-import { ttsPcm, pcmToWav, ttsDirection } from './ttsAudio';
-import { narratorFor, narratorLine, narratorLiveLine, narratorNotes, parseNarrator, type Narrator } from './narrator';
+import { spokenAnswer, speechChunks } from './src/utils/spokenAnswer';
+import { ttsPcm, pcmToWav } from './ttsAudio';
+import { narratorFor, narratorLine, narratorLiveLine, parseNarrator, type Narrator } from './narrator';
 import { registerOwnerEditor, editorOrAuth } from './ownerEditor';
 import { registerContributions } from './contributions';
 import { registerAnswerReports } from './answerReports';
@@ -3596,14 +3597,9 @@ percentages:
       // Immersive mode (owner, Nov 20 2026, idea #8): the same voice, read in character as the game's narrator, not flat.
       const immersiveGame = req.body?.style === 'immersive' ? String(req.body?.game || '').replace(/[\r\n"]/g, ' ').trim().slice(0, 80) : '';
       // The game's own narrator (narrator.ts): their voice and how they sound, the same character the answers speak as.
-      // Without one (no game, or it couldn't be made), the general storyteller in the player's chosen voice.
       const narrator = req.body?.style === 'immersive' && immersiveGame ? await gameNarrator(immersiveGame) : null;
-      // A face speaking a Quick reply (Dec 7 2026, owner-only test): the face's own voice and accent, read from its
-      // character as director's notes (owner: "the AI picked an American black man's voice for a young chivalrous knight
-      // instead of a British man"; the accent comes from the notes, not the voice).
       const faceId = req.body?.style === 'face' ? String(req.body?.face || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) : '';
       const faceVoice = faceId ? await faceProfileFor(faceId) : null;
-      const direction = faceVoice ? narratorNotes(faceVoice) : req.body?.style === 'immersive' ? (narrator ? narratorNotes(narrator) : ttsDirection(immersiveGame)) : '';
       if (!text) {
         return res.status(400).json({ error: 'Text is required for speech' });
       }
@@ -3623,31 +3619,13 @@ percentages:
         }
       }
 
-      // Clean markdown formatting, tables, citations, URLs, and code blocks for crisp speech
-      let cleanText = text
-        .replace(/\[\^?\d+\]/g, '')
-        .replace(/```[\s\S]*?```/g, '')
-        .replace(/`([^`]+)`/g, '$1')
-        .replace(/https?:\/\/\S+/g, '')
-        // Clean markdown table formatting into spoken natural sentences
-        .replace(/\|([^\n|]+)\|([^\n|]+)\|([^\n|]*)\|?/g, (match: string, c1: string, c2: string, c3: string) => {
-          const col1 = c1.trim();
-          const col2 = c2.trim();
-          const col3 = c3 ? c3.trim() : '';
-          if (col1.includes('---') || col2.includes('---')) return '';
-          return `${col1}: ${col2}${col3 ? ` (${col3})` : ''}. `;
-        })
-        .replace(/\|/g, ' ')
-        .replace(/#{1,6}\s*([^\n]+)/g, '$1. ')
-        .replace(/\n\s*[-*•]\s*/g, '. ')
-        .replace(/[*_~>]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
+      const cleanText = spokenAnswer(text);
+      if (!cleanText) return res.status(400).json({ error: 'Nothing to read' });
 
       const normalizedVoiceKey = (voice || 'puck').toLowerCase();
       // Immersive mode: the narrator's own voice (any of Google's 30) instead of the player's choice.
-      const targetVoice = faceVoice ? faceVoice.google : narrator ? narrator.google : TTS_VOICE_MAP[normalizedVoiceKey] || 'Puck';
-      const cacheKey = `${targetVoice}::${faceVoice ? `face:${faceId}:${faceVoice.accent}:${faceVoice.delivery}::` : direction ? `immersive:${immersiveGame}::` : ''}${cleanText.slice(0, 1000)}`;
+      const targetVoice = faceVoice?.google || narrator?.google || (req.body?.style === 'immersive' ? 'Puck' : TTS_VOICE_MAP[normalizedVoiceKey] || 'Puck');
+      const cacheKey = JSON.stringify([targetVoice, cleanText]);
 
       // Instant cache hit
       if (ttsServerCache.has(cacheKey)) {
@@ -3672,30 +3650,7 @@ percentages:
       try {
         const ai = getGeminiClient();
 
-        // Optimized chunking for TTFA (Time To First Audio):
-        // First chunk is kept very small (~200 chars) so the audio starts playing instantly.
-        // Subsequent chunks are large (~3500 chars) to preserve Gemini API quota.
-        const chunks: string[] = [];
-        const sentences = cleanText.match(/[^.!?\n]+[.!?\n]+(\s|$)|[^.!?\n]+$/g) || [cleanText];
-        
-        let isFirstChunk = true;
-        let currentChunk = '';
-
-        for (const sentence of sentences) {
-          const s = sentence.trim();
-          if (!s) continue;
-          
-          const targetLen = isFirstChunk ? 250 : 600;
-          
-          if ((currentChunk + ' ' + s).trim().length <= targetLen || !currentChunk) {
-            currentChunk = currentChunk ? `${currentChunk} ${s}` : s;
-          } else {
-            chunks.push(currentChunk);
-            isFirstChunk = false;
-            currentChunk = s;
-          }
-        }
-        if (currentChunk) chunks.push(currentChunk);
+        const chunks = speechChunks(cleanText);
 
         // Each chunk's sound only (ttsAudio.ts): the model's WAV header and its C2PA block are not sound.
         const synthesizeChunk = async (chunkText: string): Promise<{pcm: Buffer | null, rate?: number, error?: string}> => {
@@ -3704,8 +3659,8 @@ percentages:
             const speak = (model: string) =>
               ai.models.generateContent({
                 model,
-                // The director's notes go first (ttsDirection): only the transcript after them is read.
-                contents: direction ? `${direction}\n${chunkText}` : chunkText,
+                // Only words intended for playback. Persona belongs in the writing and voice selection.
+                contents: chunkText,
                 config: {
                   responseModalities: ['AUDIO'],
                   speechConfig: {
@@ -3792,7 +3747,7 @@ percentages:
           }
 
           // Cache combined audio for instant re-play
-          if (allPcmBuffers.length > 0 && rates.size === 1) {
+          if (allPcmBuffers.length === chunks.length && rates.size === 1) {
             const combined = Buffer.concat(allPcmBuffers);
             const fullWav = pcmToWav(combined, [...rates][0], 1);
             if (ttsServerCache.size > 100) ttsServerCache.clear();
@@ -3823,8 +3778,10 @@ percentages:
             voice: targetVoice,
             engine: ttsModel
           };
-          if (ttsServerCache.size > 100) ttsServerCache.clear();
-          ttsServerCache.set(cacheKey, resultPayload);
+          if (validPcms.length === chunks.length) {
+            if (ttsServerCache.size > 100) ttsServerCache.clear();
+            ttsServerCache.set(cacheKey, resultPayload);
+          }
           return res.json(resultPayload);
         }
       } catch (geminiTtsErr: any) {

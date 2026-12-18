@@ -1,3 +1,4 @@
+import { answerVoice } from '../utils/answerVoice';
 import React, { useEffect, useState } from 'react';
 import { formatShortcut } from '../utils/shortcut';
 import { keyLabel, shortcutKeys, sameShortcut } from '../utils/shortcut';
@@ -37,7 +38,7 @@ import {
   Square
 } from './icons';
 import { playVoiceSample, stopVoiceSample } from '../utils/voiceSample';
-import { AppSettings, AiMode, ColorTheme, DockPosition, CloudSyncDiagnostics } from '../types';
+import { AppSettings, ColorTheme, DockPosition, CloudSyncDiagnostics } from '../types';
 import { playBlipSound } from '../utils/audio';
 import { auth, logOut } from '../lib/firebase';
 import { getApiBaseUrl, setApiBaseUrl, testBackendHealth, DEFAULT_CLOUD_URL } from '../utils/api';
@@ -338,22 +339,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     { id: 'silver', name: 'Silver Blade', color: '#c0c0c0', desc: 'Monster-slayer steel' },
   ];
 
-  const aiModes: { id: AiMode; label: string; desc: string; icon: string; experimental?: boolean }[] = [
-    { 
-      id: 'standard', 
-      label: 'Standard Compendium', 
-      desc: 'Expert gaming strategist with balanced walkthroughs, puzzle solutions, and insightful advice.',
-      icon: '🧙‍♂️'
-    },
-    { 
-      id: 'roleplay', 
-      label: 'Immersive In-Universe Roleplay', 
-      desc: 'Adopts an authentic in-universe companion persona (Archmage, Navigational Construct, Dungeon Master).',
-      icon: '🎭',
-      experimental: true,
-    },
-  ];
-
   const voices = [
     { id: 'device', name: tr('set.voiceDevice') },
     { id: 'puck', name: `Gemini · Puck (${tr('set.voicePuck')})` },
@@ -548,57 +533,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {activeTab === 'voice' && (
               <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
-                {/* Quick and Full each have a style (Standard, or Immersive: in character) and a voice of their own (owner,
-                    Dec 8 2026: "separate settings for whether quick or full or immersive or standard where you choose
-                    your own voices ... that way people have control over immersive mode in both questions"). A voice
-                    can be heard: a sample plays on picking one, and with the play button. */}
+                {/* The Ask picker and Settings use the same exclusive choice. */}
                 {([
                   {
                     key: 'quick' as const,
                     title: tr('set.sec.quick'),
-                    immersive: settings.talkImmersive !== false,
-                    // The voice stays as it is when the style changes (not yet picked, it followed the style: now it's kept).
-                    setStyle: (imm: boolean) => onUpdateSettings({ talkImmersive: imm, talkNarrator: settings.talkNarrator ?? settings.talkImmersive !== false }),
                     voice: (settings.talkNarrator ?? settings.talkImmersive !== false) ? 'narrator' : settings.talkVoice || settings.ttsVoice || 'device',
-                    setVoice: (v: string) => onUpdateSettings(v === 'narrator' ? { talkNarrator: true } : { talkNarrator: false, talkVoice: v }),
+                    setVoice: (v: string) => onUpdateSettings({ talkNarrator: v === 'narrator', talkImmersive: v === 'narrator', ...(v === 'narrator' ? {} : { talkVoice: v }) }),
                   },
                   {
                     key: 'full' as const,
                     title: tr('set.sec.full'),
-                    immersive: settings.aiMode === 'roleplay',
-                    // One question tab: Immersive brings the game's narrator with it, and off goes back to the voice
-                    // (owner, Dec 13 2026: Immersive on, BG3's answers were read in a plain man's voice, not its narrator).
-                    // A different voice can still be picked after. (Two tabs: the voice stayed as it was.)
-                    setStyle: (imm: boolean) => onUpdateSettings({ aiMode: imm ? 'roleplay' : 'standard', fullNarrator: ONE_TAB ? imm : settings.fullNarrator ?? settings.aiMode === 'roleplay' }),
-                    voice: (settings.fullNarrator ?? settings.aiMode === 'roleplay') ? 'narrator' : settings.ttsVoice || 'device',
-                    setVoice: (v: string) => onUpdateSettings(v === 'narrator' ? { fullNarrator: true } : { fullNarrator: false, ttsVoice: v as any }),
+                    voice: settings.aiMode === 'roleplay' ? 'narrator' : settings.ttsVoice || 'device',
+                    setVoice: (v: string) => onUpdateSettings(answerVoice(v === 'narrator', v)),
                   },
                 // One question tab (Dec 13 2026): one style and one voice for every answer, quick replies too.
                 ]).filter((m) => !ONE_TAB || m.key === 'full').map((m) => ({ ...m, title: ONE_TAB ? tr('set.sec.answers') : m.title })).map((m) => (
                   <Section key={m.key} icon={m.key === 'quick' ? Zap : Bot} title={m.title}>
-                    <div className="text-[11px] text-zinc-400">{tr('set.answerStyle')}</div>
-                    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={`${m.title}: ${tr('set.answerStyle')}`}>
-                      {([false, true] as const).map((imm) => {
-                        const on = m.immersive === imm;
-                        return (
-                          <button
-                            key={String(imm)}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            data-qc-style={`${m.key}-${imm ? 'immersive' : 'standard'}`}
-                            onClick={() => { playBlipSound(soundEnabled); m.setStyle(imm); }}
-                            className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${on ? 'bg-[var(--accent-dim)] border-[var(--accent-border)]' : 'bg-black/30 border-white/[0.08] hover:border-white/20'}`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-xs text-white leading-tight">{tr(imm ? 'set.answerStyle.immersive' : 'set.answerStyle.standard')}</span>
-                              {on && <Check className="w-3.5 h-3.5 text-[var(--accent-color)]" />}
-                            </div>
-                            <div className="text-[10px] text-zinc-400 leading-tight mt-0.5">{tr(imm ? 'set.answerStyle.immersiveDesc' : 'set.answerStyle.standardDesc')}</div>
-                          </button>
-                        );
-                      })}
-                    </div>
                     <div className="text-[11px] text-zinc-400 pt-1">{tr('set.voiceLabel')}</div>
                     <div className="flex items-center gap-2">
                       <select
@@ -612,7 +563,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                         className="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[var(--accent-border)] cursor-pointer"
                       >
-                        <option value="narrator" className="bg-zinc-900 text-white">{tr('talk.narrator')}</option>
+                        <option value="narrator" className="bg-zinc-900 text-white">{tr('set.answerStyle.immersive')} · {tr('talk.narrator')}</option>
                         {voices.map((v) => (
                           <option key={v.id} value={v.id} className="bg-zinc-900 text-white">
                             {v.name}

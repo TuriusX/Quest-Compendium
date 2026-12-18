@@ -647,6 +647,8 @@ export function ControllerLayer({
         card: {
           thinking: t('pad.cardThinking'), gotScreen: t('card.gotScreen'), sending: t('card.sending'), asking: t('card.asking'), proChecking: t('card.proChecking'),
           yourScreen: t('card.yourScreen'), more: t('card.more'), open: t('card.open'), moreBelow: t('card.moreBelow'), part: t('card.part'),
+          back: t('gb.back'), close: t('visual.close'), video: t('visual.video'), picture: t('visual.picture'),
+          menu: t('pad.quickMenu'), keep: t('card.keepReading'),
           padMore: t('card.padMore'), padOpen: t('card.padOpen'), padKeep: t('card.padKeep'), keysKeep: t('card.keysKeep'), keysOpen: t('card.keysOpen'), combo: comboLabel,
           // The Talk caption (Dec 1 2026): its Go deeper button, and where the rest of Talk's actions are.
           goDeeper: t('orb.goDeeper'), capHint: t('orb.capHint', { combo: comboLabel }),

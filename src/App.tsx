@@ -1,3 +1,4 @@
+import { answerVoice, restoreAnswerVoice } from './utils/answerVoice';
 import { clearLogMarks } from './logMarks';
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
 import { balancesOf, deviceTimeZone, topUpLine, untilReset } from './utils/answerModel';
@@ -199,7 +200,7 @@ function SettingsStandalone() {
         parsed = { ...parsed, ttsVoice: 'device' };
         localStorage.setItem('quest_compendium_settings', JSON.stringify(parsed));
       }
-      return parsed;
+      return restoreAnswerVoice(parsed);
     } catch {
       return DEFAULT_SETTINGS;
     }
@@ -230,7 +231,7 @@ function SettingsStandalone() {
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'quest_compendium_settings' && e.newValue) {
-        setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(e.newValue) });
+        setSettings(restoreAnswerVoice({ ...DEFAULT_SETTINGS, ...JSON.parse(e.newValue) }));
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -298,7 +299,7 @@ export default function App() {
         parsed = { ...parsed, ttsVoice: 'device' };
         localStorage.setItem('quest_compendium_settings', JSON.stringify(parsed));
       }
-      return parsed;
+      return restoreAnswerVoice(parsed);
     } catch {
       return DEFAULT_SETTINGS;
     }
@@ -1355,7 +1356,7 @@ export default function App() {
         id: m.id,
         question: question.slice(0, 200),
         title: m.title || '',
-        text: String(m.text || '').slice(0, 6000),
+        text: String(m.text || '').slice(0, 32000),
         steps: (m.steps || []).map((s) => ({ kind: s.kind, label: s.label || s.text, where: s.where || '' })),
         model: /pro/i.test(m.modelUsed || '') ? 'Pro' : m.modelUsed ? 'Fast' : '',
         place: tab.place?.name || '',
@@ -3105,7 +3106,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         localStorage.removeItem('steam_auth_id'); // cleanup
       }
       if (event.key === 'quest_compendium_settings' && event.newValue) {
-        setSettings(prev => ({ ...prev, ...JSON.parse(event.newValue!) }));
+        setSettings(prev => restoreAnswerVoice({ ...prev, ...JSON.parse(event.newValue!) }));
       }
     };
     
@@ -4820,11 +4821,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                 talkRelisten={settings.talkRelisten === true}
                 talkVoice={settings.talkVoice || settings.ttsVoice || 'device'}
                 onTalkSettings={(p) => setSettings((s) => ({ ...s, ...p }))}
-                // Each mode's voice apart from its style (Dec 8 2026); not yet picked, the narrator speaks when the style
-                // is Immersive, as before.
                 talkNarrator={settings.talkNarrator ?? settings.talkImmersive !== false}
-                fullNarrator={settings.fullNarrator ?? settings.aiMode === 'roleplay'}
-                onFullVoice={(p) => setSettings((s) => ({ ...s, fullNarrator: p.immersive, ...(p.voice ? { ttsVoice: p.voice as AppSettings['ttsVoice'] } : {}) }))}
+                onFullVoice={(p) => setSettings((s) => ({ ...s, ...answerVoice(p.immersive, p.voice) }))}
                 aiMode={settings.aiMode}
                 activeGame={activeGame}
                 screenshotKeys={prettyShortcut(settings.autoScreenshotShortcut)}

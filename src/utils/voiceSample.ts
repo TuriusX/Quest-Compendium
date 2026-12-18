@@ -43,11 +43,11 @@ export function playVoiceSample(o: SampleOpts): { stop: () => void } {
   let stopInner = () => {};
   const me = { stop: () => { if (done) return; stopInner(); end(); } };
   playing = me;
-  const voice = (o.voice || 'device').toLowerCase();
+  const voice = o.narrator ? 'puck' : (o.voice || 'device').toLowerCase();
   const game = (o.game || '').trim();
   if (o.narrator && game) {
     const r = readAloud("Well met, traveller. Stuck on a boss, or lost on the map? Ask, and I'll show you the way.", {
-      voice: voice === 'device' ? 'puck' : voice,
+      voice,
       immersiveGame: game,
       apiBase: o.apiBase,
       token: o.token,
@@ -55,7 +55,7 @@ export function playVoiceSample(o: SampleOpts): { stop: () => void } {
     });
     stopInner = () => r.stop();
   } else if (RECORDED[voice] || o.narrator) {
-    // (The narrator with no game is the storyteller in the chosen voice.)
+    // With no game, preview the same default storyteller as the server.
     const a = new Audio(RECORDED[voice] || RECORDED.puck);
     a.onended = a.onerror = end;
     a.play().catch(end);

@@ -218,6 +218,7 @@
   let mode = 'pad';
   let releaseKeys = [];
   let holding = false;
+  let reader = false;
   let talkKey = ''; // the key that talks when held (the Quest Compendium button's), for the hint
   let openedAt = 0;
   let aimed = false;
@@ -602,6 +603,7 @@
     lastFanHits = '';
     listening = false;
     held = false;
+    reader = !!data.reader;
     oneLevel = !!(fan && fan.oneLevel);
     render();
     if (oneLevel && L && L.outer) { outerOpen = true; document.body.classList.add('outer'); placeFan(); paint(); }
@@ -707,6 +709,11 @@
       else if (b === 'a') askListed();
       else if (b === 'b') closeList();
       else if (b === 'start') window.qcWheel.dismiss();
+      return;
+    }
+    // The reader uses otherwise idle buttons on the top level only.
+    if (reader && !e.repeat && (b === 'lb' || b === 'rb' || b === 'x')) {
+      window.qcWheel.choose(b === 'lb' ? 'reader-prev' : b === 'rb' ? 'reader-next' : 'reader-media');
       return;
     }
     // Y: the menu (owner, Dec 7 2026). (Held, Y talks: that comes as 'listening' above.)

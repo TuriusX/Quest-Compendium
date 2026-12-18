@@ -1,3 +1,4 @@
+import { spokenAnswer, speechChunks } from '../utils/spokenAnswer';
 import { useFolio, Banner, ModeGlyph, Research } from '../Folio';
 import { FirstAsk } from './FirstAsk';
 import { isFirstAsk } from '../utils/firstAsk';
@@ -174,9 +175,7 @@ interface ChatAreaProps {
   onTalkSettings?: (p: { talkImmersive?: boolean; talkVoice?: string; talkNarrator?: boolean }) => void;
   /** Quick replies spoken by the game's narrator (Quick's voice chip, Dec 8 2026); not given: as talkImmersive. */
   talkNarrator?: boolean;
-  /** Full answers read by the game's narrator (Full's voice chip, Dec 8 2026); else in ttsVoice. */
-  fullNarrator?: boolean;
-  /** Full's voice chip picked (shown only when given). */
+  /** The same exclusive choice controls the writing and the read-aloud voice. */
   onFullVoice?: (p: { immersive: boolean; voice?: string }) => void;
   aiMode: AiMode;
   activeGame: SteamGameData | null;
@@ -345,14 +344,13 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   talkVoice,
   onTalkSettings,
   onTalkSpoken,
-  fullNarrator = false,
   onFullVoice,
   talkNarrator,
 }) => {
   const t = useT();
   // (Read aloud's voice and style, as set: a Talk reply on the card uses Talk's instead, handlePlayTTS.)
   const ttsVoiceSetting = ttsVoice;
-  const aiModeSetting = aiMode;
+  const fullNarrator = aiMode === 'roleplay';
   // (immersive here is the voice: Quick replies on the card spoken by the game's narrator.)
   const talkPrefsRef = useRef({ voice: talkVoice || ttsVoice, immersive: talkNarrator ?? talkImmersive });
   talkPrefsRef.current = { voice: talkVoice || ttsVoice, immersive: talkNarrator ?? talkImmersive };
@@ -1331,11 +1329,10 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     const faceId = voiceOf?.face ? quickFace.realFace() : '';
     const faceOn = !!voiceOf?.face && quickFace.on();
     const ttsVoice = faceId ? 'puck' : voiceOf?.voice || ttsVoiceSetting;
-    // Full's own voice chip (owner, Dec 8 2026: "on full I don't think you can choose your own voice"): the game's
-    // narrator picked there reads Full answers in character, whatever the voice (the device's voice included). The
-    // voice only: the answers' style (Immersive) is its own setting, so "roleplay" here means the narrator's voice.
-    const fullNarratorPicked = !voiceOf && fullNarrator;
-    const aiMode = voiceOf ? (voiceOf.immersive ? 'roleplay' : 'standard') : fullNarratorPicked ? 'roleplay' : 'standard';
+    const immersive = voiceOf ? !!voiceOf.immersive : fullNarrator;
+    const narrationGame = gameLabel || activeTab?.name || '';
+    text = spokenAnswer(text);
+    if (!text) return;
     const faceTap = () => (faceOn ? quickFace.tap() : undefined);
     playBlipSound(soundEnabled);
 
@@ -1348,7 +1345,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     // Stop any existing audio before starting new playback
     stopAllAudio();
 
-    const cacheKey = `${faceId ? `face:${faceId}` : ttsVoice || 'puck'}::${text}`;
+    const cacheKey = JSON.stringify([faceId, immersive, immersive ? narrationGame : ttsVoice, text]);
     if (ttsCacheRef.current.has(cacheKey)) {
       const cached = [...ttsCacheRef.current.get(cacheKey)!];
       if (cached.length > 0) {
@@ -1378,31 +1375,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       
       window.speechSynthesis.cancel();
       
-      // Clean up markdown for TTS
-      const cleanText = text.replace(/\*\*/g, '')
-                          .replace(/\*/g, '')
-                          .replace(/__/g, '')
-                          .replace(/_/g, '')
-                          .replace(/#/g, '')
-                          .replace(/\[(.*?)\]\(.*?\)/g, '$1')
-                          .replace(/`/g, '');
-                          
-      // Split text into chunks to bypass the Chrome 15-second TTS limit bug
-      const sentences = [];
-      let current = "";
-      const tokens = cleanText.split(/([.!?\n]+)/);
-      for (let i = 0; i < tokens.length; i += 2) {
-        const textChunk = tokens[i];
-        const delim = tokens[i + 1] || "";
-        current += textChunk + delim;
-        if (current.trim().length > 60 || delim.includes('\n')) {
-           sentences.push(current.trim());
-           current = "";
-        }
-      }
-      if (current.trim()) sentences.push(current.trim());
-      
-      const voiceKey = (ttsVoice || 'puck').toLowerCase();
+      const sentences = speechChunks(text).flatMap(chunk => chunk.split(/(?<=[.!?。！？])\s+/));
+
+      const voiceKey = immersive ? 'device' : (ttsVoice || 'puck').toLowerCase();
       
       let utterancesFinished = 0;
       
@@ -1424,7 +1399,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         const utterance = new SpeechSynthesisUtterance(sentence);
         (window as any)._ttsUtterances.push(utterance);
         
-        if (['puck', 'charon', 'fenrir'].includes(voiceKey)) {
+        if (voiceKey === 'device') utterance.pitch = 1;
+        else if (['puck', 'charon', 'fenrir'].includes(voiceKey)) {
           utterance.pitch = 0.8;
         } else {
           utterance.pitch = 1.2;
@@ -1451,7 +1427,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     };
 
     // The device's built-in voice (the default, and free): no server call.
-    if ((ttsVoice || '').toLowerCase() === 'device' && !fullNarratorPicked) {
+    if ((ttsVoice || '').toLowerCase() === 'device' && !immersive) {
       setPlayingAudioId(msgId);
       fallbackToBrowserTTS('built-in voice selected', false);
       return;
@@ -1479,7 +1455,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
         // Immersive mode (Nov 20 2026): the same voice, read in character as a storyteller from the game's world.
-        body: JSON.stringify({ text, voice: ttsVoice || 'puck', stream: true, ...(faceId ? { style: 'face', face: faceId } : aiMode === 'roleplay' ? { style: 'immersive', game: gameLabel || activeTab?.name || '' } : {}) }),
+        body: JSON.stringify({ text, voice: immersive ? 'puck' : ttsVoice || 'puck', stream: true, ...(faceId ? { style: 'face', face: faceId } : immersive ? { style: 'immersive', game: narrationGame } : {}) }),
       });
 
       if (abortController.signal.aborted) return;
@@ -1493,6 +1469,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           const decoder = new TextDecoder();
           let buffer = '';
           const collectedChunks: string[] = [];
+          let expectedChunks = 0;
           let firstChunkPlayed = false;
           let player: TtsPlayer | null = null;
 
@@ -1513,6 +1490,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   if (chunkData.audioBase64) {
                     const mime = chunkData.mimeType || 'audio/wav';
                     const audioSrc = `data:${mime};base64,${chunkData.audioBase64}`;
+                    expectedChunks = Number(chunkData.totalChunks);
                     collectedChunks.push(audioSrc);
 
                     // Each piece is decoded now and scheduled to start the moment the one before it ends.
@@ -1533,7 +1511,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             if (done) break;
           }
 
-          if (collectedChunks.length > 0) {
+          // A stopped or incomplete reading should never replace the full answer on replay.
+          if (!abortController.signal.aborted && expectedChunks > 0 && collectedChunks.length === expectedChunks) {
             ttsCacheRef.current.set(cacheKey, collectedChunks);
           }
           // Stopped midway: the player is already gone; otherwise it ends after the last piece.
@@ -1783,7 +1762,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 immersive={fullNarrator}
                 voice={ttsVoiceSetting || 'device'}
                 voices={TALK_VOICES.map((v) => ({ id: v.id, name: v.name || t('talk.voiceDevice'), note: v.label ? t(v.label) : '' }))}
-                labels={{ narrator: t('talk.narrator'), narratorNote: t('talk.narratorNote'), voices: t('talk.voices'), title: t('chat.voiceChip'), hear: t('talk.hear'), stopHearing: t('talk.stopHearing') }}
+                labels={{ narrator: t('set.answerStyle.immersive'), narratorNote: t('talk.narrator') + ' · ' + t('talk.narratorNote'), voices: t('talk.voices'), title: t('chat.voiceChip'), hear: t('talk.hear'), stopHearing: t('talk.stopHearing') }}
                 onSample={(p, onEnd) => {
                   stopAllAudio();
                   return playVoiceSample({
