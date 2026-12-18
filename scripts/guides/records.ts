@@ -348,6 +348,19 @@ export function applyWorth(recs: GameRecord[], x: { entries: WorthEntry[] } | un
   const added: GameRecord[] = [];
   const changed = new Set<GameRecord>();
   for (const e of x.entries) {
+    if (e.fields.kind === 'detail') {
+      // Enrich only a matching guide record. This cannot create or promote a pickup.
+      const matches = recs.filter(r=>r.type==='item' && r.status!=='disputed' && r.name===e.name);
+      if (matches.length !== 1 || !e.fields.effect) continue;
+      const target = matches[0];
+      if (target.fields.effect || target.fields.why) continue;
+      target.fields = {...target.fields, effect:e.fields.effect};
+      if (e.fields.fit) target.fields.fit = e.fields.fit;
+      if (e.fields.rarity && !target.fields.rarity) target.fields.rarity=e.fields.rarity;
+      target.sources = [...new Set([...(target.sources || []), ...e.sources])];
+      changed.add(target);
+      continue;
+    }
     const have = byName.get(nameKey(e.name));
     if (have) {
       changed.add(have);

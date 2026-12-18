@@ -9,8 +9,9 @@
 .qc-pick[data-pinned=true] { border-color: #eabf6780; }
 .qc-pick-main {
   display: grid;
-  grid-template-columns: clamp(38px, 17%, 60px) minmax(0, 1fr) 14px;
-  gap: 9px;
+  grid-template-columns: clamp(46px, 22%, 62px) minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 7px 9px;
   padding: 10px;
   width: 100%;
   text-align: left;
@@ -22,6 +23,8 @@
   display: grid;
   place-items: center;
   aspect-ratio: 1;
+  width: 100%;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
   color: #e6ca8a;
   font-size: 24px;
   background: radial-gradient(ellipse at top, #38314c, #15131f);
@@ -33,11 +36,14 @@
 .qc-pick-copy { overflow-wrap: anywhere; line-height: 1.38; }
 .qc-pick-copy small { filter: brightness(1.25); }
 .qc-pick-copy strong { font-size: 14px; }
-.qc-pick-copy small { display: inline-block; margin-left: 5px; font-size: 11px; font-weight: 650; }
-.qc-pick-copy > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 3px; overflow: hidden; color: #d0cfdc; }
-.qc-pick-copy > span:not(.qc-pick-place) { display: block; }
-.qc-pick-copy .qc-pick-place { color: #bdb3e2; font-size: 12px; }
-.qc-pick-copy .qc-pick-warning { display:block; color: #ffda86; font-size: 12px; }
+.qc-pick-copy small { display:block; margin-top:3px; font-size:11.5px; font-weight:600; }
+.qc-pick-main[aria-expanded=true] { background: #a78bfa12; box-shadow: inset 3px 0 #bba0fc; }
+.qc-pick-effect, .qc-pick-place, .qc-pick-warning { grid-column: 1 / -1; line-height:1.42; overflow-wrap:anywhere; }
+.qc-pick-effect { color:#e6e3f0; font-size:13px; }
+.qc-pick-place { display:flex; align-items:flex-start; gap:5px; color:#c6bcf0; font-size:12px; }
+.qc-pick-place svg { flex:none; margin-top:2px; }
+.qc-pick-place span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.qc-pick-warning { color:#ffda86; font-size:12px; }
 .qc-pick-actions { display:flex; flex-wrap:wrap; border-top: 1px solid #ffffff0d; }
 .qc-pick-actions button, .qc-pick-shelf button, .qc-pick-more {
   cursor: pointer; color: #d1c9f1; min-height: 32px; padding: 5px 8px; font-size: 12px; font-weight: 600;

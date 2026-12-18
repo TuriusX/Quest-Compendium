@@ -1,7 +1,8 @@
 /** Read-only projection for the clients' area lists. Never changes a fill's state or creates records. */
 export type PickItem = {
   id: string; name: string; kind?: string; rarity?: string; where?: string; why?: string; how?: string;
-  lost?: string; lockout?: string; missable?: boolean; card?: unknown; confirmed?: boolean;
+  lost?: string; lockout?: string; missable?: boolean; effect?: string; fit?: string; slot?: string;
+  card?: { rid?: string; pic?: string; picHidden?: boolean; page?: { title: string; url: string; site: string } }; confirmed?: boolean;
   aliases?: string[]; origin?: 'guide' | 'walkthrough'; elsewhere?: boolean;
 };
 type Area = { key: string; slug: string; place: string; ranked: PickItem[]; guide: PickItem[]; localized?: boolean };
@@ -31,11 +32,12 @@ export function buildAreaPicks({key,slug,place,ranked,guide,localized}:Area, dis
     }
     if (!hit) { result.push({...raw}); return; }
     if (raw.id !== hit.id) hit.aliases = [...(hit.aliases || []), raw.id];
-    for (const field of ['where','why','how','lockout','lost','rarity'] as const) {
+    for (const field of ['where','why','how','lockout','lost','rarity','effect','fit','slot'] as const) {
       if (!hit[field] && raw[field]) hit[field]=raw[field];
     }
     if (raw.missable) hit.missable=true;
-    if (raw.card && !hit.card) hit.card=raw.card;
+    if (raw.card?.picHidden || hit.card?.picHidden) hit.card = {...(hit.card || raw.card), picHidden:true, pic:undefined};
+    else if (raw.card && (!hit.card || (raw.card.pic && !hit.card.pic))) hit.card=raw.card;
   };
   if (!localized) ranked.forEach(add);
   for (const g of guide) add({...g,origin:'guide'});

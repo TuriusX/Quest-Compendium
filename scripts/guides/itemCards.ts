@@ -10,6 +10,7 @@
  *   npx tsx scripts/guides/itemCards.ts --only KEY [--max-dollars 1] [--nopic | --redo] [--dry-run]
  */
 import crypto from 'crypto';
+import { profileId } from '../../itemLibrary';
 import sharp from 'sharp';
 import { db, gemini, arg } from './common';
 import { RECORDS } from './recordsImport';
@@ -60,13 +61,18 @@ const knownHost = (w: CardWikis | null, site: string) => !!w && [w.fextralife, w
  * to its page), and the card keeps the page the sources cited (`cited`) when nothing better.
  */
 export async function cardFor(key: string, game: string, wiki: CardWikis | null, r: GameRecord, cost: Cost, cited?: { url: string; title: string; site: string } | null): Promise<{ page: boolean; pic: boolean }> {
+  // Don't pay to research a picture we already checked, or replace a moderator's decision.
+  if (key === 'baldur-s-gate-3' && r.type === 'item' && r.fields?.kind !== 'spell') {
+    const shared = (await RECORDS().doc(key).collection('cards').doc(profileId(r.name)).get()).data();
+    if (shared?.pic || shared?.picHidden) return {page:!!shared.page,pic:!!shared.pic && !shared.picHidden};
+  }
   const steps: string[] = [];
   const pic = await wikiPicture(gemini() as any, cost, wiki || { fextralife: '', fandom: '' }, game, `Show me ${r.name}`, r.name, steps, false, true);
   const page = pic?.page || (wiki ? await wikiPage(wiki, r.name).catch(() => null) : null) || cited || null;
   const hash = pic ? await keep(pic.url, pic.page.url) : null;
   // A good picture from the web: its site is remembered for this game (a wiki joins the game's wikis).
   if (hash && pic && !knownHost(wiki, pic.page.site)) await rememberPictureSite(key, pic.page.site).catch(() => {});
-  await RECORDS().doc(key).collection('cards').doc(r.id).set({ place: r.place, page: page || null, pic: hash, what: pic?.alt || '', at: Date.now() });
+  await RECORDS().doc(key).collection('cards').doc(r.id).set({ place: r.place, page: page || null, pic: hash, what: pic?.alt || '', at: Date.now() }, {merge:true});
   return { page: !!page, pic: !!hash };
 }
 
@@ -79,11 +85,11 @@ async function main() {
   const wiki = await wikiFor(key, game);
   if (!wiki) console.log(`No wiki known for ${key}: pictures from the web search only.`);
   const items = (await RECORDS().doc(key).collection('records').get()).docs.map((d) => d.data() as GameRecord)
-    .filter((r) => r.place && (r.type === 'item' || r.type === 'secret') && r.fields?.rank && r.status !== 'disputed');
+    .filter((r) => r.place && (r.type === 'item' || r.type === 'secret') && (r.fields?.rank || (r.type === 'item' && r.origin?.from === 'area')) && r.status !== 'disputed');
   // --redo: every item again; --nopic: also the cards that have no picture yet; default: items with no card.
   const nopic = process.argv.includes('--nopic');
   const cards = new Map((await RECORDS().doc(key).collection('cards').get()).docs.map((d) => [d.id, d.data() as any]));
-  const todo = items.filter((r) => redo || !cards.has(r.id) || (nopic && !cards.get(r.id)?.pic));
+  const todo = items.filter(r => !cards.get(r.id)?.picHidden && !cards.has(profileId(r.name)) && (redo || !cards.has(r.id) || (nopic && !cards.get(r.id)?.pic)));
   console.log(`${game}: ${items.length} items in Worth getting here, ${todo.length} to do; wikis ${[wiki?.fextralife, wiki?.fandom, ...(wiki?.more || []).map((w) => w.site)].filter(Boolean).join(', ') || 'none (web only)'}.`);
   if (dry) return void setTimeout(() => process.exit(0), 200);
   const cost: Cost = { d: 0 };

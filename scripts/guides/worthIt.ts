@@ -20,25 +20,28 @@ import type { GameRecord, WorthEntry } from './records';
 
 const cut = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const norm = (s: string) => String(s || '').toLowerCase().normalize('NFKC').replace(/[‘’ʼ`]/g, "'").replace(/[^a-z0-9']+/g, ' ').trim();
-const TYPE: Record<string, WorthEntry['type']> = { ITEM: 'item', SPELL: 'item', QUEST: 'quest', NPC: 'npc', DO: 'tip' };
+const TYPE: Record<string, WorthEntry['type']> = { DETAIL: 'item', ITEM: 'item', SPELL: 'item', QUEST: 'quest', NPC: 'npc', DO: 'tip' };
 
 function prompt(game: string, place: string, act: string, have: GameRecord[]): string {
   const known = have.filter((r) => ['item', 'secret', 'npc', 'quest', 'shop'].includes(r.type)).map((r) => cut(r.name, 60));
   return [
     `In the video game "${game}"${act ? ` (${act})` : ''}, the area "${place}". A player wants to know what is worth getting and doing here, not only what can be missed. Search the game's wikis and guides (at most four searches), then list ONLY what really matters to a player at this point in the game. Fewer is better than filler: a short list is fine, and so is listing nothing in a group.`,
     '- ITEM: gear found or bought here that stands out (weapons, armor, accessories), most valuable first, at most 6. Basic or common gear (plain weapons and armor any shop sells) only with a real reason, given as its REASON: a quest needs it, it can be missed, or it is a clear upgrade at this point in the game.',
+    '- For each ITEM or SPELL give its actual effect, trigger and limits (numbers if verified), then a short recommendation for a build or party member and why. Keep location and acquisition out of these two fields. Never invent stats or party composition.',
     '- SPELL: spell scrolls, books or abilities worth having that are found here, at most 3.',
     '- QUEST: every quest that starts here: who gives it, where, and its notable reward.',
     '- NPC: people here a player can talk to, trade with or recruit and should not miss, at most 5, and why (a quest, a merchant, a companion, a reward). Not enemies, creatures or bosses.',
     '- DO: at most 3 key things to do here that a player should not skip (not already covered above).',
     '',
     'One line each, in exactly this form (fields separated by " | ", a field left empty if no source says it):',
-    'ITEM | name | rarity | why it is worth it (one short sentence) | where exactly in this area | how to get it | REASON: standout, quest, missable or upgrade',
-    'SPELL | name | level or rarity | why | where | how',
+    'ITEM | name | rarity | effect | where exactly in this area | how to get it | REASON: standout, quest, missable or upgrade | best fit',
+    'SPELL | name | level or rarity | effect | where | how | best fit',
     'QUEST | name | giver | where it starts | reward',
     'NPC | name | where in the area | why talk to them',
     'DO | the thing to do, short | why',
     '',
+    '- DETAIL: for equipment the guide lists that is missing an effect, use the same search results to fill gaps even if it did not rank. At most 6 extra lines, no additional searches. Do not repeat ITEM entries.',
+    'DETAIL | exact existing item name | rarity | actual effect with trigger | best fit and why',
     'Only things in this area. Only what the sources say; leave out anything they do not. No headings, no other text.',
     known.length ? `The guide already lists: ${known.join(', ')}. Include those too if they belong in the list (so they get ranked), with the same names.` : '',
   ].join('\n');
@@ -64,7 +67,7 @@ export function worthKeeping(kind: string, p: string[]): boolean {
 }
 
 /** The lines of the answer that a trusted source backs, as entries. */
-function parse(text: string, segs: { text: string; sites: string[] }[]): { entries: WorthEntry[]; dropped: number } {
+export function parseWorth(text: string, segs: { text: string; sites: string[] }[], have: GameRecord[] = []): { entries: WorthEntry[]; dropped: number } {
   const entries: WorthEntry[] = [];
   let dropped = 0;
   const rank: Record<string, number> = {};
@@ -78,17 +81,24 @@ function parse(text: string, segs: { text: string; sites: string[] }[]): { entri
     const sites = [...new Set(segs.filter((s) => { const ns = norm(s.text); return ns.length >= 12 && (nl.includes(ns) || ns.includes(nn)); }).flatMap((s) => trustedSites(s.sites)))];
     if (!sites.length) { dropped++; continue; }
     const p = parts.map((s) => cut(s, 300));
+    if (kind === 'DETAIL') {
+      const matches = have.filter(r => r.type === 'item' && r.status !== 'disputed' && r.name === p[1] && !r.fields?.effect && !r.fields?.why);
+      if (matches.length !== 1 || !p[3] || (rank.DETAIL || 0) >= 6) continue;
+      rank.DETAIL = (rank.DETAIL || 0) + 1;
+      entries.push({type:'item',name:p[1],rank:0,fields:{kind:'detail',rarity:p[2] || '',effect:p[3],fit:p[4] || ''},sources:sites.slice(0,4)});
+      continue;
+    }
     if (!worthKeeping(kind, p)) { dropped++; continue; }
     const r = (rank[kind] = (rank[kind] || 0) + 1);
     const fields: Record<string, string> =
-      kind === 'ITEM' || kind === 'SPELL' ? { kind: kind === 'SPELL' ? 'spell' : 'gear', rarity: p[2], why: p[3], where: p[4], how: p[5], reason: (String(p[6] || '').toLowerCase().match(/standout|quest|missable|upgrade/) || [''])[0] } :
+      kind === 'ITEM' || kind === 'SPELL' ? { kind: kind === 'SPELL' ? 'spell' : 'gear', rarity: p[2], why: p[3], effect: p[3], fit: (kind === 'ITEM' ? p[7] : p[6]) || '', where: p[4], how: p[5], reason: (String(p[6] || '').toLowerCase().match(/standout|quest|missable|upgrade/) || [''])[0] } :
       kind === 'QUEST' ? { giver: p[2], startsAt: p[3], rewards: p[4], text: `${p[1]} starts here${p[2] ? `, given by ${p[2]}` : ''}${p[3] ? ` (${p[3]})` : ''}${p[4] ? `; reward: ${p[4]}` : ''}.` } :
       kind === 'NPC' ? { where: p[2], why: p[3], text: `${p[1]}${p[2] ? ` (${p[2]})` : ''}: ${p[3]}` } :
       { why: p[2], text: `${p[1]}${p[2] ? `: ${p[2]}` : ''}` };
     for (const k of Object.keys(fields)) if (!fields[k]) delete fields[k];
     entries.push({ type: TYPE[kind], name: cut(p[1], 90), rank: r, fields, sources: sites.slice(0, 4) });
   }
-  return { entries, dropped };
+  return {entries:entries.filter(e => e.fields.kind !== 'detail' || !entries.some(x => x.name === e.name && x.fields.kind !== 'detail')), dropped};
 }
 
 /**
@@ -102,7 +112,7 @@ export async function worthArea(key: string, slug: string, game: string, place: 
     config: { tools: [{ googleSearch: {} }], temperature: 0.1, maxOutputTokens: 6000, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
   });
   const segs = supportedSegments(res).map((x) => ({ ...x, sites: x.sites.filter((s) => !/questcompendium/i.test(s)) })).filter((x) => x.sites.length);
-  const { entries, dropped } = parse(String(res?.text || ''), segs);
+  const { entries, dropped } = parseWorth(String(res?.text || ''), segs, have);
   // The sourced text into the area's evidence pack (the fact check reads it without searching again).
   const ref = db().collection('evidencePacks').doc(`${key}__${slug}`);
   const pack: EvidencePack = ((await ref.get()).data() as EvidencePack | undefined) || { key, slug, game, area: place, evidence: [], sites: [], servicesComplete: false, searches: 0, at: 0 } as any;

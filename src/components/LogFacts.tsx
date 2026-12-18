@@ -1,3 +1,4 @@
+import { MapPin } from 'lucide-react';
 import { PickSymbol } from './PickSymbol';
 import React, { useEffect, useRef, useState } from 'react';
 import { ItemCard, type CardItem } from './ItemCard';
@@ -133,6 +134,7 @@ export function LogFacts(p: {
         onContextMenu={e => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, id: 'g:' + p.facts.slug + ':' + g.id, text: g.name }); }}>
         <button type="button" className="qc-pick-main" data-qc-item-name={g.id}
           onMouseEnter={e => showSoon(g, e.currentTarget)} onMouseLeave={hideSoon}
+          onFocus={e => { if (e.currentTarget.matches(':focus-visible')) showSoon(g,e.currentTarget); }} onBlur={hideSoon}
           aria-expanded={card?.item.id === g.id}
           onClick={e => {
             clearHover();
@@ -145,12 +147,12 @@ export function LogFacts(p: {
           </span>
           <span className="qc-pick-copy">
             <strong>{(g.missable || g.lost) && missDot('mr-1.5 align-middle')}{g.name}</strong>
-            {g.rarity && <small title={g.rarity} style={{ color: rarityColor(g.rarity) }}>{shortRarity(g.rarity)}</small>}
-            {g.why && <span>{g.why}</span>}
-            {(g.where || (!g.why && g.how)) && <span className="qc-pick-place">{g.where || g.how}</span>}
-            {(g.lost || g.lockout) && <span className="qc-pick-warning">{g.lost ? t('logfacts.goneAt', { when: g.lost }) : g.lockout}</span>}
+            {(g.rarity || g.slot) && <small style={{ color: rarityColor(g.rarity || '') }}>{[g.rarity && shortRarity(g.rarity),g.slot].filter(Boolean).join(' · ')}</small>}
           </span>
           <ChevronRight className="w-3.5 h-3.5 text-zinc-400" />
+          {(g.effect || g.why) && <span className="qc-pick-effect">{g.effect || g.why}</span>}
+          {(g.where || (!g.why && g.how)) && <span className="qc-pick-place"><MapPin size={13} aria-hidden="true" /><span>{g.where || g.how}</span></span>}
+          {(g.lost || g.lockout) && <span className="qc-pick-warning">{g.lockout || t('logfacts.goneAt', { when: g.lost })}</span>}
         </button>
         <div className="qc-pick-actions" role="group" aria-label={g.name}>
           <button type="button" aria-pressed={pinned} onClick={() => change(pinned ? undefined : 'pin')}>

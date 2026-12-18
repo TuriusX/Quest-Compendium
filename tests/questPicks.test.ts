@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAreaPicks, type PickItem } from '../questPicks';
+import { enrichPick, profileId } from '../itemLibrary';
+import { parseWorth } from '../scripts/guides/worthIt';
+import { applyWorth } from '../scripts/guides/records';
+import { exactIcon } from '../scripts/guides/itemIcons';
 import { partitionPicks, pickText } from '../src/logMarks';
 
 const base = { key: 'baldur-s-gate-3', slug: 'hollow', place: 'The Hollow', guide: [] as PickItem[], ranked: [] as PickItem[] };
@@ -50,4 +54,56 @@ test('Three picks, pins first, separate reversible lists, no assumption about ol
   const result = partitionPicks(rows, new Set(['a']), { f: 'pin', g: 'found', h: 'hide' });
   assert.deepEqual(Object.values(result).map(group => group.map(x => x.id).join('')), ['fbc', 'de', 'i', 'g', 'h']);
   assert.equal(pickText('es').pin, 'Fijar');
+});
+
+test('A shared equipment profile never imports the other pickup or its status', () => {
+  const g = {id:'here',name:'Hunter’s Bow',where:'Local merchant',lockout:'Buy today',missable:true};
+  const profile = {name:"Hunter's Bow",rid:'other.pickup',pic:'abcd',effect:'+1 to hit',fit:'Use on an archer.',where:'Another city'};
+  const item = enrichPick(g,'a','market',g.name,[profile]);
+  assert.equal(item.card?.pic,'/api/wiki-pic/abcd');
+  assert.equal(item.card?.rid,profile.rid);
+  assert.equal(item.where,g.where);
+  assert.equal(item.lockout,g.lockout);
+  assert.equal(item.id,g.id);
+  assert.equal(item.why,'+1 to hit Use on an archer.');
+  assert.equal(enrichPick(g,'a','b',g.name+' +1',[profile]).card,undefined);
+  assert.equal(enrichPick(g,'a','b',g.name,[{...profile,picHidden:true}]).card,undefined);
+  assert.equal(enrichPick({...g,card:{rid:'local',picHidden:true}},'a','b',g.name,[profile]).card?.pic,undefined);
+  const localized = enrichPick({...g,name:'Arc'},'a','b',g.name,[profile],true);
+  assert.equal(localized.card?.rid,profile.rid);
+  assert.equal(localized.why,undefined);
+});
+
+test('The seven Hollow pickups explain the item before the route and keep their IDs', () => {
+  for (const name of ["Hellrider's Pride","Corellon's Grace","Gloves of Missile Snaring","Ring of Flinging","Rain Dancer","Dragon's Grasp","Safeguard Shield"]) {
+    const g = {name,id:'x3'};
+    const shared = {name,rid:profileId(name),pic:'fedc'};
+    const item = enrichPick(g,base.key,'hollow',name,[shared]);
+    assert.ok(item.effect && item.fit && item.where && item.how && item.lockout && item.slot,name);
+    assert.ok(item.why?.includes(item.fit));
+    assert.equal(item.card?.pic,'/api/wiki-pic/fedc');
+    assert.equal(enrichPick(g,base.key,'other',name,[shared]).where,undefined);
+    assert.equal(enrichPick(g,'other','hollow',name,[]).effect,undefined);
+    assert.equal(enrichPick(g,base.key,'hollow',name,[{...shared,picHidden:true},{name,rid:'older',pic:'def'}]).card?.pic,undefined);
+  }
+});
+
+test('Only exact BG3 equipment articles with game IDs and real icon assets qualify',()=>{
+  const html = '<title>Ring of Flinging - bg3.wiki</title><meta property="og:image" content="https://bg3.wiki/w/images/7/70/Ring_C_Silver_A_Unfaded.png"><summary>UUID</summary><code class="bg3wiki-uid-box">687cc55b-77a3-4893-a7d7-cfbafdc2737c</code>';
+  assert.ok(exactIcon('Ring of Flinging',html));
+  for(const bad of [html.replace('UUID','Category'),html.replace('Ring of Flinging','Ring'),html.replace('https://bg3.wiki','https://example.org'),html.replace('_Unfaded','_Portrait')]) assert.equal(exactIcon('Ring of Flinging',bad),null);
+});
+
+test('A supported detail can enrich unranked equipment without changing the route, adding a rank or creating an item',()=>{
+  const line = 'DETAIL | Moon Bow | Rare | Deals cold damage. | Give it to an archer.';
+  const evidence = [{text:line,sites:['bg3.wiki']}];
+  const record:any={key:'game',id:'x',place:'market',name:'Moon Bow',type:'item',fields:{where:'Market'},status:'checked',sources:[],origin:{from:'area',entry:'x'}};
+  const results=parseWorth(line,evidence,[record]);
+  assert.equal(results.entries.length,1);
+  const updated=applyWorth([record],results);
+  assert.equal(updated.length,1);
+  assert.deepEqual(updated[0].fields,{where:'Market',effect:'Deals cold damage.',fit:'Give it to an archer.',rarity:'Rare'});
+  assert.equal(parseWorth(line,[],[record]).entries.length,0);
+  assert.equal(parseWorth(line,evidence,[]).entries.length,0);
+  assert.equal(applyWorth([],results,{key:'any',place:'market',placeName:'Market'}).length,0);
 });

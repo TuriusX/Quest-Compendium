@@ -10,6 +10,7 @@
  *   GET /api/guides/:key/achievements  the achievement guide (or /api/achievements?game=NAME)
  *   add ?lang=pt (es, pt, de, fr, ru, ja, ko, zh) to get a translated guide where one exists (English otherwise)
  */
+import { enrichPick, itemName, profileId, type ItemProfile } from './itemLibrary';
 import { buildAreaPicks, type PickItem } from './questPicks';
 import type { Express } from 'express';
 import { singularLabel, entityKind } from './scripts/guides/siteText';
@@ -637,6 +638,33 @@ async function guidePicks(key: string, slug: string, lang: string): Promise<Pick
   });
 }
 
+// Search the game's other pickup records once per area, including unranked guide items.
+// Cache candidate IDs and mechanics only. Read picture moderation live every time.
+async function libraryFor(key: string, names: string[]): Promise<ItemProfile[]> {
+  const ref = getFirestore().collection('gameRecords').doc(key);
+  const unique = [...new Set(names.filter(Boolean))].sort().slice(0, 30);
+  if (!unique.length) return [];
+  const candidates = await cached('gear:'+JSON.stringify([key,unique]), async () => {
+    const rows = await ref.collection('records').where('name','in',unique)
+      .select('name','type','status','fields.effect','fields.fit','fields.rarity','fields.kind').limit(90).get();
+    return rows.docs.flatMap(d => {
+      const r = d.data();
+      if (r.type !== 'item' || r.status === 'disputed' || r.fields?.kind === 'spell') return [];
+      return [{rid:d.id, name:String(r.name), effect:r.fields?.effect, fit:r.fields?.fit, rarity:r.fields?.rarity}];
+    });
+  });
+  const profiles = key === 'baldur-s-gate-3' ? unique.map(name => ({name,rid:profileId(name)})) : [];
+  const wanted: ItemProfile[] = [...profiles,...candidates];
+  if (!wanted.length) return [];
+  const docs = await getFirestore().getAll(...wanted.map(p => ref.collection('cards').doc(p.rid)));
+  const data = new Map(docs.map(d => [d.id,d.data()]));
+  return wanted.map(p => {
+    const card = data.get(p.rid);
+    if (!card || (card.name && itemName(card.name)!==itemName(p.name))) return p;
+    return {...p,picHidden:!!card.picHidden,pic:card.pic,page:card.page,slot:card.slot,rarity:card.rarity || p.rarity};
+  });
+}
+
 export async function areaFacts(key: string, slug: string, log?: { place: string; lang?: string; guided: boolean }): Promise<Record<string, unknown> | null> {
   const ref = getFirestore().collection('gameRecords').doc(key);
   const lang = langOf(log?.lang);
@@ -663,11 +691,12 @@ export async function areaFacts(key: string, slug: string, log?: { place: string
   const ranked = recs.filter((r) => f(r, 'rank')).sort((x, y) => Number(f(x, 'rank')) - Number(f(y, 'rank')));
   const item = (r: any) => ({
     id: tick(r), name: String(r.name), kind: f(r, 'kind') || (r.type === 'secret' ? 'secret' : 'gear'), rarity: f(r, 'rarity') || undefined,
+    effect: f(r,'effect') || undefined, fit: f(r,'fit') || undefined,
     why: f(r, 'why') || undefined, where: f(r, 'where') || undefined, how: f(r, 'how') || undefined,
     missable: !!(r.missable || f(r, 'lockout')), lockout: f(r, 'lockout') || undefined,
     lost: lockName.get(link[r.id]?.lost || '') || undefined, confirmed: r.status === 'checked',
     ...(cards.get(r.id) ? { card: {
-      rid: String(r.id),
+      rid: String(r.id), picHidden: !!cards.get(r.id).picHidden,
       page: cards.get(r.id).page || undefined,
       pic: cards.get(r.id).pic && !cards.get(r.id).picHidden ? `/api/wiki-pic/${cards.get(r.id).pic}` : undefined,
     } } : {}),
@@ -701,7 +730,10 @@ export async function areaFacts(key: string, slug: string, log?: { place: string
       const record=item(r);
       return lang ? {...g,card:record.card} : {...record,...g,where:g.where||record.where,how:g.how||record.how,lockout:g.lockout||record.lockout,missable:g.missable||record.missable};
     });
-    const gear=buildAreaPicks({key,slug,place:log.place,ranked:worth.gear,guide:items,localized:!!lang}, excluded);
+    const picks=buildAreaPicks({key,slug,place:log.place,ranked:worth.gear,guide:items,localized:!!lang}, excluded);
+    const original = (g: PickItem) => lang ? String(records.get(g.id)?.name || '') : g.name;
+    const library = await libraryFor(key, picks.map(original)).catch(() => []);
+    const gear = picks.map(g => enrichPick(g,key,slug,original(g),library,!!lang));
     const list=lang ? {gear,quests:[],people:[],todo:[]} : {...worth,gear};
     return {
       ...(gear.length || list.quests.length || list.people.length || list.todo.length ? {worth:list} : {}),

@@ -24,6 +24,8 @@ import type { Express, Request, Response } from 'express';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { worthArea } from './scripts/guides/worthIt';
 import { applyWorth, type GameRecord, type WorthEntry } from './scripts/guides/records';
+import { storeIcon } from './scripts/guides/itemIcons';
+import { profileId } from './itemLibrary';
 import { wikiFor, cardFor } from './scripts/guides/itemCards';
 import { usageScope, searchForPlayers, slug as slugOf, gemini, MODEL } from './scripts/guides/common';
 import { ThinkingLevel } from '@google/genai';
@@ -225,6 +227,22 @@ async function fillOne(a: AreaRef, uid: string, by: 'player' | 'night', deps: Fi
       const { entries, dropped } = await (deps.pass || worthArea)(a.key, a.slug, a.game, a.name, act, have);
       const prev: any = (await REC(a.key).collection('worth').doc(a.slug).get()).data() || {};
       await REC(a.key).collection('worth').doc(a.slug).set(JSON.parse(JSON.stringify({ entries, dropped, at: Date.now(), dollars: Math.round(scope.dollars * 10000) / 10000, placeName: a.name, by: 'demand', version: a.version, ...(prev.fromAnswers ? { fromAnswers: prev.fromAnswers } : {}) })));
+      // Fill gaps even for guide-only equipment. No new model calls: exact BG3 wiki
+      // matches only, capped at three article lookups per real fill, never on GET.
+      if (deps.cards !== false && a.key === 'baldur-s-gate-3') {
+        const missing = have.filter(r=>r.type==='item' && !r.fields?.rank && r.status!=='disputed' && r.origin?.from==='area');
+        const cards=REC(a.key).collection('cards');
+        let budget=3;
+        for (const r of missing.slice(0,12)) {
+          if (!budget) break;
+          const docs=await db().getAll(cards.doc(r.id),cards.doc(profileId(r.name))).catch(()=>null);
+          if (!docs) break;
+          const [local,shared]=docs;
+          if (shared.exists || local.get('pic') || local.get('picHidden')) continue;
+          budget--;
+          try { await storeIcon(r.name); } catch { break; }
+        }
+      }
       if (!entries.length && !(prev.fromAnswers || []).length) return { entries: 0, items: 0, pics: 0 };
       // The records, as the next import would lay them (recordsImport.ts), written now so the list shows at once.
       const next = applyWorth(have.map((r) => ({ ...r })), { entries: allEntries({ entries, fromAnswers: prev.fromAnswers }) }, { key: a.key, place: a.slug, placeName: a.name });
@@ -240,7 +258,7 @@ async function fillOne(a: AreaRef, uid: string, by: 'player' | 'night', deps: Fi
       await REC(a.key).set({ updatedAt: Date.now() }, { merge: true });
       // Cards for the gear (its wiki page and a checked picture), four at a time.
       const gear = next.filter((r) => (r.type === 'item' || r.type === 'secret') && r.fields?.rank);
-      const wiki = deps.cards === false ? null : await wikiFor(a.key, a.game).catch(() => null);
+      const wiki = deps.cards === false || !gear.length ? null : await wikiFor(a.key, a.game).catch(() => null);
       let pics = 0;
       const cost = { d: 0 } as any;
       for (let i = 0; deps.cards !== false && i < gear.length; i += 4) {
