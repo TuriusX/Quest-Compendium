@@ -48,6 +48,8 @@ import { db, gemini, MODEL, arg, parseJson, ledgerDollars, gameKey } from './com
 import { claimCheck, trusted, sentencesOf, type ClaimSlot, type Evidence, type EvidencePack } from './claimCheck';
 import { searchedEvidence } from './entityV2';
 import { coverage } from './benchmark';
+import { byTraffic, recoveryActive, hasDeadlineEvidence, missingDeadlines, control } from '../pipeline/recovery';
+import { protectedStats, TRAFFIC_DOC } from './searchHold';
 import { pageImpressions, loadPageStats } from './pageStats';
 import { EDIT_PATH, getAt, listAt, entryKey, norm } from './ownerEdits';
 import { normName } from './rebuildGuard';
@@ -566,6 +568,7 @@ async function appQuestions() {
 // ---- 5b. missables: areas players are in whose missable list looked thin (the app flags them: missablesFlags, ----
 // guidesApi.ts; owner, Oct 31 2026). Sources are asked what can be missed there; what they back is added.
 async function missables() {
+  const recovery = recoveryActive();
   const flags = (await db().collection('missablesFlags').where('status', '==', 'flagged').get()).docs
     .sort((a, b) => (Number(b.data().seen) || 0) - (Number(a.data().seen) || 0))
     .slice(0, CFG.missablePages);
@@ -575,12 +578,14 @@ async function missables() {
   // After the app's flags: the most-visited area pages (all languages together), each checked once every 30 days.
   const targets: { ref: FirebaseFirestore.DocumentReference | null; key: string; slug: string; x: any }[] = flags.map((d) => ({ ref: d.ref, key: String(d.data().key), slug: String(d.data().slug), x: d.data() }));
   if (CFG.topMissablePages > 0) {
-    const stats = await loadPageStats();
-    const top = Object.entries(stats).sort((a, b) => Number(b[1][0]) - Number(a[1][0]));
+    const weekly = await loadPageStats();
+    const stats = recovery ? protectedStats(weekly,(await db().collection('system').doc(TRAFFIC_DOC).get()).data()?.pages||{}) : weekly;
+    const top = Object.entries(stats).sort((a,b)=>recovery ? byTraffic(a[1],b[1]) : b[1][0]-a[1][0]);
     let n = 0;
     for (const [id, v] of top) {
       if (n >= CFG.topMissablePages) break;
       const [key, slug] = id.split('/');
+      if (recovery && (control.includes(key) || ['missables','items','merchants','bosses'].includes(slug))) continue;
       if (!key || !slug || slug === 'achievements' || targets.some((t) => t.key === key && t.slug === slug)) continue;
       const tsig = sigOf('missables-top', key, slug);
       if (!fresh(tsig)) continue;
@@ -599,19 +604,24 @@ async function missables() {
       ...(p.data.sections || []).filter((s: any) => s?.check && /miss/i.test(String(s.title || ''))).flatMap((s: any) => (s.entries || []).map((e: any) => String(e?.text || e || ''))),
       ...(p.data.walkthrough || []).filter((w: any) => w?.warn).map((w: any) => String(w.warn)),
     ].map((s) => cut(s, 120)).filter(Boolean);
+    const gaps = recovery ? missingDeadlines(p.data.items || []) : [];
+    const stored = await storedEvidence([p]);
+    const covered = recovery && hasDeadlineEvidence(gaps,pack(p.key,p.slug,p.game,p.name,stored).evidence);
     let found: { evidence: Evidence[] } = { evidence: [] };
-    if (searchesLeft) {
+    if (searchesLeft && !covered) {
       found = await searchedEvidence(
+        (gaps.length ? 'Prioritize exact cutoff actions and return options for '+gaps.join(', ')+'. ' : '')+
         `In the video game "${p.game}", in or around "${p.name}": what can be permanently missed there (items, quests, companions, choices, NPCs, achievements or trophies, or places that become unreachable), what makes each one missable, and is there a point of no return here (going on locks the player out of what)?`,
         'm', 'missables check',
       ).catch((e) => { if (/search day limit/i.test(String(e?.message))) searchesLeft = false; return { evidence: [] as Evidence[], searches: 0 }; });
     }
-    const ev = pack(p.key, p.slug, p.game, p.name, [...found.evidence, ...(await storedEvidence([p]))]);
+    const ev = pack(p.key, p.slug, p.game, p.name, [...found.evidence, ...stored]);
     if (!ev.evidence.length) { await done(dref, 'no sources'); continue; }
     const j = await ask([
       `The guide page for "${p.name}" in "${p.game}" lists these missables: ${listed.length ? listed.join('; ') : '(none)'}.`,
       'Evidence from sources (id: text):', ...ev.evidence.slice(0, 40).map((e) => `${e.id}: ${cut(e.text, 300)}`), '',
-      'Write up to 5 short sentences, each about one thing that can be permanently missed at this place (an item, quest, companion, choice or achievement) and that the page doesn\'t list, saying what makes it missable; or about a point of no return here, saying what it locks the player out of. Only what the evidence says; nothing about other places. Reply with JSON only: {"sentences": ["..."]}',
+      ...(gaps.length ? ['For these listed items with missing deadlines, give the item name, last safe action, consequence and any later recovery route first: '+gaps.join(', ')+'. Do not invent cutoffs. Distinguish losing one chest from losing a unique reward.'] : []),
+      'Write up to 5 short sentences, each about one thing that can be permanently missed at this place (an item, quest, companion, choice or achievement) and that the page doesn\'t list or whose deadline is missing, saying what makes it missable; or about a point of no return here, saying what it locks the player out of. Only what the evidence says; nothing about other places. Reply with JSON only: {"sentences": ["..."]}',
     ].join('\n'), 900);
     const sents = (Array.isArray(j.sentences) ? j.sentences : []).map((s: unknown) => cut(s, 300)).filter(Boolean).slice(0, 5);
     if (!sents.length) { await done(dref, 'nothing missing found'); continue; }
@@ -794,6 +804,10 @@ async function main() {
   }
   // Missables and points of no return right after the players' own fixes (owner, Nov 7 2026: completionists first).
   const steps: [string, () => Promise<void>][] = [['corrections', corrections], ['missing facts', missingFacts], ['missables', missables], ['players asked', playersAsked], ['page suggestions', pageSuggestions], ['app questions', appQuestions], ['merges', merges], ['structure', structure]];
+  if(recoveryActive()) {
+    const index = steps.findIndex(([name])=>name==='missables');
+    if(index>1)steps.splice(1,0,...steps.splice(index,1));
+  }
   for (const [name, fn] of steps) {
     if (full() || room() < 0.05) break;
     try { await fn(); } catch (e: any) { console.log(`  ${name}: stopped (${cut(e?.message || e, 160)})`); }

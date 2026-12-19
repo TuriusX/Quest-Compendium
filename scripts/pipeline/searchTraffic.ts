@@ -5,7 +5,8 @@
  */
 import { db } from '../guides/common';
 import { type PageStatMap } from '../guides/pageStats';
-import { hasTraffic, TRAFFIC_DOC } from '../guides/searchHold';
+import { scorecard, comparisonLine, recoveryActive } from './recovery';
+import { hasTraffic, TRAFFIC_DOC, protectedStats } from '../guides/searchHold';
 import { pageRefOf, token } from './searchConsole';
 
 const property = 'sc-domain:questcompendium.com';
@@ -92,10 +93,35 @@ export async function refreshSearchTraffic(save: boolean) {
   const result = assessTraffic(days, end, daily.incomplete, previous?.incident || undefined);
   let line = (result.warning ? '⚠️ Google Web · ' : 'Google Web · ') + result.line;
   const old: PageStatMap = previous?.pages || {};
-  const pages = trafficPages((await read(tok, 'page', start, end)).rows);
+  let pages = trafficPages((await read(tok, 'page', start, end)).rows);
   if (!Object.keys(pages).length) throw new Error('No eligible pages in report');
   // A traffic crash or reporting gap must not cause another round of exclusions.
-  if (result.warning) for (const [id, v] of Object.entries(old)) pages[id] ??= v;
+  if (result.warning) pages = protectedStats(old,pages);
+  // A separate, bounded document holds aggregate page measurements only. Never use
+  // incident carry-forwards, provisional days or the thresholded protection map here.
+  if (recoveryActive()) {
+    try {
+      const last = final.map(d=>d.date).sort().at(-1)!;
+      const ref = db().collection('system').doc('missablesReview');
+      const prev = (await ref.get()).data() || {};
+      const ranges = [
+        ['healthy','2026-12-10','2026-12-16'],
+        ['launch','2026-12-19','2026-12-25'],
+        ['fourWeeks','2026-12-26','2027-01-22'],
+        ['week_'+last, offset(last,-6),last],
+      ];
+      const changes:Record<string,ReturnType<typeof scorecard>>={};
+      for(const [id,from,to] of ranges) {
+        if(to>last || prev[id])continue;
+        const duplicate = Object.values(changes).find(c=>c.start===from && c.end===to);
+        changes[id] = duplicate || scorecard((await read(tok,'page',from,to,'final')).rows,from,to);
+      }
+      if(save && Object.keys(changes).length)await ref.set(changes,{merge:true});
+      const reports={...prev,...changes};
+      line+=' | '+comparisonLine(reports['week_'+last]);
+      if(changes.fourWeeks) line+=' | '+comparisonLine(changes.fourWeeks);
+    } catch { line+=' | Missables comparison unavailable. Retrying on the next run.'; }
+  }
   const added = Object.keys(pages).filter(id => !old[id]).length;
   const removed = Object.keys(old).filter(id => !pages[id]).length;
   const changed = added + removed > 0;

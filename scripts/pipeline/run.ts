@@ -90,6 +90,8 @@ import { searchMonth, pipelineSearchRoom, pipelineShare, PLAYER_MONTHLY, searchB
 import { spendReport } from './spendAlert';
 import { FieldPath } from 'firebase-admin/firestore';
 import { postDiscord, summaryText } from './summary';
+import { recoveryActive, recoveryCap, balance, envelope, bucketFor, byTraffic, trafficByGame, type Bucket } from './recovery';
+import { TRAFFIC_DOC } from '../guides/searchHold';
 import { refreshSearchTraffic } from './searchTraffic';
 import { pendingLine } from '../guides/illustrated/editorial';
 import { waitForGuideLock, isRefusal, lockedLine, SITE_LOCK } from '../guides/guideLock';
@@ -117,10 +119,12 @@ const DRY = process.argv.includes('--dry-run');
  * The monthly AI cap (real dollars): PIPELINE_MONTHLY_AI_DOLLARS, or for a given month PIPELINE_MONTHLY_AI_DOLLARS_BY_MONTH
  * ("2026-10:100,2026-11:40"), so a one-month raise ends by itself.
  */
+const recovery = recoveryActive();
 const AI_CAP = (() => {
   const month = new Date().toISOString().slice(0, 7);
   const m = (process.env.PIPELINE_MONTHLY_AI_DOLLARS_BY_MONTH || '').split(',').map((x) => x.trim().split(':')).find(([k]) => k === month);
-  return m && Number.isFinite(Number(m[1])) ? Number(m[1]) : env('PIPELINE_MONTHLY_AI_DOLLARS', 10);
+  const limit = m && Number.isFinite(Number(m[1])) ? Number(m[1]) : env('PIPELINE_MONTHLY_AI_DOLLARS', 10);
+  return recovery ? recoveryCap(limit) : limit;
 })();
 /** Mondays (UTC): the summary's full detail for finished programmes (the re-verification, the per-guide core list). */
 const MONDAY = new Date().getUTCDay() === 1;
@@ -273,6 +277,10 @@ async function main() {
     console.warn(`Steam lists unavailable: ${e?.message}`);
   }
 
+  // Avoid changing titles on the strength of a site-wide drop or missing data.
+  const snapshot = recovery ? (await db().collection('system').doc(TRAFFIC_DOC).get().catch(()=>undefined))?.data() : undefined;
+  const traffic = trafficByGame(snapshot?.pages || {});
+  const trafficOK = !recovery || (snapshot && !snapshot.warning && Date.now()-Number(snapshot.pulledAt)<2*DAY);
   // What each candidate's guide looks like now.
   const guideCache = new Map<string, any>();
   const guideInfo = async (game: string) => {
@@ -396,7 +404,11 @@ async function main() {
   if (state.upkeep.day !== today) state.upkeep = { ...state.upkeep, day: today, today: 0 };
   const upkeepLeft = () => upkeepRoom({ dayCap: DAY_CAP, monthCap: AI_CAP, spentMonth: state.upkeep.dollars, spentToday: state.upkeep.today, dayOfMonth: chicago.getDate(), daysInMonth: daysLeft + chicago.getDate() });
   let lane: 'upkeep' | 'walkthroughs' | 'rest' = 'upkeep';
-  const room = () => (lane === 'upkeep' ? Math.min(total(), upkeepLeft()) : lane === 'walkthroughs' ? total() - TRANSLATE_SHARE : total());
+  const limits = envelope(state.recovery,month,state.dollars);
+  if(recovery) state.recovery=limits;
+  let bucket:Bucket='upkeep';
+  const withLimit = (available:number, purpose:Bucket=bucket) => recovery ? balance(limits,purpose,AI_CAP,available) : available;
+  const room = () => withLimit(lane === 'upkeep' ? Math.min(total(), upkeepLeft()) : lane === 'walkthroughs' ? total() - TRANSLATE_SHARE : total());
   spendLeft = room;
   const capReached = () => (lane === 'upkeep' && total() > 0.25 ? `today's upkeep share is used` : dayRoom() <= aiRoom ? `today's $${DAY_CAP.toFixed(2)} spending cap is reached` : 'the monthly AI budget is used up');
   // Google's daily search limit (config/apiLimits): the pipeline's share of today's searches, read before each step.
@@ -418,10 +430,11 @@ async function main() {
     state.searches = (state.searches || 0) + r.searches;
     state.dollars = (state.dollars || 0) + r.dollars;
     state.spend.dollars += r.dollars;
+    if(recovery) limits.used[bucket] += r.dollars;
     aiRoom -= r.dollars;
     runDollars += r.dollars;
     if (lane === 'upkeep') state.upkeep = { ...state.upkeep, dollars: state.upkeep.dollars + r.dollars, today: state.upkeep.today + r.dollars };
-    if (!DRY) await stateRef.set({ spend: state.spend, upkeep: state.upkeep, dollars: state.dollars, searches: state.searches, costBasis: 'billed' }, { merge: true }).catch(() => {});
+    if (!DRY) await stateRef.set({ ...(recovery ? {recovery:limits,month} : {}), spend: state.spend, upkeep: state.upkeep, dollars: state.dollars, searches: state.searches, costBasis: 'billed' }, { merge: true }).catch(() => {});
     if (!alerted && runDollars >= RUN_ALERT) {
       alerted = true;
       const msg = `⚠️ **Guide pipeline spending alert**: this run has spent $${runDollars.toFixed(2)} (alert at $${RUN_ALERT}). Today: $${state.spend.dollars.toFixed(2)} of today's $${DAY_CAP.toFixed(2)} cap; this month: $${state.dollars.toFixed(2)}.`;
@@ -525,6 +538,7 @@ async function main() {
     const fresh: any = (await stateRef.get()).data() || {};
     if (Array.isArray(fresh.carefulQueue)) { queue.length = 0; queue.push(...fresh.carefulQueue); state.carefulQueue = fresh.carefulQueue; }
   }
+  bucket='repairs';
   let correctionSearches = 0;
   if (!DRY && room() >= 0.25) {
     const cRoom = affordable(Math.min(120, shareRoom));
@@ -564,7 +578,8 @@ async function main() {
   // ---- clearer search titles (owner, Nov 3 2026; searchTitles.ts): about $0.02 a night, no searches, ahead of the steps
   // that can use up the day. Each change is compared after 28 days and put back if clicks dropped ----
   lane = 'rest';
-  if (!DRY && room() >= STEP_MARGIN + 0.05) {
+  bucket='demand';
+  if (!DRY && trafficOK && room() >= STEP_MARGIN + 0.05) {
     const stl = runScript(['scripts/pipeline/searchTitles.ts']);
     await charge(stl, 'search titles');
     if (!stl.ok) report.push('⚠️ Search titles failed (see the job log); tried again next run.');
@@ -581,10 +596,12 @@ async function main() {
     lane = 'walkthroughs';
     const left = room();
     if (!DRY && left >= WALK_START) {
-      const aw = await runAuditWork(left, Math.max(0, upkeepLeft()));
+      const aw = await runAuditWork(left, Math.max(0, withLimit(upkeepLeft(),'upkeep')), recovery);
+      bucket='upkeep';
       lane = 'upkeep';
       if (aw.upkeep > 0) await charge({ dollars: aw.upkeep, searches: 0 }, 'November upkeep');
       lane = 'walkthroughs';
+      bucket='demand';
       if (aw.dollars > aw.upkeep || aw.searches > 0) await charge({ dollars: aw.dollars - aw.upkeep, searches: aw.searches }, 'November walkthroughs');
       for (const l of aw.lines) report.push(l);
     }
@@ -593,6 +610,7 @@ async function main() {
   }
   lane = 'rest';
 
+  bucket='upkeep';
   // ---- 3d. translations kept in sync: a guide whose pages changed (repairs, missables, Key fights, corrections,
   // rebuilds: promote.ts marks translationsDue) gets just the changed pages retranslated, in the languages it's already
   // translated into (translate-guide.ts redoes only pages newer than their translation). New languages are still only
@@ -666,14 +684,14 @@ async function main() {
   const core: any = (await db().collection('system').doc('core').get()).data() || {};
   if (core.approved) for (const k of (core.guides || []) as string[]) if (!core.perGuide?.[k]?.done) flagKeys.add(k);
   // New guides paused: careful builds of games that have no live guide wait in the queue.
-  if (!NEW_GUIDES) {
-    const live = new Set<string>();
+  const live = new Set<string>();
+  if (!NEW_GUIDES || recovery) {
     for (const q of queue) {
       const k = gameKey(q.game);
       if ((await db().collection('guides').doc(k).collection('areas').where('status', '==', 'published').limit(1).get()).size) live.add(k);
     }
     const newOnes = queue.filter((q) => !live.has(gameKey(q.game)));
-    if (newOnes.length) {
+    if (!NEW_GUIDES && newOnes.length) {
       queue.splice(0, queue.length, ...queue.filter((q) => live.has(gameKey(q.game))));
       waiting.push(...newOnes);
       report.push(`⏸️ ${newOnes.length} queued build(s) of new games wait while new guides are paused (${[...new Set(newOnes.map((q) => q.game))].slice(0, 5).join(', ')}).`);
@@ -754,8 +772,16 @@ async function main() {
   if ((state.repairStopped || []).length && new Date().getUTCDay() === 1) {
     report.push(`🛑 Repairs stopped after ${MAX_TRIES} failed tries, old content kept: ${state.repairStopped.map((x: any) => `${x.game} (${x.mode})`).join(', ')}.`);
   }
+  if(recovery) {
+    // Explicit owner decisions always stay first. Prefer missing facts, then actual visits.
+    const rank = (q:QueueItem) => q.approved ? 0 : !live.has(gameKey(q.game)) ? 4 :
+      ['missables','fix','info','fights'].includes(q.mode) ? 1 : q.mode==='queries' ? 2 : 3;
+    queue.sort((a,b)=>rank(a)-rank(b)||byTraffic(traffic.get(gameKey(a.game)),traffic.get(gameKey(b.game))));
+  }
   while (queue.length && !DRY && !paused) {
     const item = queue.shift()!;
+    bucket=bucketFor(item.mode,live.has(gameKey(item.game)));
+    if(recovery && total()>=0.25 && room()<0.25){waiting.push(item);continue;}
     // Failed recently: tried again later (owner, Nov 1 2026).
     if (Number(item.retryAfter || 0) > Date.now()) { waiting.push(item); continue; }
     if (item.approved && approvedLeft() < 0.25) {
@@ -855,7 +881,10 @@ async function main() {
   // wish list can't fill (it ran out) go to everything else.
   const otherSlots = MAX_ACTIONS - Math.min(WISH_SLOTS, plan.filter((a) => a.wish).length);
   let others = 0;
+  if(recovery) plan.sort((a,b)=>Number(!!b.wish)-Number(!!a.wish)||byTraffic(traffic.get(a.key),traffic.get(b.key)));
   for (const a of plan) {
+    bucket=bucketFor(a.kind);
+    if(recovery && total()>=0.25 && room()<0.25)continue;
     if (done >= MAX_ACTIONS) break;
     if (!a.wish && others >= otherSlots) continue;
     if (room() < 0.25) {
@@ -1455,6 +1484,7 @@ async function main() {
   }
   state.lastReport = report;
   state.lastEnd = closing;
+  if(recovery) report.push('Guide priorities · month to date since activation · '+(Object.keys(limits.used) as Bucket[]).map(k=>k+' $'+limits.used[k].toFixed(2)+' ($'+balance(limits,k,AI_CAP,Infinity).toFixed(2)+' available)').join(' · '));
   if (!DRY) await stateRef.set(state, { merge: true });
   console.log(`\n${summaryText(report, closing)}`);
   await postEnd(closing);

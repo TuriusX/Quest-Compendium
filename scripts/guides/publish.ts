@@ -16,6 +16,7 @@ import { steamGuideLinks } from './steamGuideLinks';
 import { approvedGame, loadGuideIcons, writeGuideIcons, type GuideIcons } from './guideIcons';
 import { itemName, enrichPick } from '../../itemLibrary';
 import { writeFrontPages } from './front';
+import { checklistFor, leaveLink, renderChecklist } from './missableGuide';
 import { guideActions } from './front/demo';
 import { MINE_HREF_JS } from './continueLink';
 import { recordFits } from './entryIds';
@@ -1387,6 +1388,7 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
     return checkRow(e.id, html, true, inventoryArt(gameKey,e.name,up,kindIcon(entryKind({ section: 'items', name: e.name, where: e.where }))));
   };
   const itemIds = items.map((x) => x.e.id);
+  const checklistLink = leaveLink(checklistFor(gameKey, FACT_LISTS.get(gameKey)?.get('missables'), LANG === 'en' && process.env.QC_MISSABLES === '1'), a.slug);
   const missCount = items.filter((x) => x.e.missable).length;
   const checklist = items.length
     ? card('checklist', ui('items'), `<span class="text-xs text-zinc-500">${itemIds.length}</span>`, `<span id="dont-miss"></span><span id="items"></span><div class="py-1">${items.map(itemRow).join('')}</div>`)
@@ -1424,7 +1426,7 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
     ? `<section id="before-you-leave" class="mt-6 scroll-mt-20 rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4">
         <h2 class="flex items-center gap-2 text-base font-bold text-amber-200">${ICON.warn} Before you leave</h2>
         <ul class="mt-2 space-y-1.5 text-sm text-zinc-200">
-          ${missCount ? `<li class="flex gap-2"><span class="text-amber-300">&bull;</span><span><strong class="text-white">${missCount} missable${missCount === 1 ? '' : 's'} here</strong>: what locks each one out is under it. <a href="#checklist" class="text-[#a87ffb] hover:text-white">See the checklist</a>${FACT_LISTS.get(gameKey)?.has('missables') ? ` · <a href="../missables/" class="text-[#a87ffb] hover:text-white">All missables in ${esc(shortGame(game))}</a>` : ''}</span></li>` : ''}
+          ${checklistLink ? `<li>${checklistLink}</li>` : missCount ? `<li class="flex gap-2"><span class="text-amber-300">&bull;</span><span><strong class="text-white">${missCount} missable${missCount === 1 ? '' : 's'} here</strong>: what locks each one out is under it. <a href="#checklist" class="text-[#a87ffb] hover:text-white">See the checklist</a>${FACT_LISTS.get(gameKey)?.has('missables') ? ` · <a href="../missables/" class="text-[#a87ffb] hover:text-white">All missables in ${esc(shortGame(game))}</a>` : ''}</span></li>` : ''}
           ${actLink ? `<li class="flex gap-2"><span class="text-amber-300">&#9670;</span><span><a href="${actLink.href}" class="text-[#a87ffb] hover:text-white">${esc(actLink.name)} in order</a>: every point of no return and what to get before it.</span></li>` : ''}
           ${warns.slice(0, 6).map((w) => `<li class="flex gap-2"><span class="text-amber-300">&bull;</span><span>${esc(w.short || w.fields?.text || w.name)}</span></li>`).join('')}
         </ul>
@@ -1692,7 +1694,7 @@ function renderStoryOrder(key: string, gameName: string, visible: { slug: string
   console.log(`Story order: ${key}, ${acts.length} act page(s), ${all.length} missables.`);
 }
 
-function renderFactLists(key: string, gameName: string, sitemap: string[]): void {
+function renderFactLists(key: string, gameName: string, sitemap: string[], appId?: number): void {
   const lists = FACT_LISTS.get(key);
   if (!lists) return;
   const sg = shortGame(gameName);
@@ -1719,7 +1721,8 @@ function renderFactLists(key: string, gameName: string, sitemap: string[]): void
       body = rows.map((x) => `<tr data-fr>${td(`<strong class="text-white">${esc(x.e.name)}</strong>`, 'min-w-[9rem]')}${areaCell(x, `e-${x.e.id}`)}${td(esc(x.e.sells || ''), 'min-w-[14rem]')}</tr>`).join('');
     }
     const others = FACT_LIST_KINDS.filter((k) => k.id !== kind.id && lists.has(k.id)).map((k) => `<a href="../${k.id}/" class="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-zinc-300 hover:text-white hover:border-[#a87ffb]/40">${esc(k.title(sg).replace(` in ${sg}`, ''))}</a>`).join('');
-    const title = kind.title(sg);
+    const pilot = kind.id === 'missables' && checklistFor(key, rows, process.env.QC_MISSABLES === '1');
+    const title = pilot ? pilot.route.title : kind.title(sg);
     const url = `${SITE}/${LP}guides/${key}/${kind.id}/`;
     const html = `
       <article class="min-w-0 w-full max-w-5xl mx-auto">
@@ -1737,9 +1740,10 @@ function renderFactLists(key: string, gameName: string, sitemap: string[]): void
     const ldir = path.join(dir, kind.id);
     fs.mkdirSync(ldir, { recursive: true });
     fs.writeFileSync(path.join(ldir, 'index.html'), page({
-      title: `${title} | Quest Compendium`, description: snippet(`${title}: ${kind.lede}`, 158), depth: 3, canonical: url, wide: true, draft: !!PREVIEW, guide: key,
+      title: `${title} | Quest Compendium`, description: pilot ? pilot.route.description : snippet(`${title}: ${kind.lede}`, 158), depth: 3, canonical: url, wide: true, draft: !!PREVIEW, guide: key,
       ld: [breadcrumb([{ name: ui('navGuides'), url: `${SITE}/${LP}guides/` }, { name: sg, url: `${SITE}/${LP}guides/${key}/` }, { name: title, url }])],
-      body: html, langs: ['en'], path: `guides/${key}/${kind.id}/`,
+      body: pilot ? renderChecklist(pilot, key, gameName, artBox(gameName, appId, 'scene', key, true), others, guideActions(LANG, '../../../', gameName)) : html,
+      langs: ['en'], path: `guides/${key}/${kind.id}/`,
     }));
     if (!PREVIEW) sitemap.push(url);
   }
@@ -2121,6 +2125,7 @@ function renderGame(key: string, gameName: string, visible: { slug: string; name
           ${achHere ? `<a href="achievements/index.html" class="mt-5 flex items-center gap-3 px-4 py-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] hover:bg-amber-500/[0.12]"><span class="text-amber-300">&#9733;</span><span class="flex-1 min-w-0"><span class="block font-semibold text-white">${esc(ui('achLink'))}</span><span class="block text-xs text-zinc-400">${esc(ui('achCount', { n: (achHere.list || []).length }))} · ${(achHere.list || []).filter((x: any) => x.missable).length} ${esc(ui('achMissable').toLowerCase())}</span></span></a>` : ''}
           ${LANG === 'en' && SPINES.has(key) ? `<div class="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3"><span class="block font-semibold text-white">&#9670; The story in order, with every missable</span><span class="block text-xs text-zinc-400">Each point of no return, and what to get before it.</span><span class="mt-2 flex flex-wrap gap-1.5">${SPINES.get(key)!.spine.acts.map((x, i) => `<a href="story-order/${esc(slugOf(x.name) || `part-${i + 1}`)}/" class="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-xs font-semibold text-[#a87ffb] hover:text-white">${esc(x.name)}</a>`).join('')}</span></div>` : ''}
           <a hidden data-continue="${esc(key)}" href="#" class="mt-5 flex items-center gap-3 px-4 py-3 rounded-xl border border-[#a87ffb]/40 bg-[#a87ffb]/10 hover:bg-[#a87ffb]/15"><span class="text-[#a87ffb]">&#9654;</span><span class="flex-1 min-w-0"><span class="block text-xs uppercase tracking-wide text-zinc-400">${esc(ui('continue'))}</span><span class="block font-semibold text-white truncate" data-continue-name></span></span></a>
+          ${checklistFor(key, FACT_LISTS.get(key)?.get('missables'), LANG === 'en' && process.env.QC_MISSABLES === '1') ? '<a class="block mt-4 font-semibold text-[#a87ffb] hover:underline" href="missables/">Before you leave · Open the missables checklist →</a>' : ''}
           ${compIndexHtml(key, links, visible, byslug, !!achHere)}
           ${playersAsked(key, '')}
           ${cta('../'.repeat(2 + extra), gameName)}
@@ -2142,7 +2147,7 @@ function renderGame(key: string, gameName: string, visible: { slug: string; name
   }));
   if (achHere?.list?.length) renderAchievements(key, gameName, achHere, links, sitemap, achLangs);
   if (COMP?.entities.length && LANG === 'en') renderEntities(key, gameName, visible, byslug, sitemap);
-  renderFactLists(key, gameName, sitemap);
+  renderFactLists(key, gameName, sitemap, appId);
   renderStoryOrder(key, gameName, visible, byslug, sitemap);
 }
 

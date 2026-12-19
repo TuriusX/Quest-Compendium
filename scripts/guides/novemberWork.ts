@@ -25,6 +25,7 @@
  *   npx tsx scripts/guides/novemberWork.ts --status       what's done, spent and left
  * Each step is charged to system/auditWork.spent (and shows in the pipeline's cost lines like any run).
  */
+import { byTraffic, recoveryActive } from '../pipeline/recovery';
 import { worstCost, startNeed, guideWalkCheck } from '../pipeline/budgetRules';
 import fs from 'fs';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -226,7 +227,7 @@ export async function doOne(w: Work): Promise<{ status: string; dollars: number;
  * Up to max dollars of the next work today (November 2026 only), upkeepMax of it on upkeep. The caller passes what the
  * pipeline's rolling cap leaves. Returns the summary lines and what it spent, for the pipeline to charge.
  */
-export async function runAuditWork(max: number, upkeepMax = max): Promise<{ lines: string[]; dollars: number; searches: number; upkeep: number }> {
+export async function runAuditWork(max: number, upkeepMax = max, strict = false): Promise<{ lines: string[]; dollars: number; searches: number; upkeep: number }> {
   const none = { lines: [] as string[], dollars: 0, searches: 0, upkeep: 0 };
   // November 2026: the whole queue. After it (owner, Nov 7 2026): upkeep, and the unchecked pages people find in
   // Google (the queue's front items), nothing else, from that month's pipeline cap.
@@ -239,7 +240,7 @@ export async function runAuditWork(max: number, upkeepMax = max): Promise<{ line
     const pulled = Math.max(Number((await system.doc('searchConsolePages').get()).data()?.pulledAt || 0),
       Number((await system.doc(TRAFFIC_DOC).get()).data()?.changedAt || 0));
     const cur: any = (await ref().get()).data() || {};
-    if (pulled && Number(cur.frontPulledAt || 0) < pulled) {
+    if (pulled && (Number(cur.frontPulledAt || 0) < pulled || !!cur.byClicks !== recoveryActive())) {
       try { await frontTraffic(false, pulled); } catch (e: any) { console.warn(`front of the queue not refreshed: ${e?.message}`); }
     }
   }
@@ -304,7 +305,7 @@ export async function runAuditWork(max: number, upkeepMax = max): Promise<{ line
     // After November only the front (the traffic pages) runs; the rest of the queue waits.
     if (after && !st.queue[next].front) break;
     if (await done(st.queue[next])) { next++; continue; }
-    if (room < startNeed(st.queue[next].kind)) break;
+    if (room < (strict ? worstCost(st.queue[next].kind) : startNeed(st.queue[next].kind))) break;
     await one(st.queue[next], 'main');
   }
   if (lines.length) lines.unshift(`🧭 November site work (roadmap 22, from the pipeline's November cap): ${lines.length} item(s) today, $${(today - spentToday).toFixed(2)} ($${upToday.toFixed(2)} upkeep); $${spent.toFixed(2)} so far this month ($${upSpent.toFixed(2)} of the $${UPKEEP_MONTH} upkeep reserve), ${st.queue.length - next} item(s) left.`);
@@ -411,10 +412,12 @@ export async function frontTraffic(dry: boolean, pulledAt = 0): Promise<{ line: 
   const front = later.filter(isFront);
   const queued = new Set(front.map((w) => `${w.key}/${w.ref}`));
   const added: Work[] = [...want.keys()].filter((k) => !queued.has(k)).map((k) => { const [key, r] = k.split('/'); return { kind: 'reverify', key, ref: r }; });
-  const first = [...front, ...added].sort((a, b) => (want.get(`${b.key}/${b.ref}`) || 0) - (want.get(`${a.key}/${a.ref}`) || 0)).map((w) => ({ ...w, impressions: want.get(`${w.key}/${w.ref}`), front: true }));
+  const recovery = recoveryActive();
+  const first = [...front, ...added].sort((a, b) => recovery ?
+    byTraffic(stats[a.key+'/'+a.ref],stats[b.key+'/'+b.ref]) : (want.get(`${b.key}/${b.ref}`) || 0) - (want.get(`${a.key}/${a.ref}`) || 0)).map((w) => ({ ...w, impressions: want.get(`${w.key}/${w.ref}`), front: true }));
   const rest = later.filter((w) => !isFront(w)).map(({ front: _f, ...w }) => w);
   const queue = [...old.slice(0, next), ...first, ...rest];
-  if (!dry) await ref().set({ queue, frontPulledAt: pulledAt || Date.now() }, { merge: true });
+  if (!dry) await ref().set({ queue, byClicks: recovery, frontPulledAt: pulledAt || Date.now() }, { merge: true });
   return { first, line: `Front of the queue: ${first.length} unchecked page(s) with clicks or substantial impressions (${front.length} moved up, ${added.length} added), ${first.reduce((n, w) => n + (w.impressions || 0), 0)} impressions; queue from item ${next}: ${queue.length - next} item(s).` };
 }
 
