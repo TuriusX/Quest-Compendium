@@ -4,7 +4,7 @@ import { pageRefOf, summarise, isStriking, HIGH_IMPRESSIONS } from "../scripts/p
 import { parseQueryFixLines, applyQueryFixes } from "../scripts/guides/queryRepair";
 import { compactPageStats, statOf } from "../scripts/guides/pageStats";
 import { isHeld, protectedStats } from "../scripts/guides/searchHold";
-import { assessTraffic, trafficPages } from "../scripts/pipeline/searchTraffic";
+import { assessTraffic, trafficPages, trafficTimeline } from "../scripts/pipeline/searchTraffic";
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -114,6 +114,19 @@ test("Daily traffic protects low-volume clicks and anonymous searches without do
 });
 
 const baseline = Array.from({ length: 8 }, (_, i) => ({ date: "2026-12-" + (10+i), clicks: 100, impressions: 21000, position: 8 }));
+test("A fresh day without a metadata marker cannot replace Google's final counts", () => {
+  const fresh = {date:"2026-12-18",clicks:1,impressions:304,position:19.29};
+  const complete = [...baseline.slice(0,7),{date:"2026-12-17",clicks:12,impressions:3203,position:9.49}];
+  const {days,incomplete} = trafficTimeline(complete,[fresh,...baseline]);
+  assert.equal(days.length,9);
+  assert.equal(incomplete, fresh.date);
+  const report = assessTraffic(days, fresh.date, incomplete);
+  assert.equal(report.latest.clicks,12);
+  assert.match(report.line,/2026-12-18 \(preliminary\)/);
+  assert.equal(report.warning,true);
+  assert.equal(trafficTimeline(days,[fresh]).incomplete,undefined);
+  assert.throws(()=>trafficTimeline([],baseline));
+});
 test("A provisional collapse is marked separately from completed days", () => {
   const days = [...baseline, { date: "2026-12-18", clicks: 0, impressions: 243, position: 17.6 }];
   const result = assessTraffic(days, "2026-12-18", "2026-12-18");

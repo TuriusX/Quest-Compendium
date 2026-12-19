@@ -55,11 +55,11 @@ export function assessTraffic(days: Day[], yesterday: string, incomplete?: strin
   return { warning: warning || stale, latest, line: notes.join(' | '), incident: warning || stale ? baseline ?? null : null };
 }
 
-async function read(tok: string, dimension: 'date' | 'page', startDate: string, endDate: string) {
+async function read(tok: string, dimension: 'date' | 'page', startDate: string, endDate: string, dataState: 'final' | 'all' = 'all') {
   const res = await fetch(endpoint, {
     method: 'POST', signal: AbortSignal.timeout(25000),
     headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ startDate, endDate, type: 'web', dimensions: [dimension], dataState: 'all', rowLimit: 25000 }),
+    body: JSON.stringify({ startDate, endDate, type: 'web', dimensions: [dimension], dataState, rowLimit: 25000 }),
   });
   if (!res.ok) throw new Error('Search Console HTTP ' + res.status);
   const j = await res.json();
@@ -67,15 +67,26 @@ async function read(tok: string, dimension: 'date' | 'page', startDate: string, 
   // Well over the current sitemap size. A truncated or failed pull must never remove protection.
   if (!Array.isArray(rows) || !rows.length || rows.length >= 25000 || rows.some(r => !r.keys?.[0] ||
     ![r.clicks, r.impressions, r.position].every(n => Number.isFinite(n) && n >= 0))) throw new Error('Incomplete traffic report');
-  return { rows, incomplete: j.metadata?.first_incomplete_date as string | undefined };
+  return { rows };
+}
+
+// The "all" response can include a provisional day without a first_incomplete_date.
+// Use the final series as the authority and include only newer dates from "all".
+export function trafficTimeline(complete: Day[], all: Day[]) {
+  const last = complete.map(day => day.date).sort().at(-1);
+  if (!last) throw new Error('No final traffic data');
+  const fresh = all.filter(day => day.date > last).sort((a,b) => a.date.localeCompare(b.date));
+  return { days: [...complete, ...fresh].sort((a,b) => a.date.localeCompare(b.date)), incomplete: fresh[0]?.date };
 }
 
 export async function refreshSearchTraffic(save: boolean) {
   const tok = await token(AbortSignal.timeout(8000));
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
   const end = offset(today, -1), start = offset(end, -27);
-  const daily = await read(tok, 'date', start, end);
-  const days = daily.rows.map(({ keys, clicks, impressions, position }) => ({ date: keys[0], clicks, impressions, position }));
+  const toDays = (data: {rows: Row[]}) => data.rows.map(({ keys, clicks, impressions, position }) => ({ date: keys[0], clicks, impressions, position }));
+  const final = toDays(await read(tok, 'date', start, end, 'final'));
+  const daily = trafficTimeline(final, toDays(await read(tok, 'date', start, end)));
+  const {days} = daily;
   const doc = db().collection('system').doc(TRAFFIC_DOC);
   const previous = (await doc.get()).data();
   const result = assessTraffic(days, end, daily.incomplete, previous?.incident || undefined);
