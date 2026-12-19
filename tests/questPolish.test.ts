@@ -24,6 +24,9 @@ test("a vague 'Climb…' becomes the game's own action when the answer says to J
   // The answer doesn't mention jumping: left alone. Already exact: left alone.
   assert.equal(sharpenAction("Climb the ladder to the deck", "Climb the ladder.").changed, false);
   assert.equal(sharpenAction("Jump (Z) onto the rock ledge", answer).changed, false);
+  assert.equal(sharpenAction("Climb the wall", "Climb over the wall. Later jump to the ledge.").changed,false);
+  assert.equal(sharpenAction("Climb the ladder", "Jump to the ledge first.").changed,false);
+  assert.equal(sharpenAction("Climb up here", "Don't jump down the hole.").changed,false);
 });
 
 test("steps are sharpened against their own answer, and the prompt asks for exact actions and spots", () => {

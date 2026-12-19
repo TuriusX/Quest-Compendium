@@ -17,6 +17,7 @@ export function checkSteps(raw: string, steps: QuestStep[], quotes: Map<QuestSte
   const answer = plain(body);
   const sentences = body.split(/[\n.!?。！？]+/).map(s => plain(s.replace(/^\s*[-#>]+\s*/, ''))).filter(s => s && s.length <= 400);
   const seen: string[] = [];
+  const itemSteps: QuestStep[] = [];
   return steps.map(step => {
     const fields = quotes.get(step);
     const quote = (s: unknown) => typeof s === 'string' && plain(s).length >= 3 && s.length <= 120 && answer.includes(plain(s)) ? plain(s) : '';
@@ -61,6 +62,15 @@ export function checkSteps(raw: string, steps: QuestStep[], quotes: Map<QuestSte
     // Keep "Spare Patches" instead of prepending a redundant "spare him".
     const pronoun = key(prerequisite).match(/^(spare|free|rescue|defeat|recruit|save|kill|release) (him|her|them)$/);
     if (pronoun && key(result.text).startsWith(pronoun[1] + ' ')) prerequisite = '';
+    // The previous step can say "take the lens" while its quoted detail
+    // says "take the lens from the desk". Do not repeat that same action.
+    // Require the same verb phrase, exact item, and quoted source detail.
+    if (prerequisite && itemSteps.some(prev => {
+      const item = key(prev.pick!.name), action = key(prerequisite);
+      const i = action.indexOf(item);
+      return i > 0 && key(prev.text).endsWith(action.slice(0, i + item.length))
+        && contains(prev.detail!, prerequisite) && !/[,;→]|\b(?:then|and)\b/i.test(action.slice(i + item.length));
+    })) prerequisite = '';
     if (prerequisite && ![...seen, result.text].some(s => contains(s, prerequisite))) {
       const text = prerequisite + ' → ' + result.text;
       if (text.length <= 140) {
@@ -70,6 +80,7 @@ export function checkSteps(raw: string, steps: QuestStep[], quotes: Map<QuestSte
         result = { ...result, detail: text };
       }
     }
+    if (result.kind === 'step' && result.pick && result.detail && contains(answer, result.detail)) itemSteps.push(result);
     seen.push(result.text);
     if (result.label) seen.push(result.label);
     return result;

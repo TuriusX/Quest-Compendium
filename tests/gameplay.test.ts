@@ -66,6 +66,16 @@ test('a log cannot turn partial pickups into the full amount for an upgrade',()=
   assert.deepEqual(steps.map(s=>s.text),[partial,mixed]);
 });
 
+test('a longer pickup quote cannot send the player back after taking an item',()=>{
+  const detail='Head left and take the Glass Lens from the desk.';
+  const pick={kind:'step',text:'Head left and take the Glass Lens',item:'Glass Lens',itemKind:'progression',detail};
+  const next={kind:'step',text:'Unlock the hidden door',requires:'take the Glass Lens from the desk'};
+  assert.equal(extractSteps(log(detail,{...pick},next)).steps[1].text,next.text);
+  const other='Use the Glass Lens at the statue';
+  assert.equal(extractSteps(log(detail+' '+other+'.',pick,{...next,requires:other})).steps[1].text,other+' → '+next.text);
+  assert.equal(extractSteps(log(detail,next)).steps[0].text,next.requires+' → '+next.text);
+});
+
 test('only copy prerequisites and totals from visible prose, preserve ordering, no duplication',()=>{
   const text='Open the west gate', pre='Pull the ceiling lever';
   assert.equal(extractSteps(log(pre+', then open the west gate.',{text})).steps[0].text,pre+' → '+text);

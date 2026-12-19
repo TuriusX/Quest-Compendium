@@ -63,7 +63,13 @@ const CLIMB_LIKE = /^(climb|clamber|scale|go up|get up|head up|make your way up)
  */
 export function sharpenAction(text: string, answerText: string): { text: string; changed: boolean } {
   const t = String(text || '');
-  if (!/\bjump/i.test(String(answerText || '')) || !CLIMB_LIKE.test(t)) return { text: t, changed: false };
+  const body = String(answerText || '').replace(/[*_\x60]/g, '');
+  // A jump on a later ledge (or an instruction to avoid jumping) must not
+  // replace a genuine climb earlier in the route.
+  if (!CLIMB_LIKE.test(t) || !/\bjump\b/i.test(body)
+      || /\b(?:climb|clamber|scale)\s+(?:up |over |onto )?(?:the |a |this |that )?[\w-]+/i.test(body)
+      || /\b(?:not|don['’]t|never|avoid|without|instead of|can['’]t|cannot|shouldn['’]t)\s+(?:\w+\s+){0,2}jump(?:ing)?\b/i.test(body)
+      || /\b(?:ladder|rope|stairs|vines)\b/i.test(t)) return { text: t, changed: false };
   return { text: t.replace(CLIMB_LIKE, 'Jump up'), changed: true };
 }
 
