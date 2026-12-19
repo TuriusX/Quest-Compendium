@@ -51,6 +51,8 @@ const hollow = new Map(hollowRoutes.map(([name,info])=>[itemName(name),info]));
 export function enrichPick(g: PickItem, key: string, slug: string, englishName: string, profiles: ItemProfile[], localized = false): PickItem {
   const name = itemName(englishName);
   if (!name || g.kind === 'secret') return g;
+  // A key's pickup screenshot and purpose belong to this room alone.
+  if (g.kind === 'progression') return g;
   if (g.kind === 'spell') return localized ? g : {...g,why:[g.effect || g.why,g.fit].filter(Boolean).join(' ') || undefined};
   const matches = profiles.filter(p => itemName(p.name) === name);
   const local = g.card;

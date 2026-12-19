@@ -24,6 +24,7 @@
 import crypto from 'crypto';
 import { BLOCKED } from './claimCheck';
 import { entityKind } from './siteText';
+import { asPickup } from './progression';
 import { missableGaps, type GuideArea } from './common';
 
 export type RecordType =
@@ -347,7 +348,8 @@ export function applyWorth(recs: GameRecord[], x: { entries: WorthEntry[] } | un
   for (const r of recs) if (['item', 'secret', 'npc', 'quest', 'shop', 'boss', 'checklist'].includes(r.type)) byName.set(nameKey(r.name), r);
   const added: GameRecord[] = [];
   const changed = new Set<GameRecord>();
-  for (const e of x.entries) {
+  for (const entry of x.entries) {
+    const e = asPickup(entry);
     if (e.fields.kind === 'detail') {
       // Enrich only a matching guide record. This cannot create or promote a pickup.
       const matches = recs.filter(r=>r.type==='item' && r.status!=='disputed' && r.name===e.name);
@@ -363,6 +365,7 @@ export function applyWorth(recs: GameRecord[], x: { entries: WorthEntry[] } | un
     }
     const have = byName.get(nameKey(e.name));
     if (have) {
+      if (e.fields.kind === 'progression' && (have.status === 'disputed' || !['item','secret'].includes(have.type))) continue;
       changed.add(have);
       // Guide text stands only when it's as good as an answer (owner, Nov 15 2026): checked against sources. Otherwise
       // the sourced line from the search wins.

@@ -11,6 +11,7 @@
  *   add ?lang=pt (es, pt, de, fr, ru, ja, ko, zh) to get a translated guide where one exists (English otherwise)
  */
 import { enrichPick, itemName, profileId, type ItemProfile } from './itemLibrary';
+import { asPickup } from './scripts/guides/progression';
 import { buildAreaPicks, type PickItem } from './questPicks';
 import type { Express } from 'express';
 import { singularLabel, entityKind } from './scripts/guides/siteText';
@@ -649,7 +650,7 @@ async function libraryFor(key: string, names: string[]): Promise<ItemProfile[]> 
       .select('name','type','status','fields.effect','fields.fit','fields.rarity','fields.kind').limit(90).get();
     return rows.docs.flatMap(d => {
       const r = d.data();
-      if (r.type !== 'item' || r.status === 'disputed' || r.fields?.kind === 'spell') return [];
+      if (r.type !== 'item' || r.status === 'disputed' || ['spell','progression'].includes(r.fields?.kind)) return [];
       return [{rid:d.id, name:String(r.name), effect:r.fields?.effect, fit:r.fields?.fit, rarity:r.fields?.rarity}];
     });
   });
@@ -688,7 +689,14 @@ export async function areaFacts(key: string, slug: string, log?: { place: string
   const link: Record<string, { lost?: string; if?: string }> = (links.data() as any)?.links || {};
   const f = (r: any, k: string) => (Array.isArray(r.fields?.[k]) ? r.fields[k].join('; ') : String(r.fields?.[k] ?? ''));
   const tick = (r: any) => (r.origin?.from === 'area' ? String(r.origin.entry ?? '') : String(r.id));
-  const ranked = recs.filter((r) => f(r, 'rank')).sort((x, y) => Number(f(x, 'rank')) - Number(f(y, 'rank')));
+  const taken = new Set(snap.docs.map(d => itemName(String(d.get('name') || ''))));
+  const ranked = recs.filter((r) => f(r, 'rank')).map(r => {
+    if (r.origin?.from !== 'worth' || r.type !== 'tip') return r;
+    const p = asPickup(r);
+    if (p === r || taken.has(itemName(p.name))) return r;
+    taken.add(itemName(p.name));
+    return p;
+  }).sort((x, y) => Number(f(x, 'rank')) - Number(f(y, 'rank')));
   const item = (r: any) => ({
     id: tick(r), name: String(r.name), kind: f(r, 'kind') || (r.type === 'secret' ? 'secret' : 'gear'), rarity: f(r, 'rarity') || undefined,
     effect: f(r,'effect') || undefined, fit: f(r,'fit') || undefined,
@@ -701,9 +709,9 @@ export async function areaFacts(key: string, slug: string, log?: { place: string
       pic: cards.get(r.id).pic && !cards.get(r.id).picHidden ? `/api/wiki-pic/${cards.get(r.id).pic}` : undefined,
     } } : {}),
   });
+  const itemOrder = (r:any) => f(r,'kind') === 'progression' ? 0 : f(r,'kind') === 'spell' ? 2 : 1;
   const worth = {
-    // Gear first, then spells, each best first (as the site's block).
-    gear: ranked.filter((r) => r.type === 'item' || r.type === 'secret').sort((x, y) => Number(f(x, 'kind') === 'spell') - Number(f(y, 'kind') === 'spell')).map(item),
+    gear: ranked.filter((r) => r.type === 'item' || r.type === 'secret').sort((x, y) => itemOrder(x) - itemOrder(y)).map(item),
     quests: ranked.filter((r) => r.type === 'quest').map((r) => ({ id: tick(r), name: String(r.name), giver: f(r, 'giver') || undefined, reward: f(r, 'rewards') || undefined, confirmed: r.status === 'checked' })),
     people: ranked.filter((r) => r.type === 'npc').map((r) => ({ id: tick(r), name: String(r.name), why: f(r, 'why') || undefined, where: f(r, 'where') || undefined, confirmed: r.status === 'checked' })),
     todo: ranked.filter((r) => r.type === 'tip' && r.origin?.from === 'worth').map((r) => ({ id: tick(r), name: String(r.name), why: f(r, 'why') || undefined, confirmed: r.status === 'checked' })),

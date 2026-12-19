@@ -18,6 +18,7 @@
  * Costs come from the model's own usage (usage.ts rates); YouTube calls are free but limited (~100 searches a day).
  */
 import { ThinkingLevel } from '@google/genai';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { estimateCost, SEARCH_DOLLARS } from './usage';
 import { countUncounted } from './searchGuard';
@@ -123,7 +124,9 @@ export async function choose(ai: Gen, cost: Cost, game: string, question: string
     '"kind": "video" | "picture" | "thing" | "none", "confidence": "high" | "medium" | "low", ' +
     '"subject": "the one thing itself, by its exact in-game name only (\\"Skeleton Key\\", \\"Keira Metz\\", ' +
     '\\"Malenia, Blade of Miquella\\"), never words like location, map, route or guide", ' +
-    '"place": "for a where-question: the in-game name of the area it is in, as the answer names it; else empty", ' +
+    '"place": "for navigation or next steps, the exact START room or landmark in the answer, never the destination. For an item location use its area. Leave empty if unknown", ' +
+    '"route": "true for navigation and what-to-do-next questions, otherwise false", ' +
+    '"step": "for routes, the immediate objective or required pickup at this story stage, in a few words. Otherwise empty", ' +
     '"search": "for a video: a short YouTube search: the game name plus the start and end places, boss or puzzle as ' +
     'the game names them; else empty", "why": "one short sentence"}';
   const j = await ask(ai, cost, [{ text: prompt }], 300, 'visual-choose');
@@ -136,7 +139,11 @@ export async function choose(ai: Gen, cost: Cost, game: string, question: string
   // video stays high-only (the day's YouTube searches).
   const sure = j?.confidence === 'high' || (j?.confidence === 'medium' && (j?.kind === 'picture' || thing || (more && j?.kind === 'video')));
   const kind: VisualKind = ['video', 'picture', 'thing'].includes(j?.kind) && sure && (!shotOnly || meant) ? (thing ? 'picture' : j.kind) : 'none';
-  return { kind, thing: thing && kind === 'picture', meant, game: String(j?.game || '').trim().slice(0, 120), subject: String(j?.subject || '').slice(0, 80), place: String(j?.place || '').slice(0, 80), search: String(j?.search || '').slice(0, 120), why: String(j?.why || '').slice(0, 200), confidence: String(j?.confidence || '') };
+  const route = kind === 'video' && String(j?.route) === 'true';
+  return { kind, thing: thing && kind === 'picture', meant, route, step: String(j?.step || '').trim().slice(0, 120),
+    game: String(j?.game || '').trim().slice(0, 120), subject: String(j?.subject || '').trim().slice(0, 80),
+    place: String(j?.place || '').trim().slice(0, 80), search: String(j?.search || '').trim().slice(0, 120),
+    why: String(j?.why || '').slice(0, 200), confidence: String(j?.confidence || '') };
 }
 
 // ---- 2. Video ---------------------------------------------------------------------------------------------------
@@ -254,6 +261,7 @@ async function videoSearch(ai: Gen, cost: Cost, key: string, game: string, quest
     `A player of "${game}" asked: "${question}". The answer they got (what the places and names mean):\n` +
     `"""${answer.slice(0, 1500)}"""\n\nWhich of these YouTube videos show what they asked (the same route, boss or ` +
     'puzzle, in this game; not a different game, a remake, a mod, a different boss, or a general guide where it is a small part)? ' +
+    (out.route ? `Match the route ${out.route}. Reject a different starting area or story stage. ` : '') +
     'For "how do I get X", a guide to the whole questline, route or fight that gets X matches, even when it covers more ' +
     'than the last step (owner, Nov 14 2026: a Yura questline video for the Nagakiba). ' +
     'For what is IN one named place (what can I miss, what to get there), a walkthrough of that place matches. ' +
@@ -280,11 +288,12 @@ async function videoSearch(ai: Gen, cost: Cost, key: string, game: string, quest
   // Watch the top pick (if it fails, the next one becomes the top pick; at most 2 watches). The rest are alternatives.
   for (let i = 0; i < Math.min(2, picks.length); i++) {
     const c = list[Number(picks[i].n) - 1];
-    const w = await watch(ai, cost, game, question, answer, c);
+    const w = await watch(ai, cost, game, question, answer, c, out.route);
     out.steps.push(`watched "${c.title.slice(0, 60)}" (${c.seconds}s): ${w.ok ? `yes, from ${w.start}s` : 'no'}: ${w.what}`);
     if (!w.ok) continue;
-    const start = Math.max(0, Math.min(c.seconds - 5, pickStart(Math.round(Number(picks[i].start) || 0), w.start)));
-    const alts = picks.filter((_: any, k: number) => k !== i).slice(0, 3).map(alt);
+    const start = Math.max(0, Math.min(c.seconds - 5, out.route ? w.start : pickStart(Math.round(Number(picks[i].start) || 0), w.start)));
+    // A title match alone cannot verify the starting point. Never offer a rejected pick again.
+    const alts = out.route ? [] : picks.slice(i + 1, i + 4).map(alt);
     return {
       pick: { kind: 'video' as const, videoId: c.id, title: c.title, channel: c.channel, seconds: c.seconds, start, why: w.what || String(picks[i].why || ''), thumb: c.thumb, note: videoKind(picks[i].kind), alts },
       seen,
@@ -297,15 +306,17 @@ async function videoSearch(ai: Gen, cost: Cost, key: string, game: string, quest
  * The Fast model watches the video from its link (no download): 1 frame every 2 s at low resolution, about $0.003 a
  * minute. It must clearly and completely show what the question asks; it gives where that part starts.
  */
-async function watch(ai: Gen, cost: Cost, game: string, question: string, answer: string, c: Cand) {
+async function watch(ai: Gen, cost: Cost, game: string, question: string, answer: string, c: Cand, route?: string) {
   const prompt =
     `A player of "${game}" asked: "${question}". The answer they got:\n"""${answer.slice(0, 1200)}"""\n\n` +
+    (route ? `Required route: ${route}. Only accept if the footage shows the player’s starting point and the next action from there. A matching destination alone fails. Set start to the relevant moment at that starting point.\n` : '') +
     'Watch this video. Does it COMPLETELY and CLEARLY show what the QUESTION asks, in this game (any method, a cheese ' +
     'included)? "complete" is about the question only: false if it skips part of the asked route, fight or puzzle, or ' +
     'is too fast or unclear to follow; extra steps the answer adds beyond the question do not have to be in it. ' +
+    (route ? 'Use the required starting point even if the video starts earlier. ' :
     'For "how do I get X": a video of the whole questline, route or fight that ends with getting X counts as complete ' +
     'even when it also covers more (other quest steps, other rewards); then the start is where that questline, route ' +
-    'or fight begins. ' +
+    'or fight begins. ') +
     // Owner, Dec 1 2026 (as good as the Gemini app): "What can I miss in Unseen Elder's Cave?" had its walkthrough turned
     // down for not showing "everything missable".
     'For a question about what is IN one named place (what can I miss there, what items or chests to get, what is ' +
@@ -313,7 +324,9 @@ async function watch(ai: Gen, cost: Cost, game: string, question: string, answer
     'chests are counts as complete; it does not have to name every missable or cover side areas the question does not ' +
     'ask about. If yes, ' +
     'at what second does the part that answers the question start (0 if from the beginning; skip intros, sponsor ' +
-    'segments and unrelated parts)? Reply with JSON only: {"shows": true | false, "complete": true | false, "start": seconds, "what": "what the video shows, one sentence"}';
+    'segments and unrelated parts)? Reply with JSON only: {' +
+    (route ? '"matchesStartAndStep": true | false, ' : '') +
+    '"shows": true | false, "complete": true | false, "start": seconds, "what": "what the video shows, one sentence"}';
   try {
     const res = await ai.models.generateContent({
       model: FAST,
@@ -323,10 +336,11 @@ async function watch(ai: Gen, cost: Cost, game: string, question: string, answer
     cost.d += estimateCost(FAST, res) || 0;
     cost.log?.('visual-watch', FAST, res);
     const j = parse(res.text || '');
-    return { ok: j?.shows === true && j?.complete === true, start: Math.max(0, Math.round(Number(j?.start) || 0)), what: String(j?.what || '').slice(0, 200) };
+    const verified = !route || (j?.matchesStartAndStep === true && Number.isFinite(j.start) && j.start >= 0 && j.start < c.seconds);
+    return { ok: verified && j?.shows === true && j?.complete === true, start: Math.max(0, Math.round(Number(j?.start) || 0)), what: String(j?.what || '').slice(0, 200) };
   } catch (e: any) {
     // Watching failed (a video Gemini can't open): only a short video may still go, on its title/description check.
-    return { ok: c.seconds <= 180, start: 0, what: `could not watch (${String(e?.message || e).slice(0, 80)})` };
+    return { ok: !route && c.seconds <= 180, start: 0, what: `could not watch (${String(e?.message || e).slice(0, 80)})` };
   }
 }
 
@@ -485,9 +499,11 @@ export function wherePictures(html: string, subject: string, base: string, n = 3
   return [...new Set([...ranked, ...(og && !junk.test(og) ? [og] : []), ...found.filter((x) => x.s === 0).map((x) => x.u)])].slice(0, n);
 }
 
-async function webTries(ai: Gen, cost: Cost, game: string, subject: string, steps: string[], prefer: string[] = [], where: { near?: string } | null = null, pagesOut?: WikiPage[]): Promise<{ url: string; page: string; title: string; site: string }[]> {
+async function webTries(ai: Gen, cost: Cost, game: string, subject: string, steps: string[], prefer: string[] = [], where: { near?: string; pickup?: boolean } | null = null, pagesOut?: WikiPage[]): Promise<{ url: string; page: string; title: string; site: string }[]> {
   try {
-    const ask = where
+    const ask = where?.pickup
+      ? `Find walkthrough or wiki pages showing the in-game "${subject}" in "${game}", preferably a screenshot with its pickup prompt at ${where.near || 'the pickup location'}. Skip maps. Reply with page addresses only.`
+      : where
       ? `Find guide or wiki pages that show WHERE to find "${subject}" in the video game "${game}"${where.near ? ` (it is at or near ${where.near})` : ''}, with a screenshot or map of the spot. Reply with the pages' addresses only.`
       : `Find web pages about "${subject}" in the video game "${game}" that show what it looks like in the game: its page on a wiki or fan wiki first, else an official site, press kit or guide page about it. Reply with the pages' addresses only.`;
     const res: any = await ai.models.generateContent({
@@ -527,6 +543,8 @@ async function webTries(ai: Gen, cost: Cost, game: string, subject: string, step
  * opened first among the web's pages.
  */
 export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: string; fandom?: string; more?: MoreWiki[]; prefer?: string[] }, game: string, question: string, subject: string, steps: string[], where = false, icon = false, web: boolean | 'only' = true, near = '', pagesOut?: WikiPage[]) {
+  // Progression cards request both an item icon and an exact pickup location.
+  const pickup = where && icon;
   const tries: { url: string; page: string; title: string; site: string }[] = [];
   let wikiFound: { pic: any; rank: number } | null = null;
   if (web !== 'only') {
@@ -537,12 +555,12 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
     const found = await checkTries(tries);
     // A where-question whose wiki picture is only the thing itself (an inventory icon): the web is looked at for its
     // spot or a map (owner, Nov 23 2026), the icon kept when the web has nothing better.
-    if (!web || (found && (!where || found.rank >= 2))) return found?.pic || null;
+    if (!web || (found && (pickup || !where || found.rank >= 2))) return found?.pic || null;
     if (found) wikiFound = found;
   }
   // No wiki picture passed (or the web alone): the web, under the same check.
   const seen = new Set(tries.map((t) => t.url));
-  const onWeb = await checkTries((await webTries(ai, cost, game, subject, steps, src.prefer || [], where ? { near: near && near !== subject ? near : '' } : null, pagesOut)).filter((t) => !seen.has(t.url)));
+  const onWeb = await checkTries((await webTries(ai, cost, game, subject, steps, src.prefer || [], where ? { pickup, near: near && near !== subject ? near : '' } : null, pagesOut)).filter((t) => !seen.has(t.url)));
   return (onWeb && (!wikiFound || onWeb.rank > wikiFound.rank) ? onWeb : wikiFound)?.pic || null;
 
   async function checkTries(list: typeof tries): Promise<{ pic: any; rank: number } | null> {
@@ -555,7 +573,9 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
     if (!jpeg) { steps.push(`${t.site} picture too small or unreadable`); continue; }
     const prompt =
       `This is the picture from the page "${t.title}" (${t.site}) about the video game "${game}". A player asked: "${question}".\n` +
-      (where
+      (pickup
+        ? `Does this show the actual in-game item "${subject}", or its exact pickup in ${near || 'the named area'} with a legible matching interaction prompt? Reject maps, other rooms, generic scenery, logos, other items and illustrations. Reply with JSON only: `
+        : where
         ? `They asked WHERE it is. Does it clearly show where "${subject}" is (an in-game map marking its spot, or the ` +
           'spot itself in the game), or "' + subject + '" itself as it looks in the game? Not a logo, concept sketch, ' +
           'collage, real-world photo or a different thing. Reply with JSON only (with "shows": "map" for a map marking ' +
@@ -569,7 +589,7 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
       const pic = { kind: 'picture' as const, source: 'wiki' as const, url: t.url, alt: String(j.what || subject), credit: `${t.site}: ${t.title}`, link: t.page, page: { url: t.page, title: t.title, site: t.site }, why: String(j.what || ''), ...(/\bmap\b/i.test(String(j.what || '')) ? { map: true } : {}) };
       // A where-question: a map marking the spot beats the spot itself, which beats the thing alone (an icon), so the
       // rest are looked at for a better one (the first of the best kind is kept).
-      if (!where) return { pic, rank: 3 };
+      if (!where || pickup) return { pic, rank: 3 };
       const rank = j.shows === 'map' || pic.map ? 3 : j.shows === 'spot' ? 2 : 1;
       if (rank === 3) return { pic, rank };
       if (!best || rank > best.rank) best = { pic, rank };
@@ -586,8 +606,8 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
  * location pictures, so a week-old "nothing found" is looked for again; 5: Dec 1 2026, what's in / getting through a
  * named place gets its walkthrough video; 6: Dec 1 2026, a place's walkthrough counts for what's in it, a better second
  * search, and a where-picture that finds nothing tries a video of the spot, then the place's wiki page; 7: the same day,
- * else the guide page the where-search found). */
-export const RULES_V = 'r8'; // 8: Dec 13 2026, walkthrough asks and a YouTube episode the player follows get the video
+ * else the guide page the where-search found). 8: walkthrough asks. 9: scope both aliases to the route and stage. */
+export const RULES_V = 'r9';
 /** Two names for the same game ("ELDEN RING" / "Elden Ring", "The Witcher 3: Wild Hunt" / "Witcher 3")? */
 export function sameGameName(a: string, b: string): boolean {
   const n = (s: string) => s.toLowerCase().replace(/[™®©]/g, '').replace(/\b(the|game of the year|goty|complete|definitive|remastered|special|enhanced|edition)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -597,7 +617,26 @@ export function sameGameName(a: string, b: string): boolean {
 }
 
 /** What a video search may use: a hook before each YouTube search (the day's budget) and videos never to pick again. */
-export type VideoOut = { searches: number; steps: string[]; beforeSearch?: () => Promise<void>; excluded?: Set<string> };
+export type VideoOut = { searches: number; steps: string[]; beforeSearch?: () => Promise<void>; excluded?: Set<string>; route?: string };
+
+// Scope every alias, including the picture-to-video fallback. Hash before truncation so long
+// questions and names written in non-Latin scripts cannot lose the distinguishing context.
+type VisualContext = {
+  kind: VisualKind; thing?: boolean; subject: string; place: string; search: string; route?: boolean; step?: string;
+};
+const normVisual = (v: string) => v.normalize('NFKC').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+const isRoute = (question: string, c: VisualContext) => c.kind === 'video' &&
+  (c.route || !!c.place || !!c.step || c.subject.length < 4 || !normVisual(question).includes(normVisual(c.subject.split(',')[0])));
+export function visualKeys(game: string, question: string, answer: string, c: VisualContext): string[] {
+  if (c.kind === 'none') return [];
+  const route = isRoute(question, c);
+  const uncertain = !c.subject || (route && (!c.place || !c.step));
+  const context = [c.thing ? 'thing' : c.kind, c.subject, c.place, c.step || '', route ? c.search : '',
+    uncertain ? answer : ''].map(normVisual);
+  const scope = createHash('sha256').update(JSON.stringify(context)).digest('hex').slice(0, 32);
+  const prefix = game + '|' + scope;
+  return [topicKey(prefix, `${RULES_V} q ${question}`), topicKey(prefix, `${RULES_V} ${c.thing ? 'thing' : c.kind} ${c.subject || c.search}`)];
+}
 
 /** Saved results (Firestore on the server, a Map in tests): by the question and by the topic. */
 export type VisualStore = {
@@ -638,7 +677,10 @@ export async function visualFor(ai: Gen, o: {
   out.steps.push(`choose: ${c.thing ? 'thing (picture + wiki page)' : c.kind} (${c.confidence}) subject "${c.subject}"${c.place ? `, place "${c.place}"` : ''}${c.search ? `, search "${c.search}"` : ''}: ${c.why}`);
   // Saved results: under the question itself and under the topic (the same thing asked in other words), with the rules'
   // version, so a "nothing found" saved under older rules is looked for again.
-  const keys = c.kind === 'none' ? [] : [topicKey(gameKey, `${RULES_V} q ${question}`), topicKey(gameKey, `${RULES_V} ${c.thing ? 'thing' : c.kind} ${c.subject || c.search}`)];
+  const keys = visualKeys(gameKey, question, o.answer, c);
+  if (isRoute(question, c)) {
+    out.route = `from ${c.place || 'the location in the answer'} toward ${c.subject || c.search}, next action: ${c.step || 'as described in the answer'}`;
+  }
   const done = (visual: Visual, cached = false, extra: Partial<VisualResult> = {}) => ({ visual, cost: cost.d, ms: Date.now() - t0, cached, steps: out.steps, youtubeSearches: out.searches, keys, game, kindChosen: c.kind, ...extra });
   if (c.kind === 'none') return done({ kind: 'none', why: c.why });
   const hit = o.store ? await o.store.get(keys) : null;
@@ -670,6 +712,7 @@ export async function visualFor(ai: Gen, o: {
       // for the thing (a game with no wiki on record: FF VI's Elixir had an IGN guide page with no usable picture).
       if (!c.thing && !visual && c.place) {
         out.steps.push('no picture good enough: a video of the spot');
+        out.route = `in ${c.place}, show where to find ${c.subject}`;
         const g = game.replace(/[™®©]/g, '').split(':')[0].trim();
         visual = await videoSearch(ai, cost, o.youtubeKey, game, question, o.answer, `${g} ${c.subject} ${c.place}`.slice(0, 120), out, new Set()).then((r) => r.pick);
         if (!visual) {

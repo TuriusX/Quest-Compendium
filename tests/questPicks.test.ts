@@ -9,6 +9,27 @@ import { partitionPicks, pickText } from '../src/logMarks';
 
 const base = { key: 'baldur-s-gate-3', slug: 'hollow', place: 'The Hollow', guide: [] as PickItem[], ranked: [] as PickItem[] };
 
+test('progression pickups take item slots, carry their purpose and stay specific to the room', () => {
+  const lines = [
+    'KEY | Underpass Key | Opens the gate | Left shelves | Enter the staff room',
+    'DO | Collect the Underpass Key from the shelving | Opens the gate',
+    'KEY | Grappling Claw | Cross the ravine | Watchtower | Open the chest',
+    'DO | Use the Gate Key | Opens the gate',
+    ...Array.from({length:6},(_,i)=>'ITEM | Sword '+i+' | Rare | Strong attack | Shop | Buy'),
+  ];
+  const {entries} = parseWorth([...lines,'KEY | Unsupported | Opens the door | At home | Loot'].join('\n'), lines.map(text=>({text,sites:['gamespew.com']})));
+  assert.deepEqual(entries.filter(e=>e.fields.kind==='progression').map(e=>e.name),['Underpass Key','Grappling Claw']);
+  assert.equal(entries[0].fields.where,'Left shelves');
+  assert.equal(entries.filter(e=>e.type==='item').length,6);
+  assert.deepEqual(entries.filter(e=>e.type==='tip').map(e=>e.name),['Use the Gate Key']);
+  const [r] = applyWorth([], {entries:[{type:'tip',name:'Collect the Underpass Key from the shelving',fields:{why:'Opens the gate'},sources:['gamespew.com'],rank:1}]},{key:'example',place:'store',placeName:'Store'});
+  assert.equal(r.type,'item');
+  assert.equal(r.fields.effect,'Opens the gate');
+  const [pick] = buildAreaPicks({...base,key:'example',ranked:[{id:'1',name:'Sword',missable:true},{id:r.id,name:r.name,kind:String(r.fields.kind)}]});
+  assert.equal(pick.name,'Underpass Key');
+  assert.equal(enrichPick(pick,'example','store',r.name,[{rid:'another',name:r.name,pic:'wrong'}]).card,undefined);
+});
+
 test('With no ranked gear a guide can still supply entries, except disputed ones', () => {
   const guide = [{ id: 'x2', name: "Dragon’s Grasp" }, { id: 'y', name: 'Shield' }];
   assert.deepEqual(buildAreaPicks({ ...base, guide }, new Set(['y'])).map(x => x.id), ['x2']);

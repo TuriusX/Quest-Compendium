@@ -21,7 +21,7 @@ import { fextralifeDomain, communityWikisFor, rememberPictureSite } from './sugg
 const UA = 'QuestCompendium/1.0 (+https://questcompendium.com)';
 
 /** A picture copied to our store: re-encoded as a JPEG at most 600 wide. Returns its hash, or null. */
-async function keep(url: string, page: string): Promise<string | null> {
+export async function keep(url: string, page: string): Promise<string | null> {
   try {
     const r = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'follow' });
     if (!r.ok) return null;
@@ -62,12 +62,18 @@ const knownHost = (w: CardWikis | null, site: string) => !!w && [w.fextralife, w
  */
 export async function cardFor(key: string, game: string, wiki: CardWikis | null, r: GameRecord, cost: Cost, cited?: { url: string; title: string; site: string } | null): Promise<{ page: boolean; pic: boolean }> {
   // Don't pay to research a picture we already checked, or replace a moderator's decision.
-  if (key === 'baldur-s-gate-3' && r.type === 'item' && r.fields?.kind !== 'spell') {
+  if (key === 'baldur-s-gate-3' && r.type === 'item' && !['spell','progression'].includes(String(r.fields?.kind))) {
     const shared = (await RECORDS().doc(key).collection('cards').doc(profileId(r.name)).get()).data();
     if (shared?.pic || shared?.picHidden) return {page:!!shared.page,pic:!!shared.pic && !shared.picHidden};
   }
   const steps: string[] = [];
-  const pic = await wikiPicture(gemini() as any, cost, wiki || { fextralife: '', fandom: '' }, game, `Show me ${r.name}`, r.name, steps, false, true);
+  const pickup = r.fields.kind === 'progression';
+  if (pickup) {
+    const card = (await RECORDS().doc(key).collection('cards').doc(r.id).get()).data();
+    if (card?.pic || card?.picHidden) return {page:!!card.page,pic:!!card.pic && !card.picHidden};
+  }
+  const near = pickup ? [r.placeName, r.fields.where].filter(Boolean).join(', ').slice(0, 180) : '';
+  const pic = await wikiPicture(gemini() as any, cost, wiki || { fextralife: '', fandom: '' }, game, `Show me ${r.name}`, r.name, steps, pickup, true, true, near);
   const page = pic?.page || (wiki ? await wikiPage(wiki, r.name).catch(() => null) : null) || cited || null;
   const hash = pic ? await keep(pic.url, pic.page.url) : null;
   // A good picture from the web: its site is remembered for this game (a wiki joins the game's wikis).

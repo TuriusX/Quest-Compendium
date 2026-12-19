@@ -1,6 +1,6 @@
 // Run: npm run test:sync   (or: npx tsx tests/visualAnswers.test.ts)
 import assert from "node:assert/strict";
-import { shortCount, pickStart, topicKey, mapStore, visualFor, visualId, sameGameName, RULES_V, linksInText, wherePictures, secondSearch } from "../visualAnswer";
+import { shortCount, pickStart, visualKeys, mapStore, visualFor, visualId, sameGameName, RULES_V, linksInText, wherePictures, secondSearch, YouTubeQuotaOut } from "../visualAnswer";
 import { statKind, pacificDay, visualStatsLine, isStandInQuestion } from "../visualServer";
 
 let passed = 0;
@@ -81,7 +81,7 @@ await test("start time: a chapter when the watched moment falls inside it, else 
 await test("saved results are keyed by the question and the topic; the same thing asked again costs no search", async () => {
   const store = mapStore();
   const video = { kind: "video" as const, videoId: "abc", title: "t", channel: "c", seconds: 60, start: 0, why: "", thumb: "" };
-  await store.set([topicKey("elden-ring", `${RULES_V} q how do I beat Malenia?`), topicKey("elden-ring", `${RULES_V} video Malenia, Blade of Miquella`)], video);
+  await store.set(visualKeys("elden-ring", "how do I beat Malenia?", "another answer", {kind:"video",subject:"Malenia, Blade of Miquella",place:"",search:"x"}), video);
   let searched = 0;
   const r = await visualFor(fakeAi({ kind: "video", confidence: "high", subject: "Malenia, Blade of Miquella", search: "x" }) as any, {
     game: "Elden Ring", gameKey: "elden-ring", question: "Malenia tips?", answer: "...", youtubeKey: "k", wiki: {}, store,
@@ -90,6 +90,41 @@ await test("saved results are keyed by the question and the topic; the same thin
   assert.equal(r.cached, true);
   assert.equal(visualId(r.visual), "abc");
   assert.equal(searched, 0);
+});
+
+const route = {kind:'video' as const, confidence:'high', route:true, place:"Garth's Pharmacy", subject:'Underpass', step:'Collect the key', search:'Silver Pines Underpass'};
+const nav = {game:'Silver Pines', gameKey:'silver-pines', question:'What should I do next?', answer:'Pick up the key.', youtubeKey:'k', wiki:{}};
+await test("both saved aliases respect the start, objective and unknown location", async () => {
+  const store = mapStore();
+  const keys = (c: typeof route, answer = nav.answer) => visualKeys(nav.gameKey, nav.question, answer, c);
+  await store.set(keys(route), {kind:'video',videoId:'abc',title:'t',channel:'c',seconds:60,start:2,why:'',thumb:''});
+  for (const c of [route,{...route,place:'General Store'},{...route,step:'Unlock the gate'}]) {
+    const r = await visualFor(fakeAi(c) as any,{...nav,store,beforeSearch:async()=>{throw new YouTubeQuotaOut('offline')}});
+    assert.equal(r.cached, c === route);
+    if (c !== route) assert.equal(r.quotaOut,true);
+  }
+  assert.ok(keys({...route,place:'門'}).every(k=>!keys({...route,place:'塔'}).includes(k)));
+  const unknown = {...route,place:''};
+  assert.ok(keys(unknown).every(k=>!keys(unknown,'Leave the store').includes(k)));
+});
+
+await test("a short clip from the wrong room fails, the verified timestamp wins, no unwatched alternatives", async () => {
+  const old = globalThis.fetch;
+  const ids = ['wrong','right','other'];
+  try {
+    globalThis.fetch = async url => Response.json({items:String(url).includes('/search?')
+      ? ids.map(videoId=>({id:{videoId}}))
+      : ids.map(id=>({id,contentDetails:{duration:'PT2M'},snippet:{title:id}}))});
+    const ranked = {picks:ids.map((_,i)=>({n:i+1,confidence:'high',start:10}))};
+    const watch = {shows:true,complete:true,start:42};
+    const r = await visualFor(fakeAi(route,ranked,{...watch,matchesStartAndStep:false},{...watch,matchesStartAndStep:true}) as any,nav);
+    assert.equal(r.visual.kind,'video');
+    if (r.visual.kind === 'video') {
+      assert.equal(r.visual.videoId,'right');
+      assert.equal(r.visual.start,42);
+      assert.deepEqual(r.visual.alts,[]);
+    }
+  } finally {globalThis.fetch=old;}
 });
 
 await test("lore, builds and anything the model isn't highly sure of get nothing, and nothing is saved", async () => {

@@ -257,7 +257,8 @@ async function fillOne(a: AreaRef, uid: string, by: 'player' | 'night', deps: Fi
       // A game with no records before: a summary doc, so the store lists the game.
       await REC(a.key).set({ updatedAt: Date.now() }, { merge: true });
       // Cards for the gear (its wiki page and a checked picture), four at a time.
-      const gear = next.filter((r) => (r.type === 'item' || r.type === 'secret') && r.fields?.rank);
+      const gear = next.filter((r) => (r.type === 'item' || r.type === 'secret') && r.fields?.rank && r.status !== 'disputed')
+        .sort((x,y) => Number(y.fields.kind === 'progression') - Number(x.fields.kind === 'progression'));
       const wiki = deps.cards === false || !gear.length ? null : await wikiFor(a.key, a.game).catch(() => null);
       let pics = 0;
       const cost = { d: 0 } as any;

@@ -56,6 +56,7 @@ export function buildAreaPicks({key,slug,place,ranked,guide,localized}:Area, dis
     if (nere && /\b(nere|abandoned refuge)\b/.test(loc+' '+norm(g.name))) return 0;
     if (forge && /adamantine forge|mithral ore|mould/.test(loc)) return 0;
     if (gate || nere || forge) return 7;
+    if (g.kind === 'progression') return 1;
     if (!g.origin && (g.lost || g.lockout)) return 2;
     if (!g.origin) return 3;
     if (g.lost || g.lockout) return 4;
