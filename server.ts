@@ -46,6 +46,7 @@ import { registerLiveMode, faceProfileFor } from './liveMode';
 import { registerFunnel } from './funnel';
 import { routing, takePlayerPro, PRO_CHAT_MODEL } from './chatRouting';
 import { releaseOf, isNewRelease, cutoffs, searchMode as searchModeFor, asksForSearch, stripSearchAsk, isBlankAnswer, wantsSpecifics, NOT_BLANK, EXISTENCE_RULES, ASK_RULES, FORCE_RULES, FORCE_AGAIN, type SearchMode, withProRules, ROLEPLAY_PERSONA, WHAT_NEXT_IN_FULL, WHAT_NEXT_SEARCH, VOICE_RULE, splitPerQuestion } from './searchPolicy';
+import { needsEvidence, checkDraft, hasEvidence, evidenceError, EVIDENCE_RULE, RETRY_EVIDENCE } from './answerEvidence';
 import { asksWhatNext } from './src/utils/whatNext';
 import { isSimpleLookup } from './src/utils/simpleLookup';
 import { needsMedium } from './src/utils/answerEffort';
@@ -1304,6 +1305,10 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       const idToken = req.headers.authorization!.split('Bearer ')[1];
       const userId = (req as any).user.uid;
       const isGuest = (req as any).user.isGuest || userId.startsWith('guest_');
+      const evalCapture = !!process.env.QC_EVAL_CAPTURE && !process.env.K_SERVICE && /^guest_(dev|local|test)(_|$)/.test(String(userId));
+      if (req.body?.captureOnly === true && !evalCapture) {
+        return res.status(400).json({error:'Capture disabled'});
+      }
       logDebug(`[API Chat] Processing for userId: ${userId}, isGuest: ${isGuest}`);
       // The answer router (answerRouter.ts, config/chatRouting.aiRouter): for a typed one-tab question it starts now, so
       // it's done by the time the answer is picked below (a spoken one starts once it's written out).
@@ -1471,7 +1476,6 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       // Model comparisons (scripts/evals/model-compare): with QC_EVAL_CAPTURE set on a LOCAL server (never on Cloud Run)
       // and a test account, the Pro answer request is built as a signed-in player's (search allowed) and written to that
       // file instead of being sent: no model is called, no quota or shared Pro budget is used.
-      const evalCapture = !!process.env.QC_EVAL_CAPTURE && !process.env.K_SERVICE && /^guest_(dev|local|test)(_|$)/.test(String(userId));
       const picked = evalCapture ? ({ bucket: 'pro' } as any) : pickBucket(wanted, { pro: Number(userData.proQueriesAvailable) || 0, flash: Number(userData.flashQueriesAvailable) || 0 });
 
       // Talk (talkAllowance.ts): its own count, never the questions: 6 a day for guests, 12 free, and Premium 25 a day
@@ -2054,17 +2058,33 @@ percentages:
       // search only when it asks (<qc-search/>), as the app's other answers do; 'offer' is Talk as it is.
       if (chatMode && !process.env.K_SERVICE && req.body.evalTalkSearch === 'ask' && searchMode === 'offer') searchMode = 'ask';
       step('checkedFacts');
-      const searchOk = evalCapture ? true : site ? site.maySearch : searchMode === 'force'
+      const canSearchNow = async () => evalCapture ? true : site ? site.maySearch : searchMode === 'force'
         ? (await playerSearchesToday()) && (await monthlyBudgetOk())
         : await searchAllowed({ ...searchCtx, fullAccess: hasFullAccess(isPremium) });
+      const searchOk = await canSearchNow();
+      const requireEvidence = !site && !chatMode && !!effectiveGame?.name &&
+        needsEvidence(qtype, String(question || ''), searchMode === 'force', searchOk);
+      if (requireEvidence && searchMode === 'ask') searchMode = 'offer';
       const searchTools = searchOk && searchMode !== 'ask';
+      let countedSearches = 0;
+      const recordPendingSearches = () => {
+        if (!site && searchesUsed > countedSearches) {
+          recordSearches(searchCtx, searchesUsed - countedSearches, false);
+          countedSearches = searchesUsed;
+        }
+      };
+      const unverified = () => {
+        recordPendingSearches();
+        console.log(`[chat-unverified] mode=${searchMode} allowed=${searchOk} searches=${searchesUsed}`);
+        return res.status(503).json({ error: evidenceError(language), code: 'unverified' });
+      };
       step('searchOk');
       systemInstruction += `\n\n${EXISTENCE_RULES}`;
       // No game known even from the question (owner, Nov 23 2026): still answer, never just ask which game.
       if (!effectiveGame && !site) {
         systemInstruction += perQ(`\n\n[NO GAME SELECTED]\nThe player hasn't picked a game. Work out which game they mean from the question, the conversation and any screenshot, and answer for it, naming the game in one short clause ("In Elden Ring, ..."). If a few games fit, answer for the most likely one and add a one-line note that they can say if they meant another. Only when nothing at all points to a game (or the question isn't about one game), answer what can be answered and ask which game in one short line at the end.`);
       }
-      if (searchMode === 'force') systemInstruction += perQ(`\n\n${FORCE_RULES(effectiveGame!.name, release!.text)}`);
+      if (searchMode === 'force' && searchOk) systemInstruction += perQ(`\n\n${FORCE_RULES(effectiveGame!.name, release!.text)}`);
       if (!searchOk) {
         systemInstruction += perQ(`\n\n[GOOGLE SEARCH IS NOT AVAILABLE FOR THIS QUESTION]\nAnswer from what you know and the verified facts above. For exact game data you can't confirm, say it's unconfirmed (or leave it out) rather than stating it as fact, and don't put unconfirmed data in marker notes. If something is unfamiliar, say there isn't enough information about it yet and ask for a screenshot or a detail. Don't mention search limits to the player.`);
       }
@@ -2078,6 +2098,7 @@ percentages:
         // Searches aimed at where the player is, not the whole game (owner, Dec 13 2026; searchPolicy.ts WHAT_NEXT_SEARCH).
         if (searchOk && routingCfg.aimWhatNext !== false) systemInstruction += perQ(`\n\n${WHAT_NEXT_SEARCH}`);
       }
+      if (requireEvidence) systemInstruction += perQ(`\n\n${EVIDENCE_RULE}`);
       systemInstruction += perQ(`\n\n${systemTimeLine}`);
       // The split: marked parts out of the system prompt and, in order, into the end of the player's message (below).
       const split = splitPerQuestion(systemInstruction, promptSplit);
@@ -2278,7 +2299,7 @@ percentages:
       logDebug(`[API Chat] Processing question "${(question || '').slice(0, 30)}..." with model: ${targetModel}, skipPrimary: ${skipPrimary}`);
 
       try {
-        if (!skipPrimary) {
+        if (!skipPrimary && !requireEvidence) {
           logDebug(`[API Chat] Calling primaryCall: ${targetModel}`);
           const primaryCall = ai.models.generateContent({
             model: targetModel,
@@ -2348,7 +2369,8 @@ percentages:
             const mine = ++attempt;
             if (mine > 1) streamOut({ reset: true });
             return ai.models.generateContentStream(answerParams(sys, withSearch)).then((st) => collectStream(st, (all) => {
-              if (mine !== attempt) return;
+              // Never stream an unverified draft. The normal final response includes the full accepted answer.
+              if (mine !== attempt || requireEvidence) return;
               streamOut({ raw: all });
               if (writingAttempt !== mine && visiblePart(all).trim()) writingAttempt = mine;
             }, showSteps ? (thoughts) => {
@@ -2365,6 +2387,7 @@ percentages:
           // Pro: no longer than this, then the Flash fallback below answers. It took 50-53 s through the server in the test: 60 s, with the
           // desktop versions already out stopping at 75 s (raise this once they wait 100 s).
           const proWait = Math.max(routingCfg.proTimeoutMs, 60000);
+          const retryRoom = () => Math.min(usePro ? proWait : 30000, 90000 - (Date.now() - startedAt));
           // The website's questions are often broad ("what can I miss here?"), and a long answer takes about 25 s: stopping
           // there pays for the attempt and gets a thinner answer from the fallback, so they get longer.
           // Shown as it's written, a long answer isn't given up on while the player is reading it.
@@ -2372,15 +2395,32 @@ percentages:
           const flashWait = site?.stream ? 75000 : site ? 45000 : 30000;
           if (evalCapture) {
             const fs = await import('node:fs');
-            fs.appendFileSync(String(process.env.QC_EVAL_CAPTURE), JSON.stringify({ id: req.body.evalId, model: answerModel, contents: contentsPayload, systemInstruction: firstSystem, retrySystem: systemInstruction, withSearch: !!searchTools, searchMode, factsUsed, temperature: 0.7, qtype }) + String.fromCharCode(10));
+            fs.appendFileSync(String(process.env.QC_EVAL_CAPTURE), JSON.stringify({ id: req.body.evalId, model: answerModel, contents: contentsPayload, systemInstruction: firstSystem, retrySystem: systemInstruction, withSearch: !!searchTools, searchMode, requireEvidence, factsUsed, temperature: 0.7, qtype }) + String.fromCharCode(10));
             return res.json({ text: 'captured', modelUsed: 'eval' });
           }
+          if (requireEvidence) streamOut?.({ searching: true });
           let response = await answerWait(answerCall(firstSystem, searchTools), usePro ? proWait : flashWait, usePro ? 'Pro query' : 'Flash query') as any;
           // (Talk replies are logged as talk, apart from Fast answers: Dec 1 2026.)
           logUsage(usePro ? `chat-pro:${qtype}` : chatMode ? (talkLooks ? 'talk-screen' : 'talk') : 'chat', modelOf(response), response);
-          // A new release must be answered from a search: if the model skipped it, once more, told to search first.
-          // (Flash only: Pro follows the instruction, and a second Pro call would run past the app's wait.)
-          if (searchMode === 'force' && searchTools && !usePro && countSearches(response) === 0) {
+          if (requireEvidence) {
+            const firstDraft = response;
+            response = await checkDraft(firstDraft, async () => {
+              searchesUsed += countSearches(firstDraft);
+              recordPendingSearches(); // Charge the discarded search against the allowance before trying again.
+              if (clientGone() || retryRoom() < 12000 || !(await canSearchNow())) return null;
+              searchAsked = true;
+              streamOut?.({ searching: true });
+              try {
+                const next = await withTimeout(answerCall(`${systemInstruction}\n\n${RETRY_EVIDENCE}`, true), retryRoom(), 'Verify progression');
+                logUsage(usePro ? 'chat-pro-searched' : 'chat-searched', modelOf(next), next);
+                if (!hasEvidence(next)) searchesUsed += countSearches(next);
+                return next;
+              } catch { return null; }
+            });
+            if (!response) return unverified();
+          }
+          // The website and conversational mode retain their existing retry policy.
+          if (!requireEvidence && searchMode === 'force' && searchTools && !usePro && countSearches(response) === 0) {
             const first = response;
             try {
               response = await withTimeout(answerCall(`${systemInstruction}\n\n${FORCE_AGAIN}`, true), flashWait, 'New release, searching') as any;
@@ -2399,7 +2439,7 @@ percentages:
           }
           // A player never gets a blank answer: nothing readable (the model tried a search it wasn't given, or only
           // asked for one) is asked once more, with search when it's allowed.
-          if (isBlankAnswer(response?.text || '')) {
+          if (!requireEvidence && isBlankAnswer(response?.text || '')) {
             const blank = response;
             console.log(`[chat-blank] ${response?.candidates?.[0]?.finishReason || 'empty'}: retrying${searchOk ? ' with search' : ''}`);
             try {
@@ -2438,6 +2478,7 @@ percentages:
         const pf = routingCfg.proFallback || '';
         // (No fallback for an app that has stopped waiting: nobody would get it.)
         const nobodyWaiting = clientGone();
+        if (requireEvidence && (nobodyWaiting || /\b429\b|RESOURCE_EXHAUSTED|quota/i.test(String(primaryErr?.message || '')) || !(await canSearchNow()))) return unverified();
         if (nobodyWaiting) console.log('[chat] the app stopped waiting: no fallback answer');
         if (!nobodyWaiting && usePro && pf && pf !== (routingCfg.geminiPro || PRO_CHAT_MODEL) && !/timed out/i.test(String(primaryErr?.message))) {
           try {
@@ -2458,8 +2499,9 @@ percentages:
               },
             }), 30000, 'Pro fallback query');
             logUsage('chat-pro-fallback', pf, pr);
+            searchesUsed += countSearches(pr);
+            if (requireEvidence && !hasEvidence(pr)) return unverified();
             if (!isBlankAnswer(pr?.text || '')) {
-              searchesUsed += countSearches(pr);
               searchSourcesSeen = searchSources(pr); groundingLinksSeen = groundingLinks(pr);
               groundedSeen = groundedText(pr);
               responseText = pr.text || '';
@@ -2494,6 +2536,7 @@ percentages:
           const retryResponse = await withTimeout(retryPromise, 25000, 'Flash Fallback query') as any;
           logUsage('chat-fallback', 'gemini-3.8-flash', retryResponse);
           searchesUsed += countSearches(retryResponse);
+          if (requireEvidence && !hasEvidence(retryResponse)) return unverified();
           searchSourcesSeen = searchSources(retryResponse); groundingLinksSeen = groundingLinks(retryResponse);
           groundedSeen = groundedText(retryResponse);
           responseText = retryResponse.text || '';
@@ -2505,6 +2548,7 @@ percentages:
           charge(false);
           await saveBalances();
         } catch (fallbackErr: any) {
+          if (requireEvidence) return unverified(); // The emergency model has no search tool.
           console.log('Gemini 3.8 Flash fallback failed, attempting emergency fallback to Flash Lite. Reason:', fallbackErr?.message);
           
           try {
@@ -2685,7 +2729,7 @@ percentages:
       if (combatParsed.combat && guidePage && !site) {
         void saveMissingFight({ page: guidePage, combat: combatParsed, steps: stepsParsed.steps, uid: userId, isGuest, game: String(effectiveGame?.name || '') });
       }
-      if (searchesUsed > 0 && !site) recordSearches(searchCtx, searchesUsed, false);
+      recordPendingSearches();
       if (chargedBucket && !site) recordPlayerCost({ uid: userId, premium: isPremium, guest: isGuest, dollars: costScope.dollars, searches: costScope.searches });
       // The same cost by day, for the weekly player report (free, Premium or guest).
       // (Talk replies are counted apart, with their own cost: recordTalkActivity below. Dec 1 2026.)

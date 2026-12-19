@@ -5,6 +5,7 @@
  */
 
 import { WORTH_POINTING_OUT, PRECISE_ACTIONS, isTrivialMarker, isFillerStep, sharpenAction, clipWords } from './answerBar';
+import { checkSteps, LOG_CHECKS } from './stepConsistency';
 
 export type StepKind = 'step' | 'choice' | 'warning';
 /** label: a few words for the quest log ("Ask the commander about Yennefer"); where: one short line, where or how. */
@@ -31,6 +32,7 @@ next, never filler:
   climb the rock wall to avoid them").
 - "detail": the sentence (or two) of your answer that the item comes from, copied as written, so the player can read
   it again from the quest log. At most 300 characters.
+${LOG_CHECKS}
 - The same bar as markers. ${WORTH_POINTING_OUT}
 - ${PRECISE_ACTIONS}
   For example "Jump (Z) up the rock ledge right of the burning wreck to skip the Intellect Devourers", not "Climb the
@@ -47,19 +49,24 @@ const KINDS: StepKind[] = ['step', 'choice', 'warning'];
 /** Pull the <qc-steps> line out of an answer (always removed from the text): at most 4 steps, cleaned. */
 export function extractSteps(text: string, opts: { combat?: boolean } = {}): { text: string; steps: QuestStep[] } {
   let steps: QuestStep[] = [];
+  const quotes = new Map<QuestStep, { requires?: string; total?: string }>();
   const cleaned = String(text || '').replace(/(?:```[a-z]*\s*)?<qc-steps>([\s\S]*?)<\/qc-steps>(?:\s*```)?/gi, (_m, body) => {
     try {
       const raw = JSON.parse(String(body).trim());
       const list = Array.isArray(raw) ? raw : [];
       const str = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
       steps = list
-        .map((s: any) => ({
-          kind: (KINDS.includes(s?.kind) ? s.kind : 'step') as StepKind,
-          text: clipWords(String(s?.text ?? s?.label ?? ''), 140),
-          ...(str(s?.label, 80) ? { label: clipWords(String(s?.label ?? ''), 48) } : {}),
-          ...(str(s?.where, 140) ? { where: clipWords(String(s?.where ?? ''), 90) } : {}),
-          ...(str(s?.detail, 400) ? { detail: clipWords(String(s?.detail ?? ''), 400) } : {}),
-        }))
+        .map((s: any) => {
+          const step: QuestStep = {
+            kind: (KINDS.includes(s?.kind) ? s.kind : 'step') as StepKind,
+            text: clipWords(String(s?.text ?? s?.label ?? ''), 140),
+            ...(str(s?.label, 80) ? { label: clipWords(String(s?.label ?? ''), 48) } : {}),
+            ...(str(s?.where, 140) ? { where: clipWords(String(s?.where ?? ''), 90) } : {}),
+            ...(str(s?.detail, 400) ? { detail: clipWords(String(s?.detail ?? ''), 400) } : {}),
+          };
+          quotes.set(step, { requires: s?.requires, total: s?.total });
+          return step;
+        })
         .filter((s: QuestStep) => s.text)
         // Filler ("Explore the area") and routine loot ("Search the corpse" for minor supplies) stay off the quest log;
         // choices and warnings always count.
@@ -71,6 +78,7 @@ export function extractSteps(text: string, opts: { combat?: boolean } = {}): { t
     }
     return '';
   });
+  steps = checkSteps(cleaned, steps, quotes);
   // A vague verb where the answer says exactly what to do ("Climb…" when it says to Jump) is made exact.
   steps = steps.map((s) => {
     const sharp = sharpenAction(s.text, cleaned);

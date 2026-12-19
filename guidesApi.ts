@@ -10,6 +10,7 @@
  *   GET /api/guides/:key/achievements  the achievement guide (or /api/achievements?game=NAME)
  *   add ?lang=pt (es, pt, de, fr, ru, ja, ko, zh) to get a translated guide where one exists (English otherwise)
  */
+import { reviewedItems } from './guideErrata';
 import { enrichPick, itemName, profileId, type ItemProfile } from './itemLibrary';
 import { asPickup } from './scripts/guides/progression';
 import { buildAreaPicks, type PickItem } from './questPicks';
@@ -569,7 +570,7 @@ export function registerGuidesApi(app: Express): void {
           });
         return {
           key, slug, name: a.name, story: a.story || '', overview: a.overview || '',
-          items: clean(a.items), secrets: clean(a.secrets), enemies: clean(a.enemies), shops: clean(a.shops),
+          items: reviewedItems(key, slug, clean(a.items)), secrets: clean(a.secrets), enemies: clean(a.enemies), shops: clean(a.shops),
           tips: Array.isArray(a.tips) ? a.tips : [],
           // Sections the sources couldn't fully cover: the app marks them "may be incomplete".
           incomplete: Array.isArray(a.incomplete) ? a.incomplete : [],
@@ -624,7 +625,7 @@ async function guidePicks(key: string, slug: string, lang: string): Promise<Pick
     const page = doc.data();
     if (page?.status !== 'published' || !Array.isArray(page.items)) return [];
     const clean = (v: unknown) => typeof v === 'string' && !/^(none|unknown|n\/a|nothing|-+)$/i.test(v.trim()) ? v.trim() : '';
-    return page.items.filter((x:any) => x?.id && clean(x.name)).map((x:any) => ({
+    return reviewedItems(key, slug, page.items).filter((x:any) => x?.id && clean(x.name)).map((x:any) => ({
       id: String(x.id), name: clean(x.name), where: clean(x.where), how: clean(x.how),
       missable: !!x.missable, lockout: clean(x.lockout),
     }));
@@ -1028,7 +1029,7 @@ export async function guidePageFor(game: string | undefined, place: string | und
         // "Checked against sources": its entries are grounding with the "From the guide" badge.
         verified: a.verified === true,
         overview: String(a.overview || ''),
-        items: a.items || [], secrets: a.secrets || [], enemies: a.enemies || [], shops: a.shops || [],
+        items: reviewedItems(key, area.slug, a.items || []), secrets: a.secrets || [], enemies: a.enemies || [], shops: a.shops || [],
         tips: Array.isArray(a.tips) ? a.tips : [],
         sections: Array.isArray(a.sections) ? a.sections : [],
         fights: Array.isArray(a.fights) ? a.fights.filter((x: any) => x && x.name) : [],

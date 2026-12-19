@@ -237,6 +237,7 @@ export async function ask(w: Who, o: {
     }), (so) => o.onText?.(so), undefined, (h) => o.onHeard?.(h), (s) => o.onStep?.(s));
     const data: any = await res.json().catch(() => ({}));
     if (!res.ok) {
+      if (data?.code === 'unverified' && typeof data.error === 'string') return { problem: { text: data.error, retry: true } };
       if (data?.modelUsed === 'Limit Reached' || res.status === 403 || res.status === 429) {
         const resetAt = Number(data?.limit?.resetAt) || undefined;
         // Signed-in free players are offered Premium (not Premium players, not guests: they're asked to sign in).

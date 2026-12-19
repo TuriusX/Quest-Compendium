@@ -22,6 +22,8 @@ test("a model with no price on file is counted at the most expensive known rate,
 
 test("priced models keep their own rates", () => {
   assert.equal(hasPrice("gemini-3.8-flash"), true);
+  assert.equal(hasPrice("gemini-helium"), true);
+  assert.equal(estimateCost("gemini-helium", r(1_000_000, 1_000_000)), 9);
   assert.equal(estimateCost("gemini-3.8-flash", r(1_000_000, 0)), 0.75);
 });
 
