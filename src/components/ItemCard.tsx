@@ -11,6 +11,7 @@ import { getApiBaseUrl } from '../utils/api';
  * (the same card as under answers). Hover shows it, click keeps it; Esc or a click elsewhere closes it.
  */
 export type CardItem = {
+  temporary?: boolean;
   aliases?: string[]; elsewhere?: boolean; effect?: string; fit?: string; slot?: string;
   id: string; name: string; kind?: string; rarity?: string; why?: string; where?: string; how?: string;
   missable?: boolean; lockout?: string; lost?: string; confirmed?: boolean;

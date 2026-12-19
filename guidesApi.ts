@@ -651,8 +651,8 @@ async function libraryFor(key: string, names: string[]): Promise<ItemProfile[]> 
       .select('name','type','status','fields.effect','fields.fit','fields.rarity','fields.kind').limit(90).get();
     return rows.docs.flatMap(d => {
       const r = d.data();
-      if (r.type !== 'item' || r.status === 'disputed' || ['spell','progression'].includes(r.fields?.kind)) return [];
-      return [{rid:d.id, name:String(r.name), effect:r.fields?.effect, fit:r.fields?.fit, rarity:r.fields?.rarity}];
+      if (r.type !== 'item' || r.fields?.kind==='spell') return [];
+      return [{rid:d.id, name:String(r.name), disputed:r.status==='disputed', progression:r.fields?.kind==='progression', effect:r.fields?.effect, fit:r.fields?.fit, rarity:r.fields?.rarity}];
     });
   });
   const profiles = key === 'baldur-s-gate-3' ? unique.map(name => ({name,rid:profileId(name)})) : [];
@@ -663,7 +663,7 @@ async function libraryFor(key: string, names: string[]): Promise<ItemProfile[]> 
   return wanted.map(p => {
     const card = data.get(p.rid);
     if (!card || (card.name && itemName(card.name)!==itemName(p.name))) return p;
-    return {...p,picHidden:!!card.picHidden,pic:card.pic,page:card.page,slot:card.slot,rarity:card.rarity || p.rarity};
+    return {...p,icon:card.assetKind==='icon' && !!card.name,picHidden:!!card.picHidden,pic:card.pic,page:card.page,slot:card.slot,rarity:card.rarity || p.rarity};
   });
 }
 

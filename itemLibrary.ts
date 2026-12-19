@@ -8,9 +8,20 @@ export const profileId = (name: string) => 'item.' + createHash('sha256').update
 
 export type ItemProfile = {
   name: string; rarity?: string; effect?: string; fit?: string; slot?: string;
-  rid: string; pic?: string; picHidden?: boolean;
+  rid: string; pic?: string; picHidden?: boolean; progression?:boolean; icon?:boolean; disputed?:boolean;
   page?: { title: string; url: string; site: string };
 };
+
+// Generic keys often share a name. If the library disagrees about the
+// image or the player has reported it, do not guess which icon to reuse.
+export function verifiedIcon(name:string, candidates:ItemProfile[]) {
+  const matches=candidates.filter(c=>itemName(c.name)===itemName(name));
+  if(!matches.length || matches.some(c=>c.picHidden || c.disputed)) return;
+  const icons=matches.filter(c=>c.icon && /^[a-f0-9]{24,40}$/.test(c.pic||'') && c.page?.site && /^https:\/\//i.test(c.page.url));
+  if(new Set(icons.map(c=>c.pic)).size!==1) return;
+  const c=icons[0];
+  return {rid:c.rid,pic:'/api/wiki-pic/'+c.pic,page:c.page};
+}
 
 // Reviewed English equipment notes. Each key is the exact bg3.wiki article title.
 // Keep these separate from pickup instructions (different shops can carry the same item).
@@ -51,10 +62,15 @@ const hollow = new Map(hollowRoutes.map(([name,info])=>[itemName(name),info]));
 export function enrichPick(g: PickItem, key: string, slug: string, englishName: string, profiles: ItemProfile[], localized = false): PickItem {
   const name = itemName(englishName);
   if (!name || g.kind === 'secret') return g;
-  // A key's pickup screenshot and purpose belong to this room alone.
-  if (g.kind === 'progression') return g;
+  // A key's screenshot and purpose belong to its room. Only a verified
+  // inventory icon may follow that same key to a second location.
+  if (g.kind === 'progression') {
+    if(g.card?.pic || g.card?.picHidden) return g;
+    const card=verifiedIcon(name,profiles.filter(p=>p.progression));
+    return card ? {...g,card} : g;
+  }
   if (g.kind === 'spell') return localized ? g : {...g,why:[g.effect || g.why,g.fit].filter(Boolean).join(' ') || undefined};
-  const matches = profiles.filter(p => itemName(p.name) === name);
+  const matches = profiles.filter(p => !p.progression && !p.disputed && itemName(p.name) === name);
   const local = g.card;
   const shared = matches.find(p => p.rid === profileId(name));
   // Keep the actual picture's report ID. Never fall back around a takedown.

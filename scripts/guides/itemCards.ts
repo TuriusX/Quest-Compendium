@@ -78,7 +78,7 @@ export async function cardFor(key: string, game: string, wiki: CardWikis | null,
   const hash = pic ? await keep(pic.url, pic.page.url) : null;
   // A good picture from the web: its site is remembered for this game (a wiki joins the game's wikis).
   if (hash && pic && !knownHost(wiki, pic.page.site)) await rememberPictureSite(key, pic.page.site).catch(() => {});
-  await RECORDS().doc(key).collection('cards').doc(r.id).set({ place: r.place, page: page || null, pic: hash, what: pic?.alt || '', at: Date.now() }, {merge:true});
+  await RECORDS().doc(key).collection('cards').doc(r.id).set({ name:r.name, assetKind:pic?.assetKind==='icon'?'icon':'scene', place: r.place, page: page || null, pic: hash, what: pic?.alt || '', at: Date.now() }, {merge:true});
   return { page: !!page, pic: !!hash };
 }
 

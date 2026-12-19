@@ -133,7 +133,7 @@ export function LogFacts(p: {
     };
     return (
       <div key={g.id} data-qc-worth-item={g.id} data-pinned={pinned} className="qc-pick"
-        onContextMenu={e => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, id: 'g:' + p.facts.slug + ':' + g.id, text: g.name }); }}>
+        onContextMenu={e => { e.preventDefault(); if(g.temporary) return; setMenu({ x: e.clientX, y: e.clientY, id: 'g:' + p.facts.slug + ':' + g.id, text: g.name }); }}>
         <button type="button" className="qc-pick-main" data-qc-item-name={g.id}
           onMouseEnter={e => showSoon(g, e.currentTarget)} onMouseLeave={hideSoon}
           onFocus={e => { if (e.currentTarget.matches(':focus-visible')) showSoon(g,e.currentTarget); }} onBlur={hideSoon}
@@ -156,13 +156,13 @@ export function LogFacts(p: {
           {(g.where || (!g.why && g.how)) && <span className="qc-pick-place"><MapPin size={13} aria-hidden="true" /><span>{g.where || g.how}</span></span>}
           {(g.lost || g.lockout) && <span className="qc-pick-warning">{g.lockout || t('logfacts.goneAt', { when: g.lost })}</span>}
         </button>
-        <div className="qc-pick-actions" role="group" aria-label={g.name}>
+        {!g.temporary && <div className="qc-pick-actions" role="group" aria-label={g.name}>
           <button type="button" aria-pressed={pinned} onClick={() => change(pinned ? undefined : 'pin')}>
             <Pin className="w-3 h-3" />{pinned ? words.unpin : words.pin}
           </button>
           <button type="button" onClick={() => change('found')}>{words.collect}</button>
           <button type="button" onClick={() => change('hide')}>{words.hide}</button>
-        </div>
+        </div>}
       </div>
     );
   };

@@ -5,11 +5,12 @@
  */
 
 import { WORTH_POINTING_OUT, PRECISE_ACTIONS, isTrivialMarker, isFillerStep, sharpenAction, clipWords } from './answerBar';
+import { actionPick } from './actionPicks';
 import { checkSteps, LOG_CHECKS } from './stepConsistency';
 
 export type StepKind = 'step' | 'choice' | 'warning';
 /** label: a few words for the quest log ("Ask the commander about Yennefer"); where: one short line, where or how. */
-export type QuestStep = { kind: StepKind; text: string; label?: string; where?: string; detail?: string };
+export type QuestStep = { pick?: import('./src/questAction').StepPick; kind: StepKind; text: string; label?: string; where?: string; detail?: string };
 
 /** What the model is asked to add to every in-game answer. */
 export const STEPS_RULES = `
@@ -31,6 +32,7 @@ next, never filler:
 - "text": at most 90 characters, imperative and specific, in the player's language ("Search the chest left of the
   crashed pod", not "Explore the area"). A choice lists the options in one line ("Fight the Intellect Devourers or
   climb the rock wall to avoid them").
+- For a step to acquire or use a specific item, add "item" (exact in-game name as written in BOTH text and the visible answer), "itemKind" ("progression" for a required key, tool or quest item, otherwise "gear") and optionally "effect" (a short verbatim quote from the answer describing its use). Use the acquisition method the player asked for. Do not add options like stealing to a purchase. One actual item for this action, never a possible later reward, an item already obtained or an alternative. Omit if uncertain.
 - "detail": the sentence (or two) of your answer that the item comes from, copied as written, so the player can read
   it again from the quest log. Prefer a short sentence that adds a useful landmark, a cost, a tactic or the effect
   of this action beyond the label and location. Quote this step alone. Omit if redundant. At most 300 characters.
@@ -40,6 +42,8 @@ ${LOG_CHECKS}
   For example "Jump (Z) up the rock ledge right of the burning wreck to skip the Intellect Devourers", not "Climb the
   cliff path on the right".
 - In a fight, the steps are the battle plan instead (see [COMBAT]): the priority targets in order, then the key tactics.
+- If the player is deciding whether to do something dangerous, use a choice with the safe path first. Warn about
+  the trigger and consequence in one short warning as the FIRST entry, before the choice. Never prescribe the hazardous option as a required step or assign both branches.
 - Track the current interaction only, in execution order. One actionable step is enough. Include another only
   for a necessary part of the same task here. No nearby errands, later destinations or unrelated warnings.
   Even for a full walkthrough, put only the immediate task on the log. A warning must affect this action.
@@ -67,6 +71,8 @@ export function extractSteps(text: string, opts: { combat?: boolean } = {}): { t
             ...(str(s?.where, 140) ? { where: clipWords(String(s?.where ?? ''), 90) } : {}),
             ...(str(s?.detail, 400) ? { detail: clipWords(String(s?.detail ?? ''), 400) } : {}),
           };
+          const pick = !opts.combat && actionPick(step,s,text);
+          if (pick) step.pick=pick;
           quotes.set(step, { requires: s?.requires, total: s?.total });
           return step;
         })

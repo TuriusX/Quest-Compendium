@@ -18,6 +18,11 @@ const bad = response('game route','');
 test('progression, new releases and missed quest consequences require evidence, normal lookups can stream',()=>{
   for(const c of cases) assert.ok(needsEvidence(questionType(c.question,null),c.question,c.game==='Silver Pines'),c.id);
   assert.ok(needsEvidence('missable','',false));
+  for(const question of ['Should I pull the lever or is there a safer way?', 'Is it safe to break the seal?', '¿Hay una ruta más segura?', 'もっと安全な方法は？']){
+    assert.ok(needsEvidence('general',question,false),question);
+    assert.ok(!needsEvidence('general',question,false,false));
+  }
+  assert.ok(!needsEvidence('general','Where is the safe in the bank?',false));
   assert.ok(needsEvidence('general','Help',true));
   assert.ok(!needsEvidence('location','Where is the town square?',false));
   assert.ok(!needsEvidence('general','What does this item do?',false));

@@ -17,8 +17,8 @@ import { useT } from '../i18n';
 export type VideoChoice = { videoId: string; title: string; channel: string; seconds: number; start: number; thumb?: string; note?: string };
 export type WikiPage = { url: string; title: string; site: string };
 export type VisualData =
-  | (VideoChoice & { kind: 'video'; alts?: VideoChoice[] })
-  | { kind: 'picture'; source: 'ours' | 'wiki'; url: string; alt: string; credit?: string; link?: string; map?: boolean; page?: WikiPage }
+  | (VideoChoice & { kind: 'video'; actionStarts?:Record<string,number>; alts?: VideoChoice[] })
+  | { kind: 'picture'; actionItem?:string; source: 'ours' | 'wiki'; url: string; alt: string; credit?: string; link?: string; map?: boolean; page?: WikiPage }
   | { kind: 'link'; page: WikiPage };
 export type VisualEvent = 'played' | 'opened' | 'wrong';
 

@@ -226,6 +226,20 @@ export function QuestLog(p: QuestLogProps) {
     </div>
   ) : null;
 
+  const watchLine = v.watch && !v.done && (v.watch.fromGuide ? areaOpen : v.watch.before || !multi || routeOpen) && (
+    // Watch out: what's about to be lost. One quiet line (owner, Nov 21 2026: the yellow bold box "takes up too much
+    // space... ugly and distracting"): a small amber sign, plain text, two lines at most (a click shows the rest).
+    <div data-qc-log-watch="" className="group/watch flex gap-2 items-start">
+      <AlertTriangle className="w-3.5 h-3.5 mt-[3px] flex-shrink-0 text-amber-300/90" aria-label={t('tracker.logWatch')} />
+      <button type="button" aria-expanded={watchOpen} onClick={() => setWatchOpen((o) => !o)} title={watchOpen ? undefined : t('tracker.expandHint')}
+        className={`min-w-0 flex-1 text-left text-[12.5px] leading-snug text-zinc-300 outline-none focus-visible:ring-2 focus-visible:ring-white rounded ${watchOpen ? '' : 'line-clamp-2'}`}>
+        {v.watch.text}
+        {watchOpen && v.watch.why && v.watch.why !== v.watch.text ? <span className="text-zinc-400"> · {v.watch.why}</span> : null}
+      </button>
+      <button type="button" onClick={() => p.onHideWatch(v.watch!.id)} title={t('tracker.logHideWatch')} aria-label={t('tracker.logHideWatch')}
+        className="self-start mt-[2px] text-zinc-500 hover:text-white opacity-0 group-hover/watch:opacity-100 focus-visible:opacity-100 outline-none focus-visible:ring-2 focus-visible:ring-white rounded"><X className="w-3.5 h-3.5" /></button>
+    </div>
+  );
   return (
     <div
       ref={root}
@@ -336,6 +350,7 @@ export function QuestLog(p: QuestLogProps) {
           </div>
         )}
 
+        {v.watch?.before && watchLine}
         {(n || v.done) && <>
           <QuestFocus locale={locale} people={p.people} goal={n?.goal || v.done?.goal || ''} complete={!!v.done}
             rows={v.checklist || (n ? [n, ...v.next] : [])}
@@ -372,26 +387,13 @@ export function QuestLog(p: QuestLogProps) {
           </div>
         )}
 
-        {v.watch && !v.done && (v.watch.fromGuide ? areaOpen : !multi || routeOpen) && (
-          // Watch out: what's about to be lost. One quiet line (owner, Nov 21 2026: the yellow bold box "takes up too much
-          // space... ugly and distracting"): a small amber sign, plain text, two lines at most (a click shows the rest).
-          <div data-qc-log-watch="" className="group/watch flex gap-2 items-start">
-            <AlertTriangle className="w-3.5 h-3.5 mt-[3px] flex-shrink-0 text-amber-300/90" aria-label={t('tracker.logWatch')} />
-            <button type="button" aria-expanded={watchOpen} onClick={() => setWatchOpen((o) => !o)} title={watchOpen ? undefined : t('tracker.expandHint')}
-              className={`min-w-0 flex-1 text-left text-[12.5px] leading-snug text-zinc-300 outline-none focus-visible:ring-2 focus-visible:ring-white rounded ${watchOpen ? '' : 'line-clamp-2'}`}>
-              {v.watch.text}
-              {watchOpen && v.watch.why && v.watch.why !== v.watch.text ? <span className="text-zinc-400"> · {v.watch.why}</span> : null}
-            </button>
-            <button type="button" onClick={() => p.onHideWatch(v.watch!.id)} title={t('tracker.logHideWatch')} aria-label={t('tracker.logHideWatch')}
-              className="self-start mt-[2px] text-zinc-500 hover:text-white opacity-0 group-hover/watch:opacity-100 focus-visible:opacity-100 outline-none focus-visible:ring-2 focus-visible:ring-white rounded"><X className="w-3.5 h-3.5" /></button>
-          </div>
-        )}
+        {!v.watch?.before && watchLine}
 
         {!n && !v.done && !w && !v.invite && <button type="button" className="rounded-xl border border-white/15 text-left p-3" onClick={()=>p.onAsk()}>
           <strong className="block text-sm text-white">{t('tracker.logInvite')}</strong>
           <span className="block mt-1 text-[13px] text-zinc-300">{t('tracker.logInviteSub')} ↗</span>
         </button>}
-        {!areaOpen && (p.media || (!w && p.focusItem))}
+        {!areaOpen && (p.media || ((!w || v.now?.step?.pick) && p.focusItem))}
         {!w && (p.facts || v.here || v.more.length > 0 || v.watch?.fromGuide) &&
           <AreaButton locale={locale} place={place?.name} open={areaOpen} toggle={()=>setAreaKey(areaOpen?'':routeKey)}/>}
         {/* The place is known but not what the player is doing: what's here, from the guide, and no Now. */}

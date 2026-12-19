@@ -39,6 +39,7 @@ export interface SteamGameData {
 /** A spot the AI pointed at on the screenshot (0-1 fractions from the top-left) with a short label. */
 /** One quest-log takeaway from an answer: a step to take, a choice to make, or a warning (shown in amber). */
 export interface QuestStep {
+  pick?: import('./questAction').StepPick;
   kind: 'step' | 'choice' | 'warning';
   text: string;
   /** A few words for the quest log ("Ask the commander about Yennefer"); older answers have only text. */

@@ -12,7 +12,7 @@ the Store and skips all of this. Releases go to everyone at once (no staged roll
    `Marketing_Website_Files/index.html` and each language's copy; raise `APP_VERSION` in `src/hooks/useCloudSync.ts`
    only when older direct-download builds must be pushed to update (that number is what `config/desktop_client.minVersion`
    is compared with). Commit and push.
-2. **Notes.** Player-facing, short, plain language; Noah approves them before anything is published.
+2. **Notes.** Keep them short, accurate and player-facing. Noah delegated the wording on Dec 19, 2026. Release notes need no separate approval. Publication still requires authorization.
 3. **Build.** `npm run desktop:build` (unsigned until code signing is set up). It writes to `release/`:
    `Quest-Compendium-Setup-0.5.N.exe`, its `.blockmap`, `latest.yml`, and the Store package `Quest Compendium 0.5.N.appx`.
 4. **GitHub release** `v0.5.N` on the release commit, titled "Quest Compendium v0.5.N beta", with the notes, and these

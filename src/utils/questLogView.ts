@@ -11,6 +11,7 @@
  * g:<area>:<id>. The docked log (components/QuestLog.tsx), the popped-out window (electron/tracker.html), the compact
  * card and the bookmark all draw this one view.
  */
+import { asksForAction, beforeChoice } from '../questAction';
 import { stepBrief, type Brief } from '../questBrief';
 import type { ChatMessage, GameTab, PlaceDoing, QuestStep } from '../types';
 import type { TrackerData, TrackerItem, TrackerSection } from './trackerPayload';
@@ -18,6 +19,7 @@ import { samePlace } from './placeName';
 import { earlierSessions, type EarlierSession } from './earlierSessions';
 
 export type LogStep = Brief & {
+  step?: QuestStep;
   id: string;
   text: string;
   /** One short line under it: where, or how. */
@@ -51,7 +53,7 @@ export type LogNow = LogStep & {
  */
 export type LogHere = { place: string; items: LogStep[]; missables: LogWatch[] };
 /** fromGuide: the guide's missable list (never presented as complete: "Missable here (from the guide)"). */
-export type LogWatch = { id: string; text: string; why?: string; fromGuide?: boolean };
+export type LogWatch = { id: string; text: string; why?: string; fromGuide?: boolean; before?:boolean };
 /**
  * "Where are you?" (owner, Oct 31 2026): the place isn't known yet (a new tab, a resumed save, the game just started),
  * so nothing from the guide shows. locating: a Locate me check is running. suggestion: what an unsure check or answer
@@ -131,7 +133,7 @@ export const isGoalAnswer = (m: ChatMessage | undefined | null): boolean =>
   !!m && m.role === 'assistant' && !m.isStreaming && !m.combat && doSteps(m).length >= 2;
 
 const stepOf = (m: ChatMessage, st: QuestStep, i: number, done: Set<number>): LogStep => ({
-  id: `s:${m.id}:${i}`,
+  step:st, id: `s:${m.id}:${i}`,
   text: st.label || st.text,
   sub: st.where,
   ...stepBrief(st,m.text,m.steps || [],m.combat),
@@ -206,7 +208,11 @@ export function buildLogView(
     }
     if (!leftBehind && (now || done)) checklist = steps.filter(s => !passed.has(s.id));
     if (!leftBehind) (obj.steps || []).forEach((st, i) => {
-      if (st.kind === 'warning') watch.push({ id: `s:${obj.id}:${i}`, text: st.label || st.text, why: st.label && st.text !== st.label ? st.text : st.detail });
+      if (st.kind !== 'warning') return;
+      const id = `s:${obj.id}:${i}`;
+      if (i === 0 && !obj.combat) {
+        if (now && beforeChoice(obj.steps,Number(now.id.split(':').pop()))) watch.push({id,text:st.text,why:st.detail,before:true});
+      } else watch.push({id,text:st.label || st.text,why:st.label && st.text !== st.label ? st.text : st.detail});
     });
   } else if (opts.loaded && opts.loaded.items.length) {
     // 2. The guide's steps for the player's quest, loaded on the log.
@@ -581,6 +587,7 @@ const norm = (q: string) => ` ${String(q || '').toLowerCase().replace(/[’']/g,
 
 /** Curiosity, not what the player is doing: "What does … do", lore, builds, "Is … any good / worth it", settings. */
 export function isCuriosityQuestion(q: string): boolean {
+  if(asksForAction(q)) return false;
   return /\b(what does|what do(es)? .{1,40} do\b|lore|backstory|story behind|who is|who was|who are|why (is|did|does)|best build|build for|worth it|is it worth|any good|is it good|should i (spec|respec)|settings?|graphics|fps|controls?|difficulty|how long is|how many hours|release|dlc price)\b/.test(norm(q));
 }
 
@@ -590,6 +597,7 @@ export function isCuriosityQuestion(q: string): boolean {
  * "I just arrived in…". Not curiosity (isCuriosityQuestion).
  */
 export function isNowQuestion(q: string): boolean {
+  if (asksForAction(q)) return true;
   if (isCuriosityQuestion(q)) return false;
   return /\b(how do i|how can i|how to|where do i|where can i|where is|where are|what do i do|what (should|can|do) i do|what to do|what now|what next|what's next|whats next|what is next|next step|walk me through|guide me|just (arrived|got|reached|entered|escaped)|i'm (here|in|at)|now what|i'm stuck|im stuck|i am stuck|stuck (on|at|in)|can't (find|get|reach|beat|open|figure)|cannot (find|get|reach|beat|open)|how do (we|you) (get|reach|beat|open|solve|find)|help me (get|find|beat|solve)|way (in|into|out|to)|get (past|into|to|through))\b/.test(norm(q));
 }

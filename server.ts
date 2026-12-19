@@ -46,7 +46,7 @@ import { registerLiveMode, faceProfileFor } from './liveMode';
 import { registerFunnel } from './funnel';
 import { routing, takePlayerPro, PRO_CHAT_MODEL } from './chatRouting';
 import { releaseOf, isNewRelease, cutoffs, searchMode as searchModeFor, asksForSearch, stripSearchAsk, isBlankAnswer, wantsSpecifics, NOT_BLANK, EXISTENCE_RULES, ASK_RULES, FORCE_RULES, FORCE_AGAIN, type SearchMode, withProRules, ROLEPLAY_PERSONA, WHAT_NEXT_IN_FULL, WHAT_NEXT_SEARCH, VOICE_RULE, splitPerQuestion } from './searchPolicy';
-import { needsEvidence, checkDraft, hasEvidence, evidenceError, EVIDENCE_RULE, RETRY_EVIDENCE } from './answerEvidence';
+import { asksAboutRisk, RISK_RULE, needsEvidence, checkDraft, hasEvidence, evidenceError, EVIDENCE_RULE, RETRY_EVIDENCE } from './answerEvidence';
 import { asksWhatNext } from './src/utils/whatNext';
 import { isSimpleLookup } from './src/utils/simpleLookup';
 import { needsMedium } from './src/utils/answerEffort';
@@ -78,6 +78,7 @@ import { registerSiteFix } from './siteFix';
 import { pingNewSignup } from './signupPing';
 import { setActivityHook, activityHappened } from './activityHook';
 import { nudgeRecords } from './records';
+import { backedPicks, accountPick } from './actionPicks';
 import { STEPS_RULES, extractSteps, cleanObjective, objectiveRules, extractTicked, extractLooksDone } from './steps';
 import { WORTH_POINTING_OUT, PRECISE_ACTIONS, isTrivialMarker, sharpenAction, fixVagueLabel, combatRules, extractCombat, MARKER_LIMIT, COMBAT_MARKER_LIMIT, IDENTITY_RULES, ANSWER_IDENTITY, checkIdentity } from './answerBar';
 import { disagreeingEntries } from './src/utils/guideAgree';
@@ -1698,7 +1699,7 @@ End every answer with one line naming what the player is doing right now, like a
 - now="yes" when the question is about what the player is doing or should do now, where they are: getting somewhere,
   finishing a quest or a step of one, beating what's in front of them, solving the puzzle they're at, finding something
   they need now, and general ones too ("what should I do here?", "what's next?", "walk me through this", "I just
-  arrived in X"). Their quest log then shows your steps as what they're doing. now="no" only for curiosity or general
+  arrived in X"). Treat a request for an action now (what to buy, get, use, choose or do) as now="yes" even if they also ask for an explanation, price or build advice. Their quest log then shows your steps as what they're doing. now="no" only for curiosity or general
   advice (lore, story, characters, builds and stats, what an item or skill does, settings, whether something is worth it).
 - Never mention the title line in your answer text.`;
         // The quest log's steps: what the player should keep in front of them (src/utils/trackerPayload.ts).
@@ -1852,7 +1853,7 @@ You must respond entirely in ${language}. Do not use English unless the user's l
       // (Not in Talk, chatMode.ts: there the earlier messages ARE the conversation.)
       if (!site && !chatMode) {
         situationalContext += `\n[EARLIER TOPICS: earlier messages are background. A topic from them that no longer matters where the player is now (an item, a puzzle, a place they've left) is dropped silently: never tell the player they no longer need something, can ignore it or can forget it, unless they ask about it.]\n`;
-        situationalContext += `\n[SCOPE: Answer the specific question in full. For immediate help, stay with what the player is doing now. Their current words and screen outweigh older plans. Focus on the immediate obstacle, relevant pickups and how to handle any danger before committing. Do not add later objectives or unrelated area errands. Give the full route or area coverage when requested.]\n`;
+        situationalContext += `\n[SCOPE: Answer the specific question in full. For immediate help, stay with what the player is doing now. Their current words and screen outweigh older plans. Focus on the immediate obstacle, relevant pickups and how to handle any danger before committing. Do not add later objectives or unrelated area errands. For a specific purchase or puzzle do not append alternative locations, future rewards or side routes unless asked. When safety is the question, lead with the least risky viable option. State consequences BEFORE any irreversible action. Distinguish the trigger from what happens afterward. State special requirements for easier checks and the usual requirement separately. When progress is uncertain, branch briefly on the relevant observable state (e.g. already holding a key), without sending them back. Keep the current room separate from the destination in the place tag. Give the full route or area coverage when requested.]\n`;
       }
       if (story?.confirmed) {
         situationalContext += perQ(`\n[PLAYER'S CONFIRMED STORY POINT: ${story.text}. The player confirmed this; trust it over your own guess, and only mention what's available at this point.]\n`);
@@ -2099,6 +2100,7 @@ percentages:
         if (searchOk && routingCfg.aimWhatNext !== false) systemInstruction += perQ(`\n\n${WHAT_NEXT_SEARCH}`);
       }
       if (requireEvidence) systemInstruction += perQ(`\n\n${EVIDENCE_RULE}`);
+      if (!site && !chatMode && asksAboutRisk(String(question || ''))) systemInstruction += perQ(`\n\n${RISK_RULE}`);
       systemInstruction += perQ(`\n\n${systemTimeLine}`);
       // The split: marked parts out of the system prompt and, in order, into the end of the player's message (below).
       const split = splitPerQuestion(systemInstruction, promptSplit);
@@ -2707,6 +2709,9 @@ percentages:
       // The answer wins over the guide (owner, Oct 31 2026): guide entries its steps advise against ("Do not open the
       // outdoor barrels and crates" against "Potion: barrel left of the stables") are hidden from the quest log, and go
       // to the nightly corrections check with the answer's advice as the claim, to be settled against sources.
+      if (!combatParsed.combat && stepsParsed.steps.length) {
+        stepsParsed.steps = backedPicks(stepsParsed.steps,responseText,factsBackedBySearch(factsParsed.facts,groundedSeen));
+      }
       const disagree = guidePage && !site ? disagreeingEntries(guidePage.items || [], stepsParsed.steps) : [];
       const corrections = [
         ...correctionsParsed.corrections,
@@ -3114,7 +3119,11 @@ percentages:
       const sources = (Array.isArray(t.sources) ? t.sources : []).filter((l: any) => l && /^https:\/\//.test(String(l.url || '')) && l.title)
         .slice(0, 3).map((l: any) => ({ url: String(l.url).slice(0, 500), title: String(l.title).slice(0, 120), site: String(l.site || '').slice(0, 40) }));
       const steps = (Array.isArray(t.steps) ? t.steps : []).filter((s: any) => s && ['step', 'choice', 'warning'].includes(s.kind) && String(s.text || '').trim()).slice(0, 8)
-        .map((s: any) => removeUndefinedFields({ kind: s.kind, text: String(s.text).slice(0, 400), label: s.label ? String(s.label).slice(0, 120) : undefined, where: s.where ? String(s.where).slice(0, 200) : undefined, detail: s.detail ? String(s.detail).slice(0, 600) : undefined }));
+        .map((s: any) => {
+          const step = { kind: s.kind, text: String(s.text).slice(0, 400), label: s.label ? String(s.label).slice(0, 120) : undefined,
+            where: s.where ? String(s.where).slice(0, 200) : undefined, detail: s.detail ? String(s.detail).slice(0, 600) : undefined };
+          return removeUndefinedFields({ ...step, pick: t.combat ? undefined : accountPick(step, s.pick, answer) });
+        });
       const placeName = String(b.place?.name || '').trim().slice(0, 80);
       const place = placeName ? { name: placeName, ...(b.place?.story ? { story: String(b.place.story).slice(0, 120) } : {}) } : null;
       const ref = getFirestore().collection('users').doc(uid);

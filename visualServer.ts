@@ -14,6 +14,8 @@
 import crypto from 'crypto';
 import type { Express, Request, Response } from 'express';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import {cleanFocus} from './visualSteps';
+import type {ActionContext} from './src/questAction';
 import { visualFor, visualId, communityWikis, YouTubeQuotaOut, type Cost, type Visual, type VisualStore } from './visualAnswer';
 import { communityWikisFor, rememberPictureSite, type CommunityWiki } from './scripts/guides/suggestImages';
 import { GENERATED } from './src/locales.generated';
@@ -167,7 +169,7 @@ async function wikiSources(deps: Pick<VisualDeps, 'getGeminiClient'>, gameKey: s
   return { fextralife: src.fextralife?.domain || '', fandom: src.wiki?.domain || '', more, prefer: (src.pictureSites || []) as string[] };
 }
 
-export async function answerVisual(deps: Pick<VisualDeps, 'getGeminiClient' | 'log' | 'guideKeyFor' | 'env'>, o: { game: string; guideKey?: string; question: string; answer: string; client: string; appVersion?: string; shotOnly?: boolean }): Promise<{ visual: Visual | null; ref: string | null; cost: number }> {
+export async function answerVisual(deps: Pick<VisualDeps, 'getGeminiClient' | 'log' | 'guideKeyFor' | 'env'>, o: { game: string; guideKey?: string; question: string; answer: string; client: string; appVersion?: string; shotOnly?: boolean; focus?:ActionContext }): Promise<{ visual: Visual | null; ref: string | null; cost: number }> {
   const env = deps.env ?? process.env;
   const shotOnly = o.shotOnly === true || isStandInQuestion(o.question);
   const keyOf = async (game: string) => (await deps.guideKeyFor(game)) || game.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -175,7 +177,7 @@ export async function answerVisual(deps: Pick<VisualDeps, 'getGeminiClient' | 'l
   const gameKey = String(o.guideKey || '').replace(/[^a-z0-9-]/g, '').slice(0, 120) || (await keyOf(o.game));
   const key = String(env.YOUTUBE_API_KEY || '');
   const r = await visualFor(deps.getGeminiClient(), {
-    game: o.game, gameKey, question: o.question, answer: o.answer, youtubeKey: key, shotOnly,
+    game: o.game, gameKey, question: o.question, answer: o.answer, youtubeKey: key, shotOnly, focus:o.focus,
     wiki: await wikiOf(gameKey),
     store: firestoreStore(), log: deps.log,
     beforeSearch: key ? searchBudget(Number(env.YOUTUBE_DAILY_SEARCHES) || 100) : async () => { throw new YouTubeQuotaOut('no YouTube key'); },
@@ -270,7 +272,7 @@ export function registerVisualAnswers(app: Express, deps: VisualDeps): void {
     if (!w || t >= w.reset) hourly.set(uid, (w = { n: 0, reset: t + 3600_000 }));
     if (w.n++ >= perUserHourly) return res.json({ visual: null, limited: true });
     try {
-      const r = await answerVisual(deps, { game, guideKey: String(req.body?.guideKey || ''), question, answer, client: String(req.body?.client || 'web'), appVersion: String(req.body?.appVersion || ''), shotOnly: req.body?.shotOnly === true });
+      const r = await answerVisual(deps, { game, focus:cleanFocus(req.body?.focus), guideKey: String(req.body?.guideKey || ''), question, answer, client: String(req.body?.client || 'web'), appVersion: String(req.body?.appVersion || ''), shotOnly: req.body?.shotOnly === true });
       res.json({ visual: r.visual, ref: r.ref });
     } catch (e: any) {
       console.warn('[visual] failed:', e?.message || e);

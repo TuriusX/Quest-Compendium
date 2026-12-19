@@ -25,6 +25,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { worthArea } from './scripts/guides/worthIt';
 import { applyWorth, type GameRecord, type WorthEntry } from './scripts/guides/records';
 import { storeIcon } from './scripts/guides/itemIcons';
+import { stepIcon } from './stepIcons';
 import { profileId } from './itemLibrary';
 import { wikiFor, cardFor } from './scripts/guides/itemCards';
 import { usageScope, searchForPlayers, slug as slugOf, gemini, MODEL } from './scripts/guides/common';
@@ -375,6 +376,14 @@ async function factsFor(a: AreaRef, status: WorthStatus | 'limited', log?: {plac
  * POST /api/worth/fill { ticket }                    fill the ticket's area while the app waits (signed-in players)
  */
 export function registerWorthRoutes(app: Express, deps: { requireAuth: any }): void {
+  app.get('/api/worth/item', async (req:Request,res:Response)=>{
+    const game=String(req.query.game||'').trim(), name=String(req.query.item||'').trim();
+    if(!game || game.length>120 || name.length<2 || name.length>90 || /[<>\r\n]/.test(name))return res.status(400).json({});
+    try {
+      res.set('Cache-Control','no-store');
+      res.json(await stepIcon(game, Number(req.query.appId)||undefined,name));
+    } catch {res.status(503).json({});}
+  });
   app.get('/api/worth', async (req: Request, res: Response) => {
     try {
       const a = await areaRef(String(req.query.game || ''), String(req.query.place || ''), Number(req.query.appId) || undefined, String(req.query.guideKey || '') || null, req.query.log === '1' ? String(req.query.lang || '') : undefined);

@@ -127,6 +127,34 @@ await test("a short clip from the wrong room fails, the verified timestamp wins,
   } finally {globalThis.fetch=old;}
 });
 
+await test("a watched route advances past a completed pickup and retains late chapter names", async()=>{
+  const original=globalThis.fetch;
+  const prompts:string[]=[];
+  const focus={place:"Old Mill",actions:["Take the brass cog","Repair the lift"],completed:["Unlock the mill"],item:"Brass Cog"};
+  const results=[{...route,place:'Lift',search:'Example mill cog',game:'Example'},
+    {picks:[{n:1,start:1,confidence:'high'}]},
+    {shows:true,complete:true,matchesStartAndStep:true,start:45,offsets:[{index:1,verified:true,start:82}]}];
+  const ai={models:{generateContent:async(args:any)=>{
+    prompts.push(JSON.stringify(args.contents));
+    return {text:JSON.stringify(results.shift())};
+  }}};
+  try {
+    globalThis.fetch=async url=>Response.json({items:String(url).includes('/search?') ?
+      [{id:{videoId:'lift'}}] : [{id:'lift',contentDetails:{duration:'PT2M'},snippet:{
+        title:'Example | Route to the castle',description:'Credits '.repeat(240)+'\n0:42 Old Mill - Brass Cog\n1:20 Lift'}}]});
+    const r=await visualFor(ai as any,{...nav,game:'Example',gameKey:'example',focus,answer:'Take the brass cog and repair the lift.'});
+    assert.equal(r.visual.kind,'video');
+    if(r.visual.kind==='video')assert.deepEqual(r.visual.actionStarts,{0:45,1:82});
+    assert.match(prompts[0],/Unlock the mill/);
+    assert.match(prompts[1],/0:42 Old Mill/);
+    assert.match(prompts[2],/from Old Mill/);
+    assert.match(prompts[2],/Repair the lift/);
+    const keys=(completed:string[])=>visualKeys('example','what now?','Next',{...route,focus:{...focus,completed}});
+    assert.ok(keys([]).every(k=>!keys(['Collected cog']).includes(k)));
+    assert.doesNotMatch(keys(['Collected cog']).join(' '),/collected cog/i);
+  } finally {globalThis.fetch=original;}
+});
+
 await test("lore, builds and anything the model isn't highly sure of get nothing, and nothing is saved", async () => {
   const store = mapStore();
   for (const reply of [{ kind: "none", confidence: "high" }, { kind: "video", confidence: "medium", search: "x" }]) {

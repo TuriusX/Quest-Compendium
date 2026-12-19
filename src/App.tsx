@@ -33,6 +33,8 @@ const UpdateRequiredModal = React.lazy(() => import('./components/UpdateRequired
 const BetaFeedbackModal = React.lazy(() => import('./components/BetaFeedbackModal').then(module => ({ default: module.BetaFeedbackModal })));
 import { db } from './lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
+import { actionContext, actionGear, actionVisual, type ActionContext } from './questAction';
+import { useStepIcon } from './useStepIcon';
 import { getApiBaseUrl, DEFAULT_CLOUD_URL } from './utils/api';
 import { markAsked } from './utils/newVersionReload';
 import { funnelOpened, funnelStep } from './utils/funnel';
@@ -277,6 +279,13 @@ function SettingsStandalone() {
       />
     </div>
   );
+}
+
+async function loadStepIcon(game:string,appId:number,item:string) {
+  const res=await fetch(getApiBaseUrl()+'/api/worth/item?'+new URLSearchParams({game,appId:String(appId),item}));
+  if (!res.ok) return {};
+  const data=await res.json();
+  return data?.card && /^\/api\/wiki-pic\/[0-9a-f]{24,40}$/.test(data.card.pic) ? data : {};
 }
 
 export default function App() {
@@ -1320,7 +1329,7 @@ export default function App() {
       if (goal) {
         const token = user && typeof (user as any).getIdToken === 'function' ? await (user as any).getIdToken().catch(() => null) : (user as any)?.isGuest ? String((user as any).uid) : null;
         const game = tab.activeSteamGame?.name || activeGame?.name || tab.name;
-        await fetchVisual(noteId, `How do I ${goal.replace(/[.?!]+$/, '')}?`, [goal, now?.detail || now?.sub || ''].filter(Boolean).join('. '), game, token);
+        await fetchVisual(noteId, `How do I ${goal.replace(/[.?!]+$/, '')}?`, [goal, now?.detail || now?.sub || ''].filter(Boolean).join('. '), game, token,false,undefined,trackerGameRef.current?.guideKey || undefined);
       }
     } finally {
       helpingRef.current = false;
@@ -1683,7 +1692,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           // The place isn't known: no place line and no guide lists, only the log's "Where are you?".
           ...(logView?.where ? { place: undefined, areas: undefined, sections: [] } : {}),
           log: logView
-            ? { now: logView.now, next: logView.next, watch: logView.done || logView.watch?.fromGuide || (logView.checklist?.length || 0)>1 ? null : logView.watch, done: logView.done, pins: logView.pins.length, more: logView.more.length > 0, invite: logView.invite, sel: logSel || '', bookmark: logView.bookmark, ...(logView.where ? { where: logView.where } : {}), ...(logView.here ? { here: logView.here } : {}) }
+            ? { now: logView.now, next: logView.next, watch: logView.done || logView.watch?.fromGuide || (!logView.watch?.before && (logView.checklist?.length || 0)>1) ? null : logView.watch, done: logView.done, pins: logView.pins.length, more: logView.more.length > 0, invite: logView.invite, sel: logSel || '', bookmark: logView.bookmark, ...(logView.where ? { where: logView.where } : {}), ...(logView.here ? { here: logView.here } : {}) }
             : null,
         } as TrackerData,
       }
@@ -2531,13 +2540,13 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     }
   };
 
-  const fetchVisual = async (msgId: string, question: string, answer: string, game: string, token: string | null, shotOnly = false) => {
+  const fetchVisual = async (msgId: string, question: string, answer: string, game: string, token: string | null, shotOnly = false, focus?:ActionContext, guideKey?:string) => {
     try {
       const res = await fetch(`${getApiBaseUrl()}/api/visual`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         // shotOnly: no typed question (a screenshot or voice message): the server takes the topic from the answer.
-        body: JSON.stringify({ game, guideKey: trackerGameRef.current?.guideKey || undefined, question, answer, client: (window as any).electronAPI ? 'desktop' : 'web', appVersion: APP_VERSION, ...(shotOnly ? { shotOnly: true } : {}) }),
+        body: JSON.stringify({ game, guideKey, focus, question, answer, client: (window as any).electronAPI ? 'desktop' : 'web', appVersion: APP_VERSION, ...(shotOnly ? { shotOnly: true } : {}) }),
       });
       if (!res.ok) return;
       const data = await res.json();
@@ -3695,6 +3704,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     let cardTimer: ReturnType<typeof setTimeout> | null = null;
     let latestSoFar = '';
     const soFarTab = activeTab.id;
+    const askGuideKey = (aside ? asideTab?.guideKey : trackerGameRef.current.guideKey) || undefined;
+    const askPlace = aside ? null : !dueAt || (activeTab.place?.checkedAt || 0) >= dueAt ? activeTab.place || null : null;
     const showSoFar = (so: string) => {
       if (aside) return;
       setAnswerSoFar(so ? { tabId: soFarTab, text: so } : null);
@@ -3755,7 +3766,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           isGameRunningLocally: runningOpen && !aside,
           // The guide the app found for this game (the server checks it), and the compendium's name, so answers use the
           // same guide as the quest log whatever Steam calls the game.
-          guideKey: (aside ? asideTab?.guideKey : trackerGameRef.current.guideKey) || undefined,
+          guideKey: askGuideKey,
           tabName: aside ? aside.name : activeTab?.name,
           activeGame: aside ? (asideTab?.activeSteamGame?.name ? { name: asideTab.activeSteamGame.name, appId: asideTab.activeSteamGame.appId } : { name: aside.name }) : activeGame ? {
             name: activeGame.name,
@@ -3771,7 +3782,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           markers: !aside && (MARKERS_ON && settings.showPointersOnScreen !== false),
           // Where the player is in this playthrough (confirmed by them, or the AI's last guess), unless it has to be
           // checked again (the game started, the tab was switched to): then nothing, rather than an old place.
-          place: aside ? null : !dueAt || (activeTab.place?.checkedAt || 0) >= dueAt ? activeTab.place || null : null,
+          place: askPlace,
           // Progress memory: what the player has already done in this game, so answers never send them back.
           done: memoryOn && !aside ? doneForRequest(settings.gameDone?.[gameProgressKey(activeTab)]) : [],
           // Playthrough memory: choices made, key items and (if the player wants) their Notes. Off: nothing is sent.
@@ -3920,6 +3931,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                   ...(typeof x.label === 'string' && x.label.trim() ? { label: String(x.label).slice(0, 60) } : {}),
                   ...(typeof x.where === 'string' && x.where.trim() ? { where: String(x.where).slice(0, 120) } : {}),
                   ...(typeof x.detail === 'string' && x.detail.trim() ? { detail: String(x.detail).slice(0, 500) } : {}),
+                  ...(typeof x.pick?.name==='string' && x.pick.name.trim() ? {pick:x.pick}:{}),
                 })),
             }
           : {}),
@@ -4005,7 +4017,10 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         const said = audioBase64 && typeof data?.heard === 'string' ? data.heard.trim().slice(0, 1500) : '';
         const asked = said || text;
         const shotOnly = (!!audioBase64 && !said) || (!!imageBase64 && (text === tr('chat.defaultShotQ') || text === tr('chat.defaultQ')));
-        void fetchVisual(aiMessage.id, asked, aiMessage.text, aside ? aside.name : activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly);
+        void fetchVisual(aiMessage.id, asked, aiMessage.text, aside ? aside.name : activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly,
+          actionContext(aiMessage.steps, data.placeRead?.area || (aiMessage.place?.sure ? aiMessage.place.name : askPlace?.confirmed ? askPlace.name : ''),
+            memoryOn && !aside ? (settings.gameDone?.[gameProgressKey(activeTab)] || []).filter(x=>x.kind==='step').map(x=>x.text) : []),
+          askGuideKey);
         if (!aside) void fetchDrawn(aiMessage.id, asked, aiMessage.text, activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly, imageBase64 || undefined, (MARKERS_ON && settings.showPointersOnScreen !== false), (aiMessage.points || []).map((p) => p.label || ''));
       }
 
@@ -4036,8 +4051,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       // through this"), or the answer is about the place the player is in (the model's now="no" isn't trusted alone: it
       // missed "I just arrived in South Figaro… walk me through this"). Curiosity (lore, builds, what an item does) never.
       const aboutHere = !!aiMessage.place?.name && !!activeTab.place?.name && samePlace(aiMessage.place.name, activeTab.place.name);
-      const autoNow = isDesktop && !aiMessage.combat && doSteps(aiMessage).length > 0 && !isCuriosityQuestion(text)
-        && (aiMessage.nowGoal === true || isNowQuestion(text) || aboutHere);
+      const autoNow = isDesktop && !aiMessage.combat && doSteps(aiMessage).length > 0 && !isCuriosityQuestion(data.heard || text)
+        && (aiMessage.nowGoal === true || isNowQuestion(data.heard || text) || aboutHere);
       const nowBefore = activeTab.questLog?.now;
       // Guide entries the answer advises against ("Do not open the barrels"): held back from the quest log while the
       // corrections check (where the server sent them) decides, never for good on the answer's word alone.
@@ -4361,6 +4376,11 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   const dockedLogOpen = (isDesktop && questLogAttached && questLogVisible && !!logView && !logEmpty) || (companion && !!logView);
   // Popped out (owner, Nov 15 2026): the same log, in its own window over the game (PopWindow, electron/logWindow.cjs).
   const poppedLogOpen = isDesktop && !questLogAttached && questLogVisible && !!logView;
+  const actionStep=logView?.now?.step;
+  const actionIcon=useStepIcon(dockedLogOpen || poppedLogOpen,JSON.stringify([activeTab?.id,ptId,logView?.now?.id]),
+    activeTab?.activeSteamGame?.name || activeGame?.name || activeTab?.name || '',
+    Number(activeTab?.activeSteamGame?.appId || activeGame?.appId)||0,actionStep?.pick,worthHere.worth?.gear,loadStepIcon);
+  const currentGear=actionGear(actionStep,worthHere.worth?.gear || [],actionIcon?.card);
   // Without the docked log there's nothing to fold down to: the chat comes back.
   useEffect(() => { if (!dockedLogOpen && chatHidden) setChatHidden(false); }, [dockedLogOpen, chatHidden]);
   const logKeys = formatShortcut(settings.questLogShortcut || 'CmdOrCtrl+Shift+L');
@@ -4421,22 +4441,23 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         const question=messages[index-1];
         const shot=question?.role==='user' && MARKERS_ON && settings.showPointersOnScreen!==false && !msg.markersUnplaced
           ? question.imageUrl : undefined;
-        const media=focusMedia(now.text+' '+(now.detail||''),msg,shot,now.total===1);
+        const visual=actionVisual(msg.visual,msg.steps,Number(now.id.split(':').pop()));
+        const media=focusMedia(now.text+' '+(now.detail||''),{...msg,visual},shot,now.total===1);
         if (media?.kind==='spot') return <TargetShot key={now.id} src={media.shot} point={media.point} alt={tr('chat.shotAlt')}/>;
         if (media?.kind==='drawn' && msg.drawn) return <DrawnCard key={now.id} drawn={msg.drawn} compact onWrong={()=>{
           void sendVisualEvent('drawnWrong');
           updateMessageById(msg.id,m=>({...m,drawnHidden:true}));
         }}/>;
-        if (media?.kind==='visual' && msg.visual) return <VisualCard key={now.id} visual={msg.visual} compact onEvent={type=>{
+        if (media?.kind==='visual' && visual) return <VisualCard key={now.id} visual={visual} compact onEvent={type=>{
           void sendVisualEvent(type,msg.visualRef);
           if (type==='wrong') updateMessageById(msg.id,m=>({...m,visualHidden:true}));
         }}/>;
         return null;
       })()}
-      focusItem={logView.now && worthHere.status === 'ready' && worthHere.key && worthHere.slug && worthHere.worth?.gear?.length ? (
+      focusItem={logView.now && currentGear.length ? (
         <LogFacts key={logView.now.id} focusStep={logView.now.text+' '+(logView.now.detail||'')}
-          scope={activeTab?.id} play={ptId} facts={{slug:worthHere.slug,worth:worthHere.worth}}
-          game={activeGame?.name || activeTab?.name || ''} gameKey={worthHere.key} done={worthHere.done}
+          scope={activeTab?.id} play={ptId} facts={{slug:worthHere.slug || 'action',worth:{gear:currentGear,people:[],todo:[],quests:[]}}}
+          game={activeGame?.name || activeTab?.name || ''} gameKey={worthHere.key || actionIcon?.key || ''} done={worthHere.done}
           onRemove={(id,text)=>removeLog({id,text})}/>
       ) : null}
       facts={(() => {
