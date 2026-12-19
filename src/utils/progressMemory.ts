@@ -34,6 +34,14 @@ export function addDone(list: DoneItem[] | undefined, items: { text: string; kin
   return out.slice(0, DONE_MAX);
 }
 
+/** An undone check must not survive in the next answer's memory. */
+export function setStepDone(list: DoneItem[] | undefined, text: string, done: boolean): DoneItem[] {
+  const k = key(clean(text));
+  if (!done) return (list || []).filter(x => x.kind !== 'step' || key(x.text) !== k);
+  if (list?.some(x => x.kind !== 'step' && key(x.text) === k)) return list;
+  return addDone(list, [{ text, kind: 'step' }]);
+}
+
 /** What goes to the server: the texts, labelled by kind ("Fight: Gate defence"), most recent first. */
 export const doneForRequest = (list: DoneItem[] | undefined): string[] =>
   (list || []).slice(0, DONE_MAX).map((x) => `${x.kind === 'fight' ? 'Fight' : x.kind === 'area' ? 'Area' : x.kind === 'step' ? 'Step' : 'Quest'}: ${x.text}`);

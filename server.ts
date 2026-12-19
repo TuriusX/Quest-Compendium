@@ -1852,7 +1852,7 @@ You must respond entirely in ${language}. Do not use English unless the user's l
       // (Not in Talk, chatMode.ts: there the earlier messages ARE the conversation.)
       if (!site && !chatMode) {
         situationalContext += `\n[EARLIER TOPICS: earlier messages are background. A topic from them that no longer matters where the player is now (an item, a puzzle, a place they've left) is dropped silently: never tell the player they no longer need something, can ignore it or can forget it, unless they ask about it.]\n`;
-        situationalContext += `\n[WHAT NEXT: when the player asks what to do next or where to go, give the route a good walkthrough takes from here, in order: first what is still open close by and worth doing before moving on (companions or party members to recruit, key items, short side quests here, from the guide's steps not yet done and the save above), then the fights or dangers on the way with how to handle or avoid them, then the main objective. Don't skip straight to the main objective, and don't send them into a fight without saying it's coming.]\n`;
+        situationalContext += `\n[SCOPE: Answer the specific question in full. For immediate help, stay with what the player is doing now. Their current words and screen outweigh older plans. Focus on the immediate obstacle, relevant pickups and how to handle any danger before committing. Do not add later objectives or unrelated area errands. Give the full route or area coverage when requested.]\n`;
       }
       if (story?.confirmed) {
         situationalContext += perQ(`\n[PLAYER'S CONFIRMED STORY POINT: ${story.text}. The player confirmed this; trust it over your own guess, and only mention what's available at this point.]\n`);

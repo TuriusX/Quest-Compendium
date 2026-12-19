@@ -41,7 +41,7 @@ declare const __APP_BUILD__: { version: string } | undefined;
 const APP_VERSION = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__.version : 'dev';
 import { playBlipSound } from './utils/audio';
 import { samePlace, placeAfterMove, singleArea, dropDoingIfMoved } from './utils/placeName';
-import { addDone, doneForRequest, areaMovedPast, endedFight, type DoneKind } from './utils/progressMemory';
+import { setStepDone, addDone, doneForRequest, areaMovedPast, endedFight, type DoneKind } from './utils/progressMemory';
 import { watchPlan, stopWatchingPlan } from './utils/billing';
 import { localTabKeys, saveLocalTabs } from './utils/localTabs';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -102,6 +102,10 @@ import { PopWindow } from './components/PopWindow';
 import { useWorthHere } from './hooks/useWorthHere';
 import { useAchievementHelp, usePins, togglePin as toggleAchPin, writePins, readPins, helpKey } from './utils/achievementHelp';
 import { useAchievementGuide, tipMatches } from './utils/achievementGuide';
+import { focusMedia } from './focusMedia';
+import { TargetShot } from './components/TargetShot';
+import { DrawnCard } from './components/DrawnCard';
+import { VisualCard } from './components/VisualCard';
 import { QuestLog } from './components/QuestLog';
 import { buildLogView, objectiveForRequest, nextLogState, answerTitle, placeIsCurrent, doSteps, isNowQuestion, isCuriosityQuestion, heldIds, HELD_DAYS, type LogView, type Foe } from './utils/questLogView';
 import type { EarlierSession } from './utils/earlierSessions';
@@ -1679,7 +1683,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           // The place isn't known: no place line and no guide lists, only the log's "Where are you?".
           ...(logView?.where ? { place: undefined, areas: undefined, sections: [] } : {}),
           log: logView
-            ? { now: logView.now, next: logView.next, watch: logView.watch, done: logView.done, pins: logView.pins.length, more: logView.more.length > 0, invite: logView.invite, sel: logSel || '', bookmark: logView.bookmark, ...(logView.where ? { where: logView.where } : {}), ...(logView.here ? { here: logView.here } : {}) }
+            ? { now: logView.now, next: logView.next, watch: logView.done || logView.watch?.fromGuide || (logView.checklist?.length || 0)>1 ? null : logView.watch, done: logView.done, pins: logView.pins.length, more: logView.more.length > 0, invite: logView.invite, sel: logSel || '', bookmark: logView.bookmark, ...(logView.where ? { where: logView.where } : {}), ...(logView.here ? { here: logView.here } : {}) }
             : null,
         } as TrackerData,
       }
@@ -1947,13 +1951,20 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         const cut = id.lastIndexOf(':');
         const msgId = id.slice(2, cut);
         const index = Number(id.slice(cut + 1));
-        const msg = tabs.flatMap((t) => t.messages).find((m) => m.id === msgId);
-        if (!msg?.steps?.length || !Number.isInteger(index) || index < 0 || index >= msg.steps.length) return;
-        const done = msg.doneSteps ?? [];
-        updateMessageById(msgId, (m) => ({ ...m, doneSteps: e.done ? [...new Set([...done, index])].sort((x, y) => x - y) : done.filter((d) => d !== index) }));
-        // A ticked step goes on the "already done" list.
-        const tabOf = tabs.find((t) => t.messages.some((m) => m.id === msgId));
-        if (e.done && tabOf) rememberDone(tabOf, [{ text: msg.steps[index].text, kind: 'step' }]);
+        const msg = activeTab?.messages.find(m=>m.id===msgId);
+        const step = msg?.steps?.[index];
+        if (!activeTab || !msg || !step || step.kind==='warning' || !Number.isInteger(index)) return;
+        setTabs(prev=>prev.map(t=>t.id!==activeTab.id ? t : {
+          ...t, lastActive: Date.now(), messages:t.messages.map(m=>{
+            if (m.id!==msgId) return m;
+            const done = new Set(m.doneSteps);
+            if (e.done) done.add(index); else done.delete(index);
+            return {...m, doneSteps:[...done].sort((a,b)=>a-b)};
+          })
+        }));
+        const key = gameProgressKey(activeTab);
+        if (key && memoryOn) setSettings(s=>({...s,gameDone:{...s.gameDone,
+          [key]:setStepDone(s.gameDone?.[key],step.text,!!e.done)}}));
       } else if (id.startsWith('q:') || id.startsWith('w:')) {
         // Loaded guide steps: q:<quest slug>:<step id> (the quest page's ticks), w:<area slug>:<step id> (the
         // walkthrough's, on its area). Kept with the guide's other ticks, so they sync with the account.
@@ -2032,12 +2043,21 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
    */
   const removeLog = (s: { id: string; text: string; msgId?: string }) => {
     const v = logViewRef.current;
-    if (v && [v.now, ...v.next].some((x) => x?.id === s.id)) return moveOn(s);
+    if (v && (v.checklist || [v.now, ...v.next]).some(x=>x?.id===s.id)) return moveOn({...s,msgId:s.msgId || v.now?.msgId});
     trackerEventRef.current({ type: 'tick', item: s.id, done: true });
     // It's listed under Earlier too (no place: it doesn't come back by itself), where a tap puts it back.
     patchLog((st) => ({ passed: [...(st.passed || []).filter((x) => x.id !== s.id), { id: s.id, text: s.text, at: Date.now() }] }));
     showCleared({ ids: [s.id], text: s.text, from: 'removed' });
   };
+  // A check is explicit progress. Skipping (Remove) never reports a completion.
+  const checkLog = (step: {id:string; text:string; tick:boolean; done:boolean}) => {
+    if (!step.tick) return;
+    trackerEventRef.current({ type:'tick', item:step.id, done:!step.done });
+    setLooksDone(null);
+    setLogSel(null);
+    showCleared(step.done ? null : { ids:[step.id], text:step.text });
+  };
+  useEffect(()=>{showCleared(null); setLooksDone(null); setLogSel(null);},[activeTab?.id,ptId]);
   const undoLog = () => {
     const c = logCleared;
     if (!c) return;
@@ -2088,7 +2108,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   const [looksDone, setLooksDone] = useState<string | null>(null);
   const answerLooksDone = (yes: boolean) => {
     const n = logView?.now;
-    if (yes && n && looksDone === n.id) moveOn({ id: n.id, text: n.text, ...(n.msgId ? { msgId: n.msgId } : {}) });
+    if (yes && n && looksDone === n.id) checkLog(n);
     setLooksDone(null);
   };
   // Earlier's session notes (utils/earlierSessions.ts): asked for when Earlier is opened, kept on that game's log.
@@ -2138,7 +2158,10 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const steps = [v.now, ...v.next].filter((x): x is NonNullable<typeof x> => !!x && x.tick);
     const sel = logSelRef.current;
     const api = (window as any).electronAPI;
-    if (action === 'tick') {
+    if (action === 'check') {
+      const st = steps.find(s=>s.id===sel) || steps[0];
+      if (st) checkLog(st);
+    } else if (action === 'tick') {
       // The "next step" key (was the tick key): Now moves on; with the log out of sight, the new Now shows over the game.
       const st = v.now && v.now.tick ? v.now : steps[0];
       if (!st) return;
@@ -2560,7 +2583,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   };
 
   /** Played, opened (counted for /stats) or "Not right" for a visual shown in the quest log. */
-  const sendVisualEvent = async (type: 'played' | 'opened' | 'wrong', ref?: string) => {
+  const sendVisualEvent = async (type: 'played' | 'opened' | 'wrong' | 'drawnWrong', ref?: string) => {
     try {
       const token = user && typeof (user as any).getIdToken === 'function' ? await (user as any).getIdToken().catch(() => null) : (user as any)?.isGuest ? String((user as any).uid) : null;
       await fetch(`${getApiBaseUrl()}/api/visual/event`, {
@@ -3754,7 +3777,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           // Playthrough memory: choices made, key items and (if the player wants) their Notes. Off: nothing is sent.
           ...(memoryOn && !aside ? { playthrough: playthroughForRequest(play, activeTab.notes) || { choices: [], found: [], notes: '' } } : {}),
           // The quest log's current objective (its unticked steps): the answer ticks the ones the question says are done.
-          ...(!aside && objectiveForRequest(activeTab) ? { objective: objectiveForRequest(activeTab) } : {}),
+          ...(!aside && logView?.now?.msgId === activeTab.questLog?.now && logView?.now?.msgId
+            ? { objective: objectiveForRequest(activeTab,logView.now.id) } : {}),
           // The guide area's ticked entries: the answer only marks guide entries the player hasn't ticked.
           ...(!aside && trackerGameRef.current.guideArea ? { guideDone: { slug: trackerGameRef.current.guideArea.slug, ids: [...trackerGameRef.current.guideArea.done].slice(0, 300) } } : {}),
           // Shown as it's written (server.ts chatRoute); the finished answer comes last, as without streaming.
@@ -4046,12 +4070,12 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           // (as Locate me does), whatever was stored.
           if (readArea) place = { ...placeAfterMove(place, readArea, readStory, true), checkedAt: Date.now() };
           // Ticks from the conversation: steps of the current objective the question said are done (Undo on the log).
-          const objId = t.questLog?.now;
+          const objId = nowBefore;
           const ticked: number[] = objId && Array.isArray(data.objectiveDone) ? data.objectiveDone.filter((n: unknown) => Number.isInteger(n)) : [];
           const msgs = ticked.length
             ? t.messages.map((m) => (m.id === objId ? { ...m, doneSteps: [...new Set([...(m.doneSteps || []), ...ticked])].sort((a, b) => a - b) } : m))
             : t.messages;
-          return { ...t, messages: [...msgs, aiMessage], lastActive: nowAi, ...(place ? { place } : {}), ...(autoNow || conflicts.length ? { questLog: nextLogState(t.questLog, { ...(autoNow ? { now: aiMessage.id } : {}), ...(conflicts.length ? { held: [...(t.questLog?.held || []).filter((h) => !conflicts.some((c) => c.id === h.id)), ...conflicts] } : {}) }) } : {}) };
+          return { ...t, messages: [...msgs, aiMessage], lastActive: nowAi, ...(place ? { place } : {}), ...(autoNow || conflicts.length ? { questLog: nextLogState(t.questLog, { ...(autoNow && t.questLog?.now === nowBefore ? { now: aiMessage.id } : {}), ...(conflicts.length ? { held: [...(t.questLog?.held || []).filter((h) => !conflicts.some((c) => c.id === h.id)), ...conflicts] } : {}) }) } : {}) };
         });
         return nextTabs;
       });
@@ -4343,9 +4367,17 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   // The quest log itself: the same in the docked column and popped out in its own window (owner, Nov 15 2026).
   const questLogEl = (popped: boolean) => !logView ? null : (
     <QuestLog
+      key={JSON.stringify([activeTab?.id,ptId])}
       view={logView}
+      people={worthHere.status==='ready' ? worthHere.worth?.people : undefined}
+      onCheck={checkLog}
+      memoryOn={memoryOn}
+      onDraft={(text)=>{
+        if (popped) (window as any).electronAPI?.showPanel?.();
+        window.dispatchEvent(new CustomEvent('qc-prefill-question',{detail:{text}}));
+      }}
       sel={logSel}
-      cleared={logCleared ? { id: logCleared.ids[0], text: logCleared.text, from: logCleared.from } : null}
+      cleared={logCleared ? { id: logCleared.ids[0], text: logCleared.text, from: logCleared.from, msgId: logCleared.msgId } : null}
       keysLabel={logKeys}
       onRemove={removeLog}
       onUndo={undoLog}
@@ -4378,6 +4410,35 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       // (No Help me here button: owner, Dec 2-3 2026, "get rid of the help me here function altogether"; the place is found by itself.)
       onPickPlace={moveToArea}
       locateKeys={formatShortcut(settings.locateShortcut || 'CmdOrCtrl+Shift+K')}
+      media={(()=>{
+        const now=logView.now;
+        if (!now?.msgId || !activeTab) return null;
+        const messages=activeTab.messages;
+        const index=messages.findIndex(m=>m.id===now.msgId);
+        const msg=messages[index];
+        if (!msg || msg.collapsed) return null;
+        // Only the original question's screenshot, never a newer frame or a different answer's capture.
+        const question=messages[index-1];
+        const shot=question?.role==='user' && MARKERS_ON && settings.showPointersOnScreen!==false && !msg.markersUnplaced
+          ? question.imageUrl : undefined;
+        const media=focusMedia(now.text+' '+(now.detail||''),msg,shot,now.total===1);
+        if (media?.kind==='spot') return <TargetShot key={now.id} src={media.shot} point={media.point} alt={tr('chat.shotAlt')}/>;
+        if (media?.kind==='drawn' && msg.drawn) return <DrawnCard key={now.id} drawn={msg.drawn} compact onWrong={()=>{
+          void sendVisualEvent('drawnWrong');
+          updateMessageById(msg.id,m=>({...m,drawnHidden:true}));
+        }}/>;
+        if (media?.kind==='visual' && msg.visual) return <VisualCard key={now.id} visual={msg.visual} compact onEvent={type=>{
+          void sendVisualEvent(type,msg.visualRef);
+          if (type==='wrong') updateMessageById(msg.id,m=>({...m,visualHidden:true}));
+        }}/>;
+        return null;
+      })()}
+      focusItem={logView.now && worthHere.status === 'ready' && worthHere.key && worthHere.slug && worthHere.worth?.gear?.length ? (
+        <LogFacts key={logView.now.id} focusStep={logView.now.text+' '+(logView.now.detail||'')}
+          scope={activeTab?.id} play={ptId} facts={{slug:worthHere.slug,worth:worthHere.worth}}
+          game={activeGame?.name || activeTab?.name || ''} gameKey={worthHere.key} done={worthHere.done}
+          onRemove={(id,text)=>removeLog({id,text})}/>
+      ) : null}
       facts={(() => {
         // The area's database sections (item 30; any game, guide or not, from Nov 15 2026: hooks/useWorthHere), only
         // beside what the log already shows. Being found: one quiet line.
@@ -4541,7 +4602,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
             now: logView.now?.text,
             // The open Now and Next steps; a watch-out only from an answer, not the guide (owner, Nov 6 2026: answers over the guides).
             steps: (logView.now && !logView.now.done ? 1 : 0) + logView.next.filter((st) => !st.done).length,
-            watch: logView.watch && !logView.watch.fromGuide ? logView.watch.text : undefined,
+            watch: !logView.done && (logView.checklist?.length || 0)<=1 && logView.watch && !logView.watch.fromGuide ? logView.watch.text : undefined,
           } : undefined}
           theme={settings.theme}
           onSync={syncDiagnostics?.triggerSyncNow}

@@ -26,21 +26,24 @@ next, never filler:
   and warnings too ("Don't read the Elder Scroll yet").
 - "where": one short line (at most 70 characters) with where it is or how to do it, the part the label leaves out
   ("Nilfgaardian garrison, centre of White Orchard", "burned-out village to the south; use Witcher Senses"). Leave
-  it out when the label says it all.
+  it out when the label says it all. For a purchase with a known price in the answer, use seller · place · price
+  in the player’s language, omitting anything unknown.
 - "text": at most 90 characters, imperative and specific, in the player's language ("Search the chest left of the
   crashed pod", not "Explore the area"). A choice lists the options in one line ("Fight the Intellect Devourers or
   climb the rock wall to avoid them").
 - "detail": the sentence (or two) of your answer that the item comes from, copied as written, so the player can read
-  it again from the quest log. At most 300 characters.
+  it again from the quest log. Prefer a short sentence that adds a useful landmark, a cost, a tactic or the effect
+  of this action beyond the label and location. Quote this step alone. Omit if redundant. At most 300 characters.
 ${LOG_CHECKS}
 - The same bar as markers. ${WORTH_POINTING_OUT}
 - ${PRECISE_ACTIONS}
   For example "Jump (Z) up the rock ledge right of the burning wreck to skip the Intellect Devourers", not "Climb the
   cliff path on the right".
 - In a fight, the steps are the battle plan instead (see [COMBAT]): the priority targets in order, then the key tactics.
-- A question about what to do here or next ("what should I do here?", "what's next?", "walk me through this"):
-  always the steps, the likely next ones from what you know of where they are, even when you also ask for a
-  screenshot or more detail.
+- Track the current interaction only, in execution order. One actionable step is enough. Include another only
+  for a necessary part of the same task here. No nearby errands, later destinations or unrelated warnings.
+  Even for a full walkthrough, put only the immediate task on the log. A warning must affect this action.
+  Never turn speculation into a task or repeat a completed step. If no specific action is supported, omit the line.
 - Only what your answer actually says. Leave the line out for questions that aren't about playing (settings, lore
   chat, a game's release date). Never mention the line in your answer text.`;
 
@@ -111,7 +114,7 @@ export function objectiveRules(o: ObjectiveForAnswer): string {
   return `
 
 [THE PLAYER'S CURRENT OBJECTIVE]
-On their quest log the player is working on "${o.title || 'their objective'}". Steps not ticked yet:
+On their quest log the player is working on "${o.title || 'their objective'}". The first open step is their current focus. These are intentions, not proof of location or unfinished work. Prioritize their new question and screenshot. Do not recite the list. Steps not ticked yet:
 ${o.steps.map((s) => `${s.i}: ${s.text}`).join('\n')}
 Only when the player's question clearly says they have already done one or more of these (for example "I've got both
 halves", "done with the castle, what now?"), add one line with those numbers:

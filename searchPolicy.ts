@@ -230,7 +230,9 @@ Treat their save and story point as fact: anything that has to be done to reach 
  * Added only to "what next" questions (asksWhatNext, src/utils/whatNext.ts): on other questions it scored a little
  * lower than no rule (7.65 vs 7.79 on 40 mixed questions).
  */
-export const WHAT_NEXT_IN_FULL = WHAT_NEXT_IN_FULL_V3 + `
+export const WHAT_NEXT_IN_FULL = `[WHAT NEXT]
+For immediate help, lead with the action the player can take at this exact spot and how to execute it. Use the screen, their words and confirmed progress. A goal can be a destination, never proof of location. Help them recognize success. Include a critical pickup, alternative, irreversible choice or danger if it affects this action, with a concrete tactic. Stop at the next decision. No tour of nearby places, optional shopping lists or later objectives.
+Only for an explicit area overview, collection list or walkthrough, cover the requested scope thoroughly. Include important companions, key pickups and any danger before committing.
 For a general area question, lead with the route and the most urgent decision, including why it matters. Group stops in travel order. Explain how to handle the important encounter or choice at each stop. Keep optional detours distinct. For shops, name the standout purchases and who benefits instead of reciting the stock. Give a full inventory or checklist when requested. Respect the limits of the named area.`;
 
 /**

@@ -81,7 +81,7 @@ html[data-design=new] {
  & [data-folio-compose] [data-pad-stop=quick]{font-size:12px;color:#dad5e7;padding:6px 11px;background:#211f30}
  & [data-folio-compose] [data-pad-stop=quick]:hover{background:#35304a}
  & [data-qc-log]{background:linear-gradient(155deg,#211e30,#151520 50%)}
- & [data-qc-log]>div:first-child{background:#201d2e;color:var(--gold);min-height:53px}
+ & [data-qc-log]>div:first-of-type{background:#201d2e;color:var(--gold);min-height:53px}
  & [data-qc-log] [data-qc-log-where]{border-radius:12px}
  & [data-qc-log] [data-qc-log-step]{border-radius:9px}
  & :is(.folio-banner,.folio-proof,.folio-nav,.folio-start) button:focus-visible{outline:2px solid var(--lav);outline-offset:-2px}
@@ -121,11 +121,4 @@ html[data-design=new] [data-folio-compose] [role=group]{mask-image:linear-gradie
 .folio-tools button[title]:first-child,.folio-tools button:hover,.folio-tools button[aria-pressed=true]{background:var(--accent-dim);color:var(--lav)}
 .folio-tools button svg{width:15px;height:15px}
 .folio-tools button:last-child{margin-left:auto}
-.folio-steps{padding:0 12px;margin:0 0 14px;border:1px solid var(--edge);background:#1c1c2b;border-radius:10px;font-size:13px}
-.folio-steps summary{padding:8px 0;cursor:pointer;font-weight:600;color:#e6dafa}
-.folio-steps summary span{float:right;color:var(--lav);font-variant-numeric:tabular-nums}
-.folio-steps label{display:flex;align-items:baseline;gap:9px;cursor:pointer;padding:9px 0;border-top:1px solid var(--edge)}
-.folio-steps input{accent-color:var(--accent-color)}
-.folio-steps input:checked+span{color:#a9a4be;text-decoration:line-through}
-.folio-steps small{display:block;color:#afa9c9;font-size:12px}
 @media(max-width:420px){.folio-tools button{padding:6px 4px;font-size:11.5px}.folio-tools{gap:3px}}

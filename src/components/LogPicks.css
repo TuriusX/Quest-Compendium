@@ -6,6 +6,10 @@
   color: #f8f7ff;
   font-size: 13px;
 }
+.qc-spotlight .qc-pick-main { grid-template-columns: 68px minmax(0,1fr) 14px; }
+.qc-spotlight .qc-pick-art { background: radial-gradient(ellipse, #5b4765, #1c1729); border-radius: 12px; }
+.qc-spotlight .qc-pick-place { display:none; }
+.qc-spotlight .qc-pick-effect { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 .qc-pick[data-pinned=true] { border-color: #eabf6780; }
 .qc-pick-main {
   display: grid;

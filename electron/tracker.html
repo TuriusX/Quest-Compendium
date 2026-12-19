@@ -637,7 +637,8 @@
   function logHtml(lg) {
     // No tick boxes (owner, Nov 20 2026): a dot before each item, and its ✕ (Remove) after it: a step moves on (to
     // Earlier), a guide item leaves the log for this save. Undo for a few seconds.
-    const box = () => `<span class="ldot"></span>`;
+    // A checkbox reports progress. The separate remove button still only skips.
+    const box = (s) => s.tick ? '<button type="button" style="background:transparent;color:#dfccff;border:0;cursor:pointer;font-size:18px" data-tick="'+esc(s.id)+'" aria-label="'+esc(s.text)+'" role="checkbox" aria-checked="false">☐</button>' : '<span class="ldot"></span>';
     const rm = (s, step) => (s.tick ? (step
       ? `<span class="lrm" data-act="move-on" data-id="${esc(s.id)}" data-text="${esc(s.text)}" data-msg="" title="${esc(L('logRemove'))}">✕</span>`
       : `<span class="lrm" data-tick="${esc(s.id)}" title="${esc(L('logRemove'))}">✕</span>`) : '');
@@ -659,7 +660,7 @@
     }
     if (lg.invite && !lg.now && !lg.done && !w) h += `<div class="linvite"><div class="lt">${esc(L('logInvite'))}</div><div class="ls">${esc(L('logInviteSub'))}</div><span class="lbtn" data-act="ask">${esc(L('logAsk'))}</span></div>`;
     if (lg.done) h += `<div class="ldone"><div class="lt">✓ ${esc(L('logDone', { goal: lg.done.goal }))}</div><span class="lbtn" data-act="whats-next">${esc(L('logWhatsNext'))}</span></div>`;
-    const routeKey = JSON.stringify([lg.now?.id, lg.next?.map(s => s.id)]);
+    const routeKey = JSON.stringify([lg.now?.id, lg.here?.place, lg.next?.map(s => s.id)]);
     if (state.routeKey !== routeKey) { state.routeKey = routeKey; state.routeOpen = false; }
     if (lg.sel !== state.routeSelection && lg.next?.some(s => s.id === lg.sel)) state.routeOpen = true;
     state.routeSelection = lg.sel;
@@ -668,7 +669,7 @@
       const mine = n.source === 'question';
       const prog = state.routeOpen && n.total && n.goal && n.goal !== n.text ? `<div class="lprog"><span class="g">${esc(n.goal)}</span></div>` : '';
       h += `<div><div class="llab">${esc(L('title'))}${mine ? `<span class="src mine">${esc(L('logFromQuestion'))}</span>` : ''}</div>
-        <div class="lnow${mine ? '' : ' guide'}"><span class="lx" data-act="move-on" data-id="${esc(n.id)}" data-text="${esc(n.text)}" data-msg="${esc(n.msgId || '')}" title="${esc(L('logMoveOn'))}">✕</span><div><span class="lt">${esc(n.text)}</span>${sub(n)}${prog}${n.seen ? `<span class="lseen">⌖ ${esc(L('seenOnScreen').replace('{what}', n.seen))}</span>` : ''}${n.guide ? `<span class="lseen" title="${esc(n.guide.detail || '')}">📖 ${esc(L('fromGuideStep').replace('{step}', n.guide.title))}</span>` : ''}</div></div></div>`;
+        <div class="lnow${mine ? '' : ' guide'}"><span class="lx" data-act="move-on" data-id="${esc(n.id)}" data-text="${esc(n.text)}" data-msg="${esc(n.msgId || '')}" title="${esc(L('logMoveOn'))}">✕</span>${box(n)}<div><span class="lt">${esc(n.text)}</span>${sub(n)}${prog}${n.seen ? `<span class="lseen">⌖ ${esc(L('seenOnScreen').replace('{what}', n.seen))}</span>` : ''}${n.guide ? `<span class="lseen" title="${esc(n.guide.detail || '')}">📖 ${esc(L('fromGuideStep').replace('{step}', n.guide.title))}</span>` : ''}</div></div></div>`;
     }
     const cleared = state.cleared && state.cleared.until > Date.now() ? state.cleared : null;
     if (cleared) h += `<div class="lcleared">› ${esc(L(cleared.moved ? 'logMovedOn' : 'logRemoved', { step: cleared.text }))}<span class="u" data-act="undo">${esc(L('logUndo'))}</span></div>`;
@@ -678,7 +679,8 @@
       h += '</div>';
     }
     // The place is known but not what the player is doing: what's here, from the guide, and no Now.
-    if (lg.here && !lg.now) {
+    if (lg.here && !lg.now) h += '<div class="lrow" data-act="route">'+esc(L('inPlace').replace('{place}',lg.here.place))+'<span class="c">'+(state.routeOpen?'▾':'▸')+'</span></div>';
+    if (lg.here && !lg.now && state.routeOpen) {
       const hr = lg.here;
       h += `<div class="lhere"><div class="llab">${esc(L('inPlace').replace('{place}', hr.place))}</div><div class="ls">${esc(L('hereSub'))}</div>`;
       h += hr.items.map((s) => `<div class="lst${lg.sel === s.id ? ' sel' : ''}">${box(s)}<div>${esc(s.text)}${sub(s)}</div>${rm(s, false)}</div>`).join('');

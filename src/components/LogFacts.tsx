@@ -40,7 +40,9 @@ const OPEN_KEY = 'qc_log_open';
 const readOpen = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || '{}') || {}; } catch { return {}; } };
 const SHOW = 10;
 
+import { focusItem } from '../focusItem';
 export function LogFacts(p: {
+  focusStep?: string;
   scope?: string; play?: string;
   facts: AreaFacts;
   game: string;
@@ -272,12 +274,12 @@ export function LogFacts(p: {
       </div>
     </div>
   ) : null;
+  const match = p.focusStep ? focusItem(p.focusStep,[...featured,...groups.more]) : undefined;
+  if (p.focusStep && !match) return null;
   if (!worth && !ach && !finding) return null;
   return (
     <>
-      {finding}
-      {worth}
-      {ach}
+      {match ? <div className="qc-spotlight" data-qc-log-worth="">{row(match)}</div> : <>{finding}{worth}{ach}</>}
       {menu && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }} aria-hidden="true" />

@@ -1,6 +1,12 @@
 // Run: npm run test:sync   (or: npx tsx tests/questLogView.test.ts)
 import assert from "node:assert/strict";
+import { stepBrief, splitCue, meetingPoint, questScene, separateTitle } from "../src/questBrief";
 import { buildLogView, isGoalAnswer, objectiveForRequest, nextLogState, taskOf, placeIsCurrent, matchDoing, matchFoe, areaFromDoing, isNowQuestion, isCuriosityQuestion, properNames, questionDoing, heldIds } from "../src/utils/questLogView";
+import { setStepDone, doneForRequest } from "../src/utils/progressMemory";
+import { focusMedia } from "../src/focusMedia";
+import { focusItem } from "../src/focusItem";
+import { WHAT_NEXT_IN_FULL } from "../searchPolicy";
+import { STEPS_RULES } from "../steps";
 import { disagreeingEntries } from "../src/utils/guideAgree";
 import { missablesThin, missableCount } from "../src/utils/missablesCheck";
 import type { TrackerData } from "../src/utils/trackerPayload";
@@ -12,6 +18,40 @@ function test(name: string, fn: () => void) {
   try { fn(); passed++; console.log("PASS  " + name); }
   catch (e: any) { console.log("FAIL  " + name + "   -> " + String(e.message).split("\n")[0]); process.exitCode = 1; }
 }
+
+test("Quest Log shows only an extra detail grounded in this step and the original answer",()=>{
+  const s={kind:"step",label:"Buy a Memory Stone",text:"Buy a Memory Stone from the Twin Maiden Husks",detail:"It adds a spell slot automatically."};
+  const later={kind:"step",text:"Memorize another spell"};
+  const answer="Buy the **Memory Stone**. It adds a **spell slot** automatically. Memorize another spell.";
+  assert.equal(stepBrief(s,answer,[s,later]).quote,s.detail);
+  assert.equal(stepBrief(s,answer,[s,later]).action,s.text);
+  assert.equal(stepBrief({...s,detail:"It costs 500 runes."},answer,[]).quote,undefined);
+  assert.equal(stepBrief({...s,detail:"It adds a spell slot automatically. Memorize another spell."},answer,[later]).quote,undefined);
+  assert.equal(stepBrief({...s,detail:s.text},s.text,[]).quote,undefined);
+  assert.equal(stepBrief({...s,detail:"attack now."},"Do not attack now.",[]).quote,undefined);
+  assert.equal(separateTitle("Buy a Memory Stone",s.label),"");
+  assert.equal(separateTitle("Get another spell slot",s.label),"Get another spell slot");
+  assert.equal(questScene(s),"trade");
+  assert.equal(questScene({text:"購入する"}),"trade");
+  assert.equal(questScene({...s,...stepBrief(s,answer,[],true)}),"battle");
+  assert.equal(questScene({...s,choice:true}),"choice");
+  assert.equal(questScene(),"camp");
+  assert.deepEqual(splitCue("Twin Maiden Husks · Roundtable Hold · 3,000 runes"),{line:"Twin Maiden Husks · Roundtable Hold",price:"3,000 runes"});
+  assert.equal(splitCue("Grove · X 120 Y 210").price,undefined);
+  assert.equal(splitCue("Shop · 5,000 Gold").price,"5,000 Gold");
+});
+
+test("only the current named person gets a location, and only from a checked and unambiguous entry",()=>{
+  const person={name:"Zorru",confirmed:true,where:"Makeshift prison path"};
+  const s={text:"Speak to Zorru"};
+  assert.equal(meetingPoint(s,[person]),person.where);
+  assert.equal(meetingPoint({...s,sub:person.where},[person]),undefined);
+  assert.equal(meetingPoint({...s,battle:true},[person]),undefined);
+  assert.equal(meetingPoint({text:"Talk to Zorrus"},[person]),undefined);
+  assert.equal(meetingPoint(s,[{...person,confirmed:false}]),undefined);
+  assert.equal(meetingPoint(s,[person,{...person,where:"Cave"}]),undefined);
+  assert.equal(meetingPoint({text:"Go to the beach",detail:"Ask Zorru another time"},[person]),undefined);
+});
 
 const opts = { gameKey: "g", accent: "#a87ffb" };
 const answer = (doneSteps: number[] = []) => ({
@@ -60,7 +100,9 @@ test("nothing set as Now, the player seen at a walkthrough step: Now is that ste
   assert.equal(v.now?.tick, true);
   assert.equal(v.now?.text, "Reach the Giant-Conquering Hero's Grave: cross the narrow rock bridge beyond Zamor Ruins past Shabriri");
   assert.equal(v.now?.sub, "Southwestern Cliffs and Tombs");
-  assert.deepEqual(v.next.map((s) => s.text), ["Cross the Bridge and Claim the Bat: head across the river bridge west of Hello Work", "Locate Nepheli Loux inside an interior room"]);
+  assert.deepEqual(v.next, [], "a screen match is not a request for the rest of the walkthrough");
+  const after = buildLogView(tab(), guide, { ...opts, walk:{ ...walk, done:new Set(["walk:w2"]) }, doing:{names:["Zamor Ruins"]} })!;
+  assert.equal(after.now, null, "checking off the matched step should not invent a new one");
   assert.ok(![v.now?.text, ...v.next.map((s) => s.text)].includes(guide.quest), "not the story line");
 });
 
@@ -77,10 +119,10 @@ test("not knowing what the player is doing: no Now from the guide, \"In <place> 
   assert.equal(buildLogView(tab(), guide, { ...opts, walk, doing: { activity: "in dialogue" } })!.now, null);
 });
 
-test("the matched step is ticked already: Now is the next open one after it, never one behind", () => {
+test("a checked screen match waits for fresh evidence before changing objectives", () => {
   const w = { ...walk, done: new Set(["walk:w1", "walk:w2"]) };
   const v = buildLogView(tab(), guide, { ...opts, walk: w, doing: { names: ["Zamor Ruins"] } })!;
-  assert.equal(v.now?.id, "w:stormveil-castle:w3");
+  assert.equal(v.now, null);
   const n = buildLogView(tab(), guide, { ...opts, walk, doing: { talkingTo: "Nepheli Loux" } })!;
   assert.equal(n.now?.id, "w:stormveil-castle:w4", "the steps before it are behind the player");
   assert.deepEqual(n.next, []);
@@ -192,6 +234,45 @@ test("what a newer question could tick: the objective's unticked steps", () => {
   assert.equal(o.title, "Reach the Haligtree");
   assert.deepEqual(o.steps.map((s) => s.i), [1, 3, 4]);
   assert.equal(objectiveForRequest(tab()), null);
+});
+
+test("only the visible action goes to Ask, skips are not checks, and undo clears memory", () => {
+  const t=tab({messages:[answer([0])],questLog:{now:"a1",passed:[{id:"s:a1:1",text:"Skip this",at:1}]}});
+  const v=buildLogView(t,guide,opts)!;
+  assert.deepEqual(v.checklist?.map(x=>x.id),["s:a1:0","s:a1:3","s:a1:4"]);
+  assert.equal(v.bookmark,2);
+  assert.equal(v.checklist?.[0].done,true);
+  assert.deepEqual(objectiveForRequest(t,v.now!.id)?.steps.map(s=>s.i),[3]);
+  assert.equal(objectiveForRequest(t,"s:different:3"),null);
+  const done=setStepDone([],"Buy a Memory Stone",true);
+  assert.deepEqual(doneForRequest(done),["Step: Buy a Memory Stone"]);
+  assert.deepEqual(setStepDone(done,"Buy a Memory Stone",false),[]);
+  const prior=[{text:"Buy a Memory Stone",kind:"quest" as const,at:1}];
+  assert.deepEqual(setStepDone(setStepDone(prior,"Buy a Memory Stone",true),"Buy a Memory Stone",false),prior);
+  const end=buildLogView(tab({messages:[answer([0,1,3,4])],questLog:{now:"a1"}}),guide,opts)!;
+  assert.equal(end.bookmark,0);
+  assert.equal(end.checklist?.length,4);
+  assert.ok(end.checklist?.every(s=>s.done));
+});
+
+test("focus visuals come from this action only",()=>{
+  const items=[{name:"Grafted Blade Greatsword"},{name:"Whip"},{name:"Memory Stone",elsewhere:true}];
+  assert.equal(focusItem("Buy a Memory Stone at Roundtable Hold",items),undefined);
+  assert.equal(focusItem("Get a Whipblade",items),undefined);
+  assert.equal(focusItem("Get the Grafted Blade Greatsword",items),items[0]);
+  const m={points:[{x:.2,y:.3,label:"Arron"}],visual:{kind:"picture" as const,alt:"Grafted Blade Greatsword"}};
+  assert.equal(focusMedia("Speak to Arron",m,"shot")?.kind,"spot");
+  assert.equal(focusMedia("Speak to Arron",{...m,donePoints:[0]},"shot"),null);
+  assert.equal(focusMedia("Find the Grafted Blade Greatsword",m)?.kind,"visual");
+  assert.equal(focusMedia("Find the Grafted Blade Greatsword",{...m,visualHidden:true}),null);
+  assert.equal(focusMedia("Buy a Memory Stone",m,"shot"),null);
+  assert.equal(focusMedia("Speak to Arron",{points:[...m.points,...m.points]},"shot"),null);
+});
+
+test("next-action instructions keep optional area tours opt-in",()=>{
+  assert.match(WHAT_NEXT_IN_FULL,/Stop at the next decision/);
+  assert.doesNotMatch(WHAT_NEXT_IN_FULL,/whole stretch ahead/);
+  assert.match(STEPS_RULES,/current interaction only/);
 });
 
 test("the state stays small", () => {

@@ -33,8 +33,8 @@ export function quickChips(o: { asked: boolean; combat?: boolean; canShowWhere?:
 export const QUICK_PROMPTS: Record<QuickId, string> = {
   next:
     'The player asks what to do next. From the screenshot and what you know about where they are, give the single ' +
-    'most useful thing to do next to move the game forward, concretely (where to go and what to do there), then at ' +
-    'most two optional things worth doing nearby first. Never send them back to something they have already done.',
+    'most useful thing to do next to move the game forward, concretely (where to go and what to do there). ' +
+    'Include only pickups and dangers that affect that action. Never send them back to something they have already done.',
   stuck:
     'The player is stuck here. From the screenshot, work out what is blocking them (a puzzle, a locked door or path, ' +
     'a fight they keep losing, a missing item, key or ability) and say so in one line, then give the steps to get ' +

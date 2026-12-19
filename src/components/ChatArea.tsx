@@ -72,7 +72,7 @@ import { quickChips, quickLabelKey, type QuickId } from '../utils/quickQuestions
 import { displayGameName } from '../utils/gameName';
 import { showFirstRunHints } from '../utils/sessions';
 import { ENTRY_ICON_PATHS, ENTRY_COLORS, type EntryKind } from '../utils/entryKind';
-import { isGoalAnswer } from '../utils/questLogView';
+import { doSteps, isGoalAnswer } from '../utils/questLogView';
 import { isCompanion } from '../utils/companion';
 import { TtsPlayer, audioAfterMic, audioForMic, loudness, type VoiceTap } from '../utils/ttsPlayer';
 import { voiceEnd, rmsOf, wordsMeter, voiceRoute } from '../utils/voiceEnd';
@@ -2250,20 +2250,15 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                     </div>
                   ) : (<>
                   {folio&&!isUser&&<Research msg={msg}/>}
-                  {folio && msg.role==='assistant' && !msg.isStreaming && !msg.collapsed && !!msg.text && (typeof msg.searched==='boolean'||msg.sourceLinks?.length||msg.guideRefs?.length||isGoalAnswer(msg)||msg.visual) ? (()=>{
-                    const steps = isGoalAnswer(msg)?(msg.steps||[]).map((step,i)=>({step,i})).filter(({step})=>step.kind!=='warning'):[];
+                  {folio && msg.role==='assistant' && !msg.isStreaming && !msg.collapsed && !!msg.text && (typeof msg.searched==='boolean'||msg.sourceLinks?.length||msg.guideRefs?.length||doSteps(msg).length||msg.visual) ? (()=>{
                     const saved=!!questLog?.pins?.includes(msg.id);
-                    const checked=msg.doneSteps||[];
+
                     return <>
                       <div className="folio-tools">
-                        {steps.length>0 && onTrackOnScreen && <button type="button" title={t('chat.trackHint')} onClick={()=>onTrackOnScreen(msg.id)}><BookOpenText/>{t('chat.track')}</button>}
+                        {!msg.combat && doSteps(msg).length>0 && onSetNow && <button type="button" onClick={()=>onSetNow(msg.id)}><BookOpenText/>{t('tracker.logTitle')}</button>}
                         <button type="button" onClick={()=>handlePlayTTS(msg.id,msg.text)}><Volume2/>{t(isAudioPlaying?'chat.stopNarration':'chat.readAloud')}</button>
                         {onPinAnswer&&<button type="button" aria-pressed={saved} title={t(saved?'tracker.logUnpin':'tracker.logPin')} onClick={()=>onPinAnswer(msg.id)}><Bookmark fill={saved?'currentColor':'none'}/>{t(saved?'tracker.logPinnedAnswer':'tracker.logPin')}</button>}
                       </div>
-                      {!!steps.length && onUpdateMessage && <details className="folio-steps">
-                        <summary>{t('tracker.sessionSteps',{n:steps.length})}<span>{steps.filter(({i})=>checked.includes(i)).length} / {steps.length}</span></summary>
-                        {steps.map(({i,step})=><label key={i}><input type="checkbox" checked={checked.includes(i)} onChange={e=>onUpdateMessage(msg.id,{doneSteps:e.target.checked?[...checked,i].sort((a,b)=>a-b):checked.filter(x=>x!==i)})}/><span>{step.label||step.text}{step.where&&<small>{step.where}</small>}</span></label>)}
-                      </details>}
                     </>
                   })():null}
                   {/* The answer's title (the server's short name for it, as the quest log uses) over a longer answer that
@@ -2398,7 +2393,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                     }} /></div>
                   )}
                   {isDesktopApp && markerCard(true)}
-                  {!isUser && onSetNow && (() => {
+                  {!folio && !isUser && onSetNow && (() => {
                     // The quest log: this answer is the current objective (its progress), or the latest answer about a goal
                     // offers to become it.
                     const steps = (msg.steps || []).map((st, i) => ({ st, i })).filter((x) => x.st.kind !== 'warning');

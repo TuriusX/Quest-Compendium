@@ -11,12 +11,13 @@
  * g:<area>:<id>. The docked log (components/QuestLog.tsx), the popped-out window (electron/tracker.html), the compact
  * card and the bookmark all draw this one view.
  */
+import { stepBrief, type Brief } from '../questBrief';
 import type { ChatMessage, GameTab, PlaceDoing, QuestStep } from '../types';
 import type { TrackerData, TrackerItem, TrackerSection } from './trackerPayload';
 import { samePlace } from './placeName';
 import { earlierSessions, type EarlierSession } from './earlierSessions';
 
-export type LogStep = {
+export type LogStep = Brief & {
   id: string;
   text: string;
   /** One short line under it: where, or how. */
@@ -71,6 +72,8 @@ export type LogView = {
   notice?: string;
   now: LogNow | null;
   next: LogStep[];
+  /** Original order including checkmarks. Skipped rows live in Earlier. */
+  checklist?: LogStep[];
   watch: LogWatch | null;
   pins: { id: string; title: string }[];
   /** The guide's lists for this place, behind "Show more from the guide". */
@@ -130,7 +133,8 @@ export const isGoalAnswer = (m: ChatMessage | undefined | null): boolean =>
 const stepOf = (m: ChatMessage, st: QuestStep, i: number, done: Set<number>): LogStep => ({
   id: `s:${m.id}:${i}`,
   text: st.label || st.text,
-  sub: st.label ? st.where : undefined,
+  sub: st.where,
+  ...stepBrief(st,m.text,m.steps || [],m.combat),
   detail: st.label && st.text !== st.label ? st.text : st.detail,
   done: done.has(i),
   tick: true,
@@ -171,6 +175,7 @@ export function buildLogView(
   const passed = new Set((state.passed || []).map((x) => x.id));
   const byId = (id?: string) => (id ? msgs.find((m) => m.id === id && m.role === 'assistant') : undefined);
 
+  let checklist: LogStep[] = [];
   let now: LogNow | null = null;
   let next: LogStep[] = [];
   let done: LogView['done'] = null;
@@ -199,6 +204,7 @@ export function buildLogView(
       now = { ...open[0], source: 'question', goal, doneCount: steps.filter((s) => s.done).length, total: steps.length, msgId: obj.id };
       next = open.slice(1, 1 + NEXT_MAX);
     }
+    if (!leftBehind && (now || done)) checklist = steps.filter(s => !passed.has(s.id));
     if (!leftBehind) (obj.steps || []).forEach((st, i) => {
       if (st.kind === 'warning') watch.push({ id: `s:${obj.id}:${i}`, text: st.label || st.text, why: st.label && st.text !== st.label ? st.text : st.detail });
     });
@@ -212,6 +218,7 @@ export function buildLogView(
       now = { ...open[0], source: 'loaded', goal: opts.loaded.title, doneCount: steps.filter((s) => s.done).length, total: steps.length };
       next = open.slice(1, 1 + NEXT_MAX);
     }
+    if (now || done) checklist = steps.filter(s => !passed.has(s.id));
     if (opts.loaded.warning) watch.push({ id: `w:loaded:${nameId(opts.loaded.title)}`, text: opts.loaded.warning });
   }
 
@@ -264,7 +271,8 @@ export function buildLogView(
     const walkSteps = (opts.walk?.steps || []).filter((st) => st.title);
     const isOpen = (st: { id: string }) => !opts.walk!.done.has(`walk:${st.id}`) && !passed.has(`w:${opts.walk!.slug}:${st.id}`);
     const at = matchDoing(walkSteps, opts.doing, placeName, data?.areas?.names);
-    const from = at ? walkSteps.slice(at.index).filter(isOpen) : [];
+    // A screen match identifies one step. Finishing it doesn't prove the player moved on.
+    const from = at ? [walkSteps[at.index]].filter(isOpen) : [];
     if (at && from.length) {
       const steps = from.slice(0, 1 + NEXT_MAX).map((st): LogStep => {
         const t = taskOf(st.title, st.text || '');
@@ -301,7 +309,7 @@ export function buildLogView(
   const pins = (state.pins || []).map((id) => byId(id)).filter((m): m is ChatMessage => !!m).map((m) => ({ id: m.id, title: answerTitle(m) || '…' }));
   const invite = !msgs.some((m) => m.role === 'user');
   const uncollected = more.filter((x) => x.id === 'missable' || x.id === 'collect').flatMap((x) => x.items).filter((it) => it.tick && !it.done).length;
-  const bookmark = now && now.total ? now.total - now.doneCount : uncollected;
+  const bookmark = done ? 0 : checklist.length ? checklist.filter(s => !s.done).length : now ? 1 : uncollected;
 
   // Nothing at all (an answered game with no place and nothing chosen): no log. A new game has its invitation; a game
   // whose place isn't known asks where the player is.
@@ -319,6 +327,7 @@ export function buildLogView(
     ...(data?.notice ? { notice: data.notice } : {}),
     now,
     next,
+    ...(checklist.length ? { checklist } : {}),
     // In the guide's list for the place, its missables are listed there.
     watch: (here ? null : watch.find((w) => !hidden.has(w.id))) || null,
     ...(here ? { here } : {}),
@@ -597,11 +606,14 @@ export function placeIsCurrent(place: GameTab['place'] | null | undefined, dueAt
 }
 
 /** The steps of the objective a newer question could tick (for the answer's <qc-done>): not ticked yet, with indexes. */
-export function objectiveForRequest(tab: GameTab | null | undefined): { title: string; steps: { i: number; text: string }[] } | null {
+export function objectiveForRequest(tab: GameTab | null | undefined, focusId?:string): { title: string; steps: { i: number; text: string }[] } | null {
   const m = tab?.questLog?.now ? tab.messages.find((x) => x.id === tab.questLog!.now) : undefined;
   if (!m) return null;
   const ticked = new Set(m.doneSteps || []);
-  const steps = doSteps(m).filter(({ i }) => !ticked.has(i)).map(({ st, i }) => ({ i, text: st.text.slice(0, 140) }));
+  const passed = new Set(tab?.questLog?.passed?.map(s=>s.id));
+  const steps = doSteps(m).filter(({ i }) => !ticked.has(i) && !passed.has('s:'+m.id+':'+i)
+      && (!focusId || focusId==='s:'+m.id+':'+i))
+    .map(({ st, i }) => ({ i, text: st.text.slice(0, 140) }));
   return steps.length ? { title: answerTitle(m).slice(0, 80), steps } : null;
 }
 
