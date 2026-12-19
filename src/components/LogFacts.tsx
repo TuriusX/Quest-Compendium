@@ -1,7 +1,7 @@
 import { MapPin } from 'lucide-react';
 import { PickSymbol } from './PickSymbol';
 import React, { useEffect, useRef, useState } from 'react';
-import { ItemCard, type CardItem } from './ItemCard';
+import { ItemCard, ItemImage, type CardItem } from './ItemCard';
 import { ChevronDown, ChevronRight, Pin, Trophy, X } from './icons';
 import { itemMark, partitionPicks, pickText, useLogMarks } from '../logMarks';
 import { getApiBaseUrl } from '../utils/api';
@@ -118,13 +118,15 @@ export function LogFacts(p: {
   const words = pickText(useLocale());
   const [unavailable, setUnavailable] = useState<Set<string>>(new Set());
   const noPic = (id: string) => setUnavailable(s => new Set(s).add(id));
+  // A player can open details before the icon lookup finishes.
+  const liveItem=card && gear.find(g=>g.id===card.item.id);
   const groups = partitionPicks(gear, p.done, marks);
   const { featured, elsewhere, hidden, found } = groups;
   const count = featured.length + groups.more.length;
   const extras = (w?.quests.length || 0) + (w?.people.length || 0) + (w?.todo.length || 0);
   const flip = (id: string) => setAll(a => ({ ...a, [id]: !a[id] }));
   const row = (entry: CardItem) => {
-    const g = unavailable.has(entry.id) ? { ...entry, card: { ...entry.card!, pic: undefined } } : entry;
+    const g = entry.card?.pic && unavailable.has(entry.card.pic) ? { ...entry, card: { ...entry.card, pic: undefined } } : entry;
     const pinned = itemMark(g, marks) === 'pin';
     const change = (action?: 'pin' | 'found' | 'hide') => {
       clearHover();
@@ -145,7 +147,7 @@ export function LogFacts(p: {
             setCard(c => c?.kept && c.item.id === g.id ? null : { item: g, rect, kept: true, doc });
           }}>
           <span className="qc-pick-art" aria-hidden="true">
-            {g.card?.pic ? <img src={getApiBaseUrl() + g.card.pic} alt="" onError={() => noPic(g.id)} /> : <PickSymbol name={g.name} />}
+            {g.card?.pic ? <ItemImage key={g.card.pic} src={getApiBaseUrl() + g.card.pic} onFail={() => noPic(g.card!.pic!)} /> : <PickSymbol name={g.name} />}
           </span>
           <span className="qc-pick-copy">
             <strong>{(g.missable || g.lost) && missDot('mr-1.5 align-middle')}{g.name}</strong>
@@ -293,8 +295,8 @@ export function LogFacts(p: {
           </div>
         </>
       )}
-      {card && (
-        <ItemCard key={card.item.id} onWrong={() => noPic(card.item.id)} item={card.item} anchor={card.rect} doc={card.doc} gameKey={p.gameKey} color={card.item.rarity ? rarityColor(card.item.rarity, '#ffffff') : '#ffffff'}
+      {card && liveItem && (
+        <ItemCard key={liveItem.id+':'+(liveItem.card?.pic||'')} onWrong={() => {if(liveItem.card?.pic)noPic(liveItem.card.pic)}} item={liveItem} anchor={card.rect} doc={card.doc} gameKey={p.gameKey} color={liveItem.rarity ? rarityColor(liveItem.rarity, '#ffffff') : '#ffffff'}
           onClose={() => setCard(null)} onEnter={clearHover} onLeave={() => { if (!card.kept) hideSoon(); }} />
       )}
     </>

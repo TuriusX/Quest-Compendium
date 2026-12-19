@@ -19,7 +19,10 @@ import type {ActionContext} from './src/questAction';
 import { visualFor, visualId, communityWikis, YouTubeQuotaOut, type Cost, type Visual, type VisualStore } from './visualAnswer';
 import { communityWikisFor, rememberPictureSite, type CommunityWiki } from './scripts/guides/suggestImages';
 import { GENERATED } from './src/locales.generated';
-import { guideList } from './guidesApi';
+import { baseGameKey, guideList } from './guidesApi';
+import { checkedArt, saveArtwork } from './itemArtwork';
+import { itemName, profileId } from './itemLibrary';
+import { focusItem } from './src/focusItem';
 import { drawnFor, type Drawn, type DrawnBudget, type DrawnStore, type Pins } from './drawnAnswer';
 
 /**
@@ -185,6 +188,15 @@ export async function answerVisual(deps: Pick<VisualDeps, 'getGeminiClient' | 'l
     otherGame: async (name) => { const k = await keyOf(name); return { gameKey: k, wiki: await wikiOf(k, name) }; },
   });
   const v = r.visual;
+  // Reuse the verified illustration already paid for by this visual. Do
+  // not trust a client guide hint, a location photo, or an arbitrary label.
+  const art=checkedArt.get(v);
+  if(!P && art && v.kind==='picture' && v.page && v.actionItem && r.game===o.game &&
+      focusItem(o.focus?.actions[0]||'',[{name:v.actionItem}]) &&
+      (art.box || itemName(v.page.title)===itemName(v.actionItem))) {
+    const key=(await deps.guideKeyFor(o.game).catch(()=>null)) || baseGameKey(o.game);
+    if(key && key===gameKey)await saveArtwork(key,v.actionItem,v.url,v.page,art,true,{fromVisual:true}).catch(()=>undefined);
+  }
   // A picture from the web (not one of the game's known wikis): its site is remembered for the game.
   if (v.kind === 'picture' && !r.cached && (v as any).page?.site && !/^(Fextralife|Fandom)$/.test((v as any).page.site)) {
     const w = await wikiOf(gameKey).catch(() => null);
@@ -346,6 +358,21 @@ export async function visualEvent(type: 'played' | 'opened' | 'wrong', refId: st
     // Every saved key showing that same visual loses it; the next asker gets a fresh look without it.
     const field = d.visual.kind === 'video' ? 'visual.videoId' : 'visual.url';
     const same = await col.where(field, '==', id).limit(50).get();
+    // Visual reports also take down the corresponding shared thumbnail.
+    // An unrelated/curated card with the same name stays untouched.
+    if(!P && d.visual.kind==='picture'){
+      const refs=new Map<string,ReturnType<ReturnType<typeof getFirestore>['doc']>>();
+      for(const doc of same.docs) {
+        const name=doc.get('visual.actionItem'), key=String(doc.get('key')||'').split('|')[0];
+        if(typeof name!=='string' || !/^[a-z0-9-]+$/.test(key))continue;
+        const ref=getFirestore().collection('gameRecords').doc(key).collection('cards').doc(profileId(name));
+        refs.set(ref.path,ref);
+      }
+      if(refs.size)await getFirestore().runTransaction(async tx=>{
+        const cards=await tx.getAll(...refs.values());
+        for(const c of cards)if(c.get('visualUrl')===id)tx.update(c.ref,{picHidden:true});
+      }).catch(()=>{});
+    }
     const batch = getFirestore().batch();
     for (const doc of same.docs) batch.set(doc.ref, { visual: { kind: 'none', why: 'marked not right' }, at: 0, wrongVotes: 0, excluded: FieldValue.arrayUnion(id) }, { merge: true });
     await batch.commit();

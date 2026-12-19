@@ -11,6 +11,7 @@
  */
 import crypto from 'crypto';
 import { profileId } from '../../itemLibrary';
+import { checkedArt, renderArtwork } from '../../itemArtwork';
 import sharp from 'sharp';
 import { db, gemini, arg } from './common';
 import { RECORDS } from './recordsImport';
@@ -62,7 +63,7 @@ const knownHost = (w: CardWikis | null, site: string) => !!w && [w.fextralife, w
  */
 export async function cardFor(key: string, game: string, wiki: CardWikis | null, r: GameRecord, cost: Cost, cited?: { url: string; title: string; site: string } | null): Promise<{ page: boolean; pic: boolean }> {
   // Don't pay to research a picture we already checked, or replace a moderator's decision.
-  if (key === 'baldur-s-gate-3' && r.type === 'item' && !['spell','progression'].includes(String(r.fields?.kind))) {
+  if (r.type === 'item' && r.fields?.kind!=='spell') {
     const shared = (await RECORDS().doc(key).collection('cards').doc(profileId(r.name)).get()).data();
     if (shared?.pic || shared?.picHidden) return {page:!!shared.page,pic:!!shared.pic && !shared.picHidden};
   }
@@ -75,10 +76,16 @@ export async function cardFor(key: string, game: string, wiki: CardWikis | null,
   const near = pickup ? [r.placeName, r.fields.where].filter(Boolean).join(', ').slice(0, 180) : '';
   const pic = await wikiPicture(gemini() as any, cost, wiki || { fextralife: '', fandom: '' }, game, `Show me ${r.name}`, r.name, steps, pickup, true, true, near);
   const page = pic?.page || (wiki ? await wikiPage(wiki, r.name).catch(() => null) : null) || cited || null;
-  const hash = pic ? await keep(pic.url, pic.page.url) : null;
+  const art=pic && checkedArt.get(pic);
+  const rendered=art && await renderArtwork(art).catch(()=>undefined);
+  if(rendered) {
+    const {pic:id,...image}=rendered;
+    await db().collection('wikiPics').doc(id).set({...image,src:pic.url,page:page.url,at:Date.now()});
+  }
+  const hash = rendered?.pic || (pic ? await keep(pic.url, pic.page.url) : null);
   // A good picture from the web: its site is remembered for this game (a wiki joins the game's wikis).
   if (hash && pic && !knownHost(wiki, pic.page.site)) await rememberPictureSite(key, pic.page.site).catch(() => {});
-  await RECORDS().doc(key).collection('cards').doc(r.id).set({ name:r.name, assetKind:pic?.assetKind==='icon'?'icon':'scene', place: r.place, page: page || null, pic: hash, what: pic?.alt || '', at: Date.now() }, {merge:true});
+  await RECORDS().doc(key).collection('cards').doc(r.id).set({ name:r.name, assetKind:rendered?'icon':'scene', place: r.place, page: page || null, pic: hash, what: pic?.alt || '', at: Date.now() }, {merge:true});
   return { page: !!page, pic: !!hash };
 }
 

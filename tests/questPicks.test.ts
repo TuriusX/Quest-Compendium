@@ -1,13 +1,75 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAreaPicks, type PickItem } from '../questPicks';
-import { enrichPick, profileId } from '../itemLibrary';
+import { cardProfile, enrichPick, lookupNames, profileId, verifiedIcon } from '../itemLibrary';
+import { itemPictures, pickupBox } from '../itemPictures';
+import { renderArtwork, saveArtwork } from '../itemArtwork';
+import sharp from 'sharp';
 import { parseWorth } from '../scripts/guides/worthIt';
 import { applyWorth } from '../scripts/guides/records';
 import { exactIcon } from '../scripts/guides/itemIcons';
 import { partitionPicks, pickText } from '../src/logMarks';
 
 const base = { key: 'baldur-s-gate-3', slug: 'hollow', place: 'The Hollow', guide: [] as PickItem[], ranked: [] as PickItem[] };
+
+test('old inventory icons require exact identity and positive evidence, even in other games',()=>{
+  const name='Memory Stone',pic='a'.repeat(24),row={rid:'source',name};
+  const old={pic,page:{title:name,url:'https://example.org/stone',site:'Wiki'},what:'The official in-game icon of the Memory Stone item.'};
+  assert.ok(lookupNames('memory stone').includes(name));
+  assert.ok(lookupNames("HUNTER'S BOW").includes('Hunter’s Bow'));
+  assert.ok(!lookupNames('Stone [1]').includes('Stone'));
+  const source=cardProfile(row,old);
+  assert.equal(verifiedIcon(name,[source])?.pic,'/api/wiki-pic/'+pic);
+  const plain={...old,what:'A dark stone.'};
+  assert.equal(cardProfile(row,plain,'https://example.org/Icon_item_Memory_Stone.png/revision/latest').icon,true);
+  assert.equal(cardProfile(row,plain,'https://example.org/map_icon_Memory_Stone.png').icon,false);
+  assert.equal(cardProfile(row,plain,'https://example.org/Icon_item_Memory_Stone_2.png').icon,false);
+  for(const card of [{...old,assetKind:'scene'},{...old,what:'A marker icon on a map'},
+    {...old,page:{...old.page,title:name+' +1'}},{...old,name:'Tablet'},{...old,picHidden:true}]){
+    assert.equal(verifiedIcon(name,[cardProfile(row,card)]),undefined);
+  }
+  const shared=cardProfile({name,rid:profileId(name)},{name,assetKind:'icon',pic,page:old.page});
+  const alias={name:'Checkin Key',rid:profileId('Check-in Key')};
+  const original={name:'Check-in Key',assetKind:'icon',pic,page:old.page,aliases:['checkin key']};
+  assert.equal(verifiedIcon(alias.name,[cardProfile(alias,original)])?.rid,alias.rid);
+  assert.equal(verifiedIcon(alias.name,[cardProfile(alias,{...original,aliases:[]})]),undefined);
+  assert.equal(verifiedIcon(alias.name,[cardProfile(alias,{...original,picHidden:true})]),undefined);
+  const pick={name,id:'here',kind:'progression'};
+  assert.equal(enrichPick(pick,'any','area',name,[shared]).card?.rid,shared.rid);
+  assert.equal(enrichPick(pick,'any','area',name,[shared,{...row,disputed:true}]).card,undefined);
+  assert.equal(enrichPick({...pick,kind:'gear'},'any','area',name,[{...source,icon:false}]).card,undefined);
+});
+
+test('item candidates find small icons and lazy galleries without changing map selection',()=>{
+  const root='https://example.org/',html='<img alt="Silver Key" src="/site-icon.png">'+
+    '<img alt="Box cutter outside" src="data:image/svg+xml,..." data-src="/029-Boxcutter.webp">'+
+    '<img alt="Check-in Key in the freezer" data-src="/028-Checkin-Key.webp">'+
+    "<img width='80' data-lazy-src='/silver_key_icon.png' alt='Silver Key'>"+
+    '<img src="/other.png"><figcaption>銀の鍵</figcaption><img src="/junk" alt="Badge">';
+  assert.equal(itemPictures(html,'Boxcutter',root)[0],root+'029-Boxcutter.webp');
+  assert.equal(itemPictures(html,'check-in key',root)[0],root+'028-Checkin-Key.webp');
+  assert.deepEqual(itemPictures(html,'Silver Key',root),[root+'silver_key_icon.png']);
+  assert.equal(itemPictures(html,'銀の鍵',root)[0],root+'other.png');
+  assert.deepEqual(itemPictures(html,'Other Weapon',root),[]);
+});
+
+test('extract only a verified item illustration, with its source, outside the game world',async()=>{
+  const b=[364,461,446,540],box=pickupBox('Check-in Key','CHECKIN KEY',b);
+  assert.ok(box);
+  for(const bad of [[0,0,1000,1000],[90,50,3,4],[-5,40,80,150],[5,8,9,15],null])
+    assert.equal(pickupBox('Key','Key',bad),undefined);
+  assert.equal(pickupBox('Key','Key +1',b),undefined);
+  assert.equal(pickupBox('Key','Other Key',b),undefined);
+  const bytes=await sharp({create:{width:1920,height:1080,channels:3,background:'#123456'}}).png().toBuffer();
+  const rendered=await renderArtwork({bytes,box});
+  const info=await sharp(Buffer.from(rendered!.data,'base64')).metadata();
+  assert.equal(info.format,'webp');
+  assert.ok(info.width!<220 && info.height!<150);
+  const page={site:'Example',title:'Guide',url:'https://example.org/guide'};
+  const card=await saveArtwork('example','Check-in Key','https://example.org/key.png',page,{bytes,box},false);
+  assert.equal(card?.pic,rendered?.pic);
+  assert.equal(card?.page.site,page.site);
+});
 
 test('progression pickups take item slots, carry their purpose and stay specific to the room', () => {
   const lines = [
@@ -79,9 +141,9 @@ test('Three picks, pins first, separate reversible lists, no assumption about ol
 
 test('A shared equipment profile never imports the other pickup or its status', () => {
   const g = {id:'here',name:'Hunter’s Bow',where:'Local merchant',lockout:'Buy today',missable:true};
-  const profile = {name:"Hunter's Bow",rid:'other.pickup',pic:'abcd',effect:'+1 to hit',fit:'Use on an archer.',where:'Another city'};
+  const profile = {name:"Hunter's Bow",rid:'other.pickup',pic:'a'.repeat(24),icon:true,page:{site:'Wiki',title:g.name,url:'https://example.org/bow'},effect:'+1 to hit',fit:'Use on an archer.',where:'Another city'};
   const item = enrichPick(g,'a','market',g.name,[profile]);
-  assert.equal(item.card?.pic,'/api/wiki-pic/abcd');
+  assert.equal(item.card?.pic,'/api/wiki-pic/'+profile.pic);
   assert.equal(item.card?.rid,profile.rid);
   assert.equal(item.where,g.where);
   assert.equal(item.lockout,g.lockout);
@@ -98,11 +160,11 @@ test('A shared equipment profile never imports the other pickup or its status', 
 test('The seven Hollow pickups explain the item before the route and keep their IDs', () => {
   for (const name of ["Hellrider's Pride","Corellon's Grace","Gloves of Missile Snaring","Ring of Flinging","Rain Dancer","Dragon's Grasp","Safeguard Shield"]) {
     const g = {name,id:'x3'};
-    const shared = {name,rid:profileId(name),pic:'fedc'};
+    const shared = {name,rid:profileId(name),pic:'b'.repeat(32),icon:true,page:{site:'Wiki',title:name,url:'https://example.org/item'}};
     const item = enrichPick(g,base.key,'hollow',name,[shared]);
     assert.ok(item.effect && item.fit && item.where && item.how && item.lockout && item.slot,name);
     assert.ok(item.why?.includes(item.fit));
-    assert.equal(item.card?.pic,'/api/wiki-pic/fedc');
+    assert.equal(item.card?.pic,'/api/wiki-pic/'+shared.pic);
     assert.equal(enrichPick(g,base.key,'other',name,[shared]).where,undefined);
     assert.equal(enrichPick(g,'other','hollow',name,[]).effect,undefined);
     assert.equal(enrichPick(g,base.key,'hollow',name,[{...shared,picHidden:true},{name,rid:'older',pic:'def'}]).card?.pic,undefined);

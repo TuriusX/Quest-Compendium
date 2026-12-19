@@ -33,7 +33,7 @@ const UpdateRequiredModal = React.lazy(() => import('./components/UpdateRequired
 const BetaFeedbackModal = React.lazy(() => import('./components/BetaFeedbackModal').then(module => ({ default: module.BetaFeedbackModal })));
 import { db } from './lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
-import { actionContext, actionGear, actionVisual, type ActionContext } from './questAction';
+import { actionContext, actionGear, actionVisual, besideVideo, type ActionContext } from './questAction';
 import { useStepIcon } from './useStepIcon';
 import { getApiBaseUrl, DEFAULT_CLOUD_URL } from './utils/api';
 import { markAsked } from './utils/newVersionReload';
@@ -4381,6 +4381,12 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     activeTab?.activeSteamGame?.name || activeGame?.name || activeTab?.name || '',
     Number(activeTab?.activeSteamGame?.appId || activeGame?.appId)||0,actionStep?.pick,worthHere.worth?.gear,loadStepIcon);
   const currentGear=actionGear(actionStep,worthHere.worth?.gear || [],actionIcon?.card);
+  const focusedItem=logView?.now && currentGear.length ? (
+        <LogFacts key={logView.now.id} focusStep={actionStep?.text || logView.now.text+' '+(logView.now.detail||'')}
+          scope={activeTab?.id} play={ptId} facts={{slug:worthHere.slug || 'action',worth:{gear:currentGear,people:[],todo:[],quests:[]}}}
+          game={activeGame?.name || activeTab?.name || ''} gameKey={worthHere.key || actionIcon?.key || ''} done={worthHere.done}
+          onRemove={(id,text)=>removeLog({id,text})}/>
+      ) : null;
   // Without the docked log there's nothing to fold down to: the chat comes back.
   useEffect(() => { if (!dockedLogOpen && chatHidden) setChatHidden(false); }, [dockedLogOpen, chatHidden]);
   const logKeys = formatShortcut(settings.questLogShortcut || 'CmdOrCtrl+Shift+L');
@@ -4448,18 +4454,15 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           void sendVisualEvent('drawnWrong');
           updateMessageById(msg.id,m=>({...m,drawnHidden:true}));
         }}/>;
-        if (media?.kind==='visual' && visual) return <VisualCard key={now.id} visual={visual} compact onEvent={type=>{
+        if (media?.kind==='visual' && visual) return <>
+          {visual.kind==='video' && besideVideo(actionStep,currentGear) && focusedItem}
+          <VisualCard key={now.id} visual={visual} compact onEvent={type=>{
           void sendVisualEvent(type,msg.visualRef);
           if (type==='wrong') updateMessageById(msg.id,m=>({...m,visualHidden:true}));
-        }}/>;
+        }}/></>;
         return null;
       })()}
-      focusItem={logView.now && currentGear.length ? (
-        <LogFacts key={logView.now.id} focusStep={logView.now.text+' '+(logView.now.detail||'')}
-          scope={activeTab?.id} play={ptId} facts={{slug:worthHere.slug || 'action',worth:{gear:currentGear,people:[],todo:[],quests:[]}}}
-          game={activeGame?.name || activeTab?.name || ''} gameKey={worthHere.key || actionIcon?.key || ''} done={worthHere.done}
-          onRemove={(id,text)=>removeLog({id,text})}/>
-      ) : null}
+      focusItem={focusedItem}
       facts={(() => {
         // The area's database sections (item 30; any game, guide or not, from Nov 15 2026: hooks/useWorthHere), only
         // beside what the log already shows. Being found: one quiet line.

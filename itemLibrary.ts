@@ -12,6 +12,55 @@ export type ItemProfile = {
   page?: { title: string; url: string; site: string };
 };
 
+// Before assetKind, cardFor stored the result of the same vision check in
+// "what". Require explicit icon evidence AND the exact article title.
+// A square image, a common noun or a title by itself proves nothing.
+export function cardProfile(row:ItemProfile, card?:{
+  name?: string; assetKind?: string; what?: string; pic?: string; picHidden?: boolean;
+  page?: ItemProfile['page']; slot?:string; rarity?:string; uuid?:string; aliases?:string[];
+}, src?:string): ItemProfile {
+  if(!card) return row;
+  const name=itemName(row.name);
+  const base={...row,picHidden:!!card.picHidden};
+  // An explicitly reviewed alternate spelling shares the original report
+  // ID. Never guess aliases by dropping hyphens or other punctuation.
+  if(card.name && itemName(card.name)!==name && !(row.rid===profileId(card.name) &&
+    Array.isArray(card.aliases) && card.aliases.includes(name))) return base;
+  const shared=row.rid===profileId(name);
+  const title=itemName(card.page?.title || '').replace(/\s+[-|–]\s+(?:bg3\.wiki|[^ |]+ wiki)$/i,'');
+  const description=String(card.what || '');
+  const legacy=!card.assetKind && title===name && (
+    // Older exact article imports stored a wiki UUID instead of a caption.
+    (shared && !!card.name && !!card.uuid && card.page?.site==='bg3.wiki') ||
+    (!shared && (/\b(?:icon|inventory sprite|(?:item|weapon) render)\b/i.test(description) || namedIconFile(name,src)) &&
+      !/\b(?:not|no|map|marker|prompt|scene|location|screenshot|menu|dialog|interface|list|icons|hud|equipped)\b/i.test(description))
+  );
+  const icon=legacy || (card.assetKind==='icon' && !!card.name);
+  return {...base,icon,pic:card.pic,page:card.page,slot:card.slot,rarity:card.rarity || row.rarity};
+}
+
+// Some old captions just name the item. A file explicitly tagged as an
+// inventory icon can supply the missing evidence, never a random PNG.
+function namedIconFile(name:string,src?:string) {
+  if(!src)return false;
+  try {
+    const url=new URL(src);
+    const file=itemName(decodeURIComponent(url.pathname.split('/revision/')[0].split('/').pop() || ''));
+    if(url.protocol!=='https:' || !/(^|[_-])icon[_-]/.test(file) || /map|stat_|damage|skill_|location|screen/.test(file))return false;
+    return file.replace(/\.(?:png|webp)$/,'').replace(/_/g,' ').endsWith(' '+name);
+  } catch {return false;}
+}
+
+// Firestore strings are case-sensitive. Only request spellings which are
+// identical after normalization. Hyphens, numbers and upgrade suffixes stay.
+export function lookupNames(name:string) {
+  const key=itemName(name);
+  const caps=key.replace(/(^|[\s-])(\p{L})/gu,(_,space,letter)=>space+letter.toUpperCase());
+  const title=caps.replace(/ (Of|In|The|And|For|To|At|On|A) /g,s=>s.toLowerCase());
+  return [...new Set([name,key,caps,title].flatMap(s=>[s,s.replace(/'/g,'’'),s.replace(/[‘’]/g,"'")]))]
+    .filter(n=>itemName(n)===key);
+}
+
 // Generic keys often share a name. If the library disagrees about the
 // image or the player has reported it, do not guess which icon to reuse.
 export function verifiedIcon(name:string, candidates:ItemProfile[]) {
@@ -66,7 +115,7 @@ export function enrichPick(g: PickItem, key: string, slug: string, englishName: 
   // inventory icon may follow that same key to a second location.
   if (g.kind === 'progression') {
     if(g.card?.pic || g.card?.picHidden) return g;
-    const card=verifiedIcon(name,profiles.filter(p=>p.progression));
+    const card=verifiedIcon(name,profiles);
     return card ? {...g,card} : g;
   }
   if (g.kind === 'spell') return localized ? g : {...g,why:[g.effect || g.why,g.fit].filter(Boolean).join(' ') || undefined};
@@ -75,8 +124,8 @@ export function enrichPick(g: PickItem, key: string, slug: string, englishName: 
   const shared = matches.find(p => p.rid === profileId(name));
   // Keep the actual picture's report ID. Never fall back around a takedown.
   const hidden = local?.picHidden || shared?.picHidden;
-  const source = !hidden && !local?.pic && (shared?.pic ? shared : matches.find(p => p.pic && !p.picHidden && !matches.some(other=>other.pic===p.pic && other.picHidden)));
-  const card = hidden ? {...local,pic:undefined,picHidden:true} : source ? {rid:source.rid, page:source.page, pic:`/api/wiki-pic/${source.pic}`}
+  const source = !hidden && !local?.pic && verifiedIcon(name,profiles);
+  const card = hidden ? {...local,pic:undefined,picHidden:true} : source ? source
     : local || (shared?.page ? {rid:shared.rid, page:shared.page} : undefined);
   if (localized) return {...g,card};
   const checked = key === 'baldur-s-gate-3' ? bg3.get(name) : undefined;

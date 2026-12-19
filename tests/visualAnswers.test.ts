@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import { shortCount, pickStart, visualKeys, mapStore, visualFor, visualId, sameGameName, RULES_V, linksInText, wherePictures, secondSearch, YouTubeQuotaOut } from "../visualAnswer";
 import { statKind, pacificDay, visualStatsLine, isStandInQuestion } from "../visualServer";
+import { wikiPicture } from "../visualAnswer";
+import { checkedArt } from "../itemArtwork";
+import sharp from 'sharp';
 
 let passed = 0;
 async function test(name: string, fn: () => void | Promise<void>) {
@@ -11,6 +14,29 @@ async function test(name: string, fn: () => void | Promise<void>) {
 
 // A stand-in model: replies with the next JSON in the list (no AI is called).
 const fakeAi = (...replies: any[]) => ({ calls: 0, models: { generateContent: async function (this: any) { return { text: JSON.stringify(replies.shift() ?? {}) }; } } });
+
+await test("a game with no wiki can recover isolated art from a named gallery, never a map or wrong label",async()=>{
+  const old=globalThis.fetch,article="https://example.org/article";
+  const bytes=await sharp({create:{width:720,height:450,channels:3,background:'black'}}).png().toBuffer();
+  const calls:string[]=[];
+  try {
+    globalThis.fetch=async url=>{
+      calls.push(String(url));
+      if(String(url)===article)return new Response('<img src="/map.jpg"><img data-src="/key.webp" alt="Check-in Key">');
+      assert.equal(String(url),"https://example.org/key.webp");
+      return new Response(new Uint8Array(bytes));
+    };
+    const run=(label:string,what='The item prompt')=>wikiPicture(fakeAi({page:article},
+      {ok:true,confidence:'high',assetKind:'scene',itemBox:[300,440,450,550],label,what}),
+      {d:0},{},'Example','Find the key','Check-in Key',[],true,true,true,'Store');
+    const pic=await run('CHECKIN KEY');
+    assert.ok(checkedArt.get(pic)?.box);
+    assert.equal(JSON.stringify(pic).includes('bytes'),false);
+    assert.deepEqual(calls,[article,"https://example.org/key.webp"]);
+    assert.equal(await run('Another Key'),null);
+    assert.equal(checkedArt.has(await run('CHECKIN KEY','A map')),false);
+  } finally {globalThis.fetch=old;}
+});
 
 await test("source-quality numbers for the ranking prompt are short (owner, Nov 14 2026: no cheese filter; best match wins)", () => {
   assert.equal(shortCount(1234567), "1.2M");

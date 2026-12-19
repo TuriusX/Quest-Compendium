@@ -6,7 +6,7 @@ import {accountPick,backedPicks} from '../actionPicks';
 import {verifiedIcon,enrichPick} from '../itemLibrary';
 import {buildLogView,isCuriosityQuestion,isNowQuestion} from '../src/utils/questLogView';
 import {cleanFocus,chapterExcerpt,verifiedStarts} from '../visualSteps';
-import { actionContext, actionGear, actionVisual, asksForAction, beforeChoice } from '../src/questAction';
+import { actionContext, actionGear, actionVisual, besideVideo, asksForAction, beforeChoice } from '../src/questAction';
 const tasks=[
   {kind:'step',text:'Pick up the Check-in Key',pick:{name:'Check-in Key',kind:'progression' as const}},
   {kind:'warning',text:'Watch the charging enemy'},
@@ -122,3 +122,8 @@ test('late chapters reach ranking but unverified or duplicate offsets never reac
   assert.equal(cleanFocus({actions:[],place:'old'}),undefined);
   assert.equal(cleanFocus({...context,completed:Array(10).fill('x')})?.completed.length,3);
 });
+
+assert.equal(besideVideo(tasks[2],[real]),true);
+assert.equal(besideVideo(tasks[0],[real]),false);
+assert.equal(besideVideo(tasks[2],[{...real,card:{...real.card,picHidden:true}}]),false);
+assert.equal(besideVideo(tasks[2],earlier),false);

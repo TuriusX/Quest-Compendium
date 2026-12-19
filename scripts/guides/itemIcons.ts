@@ -47,7 +47,7 @@ export async function storeIcon(name:string, apply=true) {
     const batch=db().batch();
     batch.set(db().collection('wikiPics').doc(result.card.pic),{...result.image,at:Date.now()});
     // A concurrent run or a moderator always wins. Never reset reports.
-    batch.create(db().collection('gameRecords').doc(key).collection('cards').doc(profileId(name)),{...result.card,at:Date.now()});
+    batch.create(db().collection('gameRecords').doc(key).collection('cards').doc(profileId(name)),{...result.card,assetKind:'icon',at:Date.now()});
     await batch.commit();
   }
   return result.card;

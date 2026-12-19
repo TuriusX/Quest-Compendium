@@ -4,6 +4,16 @@ import { BookOpen, ExternalLink, ThumbsDown, X } from 'lucide-react';
 import { useLocale, useT } from '../i18n';
 import { getApiBaseUrl } from '../utils/api';
 
+// A transient connection failure must not permanently hide this item.
+// Only retry the app's public, immutable picture route, once per image.
+export function ItemImage({src,onFail,className}:{src:string;onFail:()=>void;className?:string}) {
+  const [retried,setRetried]=useState(false);
+  return <img src={retried ? src+'?retry=1' : src} alt="" className={className} onError={()=>{
+    if(!retried && /\/api\/wiki-pic\/[a-f0-9]{24,40}$/.test(src))setRetried(true);
+    else onFail();
+  }}/>;
+}
+
 /**
  * An item's card (owner, Nov 15 2026; roadmap item 30, step 2), beside the quest log, over the conversation: its
  * picture (a wiki picture checked to show the item, copied to our server; itemCards.ts), its rarity in loot colors,
@@ -49,7 +59,7 @@ export function ItemCard({ item, anchor, doc, gameKey, color, onClose, onEnter, 
     ro.observe(el);
     view.addEventListener('resize', place);
     return () => { ro.disconnect(); view.removeEventListener('resize', place); };
-  }, [anchor, item.id, picGone]);
+  }, [anchor, item.id, item.card?.pic, picGone]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     view.addEventListener('keydown', key);
@@ -73,7 +83,7 @@ export function ItemCard({ item, anchor, doc, gameKey, color, onClose, onEnter, 
       className="fixed z-[90] w-[300px] max-w-[calc(100vw-16px)] max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-white/[0.12] bg-[#14151e] shadow-[0_12px_40px_rgba(0,0,0,0.55)] animate-in fade-in zoom-in-95 duration-100">
       <div className="px-3.5 pt-3 pb-2.5 flex flex-col gap-2.5">
         <div className="flex items-start gap-2.5">
-          {pic && <img src={pic} alt="" onError={() => setPicGone(true)} className="w-[88px] h-[88px] shrink-0 rounded-xl border border-white/10 object-contain bg-gradient-to-b from-[#322e48] to-[#100f1b]" />}
+          {pic && <ItemImage key={pic} src={pic} onFail={() => setPicGone(true)} className="w-[88px] h-[88px] shrink-0 rounded-xl border border-white/10 object-contain bg-gradient-to-b from-[#322e48] to-[#100f1b]" />}
           <div className="min-w-0 flex-1 self-center">
             <div className="text-[16px] font-bold leading-tight text-white">{item.name}</div>
             {(item.rarity || item.slot || item.kind) && (

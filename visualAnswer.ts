@@ -23,6 +23,8 @@ import sharp from 'sharp';
 import { estimateCost, SEARCH_DOLLARS } from './usage';
 import { countUncounted } from './searchGuard';
 import { fextralifeImage, pagePicture } from './scripts/guides/suggestImages';
+import { itemPictures, matchesPickupLabel, pickupBox } from './itemPictures';
+import { checkedArt } from './itemArtwork';
 
 export type VisualKind = 'video' | 'picture' | 'none';
 import {chapterExcerpt,focusPrompt,verifiedStarts} from './visualSteps';
@@ -424,7 +426,7 @@ async function articleOf(w: MoreWiki, title: string): Promise<{ url: string; tit
 /** A wiki article's main picture (its og:image), never a logo. */
 async function mediaWikiImage(w: MoreWiki, title: string) {
   const a = await articleOf(w, title);
-  const pic = a ? pagePicture(a.html, title, a.url) : '';
+  const pic = a ? itemPictures(a.html,title,a.url,1)[0] || pagePicture(a.html, title, a.url) : '';
   return a && pic && !/wiki\.png|site-logo/i.test(pic) ? { url: pic, page: a.url, title: a.title } : null;
 }
 
@@ -434,14 +436,17 @@ async function fandomImage(domain: string, title: string) {
   return pick(await api(`action=query&prop=pageimages&piprop=original&redirects=1&titles=${encodeURIComponent(title)}`));
 }
 
-async function jpegOf(url: string, minWidth = 200): Promise<string | null> {
+async function jpegOf(url: string, minWidth = 200) {
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'follow' });
-    if (!r.ok) return null;
+    const r = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'follow',signal:AbortSignal.timeout(8000) });
+    if (!r.ok || Number(r.headers.get('content-length'))>10000000) return null;
     const buf = Buffer.from(await r.arrayBuffer());
-    const m = await sharp(buf).metadata();
+    if(buf.length>10000000)return null;
+    const source=sharp(buf,{limitInputPixels:4096**2});
+    const m = await source.metadata();
     if (!m.width || m.width < minWidth) return null;
-    return (await sharp(buf).flatten({ background: '#1a1a1a' }).resize({ width: 768, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer()).toString('base64');
+    const jpeg=await source.flatten({ background: '#1a1a1a' }).resize({ width: 768, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+    return {bytes:buf,data:jpeg.toString('base64')};
   } catch { return null; }
 }
 
@@ -498,7 +503,9 @@ export function wherePictures(html: string, subject: string, base: string, n = 3
     const w = Number((t.match(/\swidth="(\d+)"/) || [])[1] || 0);
     if (!/^https:\/\//.test(u) || junk.test(u) || (w && w < 300) || seen.has(u)) return;
     seen.add(u);
-    const said = `${(t.match(/\salt="([^"]*)"/) || [])[1] || ''} ${decodeURIComponent(u.split('?')[0].split('/').pop() || '')}`.toLowerCase();
+    let file='';
+    try {file=decodeURIComponent(u.split('?')[0].split('/').pop() || '');} catch {return;}
+    const said = ((t.match(/\salt="([^"]*)"/) || [])[1] || '').toLowerCase()+' '+file.toLowerCase();
     const s = (words.length && words.every((x) => said.includes(x)) ? 2 : 0) + (/map|location|where|spot|found/.test(said) ? 1 : 0);
     found.push({ u, s, i });
   });
@@ -536,7 +543,10 @@ async function webTries(ai: Gen, cost: Cost, game: string, subject: string, step
       const title = ((html.match(/<meta property="og:title" content="([^"]+)"/) || html.match(/<title>([^<]+)<\/title>/) || [])[1] || subject)
         .replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim().slice(0, 120);
       pagesOut?.push({ url: r.url || page, title, site: siteOf(r.url || page) });
-      const urls = where ? wherePictures(html, subject, r.url || page) : [pagePicture(html, subject, r.url || page)].filter(Boolean);
+      const base=r.url || page;
+      const named=where && !where.pickup ? [] : itemPictures(html,subject,base);
+      const fallback=where ? wherePictures(html,subject,base) : [pagePicture(html,subject,base)];
+      const urls=[...new Set([...named,...fallback])].filter(Boolean).slice(0,where ? 3 : 1);
       for (const url of urls) out.push({ url, page: r.url || page, title, site: siteOf(r.url || page) });
     }
     steps.push(`web: ${pages.length} page(s), ${out.length} picture(s) for "${subject}"${where ? ' (where)' : ''}${pages.length ? ` [${pages.map(siteOf).join(', ')}]` : ''}`);
@@ -582,7 +592,7 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
     const prompt =
       `This is the picture from the page "${t.title}" (${t.site}) about the video game "${game}". A player asked: "${question}".\n` +
       (pickup
-        ? `Does this show the actual in-game item "${subject}", or its exact pickup in ${near || 'the named area'} with a legible matching interaction prompt? Reject maps, other rooms, generic scenery, logos, other items and illustrations. Reply with JSON only: `
+        ? `Does this show the actual in-game item "${subject}", its inventory artwork, or its exact pickup in ${near || 'the named area'} with a legible matching interaction prompt? Reject maps, other rooms, generic scenery, logos, other items and fan art. Reply with JSON only: `
         : where
         ? `They asked WHERE it is. Does it clearly show where "${subject}" is (an in-game map marking its spot, or the ` +
           'spot itself in the game), or "' + subject + '" itself as it looks in the game? Not a logo, concept sketch, ' +
@@ -590,11 +600,19 @@ export async function wikiPicture(ai: Gen, cost: Cost, src: { fextralife?: strin
           'its spot, "spot" for the place in the game where it is, "item" for only the thing itself, like an icon): '
         : `Does it clearly show "${subject}" itself, as it looks in the game, so the player would recognise it? Not a map, ` +
           'logo, stat or damage icon, concept sketch, collage, AI-generated art, real-world photo or a different thing. Reply with JSON only: ') +
-      '{"ok": true | false, "confidence": "high" | "medium" | "low", "assetKind":"icon only for a standalone inventory icon or isolated item, otherwise scene", "what": "what it shows, one short sentence"}';
-    const j = await ask(ai, cost, [{ inlineData: { mimeType: 'image/jpeg', data: jpeg } }, { text: prompt }], 200, 'visual-picture');
+      '{"ok": true | false, "confidence": "high" | "medium" | "low", "assetKind":"icon only for standalone item art, otherwise scene", "what": "what it shows, one short sentence"}' +
+      (icon ? ' For a pickup or inventory prompt with one isolated item illustration, use scene and include "label" (the visible item name verbatim) and "itemBox" [top,left,bottom,right] from 0 to 1000 tightly around just that illustration. Omit both for gameplay scenery, equipped objects, unclear labels or multiple objects. Reject different games, different variants and upgrades.' : '');
+    const j = await ask(ai, cost, [{ inlineData: { mimeType: 'image/jpeg', data: jpeg.data } }, { text: prompt }], 200, 'visual-picture');
     steps.push(`check ${t.site}: ${j?.ok ? 'yes' : 'no'} (${j?.confidence || '?'})${where && j?.shows ? ` [${j.shows}]` : ''} ${j?.what || ''}`);
     if (j?.ok === true && j?.confidence === 'high') {
       const pic = { assetKind: j.assetKind==='icon' && !['map','spot'].includes(j.shows) ? 'icon' : 'scene', kind: 'picture' as const, source: 'wiki' as const, url: t.url, alt: String(j.what || subject), credit: `${t.site}: ${t.title}`, link: t.page, page: { url: t.page, title: t.title, site: t.site }, why: String(j.what || ''), ...(/\bmap\b/i.test(String(j.what || '')) ? { map: true } : {}) };
+      if(icon && (pic.map || j.shows==='map'))continue;
+      if(icon && j.shows!=='spot') {
+        const box=pickupBox(subject,j.label,j.itemBox);
+        if(j.label && !matchesPickupLabel(subject,j.label))continue;
+        if(box || (pic.assetKind==='icon' && !j.itemBox && !j.label))checkedArt.set(pic,{bytes:jpeg.bytes,box});
+        else pic.assetKind='scene';
+      }
       // A where-question: a map marking the spot beats the spot itself, which beats the thing alone (an icon), so the
       // rest are looked at for a better one (the first of the best kind is kept).
       if (!where || pickup) return { pic, rank: 3 };

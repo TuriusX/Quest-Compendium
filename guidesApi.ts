@@ -11,7 +11,8 @@
  *   add ?lang=pt (es, pt, de, fr, ru, ja, ko, zh) to get a translated guide where one exists (English otherwise)
  */
 import { reviewedItems } from './guideErrata';
-import { enrichPick, itemName, profileId, type ItemProfile } from './itemLibrary';
+import { cardProfile, enrichPick, itemName, profileId, type ItemProfile } from './itemLibrary';
+import { resolveArtworkAliases } from './itemArtwork';
 import { asPickup } from './scripts/guides/progression';
 import { buildAreaPicks, type PickItem } from './questPicks';
 import type { Express } from 'express';
@@ -655,15 +656,14 @@ async function libraryFor(key: string, names: string[]): Promise<ItemProfile[]> 
       return [{rid:d.id, name:String(r.name), disputed:r.status==='disputed', progression:r.fields?.kind==='progression', effect:r.fields?.effect, fit:r.fields?.fit, rarity:r.fields?.rarity}];
     });
   });
-  const profiles = key === 'baldur-s-gate-3' ? unique.map(name => ({name,rid:profileId(name)})) : [];
+  const profiles = unique.map(name => ({name,rid:profileId(name)}));
   const wanted: ItemProfile[] = [...profiles,...candidates];
   if (!wanted.length) return [];
   const docs = await getFirestore().getAll(...wanted.map(p => ref.collection('cards').doc(p.rid)));
-  const data = new Map(docs.map(d => [d.id,d.data()]));
+  const data = await resolveArtworkAliases(docs);
   return wanted.map(p => {
     const card = data.get(p.rid);
-    if (!card || (card.name && itemName(card.name)!==itemName(p.name))) return p;
-    return {...p,icon:card.assetKind==='icon' && !!card.name,picHidden:!!card.picHidden,pic:card.pic,page:card.page,slot:card.slot,rarity:card.rarity || p.rarity};
+    return card ? cardProfile({...p,rid:card.id},card.data()) : p;
   });
 }
 
