@@ -782,7 +782,7 @@ async function main() {
         for (const f of facts) {
           if ((seen.get(f.subject.toLowerCase()) || 0) > 1) f.subject = `${f.subject} (${f.fact.split(/[,.;]/)[0].trim().slice(0, 30)})`.slice(0, 60);
         }
-        if (facts.length) saveGameFacts(game, facts, { searched: true, place: area.name, story: area.story, sources: usedSources.slice(0, 3) });
+        if (facts.length) saveGameFacts(game, facts, { evidence:'guide', searched: true, place: area.name, story: area.story, sources: usedSources.slice(0, 3) });
       }
     } catch (e: any) {
       if (String(e?.message).includes('search cap')) {

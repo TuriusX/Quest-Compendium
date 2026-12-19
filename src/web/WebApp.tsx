@@ -1,3 +1,5 @@
+import {useAskFocus} from '../components/AskFocus';
+import {collection,focusText} from '../utils/askFocus';
 /**
  * The new web app (owner, Nov 25 2026: "It is just the desktop app stuck on the web. We need to redesign it from scratch
  * and then maybe we can use that as a pilot for a mobile app"). Phone first: pick the game you're playing (any game on
@@ -52,6 +54,17 @@ import { parseAskLink } from './askLink';
 import { makeTurnSync, releaseRecording, retryOf } from './turnSync';
 
 const SITE = 'https://questcompendium.com';
+const screenHint:Record<string,string>={
+  en:'I can’t see your game from this browser. Tell me where you are or add a photo of your screen.',
+  es:'No puedo ver tu partida desde el navegador. Dime dónde estás o añade una foto de la pantalla.',
+  pt:'Não vejo seu jogo pelo navegador. Diga onde está ou envie uma foto da tela.',
+  fr:'Je ne vois pas votre jeu depuis le navigateur. Précisez où vous êtes ou ajoutez une photo de votre écran.',
+  de:'Im Browser sehe ich dein Spiel nicht. Nenne deinen Standort oder füge ein Foto des Bildschirms hinzu.',
+  ru:'Из браузера я не вижу игру. Укажите, где вы сейчас, или добавьте фото экрана.',
+  ja:'ブラウザからはゲーム画面が見えません。現在地を教えるか、画面の写真を追加してください。',
+  ko:'브라우저에서는 게임 화면을 볼 수 없어요. 현재 위치를 알려 주거나 화면 사진을 추가하세요.',
+  zh:'我无法从浏览器看到你的游戏。请告诉我你在哪里，或上传一张屏幕照片。'
+};
 const MD_PLUGINS = [remarkGfm];
 const Link = (p: any) => <a {...p} target="_blank" rel="noopener noreferrer" />;
 const norm = (s: string) => s.toLowerCase().replace(/[™®©:'’.\-]/g, '').replace(/\s+/g, ' ').trim();
@@ -581,22 +594,39 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
 
   const update = (id: string, patch: Partial<Turn>) => setState((s) => ({ ...s, turns: s.turns.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
 
-  const send = async (o: { question: string; quick?: QuickId; audio?: string; shot?: { full: string; thumb: string } | null; noChat?: boolean }) => {
-    if (busy) return;
+  const focus=useAskFocus(gameId(game),locale,shrink);
+  const submitting=useRef<symbol|null>(null);
+  const latest=state.turns.at(-1);
+  const canFollow=!!latest?.answer?.trim()&&!latest.problem&&!latest.chat&&!busy&&
+    (!collection(game.name,game.appId)||!!focus.selected&&latest.installment===focus.selected);
+  const send = async (o: { question: string; retry?:Turn; quick?: QuickId; audio?: string; shot?: { full: string; thumb: string } | null; noChat?: boolean }) => {
+    if (busy||submitting.current||!mounted.current) return;
+    const request=Symbol(); submitting.current=request;
+    try {
     stopReading();
     setTab('ask');
-    const pic = o.shot !== undefined ? o.shot : shot;
-    const image = pic?.full;
+    let pic = o.shot !== undefined ? o.shot : shot;
     const typed = !o.audio && !!o.question.trim();
-    const question = o.question.trim() || (image ? t('chat.defaultShotQ') : '');
+    const question = o.question.trim() || (pic ? t('chat.defaultShotQ') : '');
     if (!question && !o.audio) return;
+    const previous=o.retry&&state.turns[state.turns.findIndex(t=>t.id===o.retry!.id)-1];
+    const retryAfter=!!previous?.answer?.trim()&&!previous.problem&&!previous.chat&&previous.installment===o.retry?.installment;
+    const selection=await focus.choose({game:game.name, appId:game.appId, question, quick:o.quick,
+      retry:o.retry,
+      photo:!!pic, voice:!!o.audio, place:o.retry?.manualArea||state.place?.name, answered:o.retry?retryAfter:canFollow});
+    if(!selection||!mounted.current||deletedRef.current)return;
+    pic=selection.pic||pic;
+    const image=pic?.full;
+    const area=selection.area;
+    const requestPlace=area?{name:area,confirmed:true,checkedAt:Date.now()}:selection.fresh||selection.generalAdvice?undefined:state.place;
     markAsked();
     funnelStep('question');
     // A screenshot asked about without words: the heading says so; the server still gets the full instruction.
-    const turn: Turn = { id: `t${Date.now()}`, q: typed ? question : image ? 'About your screenshot' : question, at: Date.now(), ...(pic ? { thumb: pic.thumb, full: pic.full, hadShot: true } : {}), ...(o.audio ? { voice: true } : {}) };
-    const history = state.turns;
+    const turn: Turn = { quick:o.quick, manualArea:area, generalAdvice:selection.generalAdvice, installment:selection.installment, id: `t${Date.now()}`, q: typed ? question : image ? 'About your screenshot' : question, at: Date.now(), ...(pic ? { thumb: pic.thumb, full: pic.full, hadShot: true } : {}), ...(o.audio ? { voice: true } : {}) };
+    const history = state.turns.filter(t=>(!o.retry||o.quick!=='after'||t.at<o.retry.at)&&
+      (!selection.installment || (t.installment===selection.installment&&t.at>=selection.since!)));
     const askedAt = Date.now();
-    setState((s) => ({ ...s, turns: [...s.turns, turn] }));
+    setState((s) => ({ ...s, turns: [...s.turns.filter(t=>t.id!==o.retry?.id), turn] }));
     setText('');
     setShot(null);
     setBusy(true);
@@ -609,19 +639,22 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     let words = '';
     const r = await ask(who, {
       immersive: talkImmersive,
-      game, question: o.audio ? t('chat.voiceMessage') : question, image, audio: o.audio, quick: o.quick, history, talk: linesOfMessages(talk), place: state.place, language,
+      game, question: o.audio ? t('chat.voiceMessage') : question, image, audio: o.audio, quick: o.quick, history, talk: selection.installment?[]:linesOfMessages(talk), place: requestPlace, language,
+      installment:selection.installment, generalAdvice:selection.generalAdvice,
       model: style, guideKey: guide?.key, playthrough: playthroughForRequest(playRef.current) || undefined, done: state.done,
       onText: setSoFar, onStep: setStep, onHeard: (h) => { words = h; setHeard(h); }, signal: stop.signal,
       ...(o.noChat ? { noChat: true } : {}),
     });
+    if(!mounted.current||deletedRef.current)return;
     if (!words && r.heard) words = r.heard;
     stopRef.current = null;
+    submitting.current=null;
     setBusy(false);
     setSoFar('');
     setStep('');
     setHeard('');
-    onAnswered();
     if (r.problem) { update(turn.id, { problem: r.problem, ...(words ? { heard: words } : {}) }); return; }
+    onAnswered();
     const kept = {
       answer: r.answer, sources: r.sources, guideRefs: r.guideRefs,
       ...(r.title ? { title: r.title } : {}), ...(r.steps ? { steps: r.steps } : {}), ...(r.answeredWith ? { answeredWith: r.answeredWith } : {}), ...(r.model ? { model: r.model } : {}),
@@ -632,15 +665,15 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     update(turn.id, { ...kept, ...(getAppDue() ? { getApp: true } : {}) });
     // Asked out loud, answered out loud (one question tab, Dec 13 2026: what Talk did).
     if (o.audio && r.answer) setTimeout(() => readRef.current?.(done as Turn), 0);
-    const place = (r.place as Place | undefined) || state.place;
+    const place = (r.place as Place | undefined) || requestPlace || null;
     if (r.worth) setTimeout(() => redeemWorthRef.current(r.worth), 0);
-    setState((s) => ({ ...s, ...(r.place ? { place: r.place as Place } : {}), ...(r.done?.length ? { done: [...r.done, ...(s.done || [])].slice(0, 30) } : {}) }));
+    setState((s) => ({ ...s, ...(area||r.place||selection.fresh ? { place } : {}), ...(r.done?.length ? { done: [...r.done, ...(s.done || [])].slice(0, 30) } : {}) }));
     // Your playthrough: what the answer noted, then the save record from this answer (its own small call).
     if (r.remember?.length) changePlay((p) => addEntries(p, r.remember!.map((x) => ({ kind: x.kind, text: x.text, source: 'answer' as const, msgId: turn.id }))));
     const [found, saved] = await Promise.all([
       // (A spoken question: its written-out words, so the video is picked for what was asked; Dec 13 2026.)
-      fetchVisual(who, { game, question: typed ? question : words || r.heard || question, answer: r.answer || '', shotOnly: !typed && !(words || r.heard) }),
-      (r.answer || '').trim().length >= 40
+      fetchVisual(who, { game:selection.installment?{name:selection.installment,appId:0}:game, question: typed ? question : words || r.heard || question, answer: r.answer || '', shotOnly: !typed && !(words || r.heard) }),
+      !selection.installment && !selection.generalAdvice && (r.answer || '').trim().length >= 40
         ? fetchSaveState(who, { game: game.name, question, answer: r.answer || '', image, place: String(place?.name || ''), story: String(place?.story || ''), done: state.done || [], play: playRef.current, guideKey: guide?.key })
         : Promise.resolve(null),
     ]);
@@ -651,6 +684,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     // (Not when it was deleted meanwhile: turnSync.ts, audit B6.)
     if (who.user) { const uid = who.user.uid; void turnSync.current.add(turn.id, () => addTurn(uid, game, { ...done, ...visual }, place || null)); }
     if (saved) changePlay((p) => setPlayState(p, saved, askedAt));
+    } finally { if(submitting.current===request)submitting.current=null; }
   };
 
   const startVoice = async () => {
@@ -696,7 +730,10 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; releaseRecording(rec.current); };
+    // Page exit ends an Ask. A visibility change alone (screen lock, app switch) does not.
+    const leave=()=>stopRef.current?.abort();
+    window.addEventListener('pagehide',leave);
+    return () => { window.removeEventListener('pagehide',leave); mounted.current = false; leave(); releaseRecording(rec.current); };
   }, []);
 
   // Under each answer: stop, ask again, votes, delete.
@@ -725,7 +762,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
   const actionsFor = (turn: Turn) => ({
     reading: readingId === turn.id,
     onRead: () => toggleRead(turn),
-    onStop: () => stopRef.current?.abort(),
+    onStop: () => {if(window.confirm(focusText(locale).stopAsk))stopRef.current?.abort();},
     onSubscribe,
     onVote: (v: 'up' | 'down' | undefined, reason?: string) => {
       update(turn.id, { vote: v, voteReason: reason });
@@ -756,8 +793,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
         else setNote('Ask it again with the mic or the box below.');
         return;
       }
-      setState((s) => ({ ...s, turns: s.turns.filter((x) => x.id !== turn.id) }));
-      setTimeout(() => void send({ question: again.question, shot: again.shot }), 0);
+      void send({question:again.question,shot:again.shot,quick:turn.quick,retry:turn});
     },
   });
 
@@ -811,9 +847,10 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
   };
 
   const asked = state.turns.length > 0;
-  const { shown: chips, extra: moreChipIds } = quickChips({ asked });
+  const { shown: chips, extra: moreChipIds } = quickChips({ asked:canFollow });
   // New conversation: the questions here start again (signed in, they stay on the account and the desktop app).
   const newConversation = () => {
+    focus.reset();
     stopReading();
     setConfirmNew(false);
     setMoreChips(false);
@@ -829,9 +866,10 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
 
   return (
     <div style={{ ...(tab === 'talk' ? { height: '100dvh' } : { minHeight: '100dvh' }), display: 'flex', flexDirection: 'column' }}>
+      {focus.dialog}
       <header style={{ position: 'sticky', top: 0, zIndex: 15, background: 'rgba(12,13,20,0.94)', backdropFilter: 'blur(10px)', borderBottom: '1px solid var(--w-line)' }}>
         <div className="w-col" style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10, paddingBottom: 10 }}>
-          <button className="w-icon-btn" onClick={onBack} aria-label="Your games" style={{ background: 'none' }}><ArrowLeft size={20} /></button>
+          <button className="w-icon-btn" onClick={()=>{if(!busy||window.confirm(focusText(locale).stopAsk))onBack();}} aria-label="Your games" style={{ background: 'none' }}><ArrowLeft size={20} /></button>
           <CoverArt game={game} style={{ width: 30, height: 40, flex: 'none', borderRadius: 6, fontSize: 11 }} />
           <div style={{ minWidth: 0, flex: 1, display: 'grid', gap: 3 }}>
             <div style={{ fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{game.name}</div>
@@ -871,7 +909,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
           {!asked && (
             <section style={{ display: 'grid', gap: 16, paddingTop: 12 }}>
               <h1 className="w-head" style={{ fontSize: 'clamp(24px, 6.5vw, 30px)', margin: 0 }}>{t(ONE_TAB ? 'one.emptyGame' : 'full.emptyGame', { game: game.name })}</h1>
-              <p style={{ margin: 0, color: 'var(--w-dim)' }}>{t(ONE_TAB ? 'one.emptyText' : 'full.emptyText')} {isPhone() ? 'Snap a photo of your screen too.' : 'Paste a screenshot too (Ctrl+V).'}</p>
+              <p style={{ margin: 0, color: 'var(--w-dim)' }}>{screenHint[locale]||screenHint.en}</p>
               {!ONE_TAB && <button className="w-chip w-chip-sm" style={{ justifySelf: 'start', color: 'var(--w-dim)' }} onClick={() => setTab('talk')}><AudioLines size={13} /> {t('full.orQuick')}</button>}
               {guide && (
                 <button className="w-card" onClick={() => setTab('guide')} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12, textAlign: 'left', color: 'inherit', cursor: 'pointer' }}>
@@ -886,6 +924,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
           ))}
           {!busy && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {focus.selected&&<button className="w-chip" onClick={focus.reset}>{focus.selected} ×</button>}
               {[...chips, ...(moreChips ? moreChipIds : [])].map((id) => (
                 <button key={id} className="w-chip" onClick={() => { setMoreChips(false); void send({ question: t(quickLabelKey(id)), quick: id }); }}>{t(quickLabelKey(id))}</button>
               ))}

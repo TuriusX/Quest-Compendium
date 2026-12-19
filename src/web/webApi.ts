@@ -67,6 +67,10 @@ export type Game = { name: string; appId: number; art?: string; platforms?: stri
 export type Place = { name: string; story?: string; checkedAt?: number; [k: string]: unknown };
 
 export type Turn = {
+  quick?: QuickId;
+  installment?: string;
+  manualArea?:string;
+  generalAdvice?:boolean;
   id: string;
   q: string;
   /** A small copy of the photo or screenshot asked with (shown above the answer; never sent again). */
@@ -170,6 +174,8 @@ export async function talkAsk(w: Who, o: {
 }
 
 export async function ask(w: Who, o: {
+  installment?:string;
+  generalAdvice?:boolean;
   game: Game;
   question: string;
   image?: string;
@@ -200,8 +206,16 @@ export async function ask(w: Who, o: {
   const tok = await token(w);
   const history = sharedHistory(linesOfTurns(o.history), o.talk || []);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 100_000);
-  const stopped = () => controller.abort();
+  if(o.signal?.aborted)return {problem:{text:'Stopped.',retry:true}};
+  const askId=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  const stopped=()=>{
+    if(controller.signal.aborted)return;
+    controller.abort();
+    // A proxy can keep the upstream request open after a phone stops reading.
+    void fetch(getApiBaseUrl()+'/api/ask-cancel',{method:'POST',headers:headers(tok),
+      keepalive:true, body:JSON.stringify({askId})}).catch(()=>{});
+  };
+  const timer=setTimeout(stopped,100_000);
   o.signal?.addEventListener('abort', stopped);
   try {
     const res = await readChatStream(await fetch(`${getApiBaseUrl()}/api/chat`, {
@@ -210,6 +224,7 @@ export async function ask(w: Who, o: {
       headers: headers(tok),
       body: JSON.stringify({
         ...(o.onText ? { stream: true } : {}),
+        askId, installment:o.installment, generalAdvice:o.generalAdvice,
         question: o.question,
         history,
         imageBase64: o.image,
@@ -236,7 +251,10 @@ export async function ask(w: Who, o: {
       }),
     }), (so) => o.onText?.(so), undefined, (h) => o.onHeard?.(h), (s) => o.onStep?.(s));
     const data: any = await res.json().catch(() => ({}));
+    if(controller.signal.aborted)throw new Error('interrupted');
     if (!res.ok) {
+      if(res.status===502)stopped();
+      if (['pending','stopped','context'].includes(data?.code) && data?.error) return {problem:{text:data.error,retry:true}};
       if (data?.code === 'unverified' && typeof data.error === 'string') return { problem: { text: data.error, retry: true } };
       if (data?.modelUsed === 'Limit Reached' || res.status === 403 || res.status === 429) {
         const resetAt = Number(data?.limit?.resetAt) || undefined;
@@ -274,6 +292,7 @@ export async function ask(w: Who, o: {
       done: (Array.isArray(data.done) ? data.done : []).filter((x: unknown) => typeof x === 'string').slice(0, 3),
     };
   } catch {
+    stopped();
     if (o.signal?.aborted) return { problem: { text: 'Stopped.', retry: true } };
     return { problem: { text: 'The answer took too long or the connection dropped. Try again.', retry: true } };
   } finally {

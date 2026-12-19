@@ -1,3 +1,5 @@
+import {flights} from './answerFlights';
+import {prepareQuestion, scopeOf, labelsOf} from './askScope';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -95,7 +97,7 @@ import { eraseGame, erasedAt, liveTabs, sharedTalk, sharedTurns, tabFor, withTal
 import { SESSION_NOTE_PROMPT, sessionNoteInput, cleanSessionNote, cleanNoteRequest } from './src/utils/earlierSessions';
 import { decidePremium, stripeViewFor, cachedStripeView, forgetStripeView } from './premium';
 import { recordDailyCost, recordLimitHit, recordAnswerGame } from './searchGuard';
-import { searchAllowed, recordSearches, countSearches, getGameFacts, factsForPrompt, saveGameFacts, extractFacts, searchSources, monthlyBudgetOk, recordMonthly, playerSearchesToday, recordPlayerSearches, groundedText, factsBackedBySearch, recordGameDemand, recordDailyActivity, recordTalkActivity, recordTalkLimit } from './searchGuard';
+import { searchAllowed, recordSearches, countSearches, getGameFacts, reusableFact, factsForPrompt, saveGameFacts, extractFacts, searchSources, monthlyBudgetOk, recordMonthly, playerSearchesToday, recordPlayerSearches, groundedText, factsBackedBySearch, recordGameDemand, recordDailyActivity, recordTalkActivity, recordTalkLimit } from './searchGuard';
 /**
  * User records (users/{uid}) are read and written by the server with its own trusted access (Admin SDK), which the
  * Firestore security rules don't restrict. That's what lets the rules lock Premium and quota fields so that players
@@ -598,7 +600,7 @@ async function startServer() {
       if (!game || !placeName) return res.json({ facts: [] });
       const facts = (await getGameFacts(game))
         // Same place, allowing for extra detail on either side ("Duncan's Cabin" vs "Duncan's Cabin, near South Figaro").
-        .filter((f) => samePlace(f.place, placeName))
+        .filter((f) => reusableFact(f)&&samePlace(f.place, placeName))
         .sort((a, b) => (b.confirmations || 1) - (a.confirmations || 1) || b.at - a.at)
         .slice(0, 30)
         .map((f) => ({ subject: f.subject, fact: f.fact, kind: f.kind, story: f.story || '', confirmations: f.confirmations || 1, disputed: !!f.disputed }));
@@ -1603,12 +1605,14 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
       // gets the Complete Edition's guide.
       const gameAppId = Number(effectiveGame?.appId) || 0;
       const guideHint = typeof req.body?.guideKey === 'string' ? req.body.guideKey.slice(0, 120) : null;
-      const guideKey = effectiveGame ? await guideKeyFor(effectiveGame.name, gameAppId, req.body?.tabName, guideHint).catch(() => null) : null;
+      const bundle= (req as any).askScope as ReturnType<typeof scopeOf>;
+      const general = req.body.generalAdvice===true;
+      const guideKey = bundle ? bundle.guide : effectiveGame ? await guideKeyFor(effectiveGame.name, gameAppId, req.body?.tabName, guideHint).catch(() => null) : null;
       step('game');
       // This game's lookups start together (a game's first question on a server spent ~1 s doing them one after another,
       // Dec 2 2026); each is awaited where it's used below. The catch only keeps an early failure from going unhandled.
-      const areasP = passedAreaNames(effectiveGame?.name, gameAppId, guideKey);
-      const gameFactsP = getGameFacts(effectiveGame?.name);
+      const areasP = (bundle&&!guideKey)||general ? Promise.resolve([]) : passedAreaNames(effectiveGame?.name, gameAppId, guideKey);
+      const gameFactsP = bundle||general ? Promise.resolve([]) : getGameFacts(effectiveGame?.name);
       const releaseP = effectiveGame?.name ? releaseOf(effectiveGame.name, Number(effectiveGame.appId) || undefined) : Promise.resolve(null);
       for (const p of [areasP, gameFactsP, releaseP] as Promise<unknown>[]) p.catch(() => {});
 
@@ -1816,7 +1820,7 @@ You must respond entirely in ${language}. Do not use English unless the user's l
       // own notes, as the app sends them (at most 1,200 characters; the player sees and edits all of it).
       // The Steam Deck sends no save record: a signed-in Deck player's stored one is read here (saveStateStore.ts), and
       // updated after the answer (below), so the Deck's answers know the party and the story like the desktop's.
-      const deckSaveGame = !site && !isGuest && /QuestCompendiumDeck/i.test(String(req.headers['user-agent'] || '')) && effectiveGame?.name ? String(effectiveGame.name) : '';
+      const deckSaveGame = !general && !bundle && !site && !isGuest && /QuestCompendiumDeck/i.test(String(req.headers['user-agent'] || '')) && effectiveGame?.name ? String(effectiveGame.name) : '';
       const deckAskedAt = Date.now();
       let deckOldState: any = null;
       if (deckSaveGame && !(req.body.playthrough && typeof req.body.playthrough === 'object' && req.body.playthrough.state)) {
@@ -1913,10 +1917,10 @@ percentages:
 - Stay consistent with your earlier answers in this conversation. If one was wrong, say so plainly and correct it.
 - When you confirmed exact data with a search in this answer, add one line at the very end (removed before the player
   sees it) so it's remembered for every player of this game:
-<qc-facts>[{"subject": "Name as shown on screen", "kind": "enemy", "fact": "Weak to fire; can be poisoned; 170 HP"}]</qc-facts>
+<qc-facts>[{"subject": "Name as shown on screen", "kind": "enemy", "fact": "Name as shown on screen has 170 HP."}]</qc-facts>
   "kind" is one of enemy, boss, item, secret, missable, npc, place, other. Items, secrets, missables and NPCs (shops,
   quest givers) are saved for the place the player is in, so write the fact for this spot ("in the bucket by the
-  stove", "sells Sprint Shoes for 1,500 Gil"); enemy and boss facts apply everywhere. Only data you found in your own searches just now, short and exact. Never save something only
+  stove", "sells Sprint Shoes for 1,500 Gil"); enemy and boss facts apply everywhere. Copy one whole search-backed sentence from the answer verbatim, including the subject and conditions. Never include player details. Never save something only
   because the player said it. Leave the line out otherwise.
 - Corrections: if the player says a verified fact is wrong, don't just repeat it. Re-check it with a search; if the
   search shows a different value, give the corrected data in your answer and in <qc-facts> (it replaces the old one).
@@ -1941,7 +1945,7 @@ percentages:
       if (knownFacts) systemInstruction += perQ(`\n\n${knownFacts}`);
       // The guide page for where the player is: background notes for this answer only (never saved as facts).
       step('gameFacts');
-      const guidePage = await guidePageFor(effectiveGame?.name, place?.name, gameAppId, guideKey);
+      const guidePage = general||(bundle&&!guideKey) ? null : await guidePageFor(effectiveGame?.name, place?.name, gameAppId, guideKey);
       step('guidePage');
       if (guidePage && place?.name) sayStep(`Reading the guide for ${place.name}`);
       else if (effectiveGame?.name) sayStep(`Going over what's known about ${effectiveGame.name}`);
@@ -1975,7 +1979,9 @@ percentages:
       // A quick question (a chip in the app): its short label is the question, and this is what it asks for
       // (src/utils/quickQuestions.ts). "Show me where" only makes sense with markers on.
       const quick = isQuickId(req.body.quick) && !(req.body.quick === 'where' && !wantMarkers) ? req.body.quick : null;
-      if (quick) systemInstruction += perQ(`\n\n[QUICK QUESTION: the player tapped "${String(question || '').slice(0, 80)}"]\n${QUICK_PROMPTS[quick]}`);
+      if(bundle)systemInstruction+=perQ('\n\nThe player selected '+JSON.stringify(bundle.name)+' in '+JSON.stringify(bundle.game)+'. Verify facts against this installment and edition only. Never mix the games or assume a starting location.');
+      if(general)systemInstruction+=perQ('\n\nThe player explicitly requested general advice. Give a brief overview for this game without assuming any position, inventory or progress. Do not emit place or progress updates.');
+      else if (quick) systemInstruction += perQ(`\n\n[QUICK QUESTION: the player tapped "${String(question || '').slice(0, 80)}"]\n${QUICK_PROMPTS[quick]}`);
       // (No hint levels or hint questions since Nov 20 2026, owner: answers go straight to the full answer. An older app's
       // "Just a hint" isn't a quick question any more, so it gets a full answer too.)
       // The kind of question (for the Quality numbers), and the model: Pro when the player's Pro question is answered by
@@ -2034,7 +2040,7 @@ percentages:
       const factsFit = qtype !== 'choice' && !asksWhatNext(String(question || ''), quick || (isQuickId(req.body.quick) ? req.body.quick : null));
       // Talk too, when config/chatRouting.talkFacts is on (chatRouting.ts; a local test server may choose per message).
       const talkFacts = chatMode && (!process.env.K_SERVICE && typeof req.body.evalTalkFacts === 'boolean' ? req.body.evalTalkFacts : routingCfg.talkFacts === true);
-      if (searchMode === 'offer' && !site && (usePro || talkFacts) && effectiveGame?.name && String(question || '').trim() && factsOn && factsFit) {
+      if (!general && !bundle && searchMode === 'offer' && !site && (usePro || talkFacts) && effectiveGame?.name && String(question || '').trim() && factsOn && factsFit) {
         try {
           const f = await withTimeout(factsForQuestion(guideKey || baseGameKey(effectiveGame.name), String(question), guidePage?.slug || ''), 3000, 'Checked facts') as Awaited<ReturnType<typeof factsForQuestion>>;
           if (f.count) {
@@ -2115,19 +2121,27 @@ percentages:
       let chargedBucket: Bucket | null = null;
       // The app stopped waiting (it showed "timed out"): an answer finished after that isn't charged (audit A4, Dec 14 2026).
       const clientGone: () => boolean = typeof (req as any).clientGone === 'function' ? (req as any).clientGone : () => false;
-      const charge = (answeredByPro: boolean) => {
-        if (clientGone()) { console.log('[chat] the app stopped waiting before the answer was done: not charged'); return; }
+      // A closed phone connection may still look open to the Cloud Run proxy.
+      // Check explicit cancellation before paid generation, retries and final debit.
+      const stopped = async () => clientGone() || !!(await (req as any).answerFlight?.cancelled().catch(()=>true)) || clientGone();
+      const charge = async (answeredByPro: boolean) => {
+        if (await stopped()) return false;
         // A Talk reply uses one of today's Talk replies, not a question.
         if (chatMode) {
           if (talkBal) talkBal = spendTalk(talkBal);
           chargedBucket = 'flash';
-          return;
+          return true;
         }
         const b: Bucket = answeredByPro ? 'pro' : Number(userData.flashQueriesAvailable) > 0 ? 'flash' : 'pro';
         if (b === 'pro') userData.proQueriesAvailable = Math.max(0, Number(userData.proQueriesAvailable) - 1);
         else userData.flashQueriesAvailable = Math.max(0, Number(userData.flashQueriesAvailable) - 1);
         chargedBucket = b;
         if (free.keys.length) spendFromPools(free, String(userData.lastResetDate), b);
+        return true;
+      };
+      const stoppedAnswer = () => {
+        recordPendingSearches();
+        return res.status(409).json({code:'stopped', error:labelsOf(language).stop});
       };
       const saveBalances = async () => {
         if (chatMode) {
@@ -2287,6 +2301,7 @@ percentages:
       }
 
       // Query Gemini API
+      if (await stopped()) return stoppedAnswer();
       let responseText = '';
       const GEMINI_NAMES: Record<string, string> = { 'gemini-4-hydrogen': 'Gemini 4 Hydrogen', 'gemini-3.1-pro-preview': 'Gemini 3.1 Pro', [MAIN_MODEL]: 'Gemini 3.8 Flash' };
       const nameOf = (m: string) => GEMINI_NAMES[m] || m;
@@ -2330,7 +2345,7 @@ percentages:
           logDebug(`[API Chat] primaryCall succeeded, response length: ${responseText.length}`);
 
           if (responseText && responseText.trim().length > 0) {
-            charge(false);
+            if(!await charge(false))return stoppedAnswer();
           } else {
             console.log('Primary Pro query returned empty text (possibly blocked by safety). Not deducting credit.');
             responseText = 'No response received. Please try asking again.';
@@ -2410,7 +2425,7 @@ percentages:
             response = await checkDraft(firstDraft, async () => {
               searchesUsed += countSearches(firstDraft);
               recordPendingSearches(); // Charge the discarded search against the allowance before trying again.
-              if (clientGone() || retryRoom() < 12000 || !(await canSearchNow())) return null;
+              if (await stopped() || retryRoom() < 12000 || !(await canSearchNow())) return null;
               searchAsked = true;
               streamOut?.({ searching: true });
               try {
@@ -2461,7 +2476,7 @@ percentages:
           responseText = response.text || '';
 
           if (!isBlankAnswer(responseText)) {
-            charge(usePro);
+            if(!await charge(usePro))return stoppedAnswer();
           } else {
             // Still nothing after the retry: thrown to the Flash fallback below, which answers instead.
             console.log('Answer returned empty text twice. Not deducting a question; trying the fallback.');
@@ -2480,10 +2495,10 @@ percentages:
         let proFallbackDone = false;
         const pf = routingCfg.proFallback || '';
         // (No fallback for an app that has stopped waiting: nobody would get it.)
-        const nobodyWaiting = clientGone();
-        if (requireEvidence && (nobodyWaiting || /\b429\b|RESOURCE_EXHAUSTED|quota/i.test(String(primaryErr?.message || '')) || !(await canSearchNow()))) return unverified();
-        if (nobodyWaiting) console.log('[chat] the app stopped waiting: no fallback answer');
-        if (!nobodyWaiting && usePro && pf && pf !== (routingCfg.geminiPro || PRO_CHAT_MODEL) && !/timed out/i.test(String(primaryErr?.message))) {
+        const nobodyWaiting = await stopped();
+        if(nobodyWaiting)return stoppedAnswer();
+        if (requireEvidence && (/\b429\b|RESOURCE_EXHAUSTED|quota/i.test(String(primaryErr?.message || '')) || !(await canSearchNow()))) return unverified();
+        if (usePro && pf && pf !== (routingCfg.geminiPro || PRO_CHAT_MODEL) && !/timed out/i.test(String(primaryErr?.message))) {
           try {
             const pr: any = await withTimeout(ai.models.generateContent({
               model: pf,
@@ -2509,7 +2524,7 @@ percentages:
               groundedSeen = groundedText(pr);
               responseText = pr.text || '';
               modelUsed = `${nameOf(pf)} (Fallback)`;
-              charge(true);
+              if(!await charge(true))return stoppedAnswer();
               await saveBalances();
               proFallbackDone = true;
             }
@@ -2518,7 +2533,8 @@ percentages:
           }
         }
 
-        if (!proFallbackDone && !nobodyWaiting) try {
+        if (!proFallbackDone && await stopped()) return stoppedAnswer();
+        if (!proFallbackDone) try {
           // Fallback retry
           const retryPromise = ai.models.generateContent({
             model: 'gemini-3.8-flash',
@@ -2548,9 +2564,10 @@ percentages:
           // Blank here too: on to the emergency model (never a blank answer, never a charge for one).
           if (isBlankAnswer(responseText)) throw new Error('blank fallback answer');
           
-          charge(false);
+          if(!await charge(false))return stoppedAnswer();
           await saveBalances();
         } catch (fallbackErr: any) {
+          if (await stopped()) return stoppedAnswer();
           if (requireEvidence) return unverified(); // The emergency model has no search tool.
           console.log('Gemini 3.8 Flash fallback failed, attempting emergency fallback to Flash Lite. Reason:', fallbackErr?.message);
           
@@ -2574,7 +2591,7 @@ percentages:
             modelUsed = 'Gemini 3.1 Flash Lite (Emergency Fallback)';
             if (isBlankAnswer(responseText)) throw new Error('blank emergency answer');
             
-            charge(false);
+            if(!await charge(false))return stoppedAnswer();
             await saveBalances();
           } catch (emergencyErr: any) {
             console.log('Emergency fallback to Flash Lite also failed:', emergencyErr?.message);
@@ -2589,6 +2606,7 @@ percentages:
         }
       }
 
+      if (!site && !chargedBucket) return unverified();
       if (isBlankAnswer(responseText)) {
         responseText = 'The Compendium received a blank response from the AI. Please try again.';
       }
@@ -2777,8 +2795,8 @@ percentages:
         return placeParsed.place?.sure ? placeParsed.place.name : undefined;
       })();
       const factsStory = story?.confirmed ? story.text : placeParsed.place?.storySure ? placeParsed.place.story : undefined;
-      const factsSaved = site ? false : saveGameFacts(effectiveGame?.name, factsBackedBySearch(factsParsed.facts, groundedSeen), {
-        searched: searchesUsed > 0, place: factsPlace, story: factsStory, sources: searchSourcesSeen,
+      const factsSaved = site||bundle||general ? false : saveGameFacts(effectiveGame?.name, factsBackedBySearch(factsParsed.facts, groundedSeen), {
+        evidence:'grounded', searched: searchesUsed > 0, place: factsPlace, story: factsStory, sources: searchSourcesSeen,
       });
       // Game pulse (gamePulse.ts, owner Dec 5 2026): the question counted for its game, day, app and place. Free, no AI;
       // players by hash only. The website's "where players get stuck" is built from it.
@@ -2788,11 +2806,11 @@ percentages:
       // Answers grow the knowledge base (answerLearn.ts, owner Nov 22 2026): a searched answer that reported no facts
       // itself gets one cheap look at its search-backed parts, so the next player's question needn't search again.
       // The website's answers too (their searches cost the same). Off with LEARN_FROM_ANSWERS=0.
-      if (process.env.LEARN_FROM_ANSWERS !== '0' && effectiveGame?.name && shouldLearn({ searched: searchesUsed, grounded: groundedSeen, reported: factsParsed.facts })) {
+      if (!bundle && !general && process.env.LEARN_FROM_ANSWERS !== '0' && effectiveGame?.name && shouldLearn({ searched: searchesUsed, grounded: groundedSeen, reported: factsParsed.facts })) {
         const learnGame = effectiveGame.name, learnGrounded = [...groundedSeen], learnSources = [...searchSourcesSeen];
         void inSpendArea('learn-facts', () => learnFromAnswer(getGeminiClient(), { game: learnGame, grounded: learnGrounded }))
           .then((facts) => {
-            const n = facts.length ? saveGameFacts(learnGame, facts, { searched: true, place: factsPlace, story: factsStory, sources: learnSources }) : 0;
+            const n = facts.length ? saveGameFacts(learnGame, facts, { evidence:'grounded', searched: true, place: factsPlace, story: factsStory, sources: learnSources }) : 0;
             console.log(`[learn] ${learnGame} | ${n} fact(s) saved${facts.length ? `: ${facts.map((f) => f.subject).join(', ').slice(0, 200)}` : ''}`);
           })
           .catch((e) => console.warn('[learn] failed:', String(e?.message || e).slice(0, 160)));
@@ -2800,7 +2818,7 @@ percentages:
       // Answers improve the guides (answerGuideCheck.ts, owner Dec 2 2026): a careful look after the answer, comparing it
       // with the guide page it's about (a game without a guide: only the question's topic, for starting its guide). Off
       // unless config/answerGuides mode is "shadow" or "live"; the player never waits.
-      if (!site && effectiveGame?.name && chargedBucket) {
+      if (!general && !bundle && !site && effectiveGame?.name && chargedBucket) {
         void inSpendArea('guide-check', () => checkAnswerAgainstGuide(getGeminiClient(), {
           game: effectiveGame.name, guideKey, appId: gameAppId, page: guidePage,
           question: String(question || ''), answer: responseText, grounded: [...groundedSeen], talk: !!chatMode,
@@ -2859,7 +2877,7 @@ percentages:
         if (place?.confirmed && same) return place.name;
         return placeParsed.place?.sure ? placeParsed.place.name : '';
       })();
-      const sureRef = !site && sureArea && effectiveGame?.name ? await worthAreaRef(String(effectiveGame.name), sureArea, gameAppId || undefined, guideKey || null).catch(() => null) : null;
+      const sureRef = !general && !(bundle&&!guideKey) && !site && sureArea && effectiveGame?.name ? await worthAreaRef(String(effectiveGame.name), sureArea, gameAppId || undefined, guideKey || null).catch(() => null) : null;
       const worth = sureRef ? await worthTicket(sureRef, String((req as any).user?.uid || userId || '')).catch(() => null) : null;
       // An answer about what's worth getting here, that searched: the items its search backs join the area's list.
       if (sureRef && searchesUsed > 0 && ASKS_WHATS_WORTH.test(String(question || ''))) {
@@ -2894,7 +2912,7 @@ percentages:
         ...(points.length ? { points } : {}),
         ...(title ? { title } : {}),
         // The question is about what the player is doing right now (or isn't): the app sets the answer as Now, with Undo.
-        ...(titleParsed.now !== undefined ? { nowGoal: titleParsed.now } : {}),
+        ...(general ? {nowGoal:false} : titleParsed.now !== undefined ? { nowGoal: titleParsed.now } : {}),
         ...(stepsParsed.steps.length ? { steps: stepsParsed.steps } : {}),
         ...(tickedParsed.done.length ? { objectiveDone: tickedParsed.done } : {}),
         ...(looksDone.length ? { objectiveLooksDone: looksDone } : {}),
@@ -2902,11 +2920,11 @@ percentages:
         // A screenshot with no fight on it: a fight the player was in is over (the app clears its combat markers and plan).
         ...(imageBase64 && !combatParsed.combat ? { noFight: true } : {}),
         ...(nearby.length ? { nearby } : {}),
-        ...(placeParsed.place ? { place: placeParsed.place } : {}),
+        ...(!general && placeParsed.place ? { place: placeParsed.place } : {}),
         // A place read on screen (a guide area): the app confirms it as where the player is.
         ...(placeRead ? { placeRead: { area: placeRead.area, seenText: placeRead.seenText, ...(placeRead.story ? { story: placeRead.story } : {}) } } : {}),
         // Finished content the answer reported, and the fight a combat answer was about (progress memory).
-        ...(doneParsed.done.length ? { done: doneParsed.done } : {}),
+        ...(!general && doneParsed.done.length ? { done: doneParsed.done } : {}),
         // Choices and key items the answer noted (playthrough memory; only when the app has it on).
         ...(req.body.playthrough && doneParsed.remember.length ? { remember: doneParsed.remember } : {}),
         ...(combatParsed.combat && combatParsed.fight ? { fight: combatParsed.fight } : {}),
@@ -2957,7 +2975,7 @@ percentages:
    */
   const chatRoute = (req: express.Request, res: express.Response) => {
     // Whether the app has stopped waiting (answerStream.ts watchClient; audit A4): then nothing is charged.
-    (req as any).clientGone = watchClient(res);
+    (req as any).clientGone ??= watchClient(res);
     if (req.body?.stream !== true) return chatHandler(req, res);
     const asked = wantsChat(req.body, false);
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
@@ -2992,7 +3010,27 @@ percentages:
     out.json = (b: any) => { line({ t: 'done', status: code, ...b }); ended = true; res.end(); return out; };
     return chatHandler(req, out);
   };
-  app.post('/api/chat', requireAuth, chatRoute);
+  // Claim across Cloud Run instances before doing any paid work or opening the stream.
+  const useFlights = !!(process.env.K_SERVICE||process.env.FIRESTORE_EMULATOR_HOST);
+  app.post('/api/ask-cancel',requireAuth,async(req,res)=>{
+    if(useFlights)await flights(getFirestore(),(req as any).user.uid).cancel(req.body?.askId);
+    res.sendStatus(204);
+  });
+  app.post('/api/chat', requireAuth, async(req,res)=>{
+    if(!req.body||wantsChat(req.body,false))return chatRoute(req,res);
+    const gone=watchClient(res);
+    (req as any).clientGone=gone;
+    (req as any).askScope=scopeOf(req.body);
+    const error=prepareQuestion(req.body);
+    if(error)return res.status(422).json({code:'context',error});
+    if(!useFlights)return chatRoute(req,res);
+    const flight=await flights(getFirestore(),(req as any).user.uid).claim(req.body);
+    if(!flight)return res.status(409).json({code:'pending',error:labelsOf(req.body.language).pending});
+    (req as any).answerFlight=flight;
+    try {
+      if(!gone()&&!res.destroyed)return await chatRoute(req,res);
+    }finally{await flight.release().catch(()=>console.warn('[chat] pending request will expire'));}
+  });
 
   /**
    * The game on a streaming app (streamingApps.ts; owner, Dec 3 2026): the Windows app and the Deck ask when GeForce NOW

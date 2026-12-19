@@ -1,3 +1,5 @@
+import {useAskFocus} from './components/AskFocus';
+import {completedAnswer,collection as isBundle} from './utils/askFocus';
 import { refreshSteam, refreshTabSteam, shouldPollSteam } from './utils/steamRefresh';
 import { answerVoice, restoreAnswerVoice } from './utils/answerVoice';
 import { clearLogMarks } from './logMarks';
@@ -1055,6 +1057,8 @@ export default function App() {
   // "Worth getting here" for the player's area, any game, guide or not (owner, Nov 15 2026; hooks/useWorthHere): the
   // fact database's list for a sure place, filled on demand with a ticket from Help me here or an answer.
   const worthLocale = useLocale();
+  const focus=useAskFocus(JSON.stringify([activeTab?.id,ptId]),worthLocale);
+  const sendingQuestion=useRef(false);
   const { here: worthHere, redeem: redeemWorth } = useWorthHere(
     activeTab ? activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name : undefined,
     logPlace && (logPlace.sure || logPlace.confirmed) ? logPlace.name : undefined,
@@ -3593,6 +3597,17 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     // memory or quest log of this one), kept out of this game's history, and filed in that game's compendium after.
     const aside = typed ? asideGameIn(text, tabs, activeTab.id) : null;
     const asideTab = aside ? tabs.find((t) => t.id === aside.tabId) : undefined;
+    if(isLoadingAi||sendingQuestion.current)return;
+    sendingQuestion.current=true;
+    try {
+    const currentPlace=aside||!placeCurrent?null:activeTab.place;
+    const selection=await focus.choose({
+      game:aside?.name||activeGame?.name||activeTab.name, appId:Number(aside?asideTab?.activeSteamGame?.appId:activeGame?.appId),
+      quick,question:text, photo:!!imageBase64&&!aside, voice:!!audioBase64,
+      place:currentPlace?.name, answered:completedAnswer(activeTab.messages.at(-1)),
+      objective:!aside&&quick==='next'&&!!logView?.now?.msgId&&logView.now.msgId===activeTab.questLog?.now,
+    });
+    if(!selection)return;
     markAsked(); // a new web app version no longer reloads this page
     funnelStep('question');
     // The last answer's drawing over the game is about the last question: it goes when a new one is asked.
@@ -3674,7 +3689,13 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(new Error("Request timed out after 100 seconds.")), 100000);
+    const askId=crypto.randomUUID();
+    const timeoutId=setTimeout(()=>{
+      controller.abort(new Error('Request timed out after 100 seconds.'));
+      void fetch(getApiBaseUrl()+'/api/ask-cancel',{method:'POST',keepalive:true,
+        headers:{'Content-Type':'application/json','X-QC-Device':deviceId(),...(token?{Authorization:'Bearer '+token}:{})},
+        body:JSON.stringify({askId})}).catch(()=>{});
+    },100000);
     // Both models' questions used up today: the limit message, with when they come back (and Premium for free players).
     let limitText = '';
     let guestLimit = false; // a guest at their limit: the sign-in card, not the Premium screen
@@ -3705,7 +3726,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     let latestSoFar = '';
     const soFarTab = activeTab.id;
     const askGuideKey = (aside ? asideTab?.guideKey : trackerGameRef.current.guideKey) || undefined;
-    const askPlace = aside ? null : !dueAt || (activeTab.place?.checkedAt || 0) >= dueAt ? activeTab.place || null : null;
+    const askPlace = selection.area ? {name:selection.area,confirmed:true} : selection.fresh||selection.generalAdvice ? null : currentPlace || null;
     const showSoFar = (so: string) => {
       if (aside) return;
       setAnswerSoFar(so ? { tabId: soFarTab, text: so } : null);
@@ -3752,7 +3773,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           // conversation (session companion step 0, Nov 18 2026).
           // Ask and Talk as one conversation (owner, Dec 6 2026; utils/sharedHistory.ts). A side question: that game's
           // own questions only.
-          history: aside ? sharedHistory(linesOfMessages(asideTab?.messages), []) : sharedHistory(linesOfMessages(activeTab.messages), linesOfMessages(activeTab.talk)),
+          installment:selection.installment, generalAdvice:selection.generalAdvice, askId,
+          history: selection.installment ? sharedHistory(linesOfMessages((aside?asideTab:activeTab)?.messages).filter(m=>m.at>=selection.since!),[]) : aside ? sharedHistory(linesOfMessages(asideTab?.messages), []) : sharedHistory(linesOfMessages(activeTab.messages), linesOfMessages(activeTab.talk)),
           // A side question: this game's screenshot isn't about the other game.
           imageBase64: aside ? undefined : imageBase64,
           audioBase64,
@@ -3788,7 +3810,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           // Playthrough memory: choices made, key items and (if the player wants) their Notes. Off: nothing is sent.
           ...(memoryOn && !aside ? { playthrough: playthroughForRequest(play, activeTab.notes) || { choices: [], found: [], notes: '' } } : {}),
           // The quest log's current objective (its unticked steps): the answer ticks the ones the question says are done.
-          ...(!aside && logView?.now?.msgId === activeTab.questLog?.now && logView?.now?.msgId
+          ...(!aside && !selection.fresh && logView?.now?.msgId === activeTab.questLog?.now && logView?.now?.msgId
             ? { objective: objectiveForRequest(activeTab,logView.now.id) } : {}),
           // The guide area's ticked entries: the answer only marks guide entries the player hasn't ticked.
           ...(!aside && trackerGameRef.current.guideArea ? { guideDone: { slug: trackerGameRef.current.guideArea.slug, ids: [...trackerGameRef.current.guideArea.done].slice(0, 300) } } : {}),
@@ -4001,7 +4023,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       }
       if (aiMessage.summaryPending) void fetchCardSummary(aiMessage.id, text, aiMessage.text, token);
       // The save right now (Nov 21 2026): updated from this answer by its own call, for every later question.
-      if (memoryOn && !aside && !limitText && aiMessage.text && String(data.text || '').trim().length >= 40) {
+      if (!selection.installment && !selection.generalAdvice && memoryOn && !aside && !limitText && aiMessage.text && String(data.text || '').trim().length >= 40) {
         void fetchSaveState({
           game: playGame, askedAt: nowAi, question: text, answer: aiMessage.text, token, image: imageBase64 || undefined,
           place: aiMessage.place?.name || activeTab.place?.name || '', story: aiMessage.place?.story || activeTab.place?.story || '',
@@ -4017,11 +4039,11 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         const said = audioBase64 && typeof data?.heard === 'string' ? data.heard.trim().slice(0, 1500) : '';
         const asked = said || text;
         const shotOnly = (!!audioBase64 && !said) || (!!imageBase64 && (text === tr('chat.defaultShotQ') || text === tr('chat.defaultQ')));
-        void fetchVisual(aiMessage.id, asked, aiMessage.text, aside ? aside.name : activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly,
+        void fetchVisual(aiMessage.id, asked, aiMessage.text, selection.installment || (aside ? aside.name : activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || ''), token, shotOnly,
           actionContext(aiMessage.steps, data.placeRead?.area || (aiMessage.place?.sure ? aiMessage.place.name : askPlace?.confirmed ? askPlace.name : ''),
             memoryOn && !aside ? (settings.gameDone?.[gameProgressKey(activeTab)] || []).filter(x=>x.kind==='step').map(x=>x.text) : []),
-          askGuideKey);
-        if (!aside) void fetchDrawn(aiMessage.id, asked, aiMessage.text, activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly, imageBase64 || undefined, (MARKERS_ON && settings.showPointersOnScreen !== false), (aiMessage.points || []).map((p) => p.label || ''));
+          selection.installment?undefined:askGuideKey);
+        if (!aside) void fetchDrawn(aiMessage.id, asked, aiMessage.text, selection.installment || activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '', token, shotOnly, imageBase64 || undefined, (MARKERS_ON && settings.showPointersOnScreen !== false), (aiMessage.points || []).map((p) => p.label || ''));
       }
 
       const readArea: string = data.placeRead && typeof data.placeRead.area === 'string' ? data.placeRead.area.trim().slice(0, 80) : '';
@@ -4067,7 +4089,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           // an unsure guess never replaces a place the player confirmed.
           // Only the player confirms a place or story point (a tap or saying it). The AI's guesses, sure or not, are kept
           // as unconfirmed and never overwrite what the player confirmed.
-          let place = t.place;
+          let place = selection.fresh?undefined:t.place;
+          if(selection.area)place={name:selection.area,confirmed:true,checkedAt:Date.now()};
           const g = aiMessage.place;
           // A sure answer (a sign on screen, or the player said where they are) makes the place known for the quest log
           // (sure, checked now); an unsure one is only a suggestion ("Looks like X?").
@@ -4180,6 +4203,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       setAnswerSoFar(null);
       setAnswerStep(null);
     }
+    } finally { sendingQuestion.current=false; }
   };
 
   // Tab Handlers
@@ -4558,6 +4582,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
 
   return (
     <Suspense fallback={<div className="w-screen h-screen bg-[#0c0d14]" />}>
+      {focus.dialog}
     <div className={`w-screen h-screen flex overflow-clip ${isDesktop ? 'bg-transparent' : 'bg-[#0c0d14]'}`}>
       {/* Background CRT scan line ambient glow */}
       <div className="absolute inset-0 bg-radial from-purple-900/10 via-transparent to-transparent pointer-events-none" />
@@ -4825,6 +4850,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
               </div>
             ) : (
               <ChatArea
+                installment={focus.selected} changeInstallment={focus.reset}
                 activeTab={chatTab || activeTab}
                 bannerPlace={activeTab?.place?.name}
                 quota={userData}
@@ -5059,7 +5085,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           const nowMsg = activeTab?.questLog?.now ? msgs.find((x) => x.id === activeTab.questLog!.now) : undefined;
           let lastAnswer: ChatMessage | undefined;
           for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === 'assistant') { lastAnswer = msgs[i]; break; }
-          return { goal: nowMsg ? answerTitle(nowMsg) : '', combat: !!lastAnswer?.combat, asked: msgs.some((m) => m.role === 'user') };
+          return { goal: nowMsg ? answerTitle(nowMsg) : '', combat: !!lastAnswer?.combat, asked: !isLoadingAi&&completedAnswer(msgs.at(-1))&&(!isBundle(activeGame?.name||activeTab?.name||'',Number(activeGame?.appId))||!!focus.selected) };
         })()}
       />
 

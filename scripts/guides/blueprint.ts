@@ -66,7 +66,7 @@ export async function assess(key: string, note = '') {
     const comp: any = (await db().collection('guideCompendium').doc(key).get()).data() || {};
     const ents = (await db().collection('guideCompendium').doc(key).collection('entities').get()).docs.map((d) => d.data() as any);
     const queries = await scQueries(key);
-    const facts = (await db().collection('gameFacts').doc(key).collection('facts').limit(80).get()).docs.map((d) => cut((d.data() as any).text || (d.data() as any).fact, 160)).filter(Boolean);
+    const facts = (await db().collection('gameFacts').doc(key).collection('facts').limit(80).get()).docs.filter(d=>!d.data().disputed && ['guide','grounded'].includes(d.data().evidence)).map((d) => cut((d.data() as any).text || (d.data() as any).fact, 160)).filter(Boolean);
     const corrections = (await db().collection('correctionGroups').where('gameKey', '==', key).get()).docs.map((d) => cut(`${(d.data() as any).entryName}: ${(d.data() as any).claim || ''}`, 160));
     const inventory = order.map((o) => {
       const a = pages.find((p) => p.slug === o.slug);

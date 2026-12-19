@@ -15,7 +15,7 @@
  */
 import { ThinkingLevel } from '@google/genai';
 import { logUsage } from './usage';
-import { FACT_KINDS, type FactReport } from './searchGuard';
+import { FACT_KINDS, supportedClaim, type FactReport } from './searchGuard';
 
 type Gen = { models: { generateContent: (r: any) => Promise<any> } };
 export const LEARN_MODEL = process.env.LEARN_MODEL || 'gemini-3.8-flash';
@@ -58,7 +58,7 @@ export async function learnFromAnswer(ai: Gen, o: { game: string; grounded: stri
     '- Only what these sentences state. Never add anything from memory.\n' +
     `- Only facts about "${o.game}" itself. Leave out anything about another game, a remake or another version.\n` +
     '- Leave out advice, opinions, strategy, anything about the player or their situation, and anything vague.\n' +
-    '- "subject": the thing\'s in-game name, short. "fact": one short exact sentence (under 200 characters).\n' +
+    '- "subject": the thing\'s in-game name, short. "fact": copy one entire supplied sentence verbatim including the subject (under 200 characters). Do not paraphrase or drop conditions.\n' +
     `- "kind": one of ${FACT_KINDS.join(', ')}.\n` +
     `- At most ${LEARN_MAX}. None is a fine answer.\n` +
     'Reply with a JSON array only: [{"subject": "...", "kind": "...", "fact": "..."}] or [].';
@@ -70,13 +70,11 @@ export async function learnFromAnswer(ai: Gen, o: { game: string; grounded: stri
   logUsage('learn-facts', LEARN_MODEL, res);
   const arr = parse(res?.text || '');
   if (!Array.isArray(arr)) return [];
-  const hay = backed.toLowerCase();
   const out: FactReport[] = [];
   for (const f of arr.slice(0, LEARN_MAX)) {
     const subject = String(f?.subject || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     const fact = String(f?.fact || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-    // The subject must be in a backed sentence (the same test the model's own reports pass: factsBackedBySearch).
-    if (subject.length < 3 || fact.length < 8 || !hay.includes(subject.toLowerCase())) continue;
+    if (subject.length < 3 || !supportedClaim(subject,fact,o.grounded)) continue;
     const kind = (FACT_KINDS as readonly string[]).includes(String(f?.kind)) ? String(f.kind) : 'other';
     // Two facts about the same thing are one knowledge-base entry (the second would replace the first): joined.
     const same = out.find((x) => x.subject!.toLowerCase() === subject.toLowerCase() && x.kind === kind);

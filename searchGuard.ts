@@ -311,6 +311,7 @@ export function recordSearches(opts: { uid: string; isGuest: boolean; userData: 
 export const FACT_KINDS = ['enemy', 'boss', 'item', 'secret', 'missable', 'npc', 'place', 'other'] as const;
 export type FactKind = (typeof FACT_KINDS)[number];
 type Fact = {
+  evidence?: 'grounded'|'guide';
   subject: string;
   fact: string;
   kind: FactKind;
@@ -383,6 +384,7 @@ export async function getGameFacts(game: string | undefined): Promise<Fact[]> {
  * the player's current place, then the best-confirmed and newest. Kept to a sensible size.
  */
 export function factsForPrompt(facts: Fact[], context: { text?: string; place?: string } = {}): string {
+  facts=facts.filter(reusableFact);
   if (!facts.length) return '';
   const text = (context.text || '').toLowerCase();
   const place = (context.place || '').toLowerCase();
@@ -395,7 +397,7 @@ export function factsForPrompt(facts: Fact[], context: { text?: string; place?: 
     const tags = [f.kind !== 'other' ? f.kind : '', f.place || '', f.story || ''].filter(Boolean).join(', ');
     return `- ${f.subject}${tags ? ` (${tags})` : ''}: ${f.fact}${f.disputed ? ' [a player said this may be wrong: re-check it with a search before relying on it]' : ''}`;
   });
-  return `[VERIFIED FACTS FOR THIS GAME (found with Google Search earlier; use these instead of searching again)]\n${lines.join('\n')}`;
+  return `[Prior search notes, not independent proof. Check the game, edition and claim against current sources before relying on any note.]\n${lines.join('\n')}`;
 }
 
 /**
@@ -405,7 +407,7 @@ export function factsForPrompt(facts: Fact[], context: { text?: string; place?: 
 export function saveGameFacts(
   game: string | undefined,
   reports: FactReport[],
-  opts: { searched: boolean; place?: string; story?: string; sources?: string[] },
+  opts: { searched: boolean; evidence:'grounded'|'guide'; place?: string; story?: string; sources?: string[] },
 ): number {
   if (!game || !reports.length) return 0;
   const key = gameKey(game);
@@ -430,8 +432,9 @@ export function saveGameFacts(
     }
     const fact = String(r.fact || '').trim().slice(0, 200);
     if (!fact || !opts.searched) continue; // new or changed facts need a search behind them
-    const same = old && old.fact.toLowerCase() === fact.toLowerCase();
+    const same = old && reusableFact(old) && old.fact.toLowerCase() === fact.toLowerCase();
     const data: Fact = {
+      evidence:opts.evidence,
       subject,
       fact,
       kind,
@@ -490,10 +493,20 @@ export function groundedText(response: any): string[] {
   return Array.isArray(sups) ? sups.map((x: any) => String(x?.segment?.text || '')).filter(Boolean) : [];
 }
 
-/** Keep only reported facts whose subject appears in a part of the answer that a search result backs up. */
+/** A grounded segment is generated text with a citation, not the source itself.
+ * Never infer a claim from a subject match or quote part of a conditional. */
+export function reusableFact(f:{evidence?:string;disputed?:boolean;sources?:string[]}) {
+  return !f.disputed && !!f.sources?.length && (f.evidence==='guide'||f.evidence==='grounded');
+}
+const normalizeClaim=(s:string)=>s.normalize('NFC').toLowerCase().replace(/\*\*/g,'').replace(/\s+/g,' ').trim().replace(/[.。]$/,'');
+export function supportedClaim(subject:string,fact:string,grounded:string[]){
+  const claim=normalizeClaim(fact);
+  const name=normalizeClaim(subject);
+  if(!name||claim.length<8||fact.length>200||!claim.includes(name)||/[<>@]|https?:|\b(?:you|your|mine|my|i|we|our)\b/i.test(fact))return false;
+  return grounded.some(s=>normalizeClaim(s)===claim);
+}
 export function factsBackedBySearch(reports: FactReport[], grounded: string[]): FactReport[] {
-  const hay = grounded.join('\n').toLowerCase();
-  return reports.filter((r) => r.status === 'disputed' || (r.subject && hay.includes(String(r.subject).toLowerCase())));
+  return reports.filter(r=>r.status==='disputed'||supportedClaim(r.subject||'',r.fact||'',grounded));
 }
 
 /** Web pages a response's searches used (domains), to note where a fact came from. */

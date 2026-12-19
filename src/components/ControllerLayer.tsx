@@ -185,6 +185,7 @@ function closeTopDialog(): boolean {
   if (scope === document.body) return false;
   const buttons = focusables(scope).filter((el) => el.tagName === 'BUTTON');
   const closeBtn =
+    buttons.find((b)=>b.hasAttribute('data-qc-cancel')) ||
     buttons.find((b) => b.querySelector('svg.lucide-x, svg[data-icon="close"]')) ||
     buttons.find((b) => /close|cerrar|fechar|cancel|✕|×/i.test(`${b.getAttribute('aria-label') ?? ''} ${b.title ?? ''} ${b.textContent ?? ''}`));
   if (closeBtn) {
@@ -1028,6 +1029,7 @@ export function ControllerLayer({
         // "Open a tab for X?" (DetectionLine): A says yes unless the controller is on another button.
         const offer = document.querySelector<HTMLElement>('[data-qc-offer-open]');
         if (offer && (!el || el === document.body || el.matches('[data-qc-ask-input]'))) offer.click();
+        else if (el instanceof HTMLInputElement && el.hasAttribute('data-qc-context')) openKeyboard({kind:'address',el});
         else if (el?.matches('[data-qc-ask-input]')) openKeyboard();
         else if (el?.matches('[data-pad-stop="answer"]')) {
           // Into the answer: its first control (the marker chip, a link, the votes).

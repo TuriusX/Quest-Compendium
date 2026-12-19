@@ -22,12 +22,12 @@ assert.equal(shouldLearn({ searched: 2, grounded: ["short"], reported: [] }), fa
 assert.equal(shouldLearn({ searched: 2, grounded, reported: [{ subject: "X", fact: "y", status: "verified" }] }), false);
 assert.equal(shouldLearn({ searched: 2, grounded, reported: [{ subject: "X", status: "disputed" }] }), true);
 
-// 3. Facts whose subject is in a backed sentence are kept; an invented subject and a bad kind are handled.
+// 3. Facts wholly backed by a sentence are kept; an invented subject and a bad kind are handled.
 {
   const ai = fake([
-    { subject: "Piece of Heart", kind: "item", fact: "Top prize of Dampé's gravedigging tour in Kakariko, in a random patch." },
+    { subject: "Piece of Heart", kind: "item", fact: grounded[1] },
     { subject: "Hookshot", kind: "item", fact: "Won by racing Dampé's ghost." },
-    { subject: "Dampé's Heart-Pounding Gravedigging Tour", kind: "minigame", fact: "Costs 10 Rupees a dig." },
+    { subject: "Dampé's Heart-Pounding Gravedigging Tour", kind: "minigame", fact: grounded[0] },
   ]);
   const r = await learnFromAnswer(ai as any, { game: "The Legend of Zelda: Ocarina of Time", grounded });
   assert.deepEqual(r.map((f) => f.subject), ["Piece of Heart", "Dampé's Heart-Pounding Gravedigging Tour"]);
@@ -47,11 +47,11 @@ assert.equal(shouldLearn({ searched: 2, grounded, reported: [{ subject: "X", sta
 // 5. Two facts about the same thing become one entry.
 {
   const r = await learnFromAnswer(fake([
-    { subject: "Piece of Heart", kind: "item", fact: "Top prize of the tour." },
-    { subject: "piece of heart", kind: "item", fact: "Found in a random patch." },
-  ]) as any, { game: "G", grounded });
+    { subject: "Piece of Heart", kind: "item", fact: "Piece of Heart is the top prize of the tour." },
+    { subject: "piece of heart", kind: "item", fact: "Piece of Heart is found in a random patch." },
+  ]) as any, { game: "G", grounded:["Piece of Heart is the top prize of the tour.", "Piece of Heart is found in a random patch."] });
   assert.equal(r.length, 1);
-  assert.equal(r[0].fact, "Top prize of the tour. Found in a random patch.");
+  assert.equal(r[0].fact, "Piece of Heart is the top prize of the tour. Piece of Heart is found in a random patch.");
 }
 
 console.log("answerLearn: ok");

@@ -1,3 +1,4 @@
+import {completedAnswer,collection} from '../utils/askFocus';
 import { chatPage } from '../utils/chatPage';
 import { spokenAnswer, speechChunks } from '../utils/spokenAnswer';
 import { useFolio, Banner, ModeGlyph, Research } from '../Folio';
@@ -90,6 +91,8 @@ const BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : { version: 
 const VOTE_REASONS = ['place', 'info', 'marker', 'unhelpful'] as const;
 
 interface ChatAreaProps {
+  installment?:string;
+  changeInstallment?:()=>void;
   bannerPlace?: string;
   /** The player's questions left (the user status): Pro and Fast counts for the switch next to the send button. */
   quota?: any;
@@ -293,7 +296,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   isGuest = false,
   onSignIn,
   activeTab,
-  onSendMessage,
+  onSendMessage, installment, changeInstallment,
   isLoading,
   answerSoFar = '',
   answerStep = '',
@@ -1685,7 +1688,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             app sends that screenshot again, the desktop app takes a fresh one). The rest are under "More". */}
         {(() => {
           const msgs = activeTab?.messages ?? [];
-          const asked = msgs.some((m) => m.role === 'user');
+          const asked = !isLoading&&completedAnswer(msgs.at(-1))&&(!collection(activeTab?.activeSteamGame?.name||activeTab?.name||'', Number(activeTab?.activeSteamGame?.appId))||!!installment);
           let shot: string | undefined;
           if (asked) {
             const last = msgs.map((m) => m.id).lastIndexOf(lastAssistantId ?? '');
@@ -1700,6 +1703,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           };
           return (
             <div className="relative mb-2 flex items-center gap-1.5">
+              {installment&&<button type="button" className="truncate max-w-[36%] text-xs text-violet-300" onClick={changeInstallment}>{installment} ×</button>}
               {firstAsk && <button type="button" data-pad-stop="quick" className="rounded-full cursor-pointer mr-auto" onClick={() => setShowTour(true)}>{t('tour.title')}</button>}
               {!firstAsk && <div role="group" aria-label={t('quick.label')} className="min-w-0 flex flex-nowrap gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {shown.map((id) => (

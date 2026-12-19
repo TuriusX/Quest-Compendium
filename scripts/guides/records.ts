@@ -277,13 +277,13 @@ export function achievementRecords(key: string, m: any): GameRecord[] {
 const FACT_TYPE: Record<string, RecordType> = { enemy: 'enemy', boss: 'boss', item: 'item', secret: 'secret', missable: 'item', npc: 'npc', place: 'place', other: 'other' };
 /** A fact learned from a player's searched answer (searchGuard.ts): sourced, but never checked on a page. */
 export function gameFactRecord(key: string, id: string, f: any): GameRecord | null {
-  if (!f?.subject || !f?.fact) return null;
+  if (!f?.subject || !f?.fact || !['guide','grounded'].includes(f.evidence)) return null;
   const src = usable(f.sources);
   const t: Tier = blockedOnly(f.sources) || !src.length ? 'C' : 'B';
   return finish({
     key, id: docId('gf', id), type: FACT_TYPE[String(f.kind)] || 'other', name: clean(f.subject, 160), short: firstSentence(f.fact),
     placeName: f.place ? clean(f.place, 120) : undefined, missable: f.kind === 'missable',
-    fields: fieldsOf({ fact: f.fact, previous: f.previous, confirmations: f.confirmations > 1 ? String(f.confirmations) : '' }),
+    fields: fieldsOf({ fact: f.fact, confirmations: f.confirmations > 1 ? String(f.confirmations) : '' }),
     // A player's missable fact is one line of text: not yet held to the missable standard (where, final step, lockout).
     gaps: f.kind === 'missable' ? ['not split into where, final step and lockout'] : [],
     sources: src, tier: t, status: f.disputed ? 'disputed' : statusOf(t), checkedAt: Number(f.at || 0) || undefined, origin: { from: 'gameFacts', entry: id },
