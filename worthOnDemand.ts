@@ -381,7 +381,8 @@ export function registerWorthRoutes(app: Express, deps: { requireAuth: any }): v
     if(!game || game.length>120 || name.length<2 || name.length>90 || /[<>\r\n]/.test(name))return res.status(400).json({});
     try {
       res.set('Cache-Control','no-store');
-      res.json(await stepIcon(game, Number(req.query.appId)||undefined,name));
+      const {key,card}=await stepIcon(game,Number(req.query.appId)||undefined,name);
+      res.json({key,card});
     } catch {res.status(503).json({});}
   });
   app.get('/api/worth', async (req: Request, res: Response) => {

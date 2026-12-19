@@ -35,5 +35,6 @@ export async function stepIcon(game:string,appId:number|undefined,name:string) {
       });
     }
   }
-  return {key,card:verifiedIcon(name,picks)};
+  return {key,card:verifiedIcon(name,picks),
+    canCheck:!picks.some(p=>p.picHidden || p.disputed || (p.icon && p.pic))};
 }

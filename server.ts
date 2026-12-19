@@ -31,6 +31,7 @@ import { registerLocateMe, readPlaceOnScreen, areaForSeenText } from './locateMe
 import { registerWorthRoutes, areaRef as worthAreaRef, worthTicket, topUpFromAnswer, ASKS_WHATS_WORTH } from './worthOnDemand';
 import { registerAchievementHelpRoutes } from './achievementHelp';
 import { answerSourceLinks, groundingLinks } from './sourceLinks';
+import { checkMissingPicture, groundedItem } from './itemImageCheck';
 import { answerFactsOn, factsForPlace, factsForQuestion, tallyFacts } from './answerFacts';
 import { learnFromAnswer, shouldLearn } from './answerLearn';
 import { checkAnswerAgainstGuide } from './answerGuideCheck';
@@ -2873,6 +2874,15 @@ percentages:
         names: guideParsed.used.map((r: any) => String(r?.name || '')).filter(Boolean),
         area: sureArea && (qtype === 'location' || qtype === 'missable' || ASKS_WHATS_WORTH.test(String(question || ''))) ? sureArea : undefined,
       }).catch(() => []);
+      // Only real searched answers can trigger one supplementary check.
+      // No chat, screenshot, account data or new search reaches the checker.
+      if(!site && !evalCapture && !chatMode && !combatParsed.combat && searchesUsed>0 &&
+          effectiveGame?.name && groundingLinksSeen.length && sourceLinks.length) {
+        const item=groundedItem(stepsParsed.steps,groundedSeen);
+        if(item)void inSpendArea('item-image-check',()=>requestCost.run({dollars:0,searches:0},()=>
+          checkMissingPicture(String(effectiveGame.name),gameAppId,item,sourceLinks,getHelperClient)))
+          .catch(()=>console.warn('[item-image-check] skipped or unavailable'));
+      }
       return res.json({
         ...(worth ? { worth } : {}),
         ...(sourceLinks.length ? { sourceLinks } : {}),
