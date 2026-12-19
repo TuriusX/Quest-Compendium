@@ -12,6 +12,9 @@
  * sitemap.xml and robots.txt. Pages that were held back by the checks are never published.
  */
 import { illustratedGuide } from './illustrated';
+import { steamGuideLinks } from './steamGuideLinks';
+import { approvedGame, loadGuideIcons, writeGuideIcons, type GuideIcons } from './guideIcons';
+import { itemName, enrichPick } from '../../itemLibrary';
 import { writeFrontPages } from './front';
 import { guideActions } from './front/demo';
 import { MINE_HREF_JS } from './continueLink';
@@ -662,7 +665,7 @@ function retiredLines(live: Set<string>): string[] {
   return out;
 }
 /** Netlify's _redirects: the moved pages' old URLs, 301 to the pages that replaced them. */
-function writeRedirects(moved: { key: string; from: string; to: string }[], live: Set<string>) {
+function writeRedirects(moved: { key: string; from: string; to: string }[], live: Set<string>, steam: string[]) {
   const lines = [...redirectLines(moved, live, Object.keys(LANG_TAG), SITE), ...retiredLines(live)];
   // The admin pages live on the app server: the website's /admin addresses lead there.
   const suggest = CONTRIB_SITE_AUTH
@@ -674,7 +677,7 @@ function writeRedirects(moved: { key: string; from: string; to: string }[], live
   // Sign-in by way of this site's own address, with the homepage's app (writeAccountScript).
   const authProxy = HOME_APP_ON && !CONTRIB_SITE_AUTH ? ['/__/auth/* https://quest-compendium-1bccf.firebaseapp.com/__/auth/:splat 200!', '/__/firebase/* https://quest-compendium-1bccf.firebaseapp.com/__/firebase/:splat 200!'] : [];
   const admin = [...editor, `/admin ${SERVER_URL}/admin/reviews 302`, `/admin/* ${SERVER_URL}/admin/:splat 302`, ...suggest, ...authProxy];
-  fs.writeFileSync(path.join(OUT, '_redirects'), `# Made by scripts/guides/publish.ts: pages that moved (scripts/guides/site-redirects.json, guide aliases).\n${[...admin, ...lines].join('\n')}\n`);
+  fs.writeFileSync(path.join(OUT, '_redirects'), `# Made by scripts/guides/publish.ts: pages that moved (scripts/guides/site-redirects.json, guide aliases).\n${[...admin, ...lines, ...steam].join('\n')}\n`);
   console.log(`Redirects: ${lines.length} old URL(s) to the pages that replaced them.`);
 }
 
@@ -737,6 +740,12 @@ function page(opts: { title: string; description: string; depth: number; canonic
   <style>
     body { font-family: Inter, system-ui, sans-serif; background: #07070a; color: #e4e4e7; }
     .qc-pixel { image-rendering: pixelated; }
+    .qc-item-art { display:grid; justify-items:center; flex:none; width:56px; gap:3px; color:#c9badf; }
+    .qc-item-art img { width:52px; height:52px; object-fit:contain; padding:3px; border-radius:11px; background:radial-gradient(ellipse at top,#393047,#1d1928); border:1px solid #7c6651; }
+    .qc-item-art:hover img,.qc-item-art:focus-visible img { border-color:#f6cb88; }
+    .qc-item-art small { font:10px/1.2 system-ui,sans-serif; text-align:center; }
+    html.qc-light .qc-item-art small { color:#583c79; }
+    .qc-item-art + span { min-width:0; overflow-wrap:anywhere; }
     details.qc-fold > summary { list-style: none; cursor: pointer; }
     details.qc-fold > summary::-webkit-details-marker { display: none; }
     details.qc-fold > summary .qc-caret { transition: transform .15s; }
@@ -769,7 +778,7 @@ function page(opts: { title: string; description: string; depth: number; canonic
     </div>
   </nav>
   ${opts.draft ? '<div class="bg-amber-500/15 border-b border-amber-500/30 text-amber-300 text-sm text-center py-2">DRAFT preview: not public yet</div>' : ''}
-  <main class="${opts.wide ? 'max-w-[88rem]' : 'max-w-6xl'} mx-auto px-5 sm:px-6 py-8">${opts.body}</main>
+  <main class="${opts.wide ? 'max-w-[88rem]' : 'max-w-6xl'} mx-auto px-5 sm:px-6 py-8">${opts.body}${opts.body.includes('class="qc-item-art"') ? '<p class="text-xs text-zinc-400 mt-6">© Larian Studios · <a href="https://bg3.wiki/" rel="noopener noreferrer" class="underline">bg3.wiki</a></p>' : ''}</main>
   <script src="/assets/account.js" defer></script>
   <footer class="max-w-6xl mx-auto px-5 sm:px-6 py-10 text-xs text-zinc-500 border-t border-white/5">
     ${esc(ui('footerReport'))
@@ -835,6 +844,14 @@ const videoLink = (v: any) => {
   const start = Math.max(0, Math.floor(Number(v.start) || 0));
   return `<a href="https://www.youtube.com/watch?v=${esc(v.videoId)}${start ? `&amp;t=${start}s` : ''}" target="_blank" rel="noopener noreferrer" class="mt-2 flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.03] p-1.5 pr-3 text-xs text-zinc-300 hover:border-[#a87ffb]/40 hover:bg-white/[0.06] max-w-md"><img src="https://i.ytimg.com/vi/${esc(v.videoId)}/mqdefault.jpg" alt="" loading="lazy" width="96" height="54" class="h-[54px] w-24 shrink-0 rounded object-cover"><span class="min-w-0"><span class="block font-semibold text-white">▶ ${esc(ui('watchFight'))}${start ? ` · ${mmss(start)}` : ''}</span><span class="block truncate text-zinc-400">${esc(String(v.title || ''))}${v.channel ? ` · ${esc(String(v.channel))}` : ''}</span></span></a>`;
 };
+let guideIcons:GuideIcons = new Map();
+const usedIcons = new Set<string>();
+function inventoryArt(key:string, name:string, up:string, fallback:string) {
+  const icon = key===approvedGame && LANG==='en' && guideIcons.get(itemName(name));
+  if (!icon) return fallback;
+  usedIcons.add(icon.hash);
+  return `<a class="qc-item-art" href="${esc(icon.page)}" aria-label="${esc(name)} · bg3.wiki · © Larian Studios" title="${esc(name)} · bg3.wiki · © Larian Studios" target="_blank" rel="noopener noreferrer"><img width="52" height="52" alt="" loading="lazy" decoding="async" src="${up}assets/guide-icons/${approvedGame}/${icon.hash}.webp"><small>bg3.wiki ↗</small></a>`;
+}
 const checkRow = (id: string, html: string, anchor = false, icon = '') => {
   const ids = id.split('+');
   if (ids.some((x) => UNCONFIRMED.has(x))) html += unconfirmedTag();
@@ -1047,7 +1064,7 @@ function areaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLink[]
   const itemHtml = (e: GuideEntry) => `<strong class="text-white">${esc(e.name)}</strong>${e.where ? `<span class="text-zinc-400">: ${esc(e.where)}</span>` : ''}${extra(e.how, e.lockout)}${entryPic(e.id)}`;
   // Each row's kind icon. A same-spot line is named after its container ("Ornate Chest under the Scuffed Rock: ..."),
   // so it's read as an item line by its label.
-  const itemIcon = (e: GuideEntry) => kindIcon(entryKind({ section: 'items', name: e.name, where: e.where }));
+  const itemIcon = (e: GuideEntry) => inventoryArt(gameKey,e.name,up,kindIcon(entryKind({ section: 'items', name: e.name, where: e.where })));
   const groupIcon = (g: (typeof merged)[number]) => kindIcon(entryKind({ section: 'items', name: g.label, where: g.where }));
   const secretIcon = (e: GuideEntry) => kindIcon(entryKind({ section: 'secrets', text: e.text }));
   const sectionKind = (e: GuideEntry) => entryKind({ section: 'sections', text: e.text });
@@ -1360,11 +1377,14 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
     const lockout = e.lockout || r?.fields?.lockout;
     const gaps: string[] = r?.gaps || [];
     const where = factWhere(e, r);
+    const effect = gameKey===approvedGame && LANG==='en' && guideIcons.has(itemName(e.name))
+      ? enrichPick({id:String(e.id),name:e.name},gameKey,a.slug,e.name,[]).effect : undefined;
     const html = `<strong class="text-white">${esc(e.name)}</strong>${e.missable ? tag('Missable', 'amber') : ''}${r?.status === 'disputed' ? tag('Being re-checked', 'dim') : r?.status === 'unconfirmed' && a.verified !== false && !UNCONFIRMED.has(e.id) ? tag('Not yet confirmed', 'dim') : ''}` +
+      (effect && ![where,how,lockout].some(x=>String(x||'').includes(effect)) ? `<span class="block mt-0.5 text-zinc-300">${esc(effect)}</span>` : '') +
       `${where ? `<span class="block text-zinc-400 mt-0.5">${esc(where)}</span>` : ''}${spotPending(r)}` +
       `${how ? `<span class="block text-xs text-zinc-400 mt-0.5"><span class="text-zinc-500">${esc(ui('itemHow'))}:</span> ${esc(how)}</span>` : ''}` +
       `${lockout ? `<span class="block text-xs text-amber-300/90 mt-0.5"><span class="text-amber-200/70">${esc(ui('itemLockout'))}:</span> ${esc(lockout)}</span>` : e.missable && gaps.includes('no lockout') ? `<span class="block text-xs italic text-zinc-500 mt-0.5">What locks it out: being checked</span>` : ''}${entryPic(e.id)}`;
-    return checkRow(e.id, html, true, kindIcon(entryKind({ section: 'items', name: e.name, where: e.where })));
+    return checkRow(e.id, html, true, inventoryArt(gameKey,e.name,up,kindIcon(entryKind({ section: 'items', name: e.name, where: e.where }))));
   };
   const itemIds = items.map((x) => x.e.id);
   const missCount = items.filter((x) => x.e.missable).length;
@@ -1384,7 +1404,8 @@ function factAreaBody(game: string, gameKey: string, a: GuideArea, areas: AreaLi
     const html = `<strong class="text-white">${esc(r.name)}</strong>${r.fields?.rarity ? `<span class="ml-1.5 text-[11px] font-semibold uppercase tracking-wide" style="color:${rarityColor(String(r.fields.rarity))}">${esc(String(r.fields.rarity))}</span>` : ''}${r.missable || lock ? tag('Missable', 'amber') : ''}${r.status !== 'checked' ? tag('Not yet confirmed', 'dim') : ''}` +
       `${r.fields?.why ? `<span class="block text-zinc-300 mt-0.5">${esc(String(r.fields.why))}</span>` : ''}${factWhere({}, { ...r, located: true }) ? `<span class="block text-xs text-zinc-400 mt-0.5">${esc(factWhere({}, { ...r, located: true }))}</span>` : ''}` +
       `${r.fields?.how ? `<span class="block text-xs text-zinc-400 mt-0.5"><span class="text-zinc-500">${esc(ui('itemHow'))}:</span> ${esc(String(r.fields.how))}</span>` : ''}${lock ? `<span class="block text-xs text-amber-300/90 mt-0.5"><span class="text-amber-200/70">${esc(ui('itemLockout'))}:</span> ${esc(String(lock))}</span>` : ''}`;
-    return checkRow(id, html, true, kindIcon(entryKind({ section: 'items', name: r.name, where: String(r.fields?.where || '') })));
+    const fallback = kindIcon(entryKind({ section: 'items', name: r.name, where: String(r.fields?.where || '') }));
+    return checkRow(id, html, true, r.type==='item' && r.fields?.kind!=='spell' ? inventoryArt(gameKey,r.name,up,fallback) : fallback);
   };
   const line = (r: any, head: string, tail: string) => `<li class="flex gap-2 px-4 py-1.5"><span class="text-[#a87ffb]">&bull;</span><span><strong class="text-white">${esc(head)}</strong>${r.status !== 'checked' ? tag('Not yet confirmed', 'dim') : ''}${tail ? `<span class="block text-zinc-400 text-[13px]">${esc(tail)}</span>` : ''}</span></li>`;
   const sub = (title: string) => `<p class="px-4 pt-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">${esc(title)}</p>`;
@@ -3429,6 +3450,17 @@ async function main() {
       const art = (igArt ? wideSet(igArt, 889).src : '') || String(info.art || '') || (info.appId ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${info.appId}/header.jpg` : '');
       guideIndex.push({ key: g.id, game: String(info.game || g.id), areas: live.length, ...(art ? { art } : {}), checked: live.filter((o) => byslug.get(o.slug)!.verified === true).length, players: playersBy.get(g.id) || 0, langs });
     }
+    // A separate preview switch. A partial, failed or disabled read cannot expose stale artwork.
+    let images = new Map<string,Buffer>();
+    if (g.id===approvedGame && process.env.QC_GUIDE_ICONS==='1' && live.length && !restored) {
+      const names=live.flatMap(o=>byslug.get(o.slug)!.items.map(e=>cleanEntry(e).name));
+      const records=live.flatMap(o=>FACT_RECS.get(g.id)?.get(o.slug) || []);
+      try {
+        const loaded=await loadGuideIcons(db(),g.id,names,records);
+        guideIcons=loaded.icons;
+        images=loaded.images;
+      } catch { console.warn('Item art unavailable. Keeping category icons.'); }
+    }
     for (const code of langs) {
       GUIDE_LANGS.add(code);
       setLang(code);
@@ -3438,6 +3470,9 @@ async function main() {
       renderGame(g.id, String(info.game || g.id), pages, byslug, t, langs, sitemap, trs, ach, Number(info.appId) || undefined);
     }
     setLang('en');
+    if(g.id===approvedGame) writeGuideIcons(OUT,images,usedIcons);
+    guideIcons.clear();
+    usedIcons.clear();
     COMP = null;
   }
 
@@ -3466,6 +3501,30 @@ async function main() {
     if (code !== 'en') sitemap.push(`${SITE}/${code}/guides/`);
   }
   setLang('en');
+  // One Steam listing can contain several games. Keep its selector out of the
+  // search index. A partial preview cannot infer whether an ID is unique.
+  const steam = steamGuideLinks(ONLY ? [] : games);
+  if (!ONLY) {
+    const base = path.join(OUT, 'go', 'steam');
+    const mark = '<!-- QC Steam guide selector -->';
+    if (fs.existsSync(base)) for (const id of fs.readdirSync(base)) {
+      if (!/^[1-9]\d{0,9}$/.test(id) || steam.collections.has(Number(id))) continue;
+      const old = path.join(base, id, 'index.html');
+      if (fs.existsSync(old) && fs.readFileSync(old,'utf8').includes(mark)) fs.unlinkSync(old);
+    }
+    for (const [id, choices] of steam.collections) {
+      const dir = path.join(base, String(id));
+      fs.mkdirSync(dir, {recursive:true});
+      const options = choices.map(({key, game}) =>
+        `<a class="block rounded-xl border border-white/10 p-4 text-white hover:bg-white/10" href="/guides/${key}/">${esc(game)} →</a>`).join('');
+      fs.writeFileSync(path.join(dir, 'index.html'), page({
+        title: ui('indexTitle'), description: ui('indexDesc'), depth:3, noindex:true,
+        canonical: `${SITE}/go/steam/${id}/`,
+        body: `${mark}<h1 class="text-2xl font-bold">${esc(ui('indexTitle'))}</h1><nav class="mt-6 grid gap-3">${options}</nav>`,
+      }));
+    }
+    if (PREVIEW) fs.writeFileSync(path.join(OUT,'_redirects'), steam.redirects.join('\n')+'\n');
+  }
   renderUpdates(sitemap);
   // The Steam Deck install page (Marketing_Website_Files/steam-deck/, hand-written; owner, Nov 16 2026).
   if (!PREVIEW && fs.existsSync(path.join(OUT, "steam-deck", "index.html"))) sitemap.push(`${SITE}/steam-deck/`);
@@ -3540,7 +3599,7 @@ async function main() {
   inlineHomeIcons();
   writeFrontPages(OUT);
   lintBuild();
-  writeRedirects(moved, new Set([...sitemap, ...HELD_SERVED]));
+  writeRedirects(moved, new Set([...sitemap, ...HELD_SERVED]), steam.redirects);
   writeGuideIndex(guideIndex);
   write404();
   // Links use the final URLs (/guides/x/, not /guides/x/index.html), so nothing a visitor or crawler follows redirects

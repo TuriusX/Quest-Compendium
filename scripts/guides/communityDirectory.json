@@ -1,0 +1,123 @@
+[
+  {
+    "id": "en-baldursgate3",
+    "host": "bg3.wiki",
+    "path": "/wiki/",
+    "prefix": "",
+    "keys": [
+      "baldur-s-gate-3"
+    ]
+  },
+  {
+    "id": "en-chrono",
+    "host": "www.chronowiki.org",
+    "path": "/wiki/",
+    "prefix": "",
+    "keys": [
+      "chrono-cross-the-radical-dreamers-edition",
+      "chrono-trigger"
+    ]
+  },
+  {
+    "id": "en-elderscrolls",
+    "host": "en.uesp.net",
+    "path": "/wiki/",
+    "prefix": "",
+    "keys": [
+      "the-elder-scrolls-iii-morrowind-game-of-the-year-edition",
+      "the-elder-scrolls-v-skyrim-special-edition"
+    ]
+  },
+  {
+    "id": "en-fallout",
+    "host": "fallout.wiki",
+    "path": "/wiki/",
+    "prefix": "",
+    "keys": [
+      "fallout-3-game-of-the-year-edition",
+      "fallout-4",
+      "fallout-new-vegas"
+    ]
+  },
+  {
+    "id": "en-gta",
+    "host": "gta.wiki",
+    "path": "/w/",
+    "prefix": "",
+    "keys": [
+      "grand-theft-auto-vi"
+    ]
+  },
+  {
+    "id": "en-kingdomhearts",
+    "host": "www.khwiki.com",
+    "path": "/",
+    "prefix": "",
+    "keys": [
+      "kingdom-hearts-final-mix",
+      "kingdom-hearts-ii-final-mix"
+    ]
+  },
+  {
+    "id": "en-megamitensei",
+    "host": "megatenwiki.com",
+    "path": "/wiki/",
+    "prefix": "",
+    "keys": [
+      "persona-3-reload",
+      "persona-4-golden",
+      "persona-5-royal"
+    ]
+  },
+  {
+    "id": "en-pokemon",
+    "host": "bulbapedia.bulbagarden.net",
+    "path": "/wiki/",
+    "prefix": "",
+    "keys": [
+      "pok-mon-emerald"
+    ]
+  },
+  {
+    "id": "en-portal",
+    "host": "theportalwiki.com",
+    "path": "/wiki/",
+    "prefix": "",
+    "keys": [
+      "portal-2"
+    ]
+  },
+  {
+    "id": "en-starfield",
+    "host": "starfieldwiki.net",
+    "path": "/wiki/",
+    "prefix": "Starfield:",
+    "keys": [
+      "starfield"
+    ]
+  },
+  {
+    "id": "en-undertale",
+    "host": "undertale.wiki",
+    "path": "/w/",
+    "prefix": "",
+    "keys": [
+      "undertale"
+    ]
+  },
+  {
+    "id": "en-zelda",
+    "host": "zeldawiki.wiki",
+    "path": "/wiki/",
+    "prefix": "",
+    "keys": [
+      "the-legend-of-zelda-a-link-to-the-past",
+      "the-legend-of-zelda-breath-of-the-wild",
+      "the-legend-of-zelda-majora-s-mask",
+      "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+      "the-legend-of-zelda-tears-of-the-kingdom",
+      "the-legend-of-zelda-the-wind-waker",
+      "the-legend-of-zelda-twilight-princess"
+    ]
+  }
+]

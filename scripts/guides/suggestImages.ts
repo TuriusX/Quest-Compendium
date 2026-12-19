@@ -234,6 +234,7 @@ export async function fextralifeDomain(key: string, game: string, src: any): Pro
  * the name (free guesses: name.wiki.gg, name.wiki, the initials: bg3.wiki), else one searched call when `ai` is given,
  * and kept in guideImageSources/{key}.community ([] when there's none). Read through their article pages.
  */
+import { configuredWiki } from './communityDirectory';
 export type CommunityWiki = { page: string; site: string };
 export function communityGuesses(game: string): string[] {
   const stems = fextralifeGuesses(game).map((d) => d.replace('.wiki.fextralife.com', ''));
@@ -258,6 +259,8 @@ export async function mediaWikiAt(host: string): Promise<CommunityWiki | null> {
 }
 export async function communityWikisFor(key: string, game: string, src: any, ai?: any): Promise<CommunityWiki[]> {
   if (Array.isArray(src?.community)) return src.community;
+  const configured = configuredWiki(key, process.env.QC_COMMUNITY_DIRECTORY || '');
+  if (configured) return [configured];
   const found: CommunityWiki[] = [];
   for (const host of communityGuesses(game)) {
     const w = await mediaWikiAt(host);
