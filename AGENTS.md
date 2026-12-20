@@ -44,7 +44,6 @@ around it.
 - **Guide page addresses must stay stable** (prefer noindex to removing pages).
 - **Never add items to the controller quick-menu wheel.**
 - **Every AI call is logged to the spending ledger** (`logUsage` / spend days). New AI calls must be logged the same way.
-- **Holiday code freeze, Dec 20 2026 – Jan 2 2027:** fixes only.
 
 ## Product decisions and what testing showed (check a proposal against these first)
 

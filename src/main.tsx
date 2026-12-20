@@ -1,10 +1,3 @@
-import {StrictMode} from 'react';
-import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
-import { lazy, Suspense } from 'react';
-import './index.css';
-import './folio.css';
-import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { captureSource } from './utils/source';
 import { reloadOnNewVersion } from './utils/newVersionReload';
 
@@ -19,42 +12,18 @@ if (!(window as any).electronAPI && 'serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => void r.unregister())).catch(() => {});
 }
 
-// The new web app (src/web) is the web app for everyone (owner, Nov 25 2026: "i want the new app to show immediately for
-// everyone"); never in the desktop app. The old screens stay for what only they do: the desktop app's browser sign-in
-// (/desktop-login), the email sign-in link (/email-signin), the desktop settings window (#settings), the companion
-// window (#companion), Steam linking (?steamId=), and anyone who picked "Use the old web app" (?new=0; ?new=1 undoes it).
-const OLD_WEB = 'qcw_off';
-const newWeb = (() => {
+
+import { companionRoute } from './utils/companionRoute';
+function usePhoneView(){
   if ((window as any).electronAPI) return false;
   try {
-    const q = new URLSearchParams(location.search);
-    const p = q.get('new');
-    if (p === '0') localStorage.setItem(OLD_WEB, '1');
-    if (p === '1') localStorage.removeItem(OLD_WEB);
-    localStorage.removeItem('qcw_on'); // the switch from before it was the default
-    if (p !== null) {
-      const u = new URL(location.href);
-      u.searchParams.delete('new');
-      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
-    }
-    const oldOnly = ['/email-signin', '/desktop-login'].includes(location.pathname) || /settings|companion/.test(location.hash) || q.has('steamId');
-    return !oldOnly && localStorage.getItem(OLD_WEB) !== '1';
-  } catch {
-    return true;
-  }
-})();
-const WebApp = lazy(() => import('./web/WebApp'));
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      {newWeb ? (
-        <Suspense fallback={<div style={{ minHeight: '100vh', background: '#0c0d14' }} />}>
-          <WebApp />
-        </Suspense>
-      ) : (
-        <App />
-      )}
-    </ErrorBoundary>
-  </StrictMode>,
-);
+    const url=new URL(location.href), store='qc_companion_view';
+    const choice=url.searchParams.get('companion');
+    if(choice==='0'||choice==='1')localStorage.setItem(store,choice);
+    return companionRoute(url,localStorage.getItem(store),localStorage.getItem('qcw_lang')||navigator.language,
+      !!(localStorage.getItem('qcw_games')||localStorage.getItem('qcw_off')||sessionStorage.getItem('qcw_open')),
+      matchMedia('(max-width: 820px)').matches);
+  } catch {return false}
+}
+if(usePhoneView()) void import('./companion/main').catch(()=>import('./classic'));
+else void import('./classic');

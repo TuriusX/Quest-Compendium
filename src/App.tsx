@@ -87,6 +87,7 @@ import { useGameArt } from './utils/gameArt';
 import { sharpIgdb, steamHeader, useArt } from './utils/artCache';
 import { deviceId } from './utils/deviceId';
 import { MARKERS_ON } from './utils/markersOn';
+import {getShot,rememberShot,clearShots,noteMiss,shotMiss} from './components/PrecisionShot';
 import { followRunning, runningId, tabForGame, type FollowState, type ResolvedGame } from './utils/runningGame';
 import { guideApi } from './utils/guideApi';
 import { displayGameName } from './utils/gameName';
@@ -600,6 +601,7 @@ export default function App() {
   // every start: only what's missing is added, nothing is removed, the tabs stay as they were). A failed check or no
   // connection leaves the compendiums showing; it's tried again on the next start. ----
   const spacesOwner = user && !user.isGuest ? user.uid : 'guest';
+  useEffect(()=>clearShots(),[spacesOwner]);
   const [spacesCatalog, setSpacesCatalog] = useState<CatalogGame[]>([]);
   useEffect(() => {
     if (!spacesOn || isInitializing) return;
@@ -1356,6 +1358,9 @@ export default function App() {
     const api = (window as any).electronAPI;
     if (!api?.answerArrived || !activeTab) return;
     const pictureOf = (m: ChatMessage) => {
+      const frame=getShot(m.id);
+      if(frame) return {url:frame.image,wide:true,targets:frame.targets,still:frame.still,
+        credit:frame.targets.map((p,i)=>(frame.targets.length>1?(i+1)+'. ':'')+p.label).join(' · ')};
       const v = !m.visualHidden ? m.visual : undefined;
       const dr = !m.drawnHidden ? m.drawn : undefined;
       // (No close-up of the player's own screen when the answer has no picture: owner, Nov 24 2026, "I don't think we need
@@ -1381,7 +1386,7 @@ export default function App() {
         id: m.id,
         question: question.slice(0, 200),
         title: m.title || '',
-        text: String(m.text || '').slice(0, 32000),
+        text: ((shotMiss(m.id) ? shotMiss(m.id)+'\n\n' : '')+String(m.text || '')).slice(0, 32000),
         steps: (m.steps || []).map((s) => ({ kind: s.kind, label: s.label || s.text, where: s.where || '' })),
         model: /pro/i.test(m.modelUsed || '') ? 'Pro' : m.modelUsed ? 'Fast' : '',
         place: tab.place?.name || '',
@@ -3690,9 +3695,11 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
 
     const controller = new AbortController();
     const askId=crypto.randomUUID();
+    const useSpot=!!imageBase64&&!aside;
+    const answerHost=getApiBaseUrl();
     const timeoutId=setTimeout(()=>{
       controller.abort(new Error('Request timed out after 100 seconds.'));
-      void fetch(getApiBaseUrl()+'/api/ask-cancel',{method:'POST',keepalive:true,
+      void fetch(answerHost+'/api/ask-cancel',{method:'POST',keepalive:true,
         headers:{'Content-Type':'application/json','X-QC-Device':deviceId(),...(token?{Authorization:'Bearer '+token}:{})},
         body:JSON.stringify({askId})}).catch(()=>{});
     },100000);
@@ -3701,7 +3708,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     let guestLimit = false; // a guest at their limit: the sign-in card, not the Premium screen
     let premiumNudge = false; // a free player at their limit: the Premium card in the conversation (never a pop-up)
     const backendUrl = getApiBaseUrl();
-    const chatEndpoint = backendUrl ? `${backendUrl}/api/chat` : '/api/chat';
+    const chatEndpoint = answerHost+'/api/chat';
 
     // Asked from the panel while a game is running (owner, Nov 18 2026): the panel slides away as it does after hold to
     // talk, and the answer pops up over the game (electron/answerCard.cjs); the full answer stays here for later.
@@ -3777,6 +3784,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           history: selection.installment ? sharedHistory(linesOfMessages((aside?asideTab:activeTab)?.messages).filter(m=>m.at>=selection.since!),[]) : aside ? sharedHistory(linesOfMessages(asideTab?.messages), []) : sharedHistory(linesOfMessages(activeTab.messages), linesOfMessages(activeTab.talk)),
           // A side question: this game's screenshot isn't about the other game.
           imageBase64: aside ? undefined : imageBase64,
+          ...(useSpot?{precision:1}:{}),
           audioBase64,
           aiMode: settings.aiMode,
           // The model picked next to the send button (Pro or Fast); the server answers with the other one when it's used up.
@@ -3994,6 +4002,10 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         timestamp: nowAi
       };
 
+      if(useSpot && imageBase64 && data.precision && !data.error && !data.chat)
+        rememberShot(aiMessage.id,imageBase64,data.precision.targets,data.precision.still===true&&!data.combat);
+      if(useSpot && data.pointRequested && !data.error && !data.chat && !getShot(aiMessage.id))
+        noteMiss(aiMessage.id,tr('spot.noMatch'));
       // Desktop: show the AI's pointers right on top of the game, found on the screen as it is now (markers v2).
       const markerGame = activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name || '';
       const placeNow = !!(aiMessage.points?.length && imageBase64 && (MARKERS_ON && settings.showPointersOnScreen !== false) && (window as any).electronAPI?.captureScreenNow);

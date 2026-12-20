@@ -581,6 +581,15 @@ function slideOut() {
     const detected = !handBack ? focusHelper.windowInFolder(gameInstallDir(lastRunningAppId)) : null;
     if (detected) handBack = detected;
     focusHelper.restore(mainWindow, handBack, { detected: !!detected });
+    // A player can keep Ask open to read. Verify the screenshot when focus returns.
+    if (pendingRing) {
+      const pending = pendingRing;
+      setTimeout(() => {
+        if (pendingRing !== pending || isAppVisible) return;
+        pendingRing = null;
+        if (Date.now() < pending.until) tryPrecisionRing(pending.picture);
+      }, 140);
+    }
   };
   // The panel keeps focus (out of sight) until every controller button is let go, so the press that closed it never
   // reaches the game (owner, Nov 17 2026: the controller must never fight the game).
@@ -2186,7 +2195,22 @@ ipcMain.on('answer-forget', (event, id) => {
   if (answerCard) answerCard.forget(String(id || ''));
 });
 ipcMain.on('answer-arrived', (event, a) => {
-  if (isAppVisible || !answerCard) return;
+  if(!mainWindow||mainWindow.isDestroyed()||event.sender!==mainWindow.webContents)return;
+  if (!answerCard) return;
+  // Fixed scene objects also qualify, but only after a local check for movement.
+  const target = !a?.combat && a?.picture?.targets?.length === 1 && a.picture.url === lastCaptureImage
+    ? a.picture : null;
+  if (a?.picture?.targets?.length && !target)
+    ringStatus(a.combat ? 'combat' : a.picture.targets.length > 1 ? 'sequence' : 'different-frame');
+  if (isAppVisible) {
+    pendingRing = target && precisionGame ? {picture:target,until:Date.now()+30000} : null;
+    if (target) ringStatus(pendingRing ? 'waiting-for-panel' : 'no-game-window');
+    return;
+  }
+  if (target) {
+    if (quietAsk() || answerCard.isShowing()) tryPrecisionRing(target);
+    else ringStatus('card-inactive');
+  }
   if (answerCard.update(a)) return; // the same answer, its picture arrived
   if (!quietAsk() && !answerCard.isShowing()) return;
   answerCard.answer(a);
@@ -2257,6 +2281,71 @@ ipcMain.on('toggle-slide', () => {
  * folder), or null. With two monitors the mouse is often on the other screen, so this comes first.
  */
 let gameWindowCache = { key: '', hwnd: null };
+let precisionGame=null,precisionProcess=null,pendingRing=null;
+function endPrecision(){
+  pendingRing=null;
+  if(precisionProcess){try{precisionProcess.kill()}catch{} precisionProcess=null}
+  precisionGame=null;
+}
+app.on('before-quit',endPrecision);
+const hdrCapture = require('./hdrCapture.cjs').createHdrCapture();
+app.on('before-quit', hdrCapture.stop);
+let hdrDisplayId = null;
+// Chromium screen enumeration can take over half a second, even with thumbnails
+// disabled. Only the older tracking and drawing tools require a Chromium source ID.
+async function resolveTrackingSource() {
+  if (lastCaptureSourceId || hdrDisplayId == null) return;
+  const display = hdrDisplayId;
+  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } })
+    .catch(() => []);
+  if (hdrDisplayId === display)
+    lastCaptureSourceId = sources.find(s => s.display_id === String(display))?.id || null;
+}
+// Optional local diagnostics. No images or game data.
+function ringStatus(state,ms){
+  if(process.env.QC_MARKER_DEBUG==='1')console.info('[marker]',state,ms||0);
+}
+function tryPrecisionRing(p,retry=true){
+  if(process.platform!=='win32'||p?.targets?.length!==1||p.url!==lastCaptureImage)return;
+  if(!precisionGame||precisionGame!==gameWindowCache.hwnd||(!lastCaptureSourceId&&hdrDisplayId==null)){
+    if(!precisionProcess)ringStatus('no-game-window');
+    return;
+  }
+  if(focusHelper.other()!==precisionGame){
+    if (!retry) return ringStatus('game-not-focused');
+    const game=precisionGame;
+    ringStatus('waiting-for-focus');
+    setTimeout(()=>{
+      if (!isAppVisible && game===precisionGame && p.url===lastCaptureImage) tryPrecisionRing(p,false);
+    },320);
+    return;
+  }
+  const {x,y,label}=p.targets[0];
+  if(![x,y].every(n=>Number.isFinite(n)&&n>0&&n<1)||!label||label.length>44)return;
+  const hwnd=precisionGame;
+  endPrecision();
+  // One small local patch. No full-screen capture loop, no new network request.
+  try{
+    const child=spawn(path.join(__dirname.replace(/app\.asar(?=[\\/])/,'app.asar.unpacked'),'PrecisionRing.exe'),[String(hwnd),String(Math.round(x*1000)),
+      String(Math.round(y*1000)),Buffer.from(label).toString('base64'),hdrDisplayId==null?'standard':'hdr'],{windowsHide:true,stdio:['pipe','ignore','ignore']});
+    precisionProcess=child;
+    const began=Date.now();
+    ringStatus(hdrDisplayId==null?'checking-standard':'checking-hdr');
+    child.on('error',()=>ringStatus('helper-error'));
+    child.stdin.on('error',()=>{});
+    const deadline=setTimeout(()=>{if(precisionProcess===child)endPrecision()},5700);
+    child.once('close',code=>{
+      clearTimeout(deadline);
+      if(precisionProcess!==child)return;
+      precisionProcess=null;
+      const state=({0:'shown',5:'read-error',11:'focus',12:'window-bounds',13:'scene-mismatch',
+        14:'sample-too-slow',15:'screen-edge',16:'aspect-ratio',21:'shown-focus-lost',
+        22:'shown-window-moved',23:'shown-scene-changed',24:'shown-sample-too-slow',25:'shown-read-error'})[code];
+      ringStatus(state||'helper-closed',Date.now()-began);
+    });
+    child.stdin.end(Buffer.from(p.url.slice(p.url.indexOf(',')+1),'base64'));
+  }catch{ringStatus('launch-error');}
+}
 function gameDisplay() {
   try {
     const key = programGame && programGame.pid ? `pid:${programGame.pid}` : activeSteamGame ? `steam:${lastRunningAppId}` : '';
@@ -2279,6 +2368,7 @@ function gameDisplay() {
 
 /** Capture the screen showing the game (else the one the cursor is on), as a JPEG data URL. Returns null on failure. */
 async function captureScreenImage() {
+  endPrecision();
   // Never capture our own on-screen pointers in the next screenshot. They stay on screen for the player (the next
   // question is often about the same spot): kept out of this capture only, and replaced if its answer marks things.
   const markerWin = pointerWindow && !pointerWindow.isDestroyed() ? pointerWindow : null;
@@ -2289,6 +2379,20 @@ async function captureScreenImage() {
   if (trackerHidden || hideMarkers) await new Promise((resolve) => setTimeout(resolve, 80));
   let base64Image = null;
   try {
+    // Select the same monitor for both paths, even if the pointer moves during capture.
+    const capturedGameDisplay = gameDisplay();
+    const activeDisplay = capturedGameDisplay || screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    const capturedGame = capturedGameDisplay && gameWindowCache.hwnd;
+    const hdr = await hdrCapture.capture(screen, activeDisplay);
+    if (hdr) {
+      hdrDisplayId = activeDisplay.id;
+      lastCaptureSourceId = null;
+      lastCaptureDisplay = activeDisplay;
+      if (capturedGame && capturedGame === gameWindowCache.hwnd) precisionGame = capturedGame;
+      lastCaptureImage = hdr;
+      return hdr;
+    }
+    hdrDisplayId = null;
     let sources = [];
     const getSourcesPromise = desktopCapturer.getSources({ 
       types: ['screen'], 
@@ -2318,12 +2422,10 @@ async function captureScreenImage() {
 
     if (sources && sources.length > 0) {
       // The screen showing the game; the one under the mouse when no game window is known.
-      const cursorPoint = screen.getCursorScreenPoint();
-      const activeDisplay = gameDisplay() || screen.getDisplayNearestPoint(cursorPoint);
-      
       // Match by display_id if available, otherwise fallback to active display or first screen
       let targetSource = sources.find(s => s.display_id === activeDisplay.id.toString());
       lastCaptureSourceId = targetSource ? targetSource.id : null;
+      if(targetSource && capturedGame && capturedGame === gameWindowCache.hwnd) precisionGame=capturedGame;
       lastCaptureDisplay = targetSource && targetSource.display_id === activeDisplay.id.toString()
         ? activeDisplay
         : (screen.getAllDisplays().find(d => targetSource && d.id.toString() === targetSource.display_id) || activeDisplay);
@@ -2545,6 +2647,7 @@ function showScreenPointers(points, accent, opts = {}) {
 
 ipcMain.handle('show-screen-pointers', async (event, payload) => {
   try {
+    await resolveTrackingSource();
     return showScreenPointers(payload && payload.points, payload && payload.accent, (payload && payload.opts) || {});
   } catch (err) {
     console.warn('[pointers] failed:', err && err.message);
@@ -2627,6 +2730,7 @@ async function captureForLocate(session) {
 // markers are found on the screen as it is now (the screenshot is ~20 s old by then). Markers already showing and the
 // objectives tracker are kept out of it. Null when that screen can't be captured (the app then uses the screenshot).
 ipcMain.handle('capture-screen-now', async () => {
+  await resolveTrackingSource();
   if (!lastCaptureSourceId) return null;
   return captureForLocate({ win: pointerWindow, sourceId: lastCaptureSourceId, sameScreenOnly: true });
 });
@@ -2636,6 +2740,7 @@ ipcMain.handle('capture-screen-now', async () => {
 let drawLayer = null;
 ipcMain.handle('show-drawn-layer', async (event, a = {}) => {
   if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return false;
+  await resolveTrackingSource();
   if (!drawLayer) {
     drawLayer = createDrawLayer({
       getDisplay: () => lastCaptureDisplay,

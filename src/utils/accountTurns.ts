@@ -82,10 +82,10 @@ export function withTurn(cloud: TabState, game: AccountGame, turn: AccountTurn, 
 }
 
 /** One question and its answer from the account, as the Deck shows it. mid: the question's message id. */
-export type SharedTurn = { mid: string; q: string; answer: string; at: number; model?: string; title?: string; steps?: QuestStep[]; combat?: boolean; place?: string; sources?: { url: string; title: string; site: string }[] };
+export type SharedTurn = { answerId?:string; doneSteps?:number[]; passed?:number[]; mid: string; q: string; answer: string; at: number; model?: string; title?: string; steps?: QuestStep[]; combat?: boolean; place?: string; sources?: { url: string; title: string; site: string }[] };
 
 /** A space's latest questions and answers (any device's), oldest first; limit and error replies left out. */
-export function sharedTurns(tab: GameTab | undefined, max = 20): SharedTurn[] {
+export function sharedTurns(tab: GameTab | undefined, max = 20, companion=false): SharedTurn[] {
   const out: SharedTurn[] = [];
   const msgs = (tab?.messages || []).filter((m) => m && !m.aside && (m.role === 'user' || m.role === 'assistant'));
   for (let i = 0; i < msgs.length; i++) {
@@ -95,6 +95,7 @@ export function sharedTurns(tab: GameTab | undefined, max = 20): SharedTurn[] {
     const placeName = typeof (a as any).place === 'string' ? (a as any).place : (a as any).place?.name;
     out.push(removeUndefinedFields({
       mid: String(m.id),
+      ...(companion?{answerId:a.id,doneSteps:a.doneSteps||[],passed:(a.steps||[]).flatMap((_,j)=>tab?.questLog?.passed?.some(s=>s.id==='s:'+a.id+':'+j)?[j]:[])}:{}),
       q: String(m.text || '').trim() || 'About your screenshot',
       answer: a.text,
       at: Number(m.timestamp) || Number(a.timestamp) || 0,

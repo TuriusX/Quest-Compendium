@@ -57,6 +57,7 @@ export function applyLocale(l: unknown) {
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  'spot.noMatch': 'No clear target to mark. Move closer or try another angle.',
   "header.questionsTitle": "{left} of {daily} questions left today",
   "header.left": "left",
   "header.questionsToday": "Questions today",
@@ -1579,6 +1580,7 @@ const en: Dict = {
 };
 
 const es: Dict = {
+  'spot.noMatch': 'No se distingue qué marcar. Acércate o prueba otro ángulo.',
   "header.left": "quedan",
   "header.questionsToday": "Preguntas de hoy",
   "set.voiceDevice": "Voz integrada (gratis, de tu dispositivo)",
@@ -2437,6 +2439,7 @@ const es: Dict = {
 };
 
 const pt: Dict = {
+  'spot.noMatch': 'Não deu para identificar o alvo. Aproxime-se ou tente outro ângulo.',
   "header.left": "restam",
   "header.questionsToday": "Perguntas de hoje",
   "set.voiceDevice": "Voz integrada (grátis, do seu dispositivo)",
@@ -3294,7 +3297,14 @@ const pt: Dict = {
   'auth.err.generic': 'Não foi possível entrar com o Google. Tente de novo ou continue como convidado.',
 };
 
-const DICTS: Record<Locale, Dict> = { en, es, pt, de: {}, fr: {}, ru: {}, ja: {}, ko: {}, zh: {} };
+const DICTS: Record<Locale, Dict> = { en, es, pt,
+  de: { 'spot.noMatch': 'Kein eindeutiges Ziel zum Markieren. Geh näher heran oder ändere den Blickwinkel.' },
+  fr: { 'spot.noMatch': 'Cible trop difficile à distinguer. Rapprochez-vous ou changez d’angle.' },
+  ru: { 'spot.noMatch': 'Неясно, что отметить. Подойдите ближе или смените ракурс.' },
+  ja: { 'spot.noMatch': '対象を特定できません。近づくか、角度を変えてみてください。' },
+  ko: { 'spot.noMatch': '표시할 대상을 찾지 못했어요. 가까이 가거나 각도를 바꿔 보세요.' },
+  zh: { 'spot.noMatch': '无法确定要标记的目标。请靠近一点或换个角度。' }
+};
 
 /** For the translation script: the English source and the hand-written dictionaries. */
 export const SOURCE_STRINGS = en;

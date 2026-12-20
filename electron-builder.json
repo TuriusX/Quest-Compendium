@@ -54,6 +54,7 @@
   "files": [
     "dist/**/*",
     "electron/**/*",
+    "!electron/*.cs",
     "!dist/server.cjs",
     "!dist/server.cjs.map",
     "!dist/*.zip",
@@ -92,7 +93,10 @@
   ],
   "asarUnpack": [
     "node_modules/koffi/**",
-    "electron/gameVolume.ps1"
+    "electron/gameVolume.ps1",
+    "electron/hdrCapture.cjs",
+    "electron/HdrCapture.exe",
+    "electron/PrecisionRing.exe"
   ],
   "publish": [
     {

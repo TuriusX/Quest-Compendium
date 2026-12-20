@@ -1,5 +1,18 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+// Only carry normalized markers on the original screenshot. Never pass arbitrary renderer fields.
+function screenshotMarks(p) {
+  if (p.wide !== true || p.video || !p.url.startsWith('data:image/') ||
+      !Array.isArray(p.targets) || !p.targets.length || p.targets.length > 3) return {};
+  const targets = [];
+  for (const t of p.targets) {
+    if (!t || ![t.x, t.y].every(v => Number.isFinite(v) && v > 0 && v < 1) ||
+        typeof t.label !== 'string' || !t.label.trim() || t.label.length > 44 || /[<>\x00-\x1f]/.test(t.label)) return {};
+    targets.push({ x: t.x, y: t.y, label: t.label.trim() });
+  }
+  return { targets, still: p.still === true && targets.length === 1 };
+}
+
 contextBridge.exposeInMainWorld('electronAPI', {
   // Installed from the Microsoft Store: updates come from the Store, not the app's own check.
   isStoreBuild: (() => { try { return ipcRenderer.sendSync('is-store-build') === true; } catch { return false; } })(),
@@ -105,7 +118,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     model: String(a.model || ''), place: String(a.place || ''), combat: !!a.combat, summary: String(a.summary || ''), immersive: !!a.immersive,
     // A Talk reply (Dec 1 2026): the caption under the orb, read aloud unless Talk is muted.
     talk: !!a.talk, readAloud: a.readAloud === true,
-    picture: a.picture && typeof a.picture.url === 'string' ? { url: a.picture.url, credit: String(a.picture.credit || ''), video: !!a.picture.video, wide: !!a.picture.wide, tag: String(a.picture.tag || ''), videoId: String(a.picture.videoId || ''), start: Number(a.picture.start) || 0, seconds: Number(a.picture.seconds) || 0, title: String(a.picture.title || '') } : null,
+    picture: a.picture && typeof a.picture.url === 'string' ? {
+      url: a.picture.url, credit: String(a.picture.credit || ''), video: !!a.picture.video, wide: !!a.picture.wide,
+      tag: String(a.picture.tag || ''), videoId: String(a.picture.videoId || ''), start: Number(a.picture.start) || 0,
+      seconds: Number(a.picture.seconds) || 0, title: String(a.picture.title || ''), ...screenshotMarks(a.picture)
+    } : null,
   } : null),
   // Asked from the panel while a game runs: the panel slides away and the answer pops up over the game.
   askOverGame: (a) => ipcRenderer.send('ask-over-game', a && typeof a === 'object' ? { question: String(a.question || ''), mode: String(a.mode || 'keys'), screen: typeof a.screen === 'string' ? a.screen : undefined, talk: !!a.talk, deeper: !!a.deeper } : {}),

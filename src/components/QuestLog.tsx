@@ -1,6 +1,7 @@
 import type {LocalPerson} from '../questBrief';
 import { QuestFocus, AreaButton, focusCss } from './QuestFocus';
 import React, { useEffect, useRef, useState } from 'react';
+import { Smartphone } from 'lucide-react';
 import { X, Bookmark, Check, AlertTriangle, ChevronRight, ChevronDown, ChevronLeft, ExternalLink, PanelRightClose, Crosshair, MapPin } from './icons';
 import { useT, useLocale } from '../i18n';
 import { sessionDay, noteStale, type EarlierSession } from '../utils/earlierSessions';
@@ -122,6 +123,18 @@ export function QuestLog(p: QuestLogProps) {
   // Earlier's sessions: the newest open, older ones folded until tapped (by key).
   const [openSession, setOpenSession] = useState<string | null>(null);
   const locale = useLocale();
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const phone = ({
+    en:['Phone companion','Scan and sign in with the same account to follow your quest on your phone.'],
+    es:['Compañero móvil','Escanea el código e inicia sesión con la misma cuenta para seguir la misión en el móvil.'],
+    pt:['Celular','Leia o código e entre com a mesma conta para acompanhar a missão no celular.'],
+    fr:['Téléphone','Scannez ce code et utilisez le même compte pour suivre la quête sur votre téléphone.'],
+    de:['Handy','Scanne den Code und melde dich mit demselben Konto an, um die Quest auf dem Handy zu verfolgen.'],
+    ru:['Телефон','Отсканируйте код и войдите в тот же аккаунт, чтобы следить за заданием с телефона.'],
+    ja:['スマホ連携','コードを読み取り、同じアカウントでログインするとスマホでクエストを確認できます。'],
+    ko:['휴대폰 연동','코드를 스캔하고 같은 계정으로 로그인하면 휴대폰에서 퀘스트를 확인할 수 있어요.'],
+    zh:['手机助手','扫码并登录同一账号，即可在手机上查看任务进度。']
+  })[locale];
   const [showMore, setShowMore] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -254,6 +267,11 @@ export function QuestLog(p: QuestLogProps) {
       <div className="flex items-center gap-1.5 pl-3.5 pr-2 py-2.5 border-b border-white/[0.07]" style={p.popped ? ({ WebkitAppRegion: 'drag' } as any) : undefined}>
         <span className="font-mono font-extrabold text-[12px] tracking-[0.14em] uppercase">{t('tracker.logTitle')}</span>
         <span className="flex-1" />
+        <button type="button" title={phone[0]} aria-label={phone[0]} aria-expanded={phoneOpen}
+          style={{WebkitAppRegion:'no-drag'} as React.CSSProperties} onClick={()=>setPhoneOpen(v=>!v)}
+          className="h-6 w-6 rounded grid place-items-center text-zinc-300 hover:text-white hover:bg-white/10 aria-expanded:text-amber-200">
+          <Smartphone size={15}/>
+        </button>
         {/* Detach / Attach, in words (owner, Nov 15 2026: the bare icon wasn't clear). */}
         {/* (Not in the companion app: the log is always beside the conversation there.) */}
         {!isCompanion() && <button type="button" data-qc-log-popout={p.popped ? 'back' : 'out'} onClick={p.popped ? p.onPutBack : p.onPopOut}
@@ -266,6 +284,10 @@ export function QuestLog(p: QuestLogProps) {
       </div>
 
 
+      {phoneOpen&&<div className="shrink-0 max-h-full overflow-y-auto px-3 py-3 text-center text-xs text-zinc-300 border-b border-white/10">
+        <img src="./companion/phone.svg" width="180" height="180" className="mx-auto mb-2" alt={phone[0]} />
+        {phone[1]}
+      </div>}
       {/* Where the player is, at the top: "You're in Rivington · Change" and Locate me (owner, Oct 31 2026). */}
       {place?.name && (p.popped || v.locating || p.onLocate || (p.onPickPlace && pickNames.length)) ? (
         <div className="px-3.5 pt-2.5">

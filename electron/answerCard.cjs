@@ -125,6 +125,7 @@ function readingMs(text, hasWarning) {
 const pictureOf = (p) => (p && typeof p.url === 'string' && p.url
   ? {
       url: p.url, credit: String(p.credit || '').slice(0, 120), video: !!p.video,
+      ...(p.wide&&p.url.startsWith('data:image/')&&Array.isArray(p.targets)?{targets:p.targets.slice(0,3).filter(t=>t&&Number.isFinite(t.x)&&t.x>0&&t.x<1&&Number.isFinite(t.y)&&t.y>0&&t.y<1).map(t=>({x:t.x,y:t.y,label:String(t.label||'').slice(0,44)}))}:{}),
       ...(p.wide ? { wide: true, tag: String(p.tag || '').slice(0, 40) } : {}),
       // A video plays on the card itself (Nov 20 2026): its id, where to start, its length and title.
       ...(p.video && /^[\w-]{6,20}$/.test(String(p.videoId || ''))

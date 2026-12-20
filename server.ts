@@ -94,6 +94,8 @@ import { CARD_SUMMARY_PROMPT, CARD_SUMMARY_IMMERSIVE, CARD_SUMMARY_MODEL, CARD_S
 import { SAVE_STATE_PROMPT, saveStateInput, parseSaveState } from './src/utils/saveState';
 import { cleanTombstones, removeUndefinedFields, sanitizeTabsForCloud } from './src/hooks/tabMerge';
 import { eraseGame, erasedAt, liveTabs, sharedTalk, sharedTurns, tabFor, withTalk, withTurn } from './src/utils/accountTurns';
+import {companionRead,companionEdit,validChange} from './companionProgress';
+import {scope,instruction,parseSpot,wantsPoint} from './src/utils/precision';
 import { SESSION_NOTE_PROMPT, sessionNoteInput, cleanSessionNote, cleanNoteRequest } from './src/utils/earlierSessions';
 import { decidePremium, stripeViewFor, cachedStripeView, forgetStripeView } from './premium';
 import { recordDailyCost, recordLimitHit, recordAnswerGame } from './searchGuard';
@@ -341,10 +343,9 @@ const getHelperClient = (): GoogleGenAI => getGeminiClient();
 
 async function startServer() {
   const app = express();
+  app.use(cors());
   // (QC_PORT: a second local test server beside the dev app's; never set on Cloud Run, which uses 3000.)
   const PORT = Number(process.env.QC_PORT) || 3000;
-
-  app.use(cors());
 
   // --- STRIPE WEBHOOK (Must be before express.json so it can read raw body) ---
   app.post('/api/webhook', express.raw({ type: 'application/json', inflate: false }), async (req, res) => {
@@ -420,7 +421,6 @@ async function startServer() {
   // Require authenticated user (supports Firebase Auth tokens or guest trial tokens)
   const requireAuth = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const authHeader = req.headers.authorization;
-    logDebug(`[requireAuth] Header: ${authHeader ? authHeader.slice(0, 25) + '...' : 'none'}`);
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({ error: 'Unauthorized: Missing or invalid token' });
     }
@@ -1978,10 +1978,16 @@ percentages:
       if (guideMarkable.length) systemInstruction += perQ(`\n\n${guideMarkersPrompt(guideMarkable)}`);
       // A quick question (a chip in the app): its short label is the question, and this is what it asks for
       // (src/utils/quickQuestions.ts). "Show me where" only makes sense with markers on.
-      const quick = isQuickId(req.body.quick) && !(req.body.quick === 'where' && !wantMarkers) ? req.body.quick : null;
+      const precisionShot = !!imageBase64 && !site && !chatMode && !general && req.body.precision===1;
+      const quick = isQuickId(req.body.quick) && !(req.body.quick === 'where' && !wantMarkers && !precisionShot) ? req.body.quick : null;
       if(bundle)systemInstruction+=perQ('\n\nThe player selected '+JSON.stringify(bundle.name)+' in '+JSON.stringify(bundle.game)+'. Verify facts against this installment and edition only. Never mix the games or assume a starting location.');
       if(general)systemInstruction+=perQ('\n\nThe player explicitly requested general advice. Give a brief overview for this game without assuming any position, inventory or progress. Do not emit place or progress updates.');
-      else if (quick) systemInstruction += perQ(`\n\n[QUICK QUESTION: the player tapped "${String(question || '').slice(0, 80)}"]\n${QUICK_PROMPTS[quick]}`);
+      else if (quick) {
+        const prompt = precisionShot && quick === 'where'
+          ? 'Use the current screenshot to show the next action from your last answer. If there is no exact match, explain what to bring into view. Never claim a mark appeared.'
+          : QUICK_PROMPTS[quick];
+        systemInstruction += perQ(`\n\n[QUICK QUESTION: the player tapped "${String(question || '').slice(0, 80)}"]\n${prompt}`);
+      }
       // (No hint levels or hint questions since Nov 20 2026, owner: answers go straight to the full answer. An older app's
       // "Just a hint" isn't a quick question any more, so it gets a full answer too.)
       // The kind of question (for the Quality numbers), and the model: Pro when the player's Pro question is answered by
@@ -2110,6 +2116,8 @@ percentages:
       if (!site && !chatMode && asksAboutRisk(String(question || ''))) systemInstruction += perQ(`\n\n${RISK_RULE}`);
       systemInstruction += perQ(`\n\n${systemTimeLine}`);
       // The split: marked parts out of the system prompt and, in order, into the end of the player's message (below).
+      const spotLimit = precisionShot ? scope(question,req.body.quick) : 0;
+      if(spotLimit)systemInstruction+=perQ(instruction(spotLimit));
       const split = splitPerQuestion(systemInstruction, promptSplit);
       systemInstruction = split.system;
       const perQuestionText = split.perQuestion;
@@ -2611,7 +2619,9 @@ percentages:
         responseText = 'The Compendium received a blank response from the AI. Please try again.';
       }
 
-      responseText = stripSearchAsk(stripSearchCitations(responseText));
+      const spotResult=parseSpot(responseText,spotLimit);
+      const pointRequested=!!spotLimit && wantsPoint(question, req.body.quick);
+      responseText = stripSearchAsk(stripSearchCitations(spotResult.text));
 
       // Free players' screenshot questions (when switched on): a Pro step places the markers on the Flash answer.
       // Slow or failed, or no Pro requests left: the answer keeps its own markers.
@@ -2909,6 +2919,9 @@ percentages:
 *${deckNote}*` : ''),
         modelUsed,
         bannerImageUrl,
+        ...(pointRequested ? {pointRequested:true} : {}),
+        ...(spotResult.precision && !combatParsed.combat ? {precision:spotResult.precision} :
+           spotResult.precision && spotResult.precision.targets.length===1 ? {precision:{...spotResult.precision,still:false}} : {}),
         ...(points.length ? { points } : {}),
         ...(title ? { title } : {}),
         // The question is about what the player is doing right now (or isn't): the app sets the answer as Now, with Undo.
@@ -3152,6 +3165,29 @@ percentages:
     return name ? { name, appId: appId > 0 && appId < 4_000_000_000 ? appId : 0 } : null;
   };
 
+  app.post('/api/account/companion', requireAuth, async (req,res)=>{
+    const uid=accountUid(req,res);
+    if(!uid)return;
+    const game=accountGame(req.body?.game),edit=req.body?.edit;
+    if(!game||edit!==undefined&&!validChange(edit))return res.sendStatus(400);
+    const db=getFirestore(),ref=db.collection('users').doc(uid);
+    try{
+      if(edit){
+        const ok=await db.runTransaction(async tx=>{
+          const snap=await tx.get(ref);
+          const result=companionEdit(snap.data()||{},game,edit);
+          if(!result)return false;
+          if(result.changed)tx.update(ref,'tabs',result.tabs,'updatedAt',Date.now(),new FieldPath('settings','gameDone',result.key),result.memory);
+          return true;
+        });
+        return res.status(ok?200:409).json({ok});
+      }
+      const snap=await ref.get(), stamp=snap.updateTime?.toMillis();
+      if(stamp&&stamp===req.body.since)return res.json({ok:true,unchanged:true});
+      return res.json({...companionRead(snap.data()||{},game),stamp});
+    }catch{return res.status(503).json({ok:false})}
+  });
+
   app.post('/api/account/turn', requireAuth, async (req, res) => {
     const uid = accountUid(req, res);
     if (!uid) return;
@@ -3184,6 +3220,13 @@ percentages:
         const r = withTurn({ tabs: Array.isArray(data.tabs) ? data.tabs : [], deleted: cleanTombstones(data.deletedTabs) }, game,
           { id, q, voice: !!t.voice, at, answer, sources }, place, now,
           { prefix: 'd', model: String(t.model || '').slice(0, 60) || 'Steam Deck', title: String(t.title || '').slice(0, 60) || undefined, steps, combat: !!t.combat });
+        if(t.companionNow===true && steps.some((s:any)=>s.kind!=='warning')){
+          const target=r.tabs.find(x=>x.id===r.id);
+          const prior=data.tabs?.find((x:any)=>x.id===r.id);
+          if(target && target.messages.some(x=>x.id==='d'+id+'-a') && !prior?.messages?.some((x:any)=>x.id==='d'+id+'-a')
+              && !(prior?.lastActive>at) && !target.messages.some(m=>m.timestamp>at+1))
+            target.questLog={...target.questLog,now:'d'+id+'-a'};
+        }
         if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), deletedTabs: r.deleted, updatedAt: now }), { mergeFields: ['tabs', 'deletedTabs', 'updatedAt'] });
         return r.id;
       });

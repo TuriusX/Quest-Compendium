@@ -1,3 +1,4 @@
+import {Shot,getShot} from './PrecisionShot';
 import {completedAnswer,collection} from '../utils/askFocus';
 import { chatPage } from '../utils/chatPage';
 import { spokenAnswer, speechChunks } from '../utils/spokenAnswer';
@@ -1695,7 +1696,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             for (let i = last - 1; i >= 0; i--) if (msgs[i].role === 'user') { shot = msgs[i].imageUrl; break; }
           }
           const lastAnswer = lastAssistantId ? msgs.find((m) => m.id === lastAssistantId) : undefined;
-          const chips = quickChips({ asked: asked && !!lastAssistantId, combat: !!lastAnswer?.combat, canShowWhere: markersOn && !!shot });
+          const chips = quickChips({ asked: asked && !!lastAssistantId, combat: !!lastAnswer?.combat, canShowWhere: !!shot && !getShot(lastAssistantId||'') });
           const { shown, extra } = firstAsk ? { shown: [], extra: [...chips.shown, ...chips.extra] } : chips;
           const ask = (id: QuickId) => {
             setShowMoreQuick(false);
@@ -2348,6 +2349,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                     />
                   )}
                   {!isDesktopApp && markerCard(false)}
+                  {!isUser&&<Shot id={msg.id} title={t('quick.where')} key={msg.id}/>}
                   <div style={{ fontFamily: 'var(--chat-font-family)' }} className={ANSWER_MD_CLASS}>
                     <MessageMarkdown
                       markerKey={!isUser && markersOn && msg.points?.length ? `${msg.points.length}:${(msg.donePoints ?? []).join(',')}` : ''}

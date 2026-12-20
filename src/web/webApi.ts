@@ -8,6 +8,7 @@ import { linesOfTurns, sharedHistory, type HistoryLine } from '../utils/sharedHi
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { getApiBaseUrl } from '../utils/api';
+import {type Precision} from '../utils/precision';
 import { deviceId } from '../utils/deviceId';
 import { appSource } from '../utils/source';
 import { markAsked } from '../utils/newVersionReload';
@@ -115,6 +116,8 @@ export type AnswerStep = { kind: 'step' | 'choice' | 'warning'; text: string; la
 export type AskResult = Pick<Turn, 'answer' | 'sources' | 'guideRefs' | 'problem' | 'title' | 'steps' | 'answeredWith' | 'switched' | 'qtype' | 'chat' | 'heard' | 'model'> & {
   place?: Place | null;
   /** Choices made and key items the answer noted (Your playthrough). */
+  precision?:Precision;
+  pointRequested?:boolean;
   remember?: { kind: 'choice' | 'found'; text: string }[];
   /** The player's area has no "Worth getting here" list yet: the ticket that fills it (hooks/useWorthHere.ts). */
   worth?: { key: string; slug: string; name: string; status: string; ticket?: string };
@@ -208,17 +211,19 @@ export async function ask(w: Who, o: {
   const controller = new AbortController();
   if(o.signal?.aborted)return {problem:{text:'Stopped.',retry:true}};
   const askId=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  const point=!!o.image;
+  const host=getApiBaseUrl();
   const stopped=()=>{
     if(controller.signal.aborted)return;
     controller.abort();
     // A proxy can keep the upstream request open after a phone stops reading.
-    void fetch(getApiBaseUrl()+'/api/ask-cancel',{method:'POST',headers:headers(tok),
+    void fetch(host+'/api/ask-cancel',{method:'POST',headers:headers(tok),
       keepalive:true, body:JSON.stringify({askId})}).catch(()=>{});
   };
   const timer=setTimeout(stopped,100_000);
   o.signal?.addEventListener('abort', stopped);
   try {
-    const res = await readChatStream(await fetch(`${getApiBaseUrl()}/api/chat`, {
+    const res = await readChatStream(await fetch(`${host}/api/chat`, {
       method: 'POST',
       signal: controller.signal,
       headers: headers(tok),
@@ -228,6 +233,7 @@ export async function ask(w: Who, o: {
         question: o.question,
         history,
         imageBase64: o.image,
+        ...(point?{precision:1}:{}),
         audioBase64: o.audio,
         aiMode: o.immersive ? 'roleplay' : 'standard',
         answerModel: o.model === 'flash' ? 'fast' : 'pro',
@@ -276,6 +282,8 @@ export async function ask(w: Who, o: {
       }));
     return {
       answer: text,
+      ...(point&&data.precision?{precision:data.precision}:{}),
+      ...(point&&data.pointRequested===true?{pointRequested:true}:{}),
       ...(typeof data.title === 'string' && data.title.trim() ? { title: data.title.trim().slice(0, 60) } : {}),
       ...(steps.length ? { steps } : {}),
       ...(data.answeredWith === 'pro' || data.answeredWith === 'fast' ? { answeredWith: data.answeredWith } : {}),

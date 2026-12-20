@@ -70,6 +70,9 @@
               background: #000; border: 1px solid rgba(255, 255, 255, .2); cursor: zoom-in; }
   body.bigpic .wide img { max-height: calc(560px * var(--s)); cursor: zoom-out; }
   .wide .cap { font-size: calc(12.5px * var(--s)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wide.marked > div:first-child {overflow:hidden;border-radius:10px;background:#11121b}
+  .wide.marked img {transform-origin:top left;border:none}
+  .wide.marked .cap {color:#ffdf9e;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
   .wide .tag { position: absolute; left: calc(8px * var(--s)); top: calc(8px * var(--s)); font-weight: 800; font-size: calc(11px * var(--s)); letter-spacing: .06em;
                text-transform: uppercase; background: rgba(0, 0, 0, .75); color: #fff; border-radius: 4px; padding: 2px 6px; }
   .warn { display: flex; gap: calc(8px * var(--s)); align-items: flex-start; background: rgba(243, 182, 76, .12); border: 1px solid rgba(243, 182, 76, .45);
@@ -515,7 +518,51 @@
     else { img.onload = () => { m.classList.toggle('tall', img.naturalHeight > img.naturalWidth * 0.62); report(); }; img.onerror = () => { m.hidden = true; report(); }; img.src = p.url; }
   }
 
+  let marks=[], markIndex=-1;
+  function placeMarks(){
+    const img=$('wideImg'),host=img.parentNode;
+    host.querySelectorAll('.spot').forEach(n=>n.remove());
+    if(!marks.length||!img.complete||!img.naturalWidth||!img.clientWidth)return;
+    // Fit to the painted pixels, including letterboxing. A controller press
+    // advances through the same close-ups as a click, without another capture.
+    const w=img.clientWidth,h=img.clientHeight;
+    const fit=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+    const x=m=>w/2+(m.x-.5)*img.naturalWidth*fit;
+    const y=m=>h/2+(m.y-.5)*img.naturalHeight*fit;
+    const selected=marks[markIndex],factor=selected?3:1;
+    const offset=(pos,size)=>Math.min(24,Math.max(-2*size-24,size/2-3*pos));
+    const dx=selected?offset(x(selected),w):0,dy=selected?offset(y(selected),h):0;
+    img.style.transform=selected?'translate('+dx+'px,'+dy+'px) scale(3)':'';
+    const multi=marks.length>1;
+    $('wideCap').textContent=selected
+      ? (multi?(markIndex+1)+' / '+marks.length+'   ·   ':'')+(selected.label||cur?.picture?.credit||'')+(markIndex+1<marks.length?'   →':'   ⊖')
+      : (cur?.picture?.credit||'')+'   ⊕ 3×';
+    marks.forEach((point,i)=>{
+      if(selected&&i!==markIndex)return;
+      const el=document.createElement('span');
+      el.className='spot';
+      el.style.cssText='position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;border:2px solid #ffdb7b;box-shadow:0 0 0 1px #261c10,inset 0 0 0 1px #261c10,0 0 13px #ffc65d80';
+      el.style.left=(dx+x(point)*factor)+'px';
+      el.style.top=(dy+y(point)*factor)+'px';
+      if(selected)el.style.width=el.style.height='38px';
+      if(multi&&!selected){
+        const badge=document.createElement('span');
+        badge.textContent=String(i+1);
+        badge.style.cssText='position:absolute;width:16px;background:#ffdb7b;color:#211a12;border-radius:10px;text-align:center;font:bold 12px/16px system-ui';
+        badge.style.left=x(point)>w-30?'-9px':'14px';badge.style.top=y(point)<24?'13px':'-9px';
+        el.append(badge);
+      }
+      host.append(el);
+    });
+  }
+  new ResizeObserver(placeMarks).observe($('wideImg'));
+  $('wideImg').addEventListener('load',placeMarks);
   function setPicture(p) {
+    marks=p?.targets||[];
+    markIndex=-1;
+    $('wideImg').style.transform='';
+    $('wide').classList.toggle('marked',!!marks.length);
+    $('wide').querySelectorAll('.spot').forEach(n=>n.remove());
     const slot = $('slot');
     // Only the screenshot while thinking stays small, beside the question; an answer's picture goes across (setMedia).
     setMedia(p && !p.small ? p : null);
@@ -531,6 +578,7 @@
       $('wideTag').hidden = !p.tag;
       $('wideTag').textContent = p.tag || '';
       $('wideCap').textContent = p.credit || '';
+      placeMarks();
       return;
     }
     if (!p || !p.url) { slot.hidden = true; $('head').classList.add('nopic'); return; }
@@ -1401,7 +1449,13 @@
   $('bDeeper').addEventListener('click', () => window.qcCard.action('deeper'));
   $('bClose').addEventListener('click', () => window.qcCard.action('close'));
   $('bSpeak').addEventListener('click', () => window.qcCard.action('speak'));
-  $('wideImg').addEventListener('click', () => { document.body.classList.toggle('bigpic'); report(); });
+  $('wideImg').addEventListener('click', () => {
+    if(marks.length){
+      markIndex=markIndex+1>=marks.length?-1:markIndex+1;
+      document.body.classList.toggle('bigpic',markIndex>=0);
+    }else document.body.classList.toggle('bigpic');
+    placeMarks(); report();
+  });
   $('wideImg').addEventListener('load', () => report());
   $('wideImg').addEventListener('error', () => { $('wide').hidden = true; report(); });
   // The mini player: a click on the video plays it here; on a picture, bigger and back.

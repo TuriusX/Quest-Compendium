@@ -2,7 +2,7 @@
 
 ## Working from a fresh checkout
 
-Use the latest shared `audit-fixes` revision. Read `AGENTS.md` and check the holiday freeze before making changes. The guide workflow should work without any Windows workspace, owner cookie, private notes or production credentials. Keep unfinished drafts outside the published catalogue.
+Use the latest shared `audit-fixes` revision. Read `AGENTS.md` before making changes. The guide workflow should work without any Windows workspace, owner cookie, private notes or production credentials. Keep unfinished drafts outside the published catalogue.
 
 1. On Node 22 with the repository dependencies installed, run `node --import tsx tests/illustratedGuide.test.ts` and `npm run lint`.
 2. Before editing, run `node --import tsx scripts/guides/illustrated/checkLive.mts` from the root. This compares the English visitor pages with fresh local renders from their public walkthroughs and compares the served art, scripts and styles with the checkout. It only reads public URLs and writes temporary render files. Repeat it after publication and the next morning. A difference can mean another release, a deliberate edit or a publishing problem. Check the reason before changing anything. Never refresh a fingerprint just to pass this check.

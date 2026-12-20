@@ -1,3 +1,4 @@
+import {Shot,rememberShot,clearShots,noteMiss,getShot} from '../components/PrecisionShot';
 import {useAskFocus} from '../components/AskFocus';
 import {collection,focusText} from '../utils/askFocus';
 /**
@@ -199,6 +200,7 @@ function Start({ who, onPick, onAccount, cta }: { who: Who; onPick: (g: Game) =>
           <AccountButton who={who} onOpen={onAccount} />
         </div>
       </header>
+      <a href="/?companion=1" style={{color:'var(--w-accent,#cbb6ff)',fontSize:14}}>Phone companion · English →</a>
       <section style={{ display: 'grid', gap: 14 }}>
         <h1 className="w-head" style={{ fontSize: 'clamp(26px, 7vw, 34px)', margin: 0 }}>What are you playing?</h1>
         <div style={{ position: 'relative' }}>
@@ -344,6 +346,7 @@ function TurnView({ turn, busy, soFar = '', step = '', heard = '', onSignIn, act
           )}
         </div>
       )}
+      {turn.answer && <Shot id={turn.id} title={t('quick.where')} />}
       {turn.answer && (
         <div className="w-card w-answer" style={{ padding: '14px 16px' }} aria-live="polite">
           {title && <h3 className="w-head" style={{ fontSize: 19, margin: '0 0 8px' }}>{title}</h3>}
@@ -654,6 +657,8 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
     setStep('');
     setHeard('');
     if (r.problem) { update(turn.id, { problem: r.problem, ...(words ? { heard: words } : {}) }); return; }
+    if(image && r.precision)rememberShot(turn.id,image,r.precision.targets);
+    if(image && r.pointRequested && !getShot(turn.id))noteMiss(turn.id,t('spot.noMatch'));
     onAnswered();
     const kept = {
       answer: r.answer, sources: r.sources, guideRefs: r.guideRefs,
@@ -1078,6 +1083,7 @@ export default function WebApp() {
   const [style, setStyle] = useState<AnswerStyle>('pro');
   const [who, setWho] = useState<Who | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  useEffect(()=>clearShots(),[who?.user?.uid]);
   const [paywall, setPaywall] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
   // Links into the app: a guide page's "Ask in the app" (?game=…&page=…&ask=question; older links ?ask=Game (Page):
