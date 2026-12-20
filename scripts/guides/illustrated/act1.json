@@ -11886,6 +11886,1139 @@
         "w6": "9b303d38966e032de680c192965a83a8b81090955fd2c74b11fd45e2a39de437",
         "w7": "27f27c3096ae314b1747df4da1b05b9e5f63f7e53262a89b2f08b3f07418dae0"
       }
+    },
+    {
+      "key": "riv",
+      "slug": "rivington",
+      "name": "Rivington",
+      "act": 3,
+      "intro": "Make a loop from the refugee camp to the donation barn, then work north through the forge and temple. Bring evidence of the murders across the bridge and keep an invitation handy for the fortress.",
+      "jump": [
+        [
+          "riv-w1",
+          "Strange Ox"
+        ],
+        [
+          "riv-w2",
+          "Mansion"
+        ],
+        [
+          "riv-toys",
+          "Donations"
+        ],
+        [
+          "riv-w3",
+          "Circus"
+        ],
+        [
+          "riv-w5",
+          "Ironhands"
+        ],
+        [
+          "riv-w6",
+          "Beach"
+        ],
+        [
+          "riv-w7",
+          "Couriers"
+        ],
+        [
+          "riv-temple",
+          "Murder trail"
+        ],
+        [
+          "riv-span",
+          "Checkpoint"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "riv-w1",
+          "area": "South road",
+          "title": "Give the ox a lift before entering the city",
+          "source": "Help_the_Devilish_Ox",
+          "text": [
+            "After the night at Wyrm’s Lookout, search the little camp at **−31, −104** for two **Potions of Greater Healing** and a **Potion of Superior Healing**. For the in-game view see Pandora’s Rivington screenshot from Larian Studios in Sources and illustrations. Go down to Yenna and Grub. Offer food or coin and welcome the pair when they appear at camp. Turn back uphill to the detached barn at **36, −149** before going north.",
+            "Use Speak with Animals and agree to smuggle the Strange Ox. **Pick up the Strange Apple** from the ground and keep it on the host character until you enter the Lower City. Deliver it for a potential final battle ally and the **Shapeshifter’s Boon Ring** if you have not already taken it. Wear it while disguised for a bonus to checks.",
+            "If you attack instead, back away from the shifting creature and shoot from outside the barn. The **Hat of Fire Acuity** rewards repeated fire hits with better spell accuracy and harder saves. Killing the ox rules out its help later."
+          ],
+          "exit": "Return to the main road and activate Rivington before approaching the shouting at the mansion.",
+          "choices": [
+            [
+              "riv-w2",
+              "Settle the dispute"
+            ],
+            [
+              "riv-w3",
+              "Go straight to the fair"
+            ]
+          ],
+          "stash": [
+            "Potions of Greater Healing",
+            "Potion of Superior Healing",
+            "Strange Apple",
+            "Shapeshifter’s Boon Ring",
+            "Hat of Fire Acuity"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "riv-w2",
+          "area": "Mansion",
+          "title": "Separate the eviction from the investigation",
+          "source": "Investigate_the_Suspicious_Toys",
+          "text": [
+            "At **11, −95**, hear Ben Golewits out. Persuading the family to leave helps Arfur. To keep them housed, insist that Arfur leave them alone. The general Intimidation option needs 25, so check for easier class options. If the hired muscle fights, draw them away from the family and keep fire off the doorstep.",
+            "Whatever the outcome, look in the northeast room for the hatch at **40, −72**. Pick it or use the basement key. Send one trap specialist down. Stop the group before the first tripwire and disarm each crossing. Fireworks can set off the rest of the room.",
+            "Open the heavy chest in the southeast corner at **361, 990** below ground. Read the **Blackmail Letter** and hold off confronting Arfur until you have found the toys."
+          ],
+          "exit": "Exit the mansion and follow the road east to the guarded donation store.",
+          "choices": [
+            [
+              "riv-toys",
+              "Check the bears"
+            ]
+          ],
+          "stash": [
+            "Blackmail Letter"
+          ],
+          "image": 1,
+          "caption": "Look past the toys on the workbench for the evidence in the corner chest."
+        },
+        {
+          "anchor": "toys",
+          "id": "riv-toys",
+          "area": "Requisitioned Barn",
+          "title": "Show Nestor the danger",
+          "source": "Investigate_the_Suspicious_Toys",
+          "text": [
+            "Ask Manip Nestor at **66, −112** to let you inspect the donations. Mention a threat to the recipients (Persuasion 10). If refused, send a hidden scout out of his sight. Inspect the bear crate near **83, −108** with the others outside the blast radius. Disarm the explosives and explain your discovery when Nestor arrives.",
+            "Return to Arfur at home or look in the performance room at Sharess’ Caress at **22, 75** if he left. Press him for his supplier (Intimidation 15) and spare him for an **Archducal Coronation admission pass**. Keep that for the raised drawbridge. Follow the fireworks lead to Felogyr’s in the Lower City."
+          ],
+          "exit": "Return west to the tents or make a detour north along the eastern edge of town.",
+          "choices": [
+            [
+              "riv-gur",
+              "Visit Ulma"
+            ],
+            [
+              "riv-w3",
+              "Enter the circus"
+            ],
+            [
+              "riv-span",
+              "Reach the crossing"
+            ]
+          ],
+          "stash": [
+            "Archducal Coronation admission pass"
+          ]
+        },
+        {
+          "anchor": "gur",
+          "id": "riv-gur",
+          "area": "Eastern hill",
+          "title": "Bring Astarion to the Gur",
+          "source": "Rivington",
+          "text": [
+            "Go up to **102, −12** with Astarion. Let Ulma explain what happened to the children before committing to a fight. Agreeing to search Cazador’s palace gives you a reason to check the prisoners there before deciding the fate of the spawn.",
+            "The eastern gate itself is barred. Inside the rampart towers, look for healing potions and a heavy chest containing a random very rare scroll. Check the guards’ sight lines before touching red items."
+          ],
+          "exit": "Go back down toward the mansion and follow the tents on the west side of the road.",
+          "choices": [
+            [
+              "riv-w3",
+              "Visit the circus"
+            ],
+            [
+              "riv-w5",
+              "Find the smith"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "riv-w3",
+          "area": "Circus gate",
+          "title": "Deal with the animals before the show",
+          "source": "Circus_of_the_Last_Days",
+          "text": [
+            "Talk to Klaus and Benji at the gate across from the mansion. Visit the cages before triggering the stage scene. Check the impostor for the **Clown Hammer** after the fight. Its laughter effect can affect the wielder too.",
+            "A familiar face may suddenly change here or later in town. Orin can impersonate two people among Zethino, Lens, Gyldro, Rowan and the dying Stone Lord thug. A transformation is part of the encounter. Avoid attacking another bystander on suspicion."
+          ],
+          "exit": "For the whole fair circuit take the circus route. The general store is across the street.",
+          "choices": [
+            [
+              "fair-w1",
+              "Tour the fair"
+            ],
+            [
+              "riv-w5",
+              "Cross to the forge"
+            ]
+          ],
+          "stash": [
+            "Clown Hammer"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "riv-w5",
+          "area": "Rivington General",
+          "title": "Find the cellar behind the forge",
+          "source": "Angleiron%27s_Cellar",
+          "text": [
+            "Trade with Exxvikyap near **8, −32**. Use the upper shop exit to reach the open forge. Go through the door into Gyldro’s house, then look for the hatch. If it is locked, approach the sea cave north of the store at **30, 29** instead.",
+            "If the Ironhands survived, follow the tunnel to Wulbren in the last room. Agree to his plan for a **Runepowder Bomb**. Save it for the Steel Watch Foundry. Talk to Barcus if present and investigate the Gondians’ families before going anywhere near the controls. Blowing up the building first can kill hostages."
+          ],
+          "exit": "Return to the street just north of the shop.",
+          "choices": [
+            [
+              "riv-w6",
+              "Explore the well"
+            ],
+            [
+              "riv-w7",
+              "Go to the posthouse"
+            ]
+          ],
+          "stash": [
+            "Runepowder Bomb"
+          ],
+          "image": 2,
+          "caption": "The outdoor forge connects the two buildings. Search the smith’s side for the hatch."
+        },
+        {
+          "anchor": "w6",
+          "id": "riv-w6",
+          "area": "Well and shore",
+          "title": "Open the beach exit from below",
+          "source": "Rivington",
+          "text": [
+            "Walk past the well at **10, −16** with each companion. Perception (20) reveals the descent. If everyone misses it, use the coastal path around the temple instead. Below, jump the gaps with a shovel and check **40, −878** for buried treasure. Shoot the winch on the west wall to open the passage out.",
+            "On the western shore, decide who you want alive before joining the Guild and Stone Lord skirmish. Protect Farlin by concentrating on Caïros from high ground. Move away from the exposed lip before ending your turn. To avoid taking sides, wait out of sight and check the fallen afterwards.",
+            "Caïros carries **Corpsegrinder**, a maul with extra thunder damage. Farlin carries the **Gleamdance Dagger**, useful in the off hand for defence. Helping her survive means leaving her blade with her."
+          ],
+          "exit": "Return to town for the posthouse opposite the temple.",
+          "choices": [
+            [
+              "riv-w7",
+              "Follow the missing mail"
+            ],
+            [
+              "riv-temple",
+              "Investigate the murder"
+            ]
+          ],
+          "stash": [
+            "Corpsegrinder",
+            "Gleamdance Dagger"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "id": "riv-w7",
+          "area": "Sword Coast Couriers",
+          "title": "Trace the missing birds",
+          "source": "Find_the_Missing_Letters",
+          "text": [
+            "Talk to Danzo at **13, 10**. Behind the office, stand up to Angry Mar’hyah if she tries to reclaim Scratch. Listen to the handler before challenging her treatment of the dogs. Upstairs in the back, Speak with Animals lets you question the surviving pigeons.",
+            "Cross to the temple, exit the kitchen through its north door and circle east to the vines at **−50, 11**. Bring Gale to the rooftop nest at **−45, −4** to meet Tara. Ask her to leave the birds alone and pick up the **Bundle of Letters**. Return it sealed for a straightforward reward or read the private correspondence for leverage with Danzo."
+          ],
+          "exit": "Return to the temple’s main hall and look for Sister Yannis.",
+          "choices": [
+            [
+              "riv-temple",
+              "Get the key"
+            ],
+            [
+              "riv-span",
+              "Skip to the gate"
+            ]
+          ],
+          "stash": [
+            "Bundle of Letters"
+          ]
+        },
+        {
+          "anchor": "temple",
+          "id": "riv-temple",
+          "area": "Open Hand Temple",
+          "title": "Follow the blood to the Flower Key",
+          "source": "Solve_the_Open_Hand_Temple_Murders",
+          "text": [
+            "Hear Yannis and Valeria argue about Father Lorgan. Take the kitchen hatch down. In the crypt inspect the heraldry either side of the altar near **17, −1000** and **18, −1015** to expose two buttons. Press both. If you miss them, jump through the cracked wall in the southern room at **16, −1026**.",
+            "Keep your back line behind the opening. Block the narrow passage with a fighter and focus one of the three doppelgangers at a time. Search Zomm for the **Flowery Key** and Muzz for the field report. Look in the ground hole at **67, −1018** for **Stillmaker**, a dagger that grants Hold Person.",
+            "Search Penela Lumpensicks at **63, −1028** for the **Clown’s Severed Torso**. Keep it for Lucretious. The flower key opens a wardrobe across the bridge."
+          ],
+          "exit": "Leave through the kitchen and take the main road north.",
+          "choices": [
+            [
+              "riv-span",
+              "Pass the guards"
+            ],
+            [
+              "cross-w1",
+              "Use the key"
+            ],
+            [
+              "fair-w6",
+              "Check the remaining pieces"
+            ]
+          ],
+          "stash": [
+            "Flowery Key",
+            "Stillmaker",
+            "Clown’s Severed Torso"
+          ],
+          "image": 3,
+          "caption": "The roof and the crypt are separate stops. Both routes pass through the kitchen."
+        },
+        {
+          "anchor": "span",
+          "id": "riv-span",
+          "area": "South Span",
+          "title": "Get past the Steel Watch inspection",
+          "source": "South_Span_Checkpoint",
+          "text": [
+            "Paying Edwynna **200 gold** still leaves the scan. If the Ironhands survived, their flash bomb can interrupt the arrest. Move through the opening while the Watcher is disabled. An illithid Wisdom check (20) can also force it to stand down if offered.",
+            "For a quieter route, start on the rocks at **34, 47**. Check the heavy chest at **32, 50** and use Flight or Misty Step to cross beyond the gate. Alternatively slip through invisible in turn-based mode. Keep clear until you are past the search area. This counts as trespassing. If caught, surrender takes you to prison. If you fight, spread out and move everyone outside the Watcher’s blast when it begins to self-destruct."
+          ],
+          "exit": "Activate South Span of Wyrm’s Crossing and enter the flophouse on the west side.",
+          "choices": [
+            [
+              "cross-w1",
+              "Search Fraygo’s"
+            ],
+            [
+              "fair-w1",
+              "Return to the fair"
+            ]
+          ],
+          "stash": [],
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "File:Rivington.jpg",
+        "Rivington",
+        "Yenna",
+        "Arfur_Gregorio",
+        "Orin",
+        "Rivington_General",
+        "Gleamdance_Dagger",
+        "Corpsegrinder",
+        "Sword_Coast_Couriers",
+        "Find_Dribbles_the_Clown",
+        "Help_the_Devilish_Ox",
+        "Investigate_the_Suspicious_Toys",
+        "Circus_of_the_Last_Days",
+        "Angleiron%27s_Cellar",
+        "Find_the_Missing_Letters",
+        "Solve_the_Open_Hand_Temple_Murders",
+        "South_Span_Checkpoint"
+      ],
+      "chart": [
+        "Rivington",
+        [
+          36,
+          -149,
+          "Ox",
+          "w1"
+        ],
+        [
+          11,
+          -95,
+          "Mansion",
+          "w2"
+        ],
+        [
+          83,
+          -108,
+          "Donations",
+          "toys"
+        ],
+        [
+          8,
+          -32,
+          "Shop",
+          "w5"
+        ],
+        [
+          13,
+          10,
+          "Couriers",
+          "w7"
+        ],
+        [
+          -50,
+          11,
+          "Roof vines",
+          "temple"
+        ],
+        [
+          102,
+          -12,
+          "Gur camp",
+          "gur"
+        ]
+      ],
+      "reviewed": {
+        "w1": "b31d2da578690fd55e08e69a0a130f1c7a7ceeb15a7bf2427472ba29a10c42c4",
+        "w2": "6cb3b845e88cca62d6a6d22b69a4e67f3d23292fd0f94e83640a82daad963508",
+        "w3": "2b04c79abe5183af4a38b42de1f4d7a785b4784f09ab8969866b03d887330127",
+        "w5": "1d0033c89e17ed0d36f104c2e1260e4fe6a50258971d2f26eb97507d65a84669",
+        "w6": "8cdb889b0f472cca28b5dbd98e1557d87c2cd5e032bbdd5e005dded78301bd3d",
+        "w7": "c21cc45c3700f33916ac07b856e43da3998a07c921f60afb492fac8dd63095f8"
+      }
+    },
+    {
+      "key": "fair",
+      "slug": "circus-of-the-last-days",
+      "name": "Circus of the Last Days",
+      "act": 3,
+      "intro": "Bring a cut of meat, 500 gold and a traveller who can survive alone. Get the wheel’s prize and secure the cages before you offer anyone to the clown.",
+      "jump": [
+        [
+          "fair-w1",
+          "Get inside"
+        ],
+        [
+          "fair-w2",
+          "Stalls"
+        ],
+        [
+          "fair-w3",
+          "Beat Akabi"
+        ],
+        [
+          "fair-chult",
+          "Jungle loot"
+        ],
+        [
+          "fair-w4",
+          "Cages"
+        ],
+        [
+          "fair-w5",
+          "Stage fight"
+        ],
+        [
+          "fair-hand",
+          "Popper"
+        ],
+        [
+          "fair-w6",
+          "Seven pieces"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "fair-w1",
+          "area": "Entrance",
+          "title": "Talk your way past Benji",
+          "source": "Klaus",
+          "text": [
+            "Follow the striped tents west of the main road in Rivington. At the gate let Benji sniff the speaker and reassure Klaus that nobody is in danger (Persuasion 15). A bard can claim to be a new hire (Deception 10). Look for similar options if you can juggle or perform magic.",
+            "If the roll fails, pay the bribe if offered or follow the fence north to the children and jump the gap beside them. See Arikel’s overview of the Larian Studios game area in Sources and illustrations. Coming from the temple courtyard, you can pick the iron gate at **−74, −13** (15) out of sight. Leave the stage for last."
+          ],
+          "exit": "Walk west through the row of stalls just inside the main entrance.",
+          "choices": [
+            [
+              "fair-w2",
+              "Meet the traders"
+            ],
+            [
+              "fair-w4",
+              "Prepare for the show"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "fair-w2",
+          "area": "Traders’ alley",
+          "title": "Buy supplies and test a romance",
+          "source": "Circus_of_the_Last_Days",
+          "text": [
+            "At **−52, −74**, use Insight (10) to understand Zara or read her thoughts. Buy a **Face-Painting Kit** to protect the wearer against the Clown Hammer’s laughter or a disguise kit for a character without Disguise Self. Bring thieves’ tools from your supplies for the prize wheel trip.",
+            "Turn north to Zethino at **−60, −56** with a romantic partner. Pay 100 gold and answer for the person you brought. Remember what they confided at camp. Publicly exposing an insecurity can cost approval even when the answer is true. If Orin interrupts, the scene is over."
+          ],
+          "exit": "Return south to the wheel or continue west to the sculptors.",
+          "choices": [
+            [
+              "fair-stone",
+              "Commission a statue"
+            ],
+            [
+              "fair-w3",
+              "Play the wheel"
+            ],
+            [
+              "fair-w4",
+              "Skip the games"
+            ]
+          ],
+          "stash": [
+            "Face-Painting Kit"
+          ]
+        },
+        {
+          "anchor": "stone",
+          "id": "fair-stone",
+          "area": "Bespoke Creations",
+          "title": "Choose who gets the blessing",
+          "source": "Sweet_Stone_Features",
+          "text": [
+            "Talk to Boney near **−90, −70** as the character you want depicted. Stoney’s commission costs 5,000 gold. Choose the outfit carefully and favour someone who makes attack rolls or needs help maintaining concentration.",
+            "After a long rest, check the model for **Sweet Stone Features**, a 1d4 bonus to attacks and saving throws. If funds are tight, save the cost of one spin first. The statue is entirely optional."
+          ],
+          "exit": "Head back east to Akabi with your intended contestant.",
+          "choices": [
+            [
+              "fair-w3",
+              "Win the jackpot"
+            ],
+            [
+              "fair-w4",
+              "Visit the cages"
+            ]
+          ],
+          "stash": [
+            "Sweet Stone Features"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "fair-w3",
+          "area": "Wheel of Wonders",
+          "title": "Take away Akabi’s advantage",
+          "source": "Akabi",
+          "text": [
+            "At **−68, −74**, give the intended spinner healing, lockpicks, a way to turn invisible and an enhanced jump or teleport. **Only the winner travels.** A passive Perception check (20) can reveal the trick. Calling Akabi a cheat can turn you into cheese for 20 turns and bar that speaker. Another companion can play.",
+            "Have a hidden thief take the **Djinni Ring** from behind him before the 500 gold spin. Move the thief clear and spin with your prepared explorer. A bard can distract him with Performance (15) instead. If it fails, stop buying spins and take the ring. The wheel closes after a win or 16 plays."
+          ],
+          "exit": "The winner lands alone in Chult. Keep the rest of the party at the fair.",
+          "choices": [
+            [
+              "fair-chult",
+              "Find both prizes"
+            ],
+            [
+              "fair-w4",
+              "Leave the game"
+            ]
+          ],
+          "stash": [
+            "Djinni Ring"
+          ],
+          "image": 1,
+          "caption": "The attendant controls the result. Change the odds before paying for a spin."
+        },
+        {
+          "anchor": "chult",
+          "id": "fair-chult",
+          "area": "Jungle",
+          "title": "Search the cliff before the exit portal",
+          "source": "Jungle",
+          "text": [
+            "Hide immediately and inspect the patrols west of your landing. Stay above the den. Follow the ridge to a canvas shelter at **−1566, −1522**. Check the backpack beside the skeleton for **Band of the Mystic Scoundrel**. After a weapon hit it lets you cast an illusion or enchantment with a bonus action.",
+            "If spotted, use a speed potion or Misty Step to gain height. Break sight and hide before the largest dinosaur closes. The pack carries no prize worth fighting for. Work southeast to **−1511, −1522**.",
+            "Open the painted chest beside the portal (Sleight of Hand 20) for **Nyrulna**. If you run out of tools, pick up the entire chest if weight permits. The returning trident explodes on thrown impact, so aim away from allies. There is no second spin to retrieve either item."
+          ],
+          "exit": "Check the backpack and chest before using the portal. Reunite at the circus.",
+          "choices": [
+            [
+              "fair-w4",
+              "Go to the cages"
+            ]
+          ],
+          "stash": [
+            "Band of the Mystic Scoundrel",
+            "Nyrulna"
+          ],
+          "image": 2,
+          "caption": "The portal marks the last chance to check the chest. The ring lies back above the den."
+        },
+        {
+          "anchor": "w4",
+          "id": "fair-w4",
+          "area": "Beast cages",
+          "title": "Keep two animals out of the fight",
+          "source": "Shadow-Whiskers",
+          "text": [
+            "Find the cages beside the stage at **−58, −37** before entering the audience. Speak with Animals lets you learn why Crimson is agitated. Feed the dinosaur a piece of meat. If necessary, fetch some from the Open Hand Temple kitchen.",
+            "Inspect the lock on Shadow-Whiskers’ cage. Have a rogue examine the mechanism and **jam the lock** when prompted. Picking it open releases a dangerous enemy. If you cannot secure it, position a defender between the cage and the spectators."
+          ],
+          "exit": "Spread the party along the sides of the audience and walk a durable volunteer toward the stage.",
+          "choices": [
+            [
+              "fair-w5",
+              "Start the performance"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "id": "fair-w5",
+          "area": "Stage",
+          "title": "Protect the audience from the impostors",
+          "source": "Dribbles_the_Clown",
+          "text": [
+            "At **−50, −39**, volunteer a sturdy companion or step up yourself. Refusing the invitation does not guarantee a peaceful exit. The clown is Fumm. Watch Bitey Buddy and the two disguised circus hands as the fight begins.",
+            "If possible cast Sanctuary on a threatened spectator. Focus Fumm before he can land repeated blows and use single-target spells on the infiltrators near the crowd. If Shadow-Whiskers escapes, mark the real beast before its copies surround you. Keep one ranged attacker free to pursue the blinking dog.",
+            "Search Fumm for the **Clown Hammer**. On a critical hit both wielder and target risk falling down laughing, so put Zara’s face paint on the wielder first."
+          ],
+          "exit": "Search the ground behind the stage before heading west.",
+          "choices": [
+            [
+              "fair-hand",
+              "Find the first piece"
+            ],
+            [
+              "fair-w6",
+              "Report to Lucretious"
+            ]
+          ],
+          "stash": [
+            "Clown Hammer"
+          ],
+          "image": 3,
+          "caption": "Leave a clear route from the stage to any civilians caught between the attackers."
+        },
+        {
+          "anchor": "hand",
+          "id": "fair-hand",
+          "area": "Popper’s stall",
+          "title": "Use the buried note",
+          "source": "Find_Dribbles_the_Clown",
+          "text": [
+            "Dig behind the stage at **−27, −30** after a Survival check (15). Read the note from BUSINESSLORD POPPER. Go west to the kobold merchant and check the platter at **−89, −52** for the **Clown’s Severed Hand**.",
+            "Use the note to question him. If you missed it, interact with the hand and try talking him into parting with it. Taking it secretly requires a clear line out of the watchers’ sight. Buy any supplies before risking theft."
+          ],
+          "exit": "Go north to the tent with the dancing skeletons.",
+          "choices": [
+            [
+              "fair-w6",
+              "Meet the ringmaster"
+            ]
+          ],
+          "stash": [
+            "Clown’s Severed Hand"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "id": "fair-w6",
+          "area": "Ringmaster’s tent",
+          "title": "Plan the seven-piece return trip",
+          "source": "Find_Dribbles_the_Clown",
+          "text": [
+            "Speak to Lucretious at **−84, −32**. Add the torso from Penela beneath the temple to the hand from Popper. Store the pieces together at camp as you go. You cannot complete the hunt in Rivington alone.",
+            "In the Lower City, start northwest of Basilisk Gate for the pelvis in the empty lodging at **123, 4**. For the arm, break through Peartree House southeast of Sorcerous Sundries and search the basement. Check the basements of Lavernica’s Home at **−76, −70** for the leg and Rainforest’s Home at **−93, −109** for the foot.",
+            "After gaining access to the Undercity Ruins, search Wilting Alex at **−65, 1041** for the head. Return with all seven for **Spellmight Gloves**. Toggle the extra 1d8 damage on when a spell attack can afford a −5 penalty. Finish shopping before resting after the handover, when the circus departs."
+          ],
+          "exit": "For now, take the kitchen hatch in the temple or head north to the checkpoint.",
+          "choices": [
+            [
+              "riv-temple",
+              "Recover the torso"
+            ],
+            [
+              "riv-span",
+              "Enter the crossing"
+            ],
+            [
+              "cross-w1",
+              "Visit Fraygo’s"
+            ]
+          ],
+          "stash": [
+            "Spellmight Gloves"
+          ]
+        }
+      ],
+      "refs": [
+        "File:CircusLastDays_Overview.png",
+        "Face-Painting_Kit",
+        "Benji",
+        "Zethino",
+        "Boney",
+        "Sweet_Stone_Features",
+        "Djinni_Ring",
+        "Band_of_the_Mystic_Scoundrel",
+        "Nyrulna",
+        "Crimson",
+        "Fumm",
+        "Clown_Hammer",
+        "Lucretious",
+        "Spellmight_Gloves",
+        "Klaus",
+        "Circus_of_the_Last_Days",
+        "Akabi",
+        "Jungle",
+        "Shadow-Whiskers",
+        "Dribbles_the_Clown",
+        "Find_Dribbles_the_Clown"
+      ],
+      "chart": [
+        "Circus grounds",
+        [
+          -52,
+          -74,
+          "Zara",
+          "w2"
+        ],
+        [
+          -68,
+          -74,
+          "Wheel",
+          "w3"
+        ],
+        [
+          -90,
+          -70,
+          "Statue",
+          "stone"
+        ],
+        [
+          -89,
+          -52,
+          "Hand",
+          "hand"
+        ],
+        [
+          -84,
+          -32,
+          "Lucretious",
+          "w6"
+        ],
+        [
+          -58,
+          -37,
+          "Cages",
+          "w4"
+        ],
+        [
+          -50,
+          -39,
+          "Stage",
+          "w5"
+        ]
+      ],
+      "reviewed": {
+        "w1": "4a6107518cc08d9e0c35b418198a9eae91358b979080f6293b4ab61021959a0a",
+        "w2": "043d524f81734bedeaab199012553ef6e60a8af1ff27f28dab57f6ce9962a8c3",
+        "w3": "00b3d329ad62a7cb21202ee44fd60000731527db0e652611de68222c8954a7e9",
+        "w4": "efd3901d3cc447ac9425017c754d78c86df43bc36339fb040c169753af70a414",
+        "w5": "d4290fe5a78f6ead04dc34bd594a30f6258e0620ab2d459a6de080c05001b565",
+        "w6": "ca7f2e5e148902a603b6e7da8043518c7974f40c53cd2a0a9b3cc941ed1d70e0"
+      }
+    },
+    {
+      "key": "cross",
+      "slug": "wyrms-crossing",
+      "name": "Wyrm's Crossing",
+      "act": 3,
+      "intro": "Use the flophouse evidence to earn passage north. Before crossing the drawbridge, settle Raphael’s offer and give Jaheira a chance to reach the last Harper in the cellar.",
+      "jump": [
+        [
+          "cross-w1",
+          "Fraygo’s"
+        ],
+        [
+          "cross-attic",
+          "Murder list"
+        ],
+        [
+          "cross-w2",
+          "Ironhands"
+        ],
+        [
+          "cross-w3",
+          "Valeria"
+        ],
+        [
+          "cross-bath",
+          "Spare pass"
+        ],
+        [
+          "cross-w4",
+          "Raphael"
+        ],
+        [
+          "cross-w5",
+          "Equipment"
+        ],
+        [
+          "cross-w6",
+          "Geraldus"
+        ],
+        [
+          "cross-w7",
+          "Drawbridge"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "cross-w1",
+          "area": "South Span",
+          "title": "Meet the other spawn before searching upstairs",
+          "source": "Fraygo%27s_Flophouse",
+          "text": [
+            "Activate **South Span of Wyrm’s Crossing** at **15, 74**. Bring Astarion into Fraygo’s Flophouse on the west side. Before climbing to the attic, speak with Dalyria and Petras upstairs. Let Astarion question them about the ritual or intervene if he starts hurting Petras. Without him, eavesdrop instead (Stealth 10 for a rogue, 15 otherwise). For the bridge exterior see Pandora’s screenshot of Wyrm’s Crossing from Larian Studios in Sources and illustrations.",
+            "If you want Ffion’s case in your journal first, visit Mamzell Amira across the road and ask when the Stern Librarian will return. Offer to look for her, then come back to this floor."
+          ],
+          "exit": "Find the ladder at −12, 87 in the upstairs lodgings.",
+          "choices": [
+            [
+              "cross-attic",
+              "Find the hidden room"
+            ],
+            [
+              "cross-w3",
+              "Speak to Amira"
+            ],
+            [
+              "riv-temple",
+              "Retrieve the key"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "attic",
+          "id": "cross-attic",
+          "area": "Flophouse attic",
+          "title": "Look under the bed and read the desk",
+          "source": "Fraygo%27s_Flophouse",
+          "text": [
+            "Use the Flowery Key from Zomm on the red wardrobe at **−17, 82**. If you missed it, pick the lock (25) while unseen or fly to the outside balcony at **−29, 80** for an unlocked route. Group up inside before searching.",
+            "Inspect the blood near the bed at **−13, 76**. Investigation (10) uncovers Ffion’s body. Search her for **Ffion’s Key** and the note. Use the key on her chest one floor down at **−16, 76**. If you miss the blood, let another investigator approach.",
+            "Take and read the **Bloodstained Parchment** from the table at **−21, 79** even if the body stays hidden. It connects Father Lorgan to a list of targets. Keep it on the character going to see Valeria."
+          ],
+          "exit": "Go down to the street. Return south for Ironhand supplies or cross directly to Sharess’ Caress.",
+          "choices": [
+            [
+              "cross-w2",
+              "Stock up on grenades"
+            ],
+            [
+              "cross-w3",
+              "Present the evidence"
+            ]
+          ],
+          "stash": [
+            "Ffion’s Key",
+            "Bloodstained Parchment"
+          ],
+          "image": 1,
+          "caption": "Search both sides of the hidden room. The bed and the table advance different investigations."
+        },
+        {
+          "anchor": "w2",
+          "id": "cross-w2",
+          "area": "South detour",
+          "title": "Stock up before taking on Steel Watchers",
+          "source": "Angleiron%27s_Cellar",
+          "text": [
+            "For the Ironhands, return toward Rivington. Descend to the shore north of Rivington General and enter the cave at **30, 29**. The smith’s hatch also reaches this cellar. If the gnomes died earlier, skip the detour.",
+            "Trade with Bumpnagel for a **Flashblinder** to disable a Steel Watcher while you reposition. Check the **Nimblefinger Gloves** for a gnome who handles locks. Hear Wulbren and Barcus out before choosing how to handle the Foundry. Save the bomb until you understand the Gondians’ situation."
+          ],
+          "exit": "Travel back to South Span and enter the brightly lit establishment on the east side.",
+          "choices": [
+            [
+              "cross-w3",
+              "Visit the inspector"
+            ],
+            [
+              "riv-w5",
+              "Locate the hatch"
+            ]
+          ],
+          "stash": [
+            "Flashblinder",
+            "Nimblefinger Gloves"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "cross-w3",
+          "area": "Sharess’ Caress",
+          "title": "Get the inspector’s pass",
+          "source": "Solve_the_Open_Hand_Temple_Murders",
+          "text": [
+            "Ask Mamzell Amira about the missing librarian and report Ffion’s fate if you found her. Speak to Hoots at the bar for supplies. Amira offers time with Sorn and Nym as a reward for solving the case. Check with your partner before agreeing to anything.",
+            "Go upstairs to Valeria at **24, 92**. Explain why Brilgor could not have killed Father Lorgan and show the list from the attic. If the inspector remains unconvinced, revisit Yannis, question the dead priest with Speak with Dead and check the tunnel ambush for evidence.",
+            "Take the **Lower City Pass** and remember Devella Fountainhead at the Elfsong Tavern for the next stage. Report to Valeria before resolving the Murder Tribunal or you can lose this handover."
+          ],
+          "exit": "Stay upstairs to explore the suites. If you already have clearance you can skip the bath.",
+          "choices": [
+            [
+              "cross-bath",
+              "Find a spare pass"
+            ],
+            [
+              "cross-w4",
+              "Hear Raphael"
+            ],
+            [
+              "cross-attic",
+              "Collect the list"
+            ],
+            [
+              "cross-w7",
+              "Use the pass"
+            ]
+          ],
+          "stash": [
+            "Lower City Pass"
+          ]
+        },
+        {
+          "anchor": "bath",
+          "id": "cross-bath",
+          "area": "Nymph’s Grotto",
+          "title": "Prepare for the change at the bath",
+          "source": "Sharess%27_Caress",
+          "text": [
+            "Spread the party on either side of the entrance before interrupting Naoise and Fist Jara. Jara transforms into a mind flayer. Keep a ranged attacker outside the cone of Mind Blast and focus the new enemy before it can reach anyone stunned. Use precise attacks to protect Naoise.",
+            "Speak with Naoise for a temporary blessing. Check by the bath at **28, 94** for an **Admission Pass**. This gives you another way past the guards even if the investigation stalled."
+          ],
+          "exit": "Take the stairs up to the Devil’s Den or return to the bridge.",
+          "choices": [
+            [
+              "cross-w4",
+              "Consider the contract"
+            ],
+            [
+              "cross-w5",
+              "Shop before the fortress"
+            ]
+          ],
+          "stash": [
+            "Admission Pass"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "cross-w4",
+          "area": "Devil’s Den",
+          "title": "Decide who gets the Crown",
+          "source": "Deal_with_the_Devil",
+          "text": [
+            "On the top floor, let Raphael finish speaking with Voss if he is present. Raphael cuts the Emperor out of the discussion. Ask what freeing Orpheus would cost before answering. You can walk away to consider the offer.",
+            "**Sign** and you receive the **Orphic Hammer** immediately in exchange for the Crown of Karsus after the final battle. Show the hammer to Voss downstairs for the **Silver Sword of the Astral Plane**, especially useful to a githyanki wielder. To escape the bargain later, you must destroy your contract in the House of Hope.",
+            "**Refuse** and you can steal the hammer there instead. Tell Voss the plan. Look for him near the Undercity Ruins in the sewers once you have it. In either case, take the hammer with you before leaving for the final confrontation if you want to break Orpheus’s chains."
+          ],
+          "exit": "Go back to street level. Browse the shops north of the flophouse before approaching the guards.",
+          "choices": [
+            [
+              "cross-w5",
+              "Take Jaheira shopping"
+            ],
+            [
+              "cross-w7",
+              "Head to the drawbridge"
+            ]
+          ],
+          "stash": [
+            "Orphic Hammer",
+            "Silver Sword of the Astral Plane"
+          ],
+          "image": 2,
+          "caption": "The private suite gives you time to weigh the terms before committing to a bargain."
+        },
+        {
+          "anchor": "w5",
+          "id": "cross-w5",
+          "area": "Northern shops",
+          "title": "Finish trading before the Harper meeting",
+          "source": "Danthelon%27s_Dancing_Axe",
+          "text": [
+            "At Carm’s Garm, keep restarting conversation with Naaber through his twelve career attempts for the **Absolute Confidence Amulet**. It adds one to Performance but costs one Intimidation. Remove it before threatening anyone. Bring Jaheira to Danthelon’s Dancing Axe at **−6, 133** and open trade with Entharl.",
+            "Prioritise **Cloak of Displacement** for an exposed caster. It gives attackers disadvantage until the wearer takes damage. **Gauntlets of the Warmaster** make manoeuvres harder to resist. **Blightbringer** slows on a critical hit. **Horns of the Berserker** add accuracy against wounded enemies but hurt the wearer after a combat turn without dealing damage.",
+            "Ask about the Harpers with Jaheira present. Accept the **Rusty Key** and enter the back room. If necessary, climb the ladder at **−5, 152** to approach from the balcony."
+          ],
+          "exit": "Separate your party before taking the ladder down inside the shop.",
+          "choices": [
+            [
+              "cross-w6",
+              "Enter the safehouse"
+            ],
+            [
+              "cross-w7",
+              "Skip to the gate"
+            ]
+          ],
+          "stash": [
+            "Absolute Confidence Amulet",
+            "Cloak of Displacement",
+            "Gauntlets of the Warmaster",
+            "Blightbringer",
+            "Horns of the Berserker",
+            "Rusty Key"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "id": "cross-w6",
+          "area": "Harper safehouse",
+          "title": "Recognise Geraldus’s warning",
+          "source": "The_High_Harper",
+          "text": [
+            "Listen for Geraldus repeating **Selûne’s Tears**. Even if Insight fails, watch him for signs of distress. The people around him are impostors. Position a healer close enough to reach him and keep a ranged character above the floor if possible.",
+            "Open with Sanctuary on Geraldus. It can break if he attacks, so block the nearest assailant and disable the next with a stun. Avoid damage across the whole group. If he goes down, search the room for the written trail even if you cannot question him.",
+            "Talk with the survivor and Jaheira. Search Hemm for the **Kill Order** and the inner balcony table for **Surveillance Notes**. The next lead for Minsc is Nine-Fingers in the Lower City Guildhall."
+          ],
+          "exit": "Climb back up and follow the road north to the raised bridge.",
+          "choices": [
+            [
+              "cross-w7",
+              "Show your papers"
+            ]
+          ],
+          "stash": [
+            "Kill Order",
+            "Surveillance Notes"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "id": "cross-w7",
+          "area": "Drawbridge",
+          "title": "Present one document to Blaze Elin",
+          "source": "Find_a_Way_into_Wyrm%27s_Rock_Fortress",
+          "text": [
+            "Speak to Blaze Elin at **6, 155** with Valeria’s pass or the coronation invitation from Arfur or the bath. A report about Ravengard from the cupboard behind Danzo at Sword Coast Couriers can also get you through. Taking it without permission risks a theft charge.",
+            "Without papers you can try claiming to protect Gortash (Persuasion 30). If refused, return to the inspector or use the eastern ledge. Avoid fighting an entire checkpoint to save a short walk."
+          ],
+          "exit": "When the bridge lowers, gather everyone before crossing north into Wyrm’s Rock Fortress.",
+          "choices": [
+            [
+              "cross-ledge",
+              "Bypass the bridge"
+            ],
+            [
+              "cross-w3",
+              "Get Valeria’s pass"
+            ],
+            [
+              "cross-bath",
+              "Try the bath"
+            ],
+            [
+              "riv-toys",
+              "Investigate Arfur"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The inspection takes place on the near side of the raised drawbridge."
+        },
+        {
+          "anchor": "ledge",
+          "id": "cross-ledge",
+          "area": "Eastern cliffs",
+          "title": "Enter through the prison wall",
+          "source": "Find_a_Way_into_Wyrm%27s_Rock_Fortress",
+          "text": [
+            "Go east to **27, 158**. Use Fly or cast Feather Fall on the whole group and jump to the low cliff beneath the bridge. Check the landing preview for solid rock. Feather Fall cannot save a jump into the river.",
+            "Follow the ledge east to **42, 190**. Let a character with good Perception find the crack in the fortress wall. This route puts you inside the prison without permission. Hide before moving into patrol sight. If nobody spots it, fast travel back to South Span and get a pass."
+          ],
+          "exit": "Proceed through the prison toward the fortress or return to the public entrance with papers.",
+          "choices": [
+            [
+              "cross-w7",
+              "Return to Blaze Elin"
+            ],
+            [
+              "cross-w3",
+              "Get clearance"
+            ]
+          ],
+          "stash": [],
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "File:Wyrm%27s_Crossing_Side.jpg",
+        "Absolute_Confidence_Amulet",
+        "Nimblefinger_Gloves",
+        "Wyrm%27s_Crossing",
+        "Find_the_%27Stern_Librarian%27_Ffion",
+        "Flashblinder",
+        "Bumpnagel",
+        "Solve_the_Open_Hand_Temple_Murders",
+        "Help_Kith%27rak_Voss",
+        "Silver_Sword_of_the_Astral_Plane",
+        "Carm%27s_Garm",
+        "Cloak_of_Displacement",
+        "Blightbringer",
+        "Horns_of_the_Berserker",
+        "Gauntlets_of_the_Warmaster",
+        "Fraygo%27s_Flophouse",
+        "Angleiron%27s_Cellar",
+        "Sharess%27_Caress",
+        "Deal_with_the_Devil",
+        "Danthelon%27s_Dancing_Axe",
+        "The_High_Harper",
+        "Find_a_Way_into_Wyrm%27s_Rock_Fortress"
+      ],
+      "chart": [
+        "Wyrm’s Crossing",
+        [
+          15,
+          74,
+          "Waypoint",
+          "w1"
+        ],
+        [
+          -17,
+          82,
+          "Wardrobe",
+          "attic"
+        ],
+        [
+          24,
+          92,
+          "Valeria",
+          "w3"
+        ],
+        [
+          -6,
+          133,
+          "Dancing Axe",
+          "w5"
+        ],
+        [
+          6,
+          155,
+          "Drawbridge",
+          "w7"
+        ],
+        [
+          27,
+          158,
+          "East ledge",
+          "ledge"
+        ]
+      ],
+      "reviewed": {
+        "w1": "24b67057ef0286ba557788a753a352ce3233d5ee4bc910bd210ae92172a329ee",
+        "w2": "225829461b4a9b8d0ee1a9b50e6af6b8344eefb60fc22f281287b26554178721",
+        "w3": "846f2dd7be111252112e2e1e90cbabb1e31e24093bdc175e21f036aa15176c2b",
+        "w4": "e2d9e9aa991cb1abfdb2bd5883f62c55343294dd20c6b4ed1e6559d8c2289d73",
+        "w5": "9388a3db4b3808889547a7f9a60eb57d9f002316df40693e61689ecb254bcdc6",
+        "w6": "8fcc5e9f322702c5b84391e775317a5bcc1dc7bb00b68c98c93b127f84a2a921",
+        "w7": "1a57d4a59fcfca2bb4b2031869295b0d59dd4cc380ed68f39ab5c4c898f24a3f"
+      }
     }
   ],
   "aliases": {
