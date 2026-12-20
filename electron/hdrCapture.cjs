@@ -1,4 +1,4 @@
-// Windows HDR screenshot. One invocation, no background session or extra AI request.
+// Windows HDR screenshot. No background session or extra AI request.
 const { Worker, workerData, parentPort, isMainThread } = require('node:worker_threads');
 const path = require('node:path');
 const maxBytes = 2 * 1024 * 1024;
@@ -13,54 +13,78 @@ function monitorPoint(screen, display) {
 
 // Windows may synchronously inspect a newly installed binary during CreateProcess.
 // Even that part must run off the UI thread. Only this short-lived worker waits.
-function runNative(point, launch = require('node:child_process').spawnSync) {
-  const {status,stdout:jpeg,error} = launch(path.join(__dirname,'HdrCapture.exe'),
-    [String(point.x),String(point.y)], {
-      windowsHide:true, timeout:490, maxBuffer:maxBytes, stdio:['ignore','pipe','ignore']
+function runNative(point, launch = require('node:child_process').spawnSync, mode = 'hdr') {
+  const backup = mode === 'gdi';
+  const args = [String(point.x),String(point.y)];
+  if (backup) args.unshift('snapshot');
+  // On a busy HDR display, graphics initialization alone took 480–520 ms.
+  const {status,stdout:jpeg,error} = launch(path.join(__dirname,backup?'PrecisionRing.exe':'HdrCapture.exe'),
+    args, {
+      windowsHide:true, timeout:backup?450:1150, maxBuffer:maxBytes, stdio:['ignore','pipe','ignore']
     });
-  if (status === 2) return {}; // SDR
+  if (!backup && status === 2 && !error) return {}; // SDR uses Chromium as before.
   if (error || status !== 0 || !jpeg || jpeg.length < 100 || jpeg.length > maxBytes ||
       jpeg.readUInt16BE(0) !== 0xffd8 || jpeg.readUInt16BE(jpeg.length-2) !== 0xffd9)
-    return { reason:'HDR unavailable' };
-  return { image:'data:image/jpeg;base64,' + jpeg.toString('base64') };
+    return { reason:error?.code==='ETIMEDOUT'?'timeout':'unavailable' };
+  return { mode, image:'data:image/jpeg;base64,' + jpeg.toString('base64') };
 }
-if (!isMainThread && workerData?.qcHdr) parentPort.postMessage(runNative(workerData.qcHdr));
+if (!isMainThread && workerData?.qcHdr) parentPort.postMessage(runNative(workerData.qcHdr,undefined,workerData.mode));
 
-function createHdrCapture({ start = point => new Worker(__filename.replace(/app\.asar(?=[\\/])/,'app.asar.unpacked'), { workerData:{qcHdr:point} }),
-                            timeout = 570, warn = console.warn } = {}) {
+function createHdrCapture({ start = (point,mode) => new Worker(__filename.replace(/app\.asar(?=[\\/])/,'app.asar.unpacked'), { workerData:{qcHdr:point,mode} }),
+                            timeout = 1300, backupTimeout = 600, warn = console.warn } = {}) {
   let active;
   function stop() { active?.cancel(); }
-  async function capture(screen, display) {
-    if (process.platform !== 'win32') return null;
-    let point;
-    try { point = monitorPoint(screen, display); } catch { return null; }
-    if (!point) return null;
-    if (active?.id === display.id) return active.promise;
-    stop();
-    const job = { id: display.id };
-    active = job;
-    job.promise = new Promise(resolve => {
+  function attempt(job, point, mode) {
+    return new Promise(resolve => {
       let worker, timer, complete = false;
-      const finish = (image, reason) => {
+      const finish = result => {
         if (complete) return;
         complete = true;
         clearTimeout(timer);
-        if (active === job) active = undefined;
-        if (reason) warn('[capture] using standard screenshot:', reason);
-        resolve(image);
+        resolve(result);
       };
-      job.cancel = (reason) => {
-        finish(null, reason);
+      job.cancel = () => {
+        job.cancelled = true;
+        finish({});
         worker?.terminate().catch(() => {});
       };
       try {
-        worker = start(point);
-        timer = setTimeout(() => job.cancel('HDR timeout'), timeout);
-        worker.once('error', () => finish(null, 'HDR worker error'));
-        worker.once('message', ({image, reason}) => finish(image || null, reason));
-        worker.once('exit', () => finish(null, 'HDR worker exited early'));
-      } catch { job.cancel('HDR helper unavailable'); }
+        worker = start(point,mode);
+        timer = setTimeout(() => {
+          finish({reason:'timeout'});
+          worker.terminate().catch(() => {});
+        }, mode==='hdr'?timeout:backupTimeout);
+        worker.once('error', () => finish({reason:'worker-error'}));
+        worker.once('message', finish);
+        worker.once('exit', () => finish({reason:'early-exit'}));
+      } catch { finish({reason:'worker-unavailable'}); }
     });
+  }
+  async function capture(screen, display, signal) {
+    if (process.platform !== 'win32') return null;
+    let point;
+    try { point = monitorPoint(screen, display); } catch { return null; }
+    if (!point || signal?.aborted) return null;
+    if (active?.id === display.id && active.signal === signal) return active.promise;
+    stop();
+    const job = { id: display.id, signal };
+    active = job;
+    const cancel = () => job.cancel();
+    signal?.addEventListener('abort',cancel,{once:true});
+    job.promise = (async () => {
+      try {
+        for (const mode of ['hdr','gdi']) {
+          const result = await attempt(job,point,mode);
+          if (job.cancelled) return null;
+          if (!result.reason) return result.image ? result : null;
+          warn(mode+'-'+result.reason);
+        }
+        return null;
+      } finally {
+        signal?.removeEventListener('abort',cancel);
+        if (active === job) active = undefined;
+      }
+    })();
     return job.promise;
   }
   return { capture, stop };

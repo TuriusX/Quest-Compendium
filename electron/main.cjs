@@ -470,9 +470,12 @@ async function slideIn(opts = {}) {
         console.log(`[open] in place ${openAt()}`);
       }
       try {
+        // Don't start a fallback after the panel is visible, or let a late
+        // snapshot replace the reference for a newer question.
+        const deadline = new AbortController();
         const image = await Promise.race([
-          captureScreenImage(),
-          new Promise((resolve) => setTimeout(() => resolve(null), 700)),
+          captureScreenImage(deadline.signal),
+          new Promise((resolve) => setTimeout(() => { deadline.abort(); resolve(null); }, 700)),
         ]);
         openSnapshot = image ? { image, session: overlaySession + 1, at: Date.now() } : null;
       } catch (err) {
@@ -2289,17 +2292,17 @@ function endPrecision(){
   precisionGame=null;
 }
 app.on('before-quit',endPrecision);
-const hdrCapture = require('./hdrCapture.cjs').createHdrCapture();
+const hdrCapture = require('./hdrCapture.cjs').createHdrCapture({warn:reason=>ringStatus(reason)});
 app.on('before-quit', hdrCapture.stop);
-let hdrDisplayId = null;
+let nativeDisplayId = null, captureMode = 'standard';
 // Chromium screen enumeration can take over half a second, even with thumbnails
 // disabled. Only the older tracking and drawing tools require a Chromium source ID.
 async function resolveTrackingSource() {
-  if (lastCaptureSourceId || hdrDisplayId == null) return;
-  const display = hdrDisplayId;
+  if (lastCaptureSourceId || nativeDisplayId == null) return;
+  const display = nativeDisplayId;
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } })
     .catch(() => []);
-  if (hdrDisplayId === display)
+  if (nativeDisplayId === display)
     lastCaptureSourceId = sources.find(s => s.display_id === String(display))?.id || null;
 }
 // Fixed reason codes and timings only, in the existing local card log.
@@ -2309,7 +2312,7 @@ function ringStatus(state,ms){
 }
 function tryPrecisionRing(p,retry=true){
   if(process.platform!=='win32'||p?.targets?.length!==1||p.url!==lastCaptureImage)return;
-  if(!precisionGame||precisionGame!==gameWindowCache.hwnd||(!lastCaptureSourceId&&hdrDisplayId==null)){
+  if(!precisionGame||precisionGame!==gameWindowCache.hwnd||(!lastCaptureSourceId&&nativeDisplayId==null)){
     if(!precisionProcess)ringStatus('no-game-window');
     return;
   }
@@ -2329,10 +2332,10 @@ function tryPrecisionRing(p,retry=true){
   // One small local patch. No full-screen capture loop, no new network request.
   try{
     const child=spawn(path.join(__dirname.replace(/app\.asar(?=[\\/])/,'app.asar.unpacked'),'PrecisionRing.exe'),[String(hwnd),String(Math.round(x*1000)),
-      String(Math.round(y*1000)),Buffer.from(label).toString('base64'),hdrDisplayId==null?'standard':'hdr'],{windowsHide:true,stdio:['pipe','ignore','ignore']});
+      String(Math.round(y*1000)),Buffer.from(label).toString('base64'),captureMode],{windowsHide:true,stdio:['pipe','ignore','ignore']});
     precisionProcess=child;
     const began=Date.now();
-    ringStatus(hdrDisplayId==null?'checking-standard':'checking-hdr');
+    ringStatus('checking-'+captureMode);
     child.on('error',()=>ringStatus('helper-error'));
     child.stdin.on('error',()=>{});
     // Allow for native startup and the full 30 seconds from first display.
@@ -2375,7 +2378,7 @@ function gameDisplay() {
 }
 
 /** Capture the screen showing the game (else the one the cursor is on), as a JPEG data URL. Returns null on failure. */
-async function captureScreenImage() {
+async function captureScreenImage(signal) {
   endPrecision();
   // Never capture our own on-screen pointers in the next screenshot. They stay on screen for the player (the next
   // question is often about the same spot): kept out of this capture only, and replaced if its answer marks things.
@@ -2391,16 +2394,17 @@ async function captureScreenImage() {
     const capturedGameDisplay = gameDisplay();
     const activeDisplay = capturedGameDisplay || screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     const capturedGame = capturedGameDisplay && gameWindowCache.hwnd;
-    const hdr = await hdrCapture.capture(screen, activeDisplay);
-    if (hdr) {
-      hdrDisplayId = activeDisplay.id;
+    const frame = await hdrCapture.capture(screen, activeDisplay, signal);
+    if (signal?.aborted) return null;
+    if (frame) {
+      nativeDisplayId = activeDisplay.id;
+      captureMode = frame.mode;
       lastCaptureSourceId = null;
       lastCaptureDisplay = activeDisplay;
       if (capturedGame && capturedGame === gameWindowCache.hwnd) precisionGame = capturedGame;
-      lastCaptureImage = hdr;
-      return hdr;
+      lastCaptureImage = frame.image;
+      return frame.image;
     }
-    hdrDisplayId = null;
     let sources = [];
     const getSourcesPromise = desktopCapturer.getSources({ 
       types: ['screen'], 
@@ -2416,6 +2420,7 @@ async function captureScreenImage() {
       console.warn('Screen capture primary failed or timed out:', e);
     }
 
+    if (signal?.aborted) return null;
     // Fallback to screen + window if screen alone returned no sources
     if (!sources || sources.length === 0) {
       try {
@@ -2428,6 +2433,9 @@ async function captureScreenImage() {
       }
     }
 
+    if (signal?.aborted) return null;
+    nativeDisplayId = null;
+    captureMode = 'standard';
     if (sources && sources.length > 0) {
       // The screen showing the game; the one under the mouse when no game window is known.
       // Match by display_id if available, otherwise fallback to active display or first screen

@@ -183,6 +183,9 @@ class PrecisionRing : Form {
         base.Dispose(disposing);
     }
     static int Test(){
+        if(SnapshotSize(3440,1440)!=new Size(1280,536) ||
+           SnapshotSize(1080,1920)!=new Size(405,720) ||
+           SnapshotSize(800,600)!=new Size(800,600))return 12;
         // Timings from a 3440x1440 HDR map. Every patch was a match, including
         // the first 32 ms sample and two later ones that used to close the ring.
         var pace=new SamplingPace();
@@ -214,10 +217,33 @@ class PrecisionRing : Form {
             return t.ElapsedMilliseconds>700?4:0;
         }
     }
+    // One-shot backup when HDR duplication fails. Use the same desktop pixels
+    // as Matches(), so two different HDR conversions can't look like a map pan.
+    static Size SnapshotSize(int width,int height){
+        double scale=Math.Min(1,Math.Min(1280.0/width,720.0/height));
+        return new Size((int)(width*scale+.5),(int)(height*scale+.5));
+    }
+    static int Snapshot(Point center){
+        var bounds=Screen.FromPoint(center).Bounds;
+        if(!bounds.Contains(center)||bounds.Width<1||bounds.Height<1)return 12;
+        var size=SnapshotSize(bounds.Width,bounds.Height);
+        using(var full=new Bitmap(bounds.Width,bounds.Height,PixelFormat.Format32bppRgb))
+        using(var small=new Bitmap(size.Width,size.Height,PixelFormat.Format24bppRgb)){
+            using(var g=Graphics.FromImage(full))g.CopyFromScreen(bounds.Location,Point.Empty,bounds.Size);
+            using(var g=Graphics.FromImage(small)){
+                g.InterpolationMode=InterpolationMode.HighQualityBilinear;
+                g.DrawImage(full,new Rectangle(Point.Empty,size));
+            }
+            using(var stream=Console.OpenStandardOutput())small.Save(stream,ImageFormat.Jpeg);
+        }
+        return 0;
+    }
     [STAThread] static int Main(string[] args){
         try{
             if(args.Length==1 && args[0]=="test")return Test();
             try{SetProcessDpiAwarenessContext(new IntPtr(-4));}catch{SetProcessDPIAware();}
+            if(args.Length==3&&args[0]=="snapshot")
+                return Snapshot(new Point(int.Parse(args[1]),int.Parse(args[2])));
             var hwnd=new IntPtr(long.Parse(args[0]));
             if(GetForegroundWindow()!=hwnd)return 11;
             var screen=Screen.FromHandle(hwnd).Bounds;
