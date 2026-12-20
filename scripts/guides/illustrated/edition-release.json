@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "8349c2a61ddd035c460e008d895dc47db72a4322",
+  "commit": "c0ba889fce4bc4d0418904c9b4edc8c0ca75edfa",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "4371e9f5e907693498d4c1be98c71e9600b1a051656b383f0a528964ae183ba5",
+  "catalog": "376227994b7a07d60a37e01c4bbd142e9b67d71f0d7063f87e1167b84f3e9af4",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -181,6 +181,18 @@
     "assets/act1/moonrise-towers-act-2-assault/hero.webp": "1b71693cb31dffa8347baf23b5749072d1f77e3736060f1405d4b4d7d98a9571",
     "assets/act1/moonrise-towers-act-2-assault/1.webp": "61e9e1501bbf27f8051c149a55192e70fbe4d488010c6a9aa5c6573c12304cb4",
     "assets/act1/moonrise-towers-act-2-assault/2.webp": "174d2038caff54954776b84c3c1c2416cb0cb4bd14ed79a7a3d09b089a420110",
-    "assets/act1/moonrise-towers-act-2-assault/3.webp": "017520de40473e6c1d36db6fd446e595b67e2420addcf834d9f742ab475fd3ea"
+    "assets/act1/moonrise-towers-act-2-assault/3.webp": "017520de40473e6c1d36db6fd446e595b67e2420addcf834d9f742ab475fd3ea",
+    "assets/act1/rivington/hero.webp": "90cd72597ad12d8535ee4c9fa0c2f4318533593952401201738395a68767153c",
+    "assets/act1/rivington/1.webp": "f99e162f49633e70fb11909657020077b1b7182c2bf49d501b2271d945a261eb",
+    "assets/act1/rivington/2.webp": "0294af66ab45640c78d18923f3eef4af6fb56967eb7ea74911fa41b5651dd65d",
+    "assets/act1/rivington/3.webp": "0803ced9df747ce797ed3afc07b084a995410bc8679ee576506a8997dc905c65",
+    "assets/act1/circus-of-the-last-days/hero.webp": "792ec7238bb7c2098639e00c012c9b999edf4bf860c17c1d67d0fd024a27f217",
+    "assets/act1/circus-of-the-last-days/1.webp": "283b3da732b4507218d75d13564d9f798696c5f49007c88337bc305927ea0b39",
+    "assets/act1/circus-of-the-last-days/2.webp": "0b61b7eed8c0ab642f51c17ed0d46d47cc647a5b630fe5e24839835e6d67c120",
+    "assets/act1/circus-of-the-last-days/3.webp": "274b5d68d91d97aa22a29d6e806e5cc4d68d1bd3bae6f813526c0a0e485396a8",
+    "assets/act1/wyrms-crossing/hero.webp": "effe6ae7393a3ec7d8a032f5445a17caebaf9ebc45a4790d8a2115dda37bbebc",
+    "assets/act1/wyrms-crossing/1.webp": "ff5851baddebd5689c0d8df922ede550ef1905890185d8154419f62de4ba45c5",
+    "assets/act1/wyrms-crossing/2.webp": "0bc656330d90fbbc34108713f317be14a2e5c51d9322cfc724ba946a02f6081e",
+    "assets/act1/wyrms-crossing/3.webp": "3c0873a58418016bb6d9b04056d1a1662ca149490ef91e8697e03365470c3aa1"
   }
 }
