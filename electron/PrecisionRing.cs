@@ -23,8 +23,23 @@ class PrecisionRing : Form {
     Color[] reference;
     bool hdr;
     int result=0;
-    readonly Timer timer=new Timer{Interval=160};
-    readonly Stopwatch life=Stopwatch.StartNew();
+    readonly Timer timer=new Timer();
+    readonly SamplingPace pace=new SamplingPace();
+    const int LifetimeMs=30000;
+    // CopyFromScreen can wait a frame or two for the Windows compositor.
+    // That is elapsed time, not evidence that the game has moved. Space the
+    // next check out on busy displays. Stop on a stall or repeated long reads.
+    sealed class SamplingPace {
+        int slow;
+        internal int Next(long elapsed,long age){
+            if(elapsed>=100)return 0;
+            slow=elapsed>=50?slow+1:0;
+            if(slow>=2)return 0;
+            // A stationary map only needs about three small checks per second.
+            return Math.Max(age>=2000?300:160,Math.Min(320,(int)elapsed*10));
+        }
+    }
+    readonly Stopwatch life=new Stopwatch();
     readonly int cy;
     readonly string label;
     static Color[] Grid(Bitmap input,RectangleF rect,Bitmap tiny){
@@ -125,8 +140,14 @@ class PrecisionRing : Form {
         TopMost=true;AutoScaleMode=AutoScaleMode.None;BackColor=TransparencyKey=Color.Magenta;
         cy=p.Y+85>screen.Bottom?64:24;
         Bounds=new Rectangle(p.X-128,p.Y-cy,256,90);
-        timer.Tick+=(s,e)=>{try{if(life.ElapsedMilliseconds>=4500||!Matches(true))Close();}catch{result=25;Close();}};
-        Shown+=(s,e)=>timer.Start();
+        timer.Tick+=(s,e)=>{
+            timer.Stop();
+            try{
+                if(life.ElapsedMilliseconds>=LifetimeMs||!Matches(true)){Close();return;}
+                timer.Start();
+            }catch{result=25;Close();}
+        };
+        Shown+=(s,e)=>{life.Start();timer.Start();};
     }
     bool Matches(bool visible){
         int phase=visible?20:10;
@@ -140,8 +161,10 @@ class PrecisionRing : Form {
         if(!visible&&hdr&&!same)same=SameShape(reference,now)||SameExposureAdjusted(reference,now);
         if(!visible&&same)reference=now;
         if(!same){result=phase+3;return false;}
-        if(watch.ElapsedMilliseconds>=22){result=phase+4;return false;}
         if(game!=GetForegroundWindow()){result=phase+1;return false;}
+        int wait=pace.Next(watch.ElapsedMilliseconds,life.ElapsedMilliseconds);
+        if(wait==0){result=phase+4;return false;}
+        timer.Interval=Math.Max(1,Math.Min(wait,LifetimeMs-(int)life.ElapsedMilliseconds));
         return true;
     }
     protected override void OnPaint(PaintEventArgs e){
@@ -160,6 +183,16 @@ class PrecisionRing : Form {
         base.Dispose(disposing);
     }
     static int Test(){
+        // Timings from a 3440x1440 HDR map. Every patch was a match, including
+        // the first 32 ms sample and two later ones that used to close the ring.
+        var pace=new SamplingPace();
+        foreach(int elapsed in new[]{32,11,18,8,15,22,13,23}){
+            int wait=pace.Next(elapsed,0);
+            if(wait<160||wait>320||(elapsed>=22&&wait<=160))return 9;
+        }
+        if(pace.Next(52,0)!=320||pace.Next(8,0)!=160||pace.Next(55,0)!=320||
+           pace.Next(55,0)!=0||new SamplingPace().Next(100,0)!=0)return 10;
+        if(LifetimeMs!=30000||pace.Next(8,2500)!=300)return 11;
         var a=new Color[384];var b=new Color[384];
         for(int i=0;i<a.Length;i++){int v=i%200;a[i]=Color.FromArgb(v,v,v);b[i]=Color.FromArgb(v+3,v+3,v+3);}
         if(!Stable(a,b,false)||!Stable(a,b,true))return 1;

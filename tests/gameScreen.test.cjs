@@ -17,4 +17,13 @@ assert.equal(pickCaptureDisplay(displays, null, right), right);
 assert.equal(pickCaptureDisplay(displays, { x: 10, y: 10, width: 120, height: 80 }, right), right);
 assert.equal(pickCaptureDisplay(displays, { x: -5000, y: -5000, width: 800, height: 600 }, right), right);
 
+// Test the actual Windows helper without opening a window or capturing the desktop.
+// Includes the timing regression from an otherwise correctly matched HDR map.
+if (process.platform === 'win32') {
+  const exe = require('node:path').resolve(__dirname, '../electron/PrecisionRing.exe');
+  const result = require('node:child_process').spawnSync(exe, ['test'], { windowsHide: true, timeout: 5000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, 'PrecisionRing native self-test failed with code ' + result.status);
+}
+
 console.log('gameScreen: all passed');

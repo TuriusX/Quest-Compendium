@@ -114,7 +114,7 @@ const { createWheel } = require('./wheel.cjs');
 const { watchKey, vkOfAccelerator, isDown } = require('./keyHeld.cjs');
 // The game quieter while Talk listens and speaks (Dec 1 2026): every other app's volume, not ours (the narrator).
 const gameVolume = require('./gameVolume.cjs').createGameVolume({ exclude: [path.parse(process.execPath).name] });
-const { createAnswerCard } = require('./answerCard.cjs');
+const { createAnswerCard, logMarkerResult } = require('./answerCard.cjs');
 const { createSonyPads } = require('./sonyPads.cjs');
 const { createHidPads } = require('./hidPads.cjs');
 const { createDrawLayer } = require('./drawLayer.cjs');
@@ -909,6 +909,7 @@ app.whenReady().then(() => {
   };
   answerCard = createAnswerCard({
     display: () => gameDisplay() || screen.getDisplayNearestPoint(screen.getCursorScreenPoint()),
+    onDismiss: () => { if (precisionProcess) endPrecision(); },
     // The card's words come with the quick menu's (the app sends both, in the player's language).
     strings: () => {
       const s = (quickWheel && quickWheel.strings()) || {};
@@ -2301,8 +2302,9 @@ async function resolveTrackingSource() {
   if (hdrDisplayId === display)
     lastCaptureSourceId = sources.find(s => s.display_id === String(display))?.id || null;
 }
-// Optional local diagnostics. No images or game data.
+// Fixed reason codes and timings only, in the existing local card log.
 function ringStatus(state,ms){
+  logMarkerResult(state,ms);
   if(process.env.QC_MARKER_DEBUG==='1')console.info('[marker]',state,ms||0);
 }
 function tryPrecisionRing(p,retry=true){
@@ -2333,7 +2335,13 @@ function tryPrecisionRing(p,retry=true){
     ringStatus(hdrDisplayId==null?'checking-standard':'checking-hdr');
     child.on('error',()=>ringStatus('helper-error'));
     child.stdin.on('error',()=>{});
-    const deadline=setTimeout(()=>{if(precisionProcess===child)endPrecision()},5700);
+    // Allow for native startup and the full 30 seconds from first display.
+    const deadline=setTimeout(()=>{
+      if(precisionProcess===child){
+        ringStatus('helper-timeout',Date.now()-began);
+        endPrecision();
+      }
+    },33000);
     child.once('close',code=>{
       clearTimeout(deadline);
       if(precisionProcess!==child)return;

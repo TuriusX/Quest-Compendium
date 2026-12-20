@@ -502,6 +502,7 @@ function createAnswerCard(opts) {
     clearTimeout(timer);
     timer = null;
     const wasShown = !!shownAt;
+    if (wasShown && reason === 'close') opts.onDismiss?.();
     shownAt = 0;
     thinkingNow = null;
     pausedLeft = 0;
@@ -1104,4 +1105,9 @@ function createAnswerCard(opts) {
   return api;
 }
 
-module.exports = { createAnswerCard, readingMs, spokenParts };
+// Keep the result with the existing bounded local card log. Never include a
+// screenshot, target, window title, game name or question in this diagnostic.
+function logMarkerResult(state, elapsed = 0) {
+  if (/^[a-z-]{1,36}$/.test(state)) cardLog('marker', state, Math.round(elapsed));
+}
+module.exports = { createAnswerCard, readingMs, spokenParts, logMarkerResult };
