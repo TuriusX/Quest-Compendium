@@ -51,13 +51,15 @@ class PrecisionRing : Form {
         for(int y=0;y<16;y++)for(int x=0;x<24;x++)a[y*24+x]=tiny.GetPixel(x,y);
         return a;
     }
-    static bool Stable(Color[] a,Color[] b,bool visible){
+    static bool Stable(Color[] a,Color[] b,bool visible,bool captionAbove=false){
         int change=0,bad=0,n=0,min=255,max=0,center=0;
         for(int i=0;i<384;i++){
             double u=i%24-11.5,v=i/24-7.5;
             double d=u*u+v*v;
-            // Compare the center and surroundings, excluding the ring and caption.
-            if(visible && ((d>1 && d<17) || Math.Abs(v)>4.5))continue;
+            // Each grid cell covers 8 px. Include a margin for bilinear filtering
+            // at the caption edge (36 px below or 37 px above the target).
+            // Keep the opposite side of the scene available for motion checks.
+            if(visible && ((d>1 && d<17) || (captionAbove?-v:v)>=3.5))continue;
             var c=a[i];var e=b[i];
             int delta=(Math.Abs(c.R-e.R)+Math.Abs(c.G-e.G)+Math.Abs(c.B-e.B))/3;
             if(d<1.1)center+=delta;
@@ -65,7 +67,10 @@ class PrecisionRing : Form {
             min=Math.Min(min,l);max=Math.Max(max,l);
             change+=delta;n++;if(delta>33)bad++;
         }
-        return max-min>27 && change<n*10 && bad*16<n && center<90;
+        // Contrast qualifies the full patch when matching the screenshot.
+        // Requiring it again on a smaller, masked part of an already verified
+        // reference can reject even two identical frames (Stormveil: range 19).
+        return (visible||max-min>27) && change<n*10 && bad*16<n && center<90;
     }
     // The JPEG is tone mapped, whereas CopyFromScreen can clip bright pixels.
     // Compare spatial contrast for this first HDR check only, then use the raw
@@ -157,7 +162,7 @@ class PrecisionRing : Form {
         var watch=Stopwatch.StartNew();
         using(var g=Graphics.FromImage(frame))g.CopyFromScreen(patch.Location,Point.Empty,patch.Size);
         var now=Grid(frame,new RectangleF(0,0,192,128),sample);
-        bool same=Stable(reference,now,visible);
+        bool same=Stable(reference,now,visible,cy>30);
         if(!visible&&hdr&&!same)same=SameShape(reference,now)||SameExposureAdjusted(reference,now);
         if(!visible&&same)reference=now;
         if(!same){result=phase+3;return false;}
@@ -196,6 +201,27 @@ class PrecisionRing : Form {
         if(pace.Next(52,0)!=320||pace.Next(8,0)!=160||pace.Next(55,0)!=320||
            pace.Next(55,0)!=0||new SamplingPace().Next(100,0)!=0)return 10;
         if(LifetimeMs!=30000||pace.Next(8,2500)!=300)return 11;
+        // A detailed landmark with muted surroundings. The part covered by
+        // the ring supplies the contrast that verified the initial capture.
+        foreach(bool above in new[]{false,true}){
+            var scene=new Color[384];
+            for(int i=0;i<scene.Length;i++){
+                int level=120+i%20;
+                scene[i]=Color.FromArgb(level,level,level);
+            }
+            if(Stable(scene,scene,false))return 13;
+            scene[7*24+9]=Color.White;
+            if(!Stable(scene,scene,false)||!Stable(scene,scene,true,above))return 14;
+            var view=(Color[])scene.Clone();
+            view[7*24+9]=Color.Gold;
+            for(int i=0;i<view.Length;i++)if(above?i/24<=3:i/24>=12)view[i]=Color.Black;
+            if(!Stable(scene,view,true,above))return 15;
+            var pan=(Color[])view.Clone();
+            for(int i=0;i<pan.Length;i++)if(i%24<8)pan[i]=Color.DarkGray;
+            if(Stable(scene,pan,true,above))return 16;
+            view[7*24+11]=Color.Black;
+            if(Stable(scene,view,true,above))return 17;
+        }
         var a=new Color[384];var b=new Color[384];
         for(int i=0;i<a.Length;i++){int v=i%200;a[i]=Color.FromArgb(v,v,v);b[i]=Color.FromArgb(v+3,v+3,v+3);}
         if(!Stable(a,b,false)||!Stable(a,b,true))return 1;
