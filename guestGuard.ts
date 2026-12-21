@@ -11,7 +11,8 @@
  *   - the same three for TTS from guests or anonymous callers, weighted by text length
  *   - a cap on distinct guest IDs per IP per day, and a rate limit on guest /api/user/status calls
  *     (the server creates a memory entry per guest ID it sees; without this a script could exhaust memory and crash it)
- * Signed-in users are never affected (their tokens are verified with Firebase and skipped).
+ * Signed-in users are never affected in chat (their tokens are verified with Firebase and skipped); their read-aloud
+ * has a large daily amount per account, and every caller's text must be text of a sensible length (speechLimits.ts).
  *
  * Existing per-guest quotas in server.ts stay as they are; this sits in front of them.
  * State is in memory (same as the existing guest quotas): it resets on restart and is per Cloud Run instance.
@@ -19,10 +20,11 @@
  *
  * Tunable via environment variables (defaults in DEFAULTS below):
  *   GUEST_CHAT_PER_IP_DAILY, GUEST_CHAT_GLOBAL_DAILY, GUEST_CHAT_PER_IP_PER_MIN,
- *   GUEST_TTS_PER_IP_DAILY,  GUEST_TTS_GLOBAL_DAILY,  GUEST_TTS_PER_IP_PER_MIN,
+ *   GUEST_TTS_PER_IP_DAILY,  GUEST_TTS_GLOBAL_DAILY,  GUEST_TTS_PER_IP_PER_MIN, TTS_ACCOUNT_CHARS_DAILY,
  *   GUEST_IDS_PER_IP_DAILY, GUEST_STATUS_PER_IP_PER_MIN, GUEST_PROXY_HOPS, GUEST_MAX_TRACKED_IPS
  */
 import type { Express, NextFunction, Request, Response } from 'express';
+import { dayCounter, speechText, SPEECH_ACCOUNT_CHARS } from './speechLimits';
 
 export interface GuestGuardLimits {
   chatPerIpDaily: number;
@@ -31,6 +33,8 @@ export interface GuestGuardLimits {
   ttsPerIpDaily: number;
   ttsGlobalDaily: number;
   ttsPerIpPerMin: number;
+  /** Characters read aloud per signed-in account a day. */
+  ttsAccountChars: number;
   /** How many reverse-proxy hops append to X-Forwarded-For (Cloud Run's front end = 1). */
   proxyHops: number;
   maxTrackedIps: number;
@@ -44,9 +48,11 @@ export const DEFAULTS: GuestGuardLimits = {
   chatPerIpDaily: 20,
   chatGlobalDaily: 500,
   chatPerIpPerMin: 8,
-  ttsPerIpDaily: 40,
-  ttsGlobalDaily: 500,
+  // In pieces of TTS_CHARS_PER_UNIT: every answer a network's guests may ask for in a day (chatPerIpDaily), read aloud.
+  ttsPerIpDaily: 120,
+  ttsGlobalDaily: 1000,
   ttsPerIpPerMin: 20,
+  ttsAccountChars: SPEECH_ACCOUNT_CHARS,
   proxyHops: 1,
   maxTrackedIps: 50_000,
   guestIdsPerIpDaily: 20,
@@ -54,8 +60,8 @@ export const DEFAULTS: GuestGuardLimits = {
 };
 
 export interface GuestGuardDeps {
-  /** True if the token is a valid Firebase ID token (used so signed-in users skip the TTS guard). */
-  verifyIdToken: (token: string) => Promise<boolean>;
+  /** The account's id (or just true) if the token is a valid Firebase ID token, else false. */
+  verifyIdToken: (token: string) => Promise<string | boolean>;
   /** Override limits (tests). Environment variables are read first, then these override. */
   limits?: Partial<GuestGuardLimits>;
   env?: Record<string, string | undefined>;
@@ -63,7 +69,7 @@ export interface GuestGuardDeps {
 }
 
 const GUEST_ID = /^guest_[A-Za-z0-9_-]{1,80}$/;
-const TTS_CHARS_PER_UNIT = 3500; // matches the server's TTS chunk size: one Gemini call per chunk
+const TTS_CHARS_PER_UNIT = 600; // the server's piece size (src/utils/spokenAnswer.ts): one Gemini call per piece
 
 function envNum(v: string | undefined, fallback: number): number {
   const n = Number(v);
@@ -78,6 +84,7 @@ export function loadLimits(env: Record<string, string | undefined>, overrides: P
     ttsPerIpDaily: envNum(env.GUEST_TTS_PER_IP_DAILY, DEFAULTS.ttsPerIpDaily),
     ttsGlobalDaily: envNum(env.GUEST_TTS_GLOBAL_DAILY, DEFAULTS.ttsGlobalDaily),
     ttsPerIpPerMin: envNum(env.GUEST_TTS_PER_IP_PER_MIN, DEFAULTS.ttsPerIpPerMin),
+    ttsAccountChars: envNum(env.TTS_ACCOUNT_CHARS_DAILY, DEFAULTS.ttsAccountChars),
     proxyHops: envNum(env.GUEST_PROXY_HOPS, DEFAULTS.proxyHops),
     maxTrackedIps: envNum(env.GUEST_MAX_TRACKED_IPS, DEFAULTS.maxTrackedIps),
     guestIdsPerIpDaily: envNum(env.GUEST_IDS_PER_IP_DAILY, DEFAULTS.guestIdsPerIpDaily),
@@ -223,20 +230,26 @@ export function registerGuestGuard(app: Express, deps: GuestGuardDeps): { limits
     return next();
   });
 
-  // ---- /api/tts: guests AND anonymous callers; signed-in users pass -------------------------------------------
+  // ---- /api/tts: the text's length for everyone, then an amount a day: per account, or per network and in all for
+  // guests and callers without an account ------------------------------------------------------------------------
+  const accountSpeech = dayCounter(limits.ttsAccountChars, Infinity, now);
   app.use('/api/tts', async (req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'POST') return next();
+    const speech = speechText(req.body);
+    if ('error' in speech) return res.status(speech.status).json({ error: speech.error });
+    const len = speech.text.length;
+    let account: string | boolean = false;
     try {
       const token = bearer(req);
-      // A token only earns a bypass if Firebase verifies it. Junk or guest tokens are treated as anonymous.
-      if (token && !token.startsWith('guest_') && (await deps.verifyIdToken(token))) return next();
+      // A token only counts as an account if Firebase verifies it. Junk or guest tokens are treated as anonymous.
+      if (token && !token.startsWith('guest_')) account = await deps.verifyIdToken(token);
     } catch {
       /* treat as anonymous */
     }
-    const len = typeof req.body?.text === 'string' ? req.body.text.length : 0;
     const units = Math.max(1, Math.ceil(len / TTS_CHARS_PER_UNIT)); // long texts cost several Gemini calls
-    const refused = take(tts, clientIp(req, limits.proxyHops), units, limits.ttsPerIpDaily, limits.ttsGlobalDaily, limits.ttsPerIpPerMin);
-    if (!refused) return next();
+    const ok = account ? accountSpeech.take(String(account), len)
+      : !take(tts, clientIp(req, limits.proxyHops), units, limits.ttsPerIpDaily, limits.ttsGlobalDaily, limits.ttsPerIpPerMin);
+    if (ok) return next();
     // Same shape the existing TTS route uses when Gemini is rate-limited; the client falls back to local speech.
     return res.status(429).json({ error: 'TTS Rate limit exceeded. Using local fallback.' });
   });

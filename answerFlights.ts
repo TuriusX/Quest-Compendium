@@ -44,7 +44,10 @@ export function flights(db:Firestore, uid:string) {
       if(!ok)return null;
       return {
         cancelled:async()=>{
-          const current=(await ref.get()).data()?.active?.[key];
+          // Can't be read: not known to be stopped, so the player gets their answer.
+          const snapshot=await ref.get().catch(()=>null);
+          if(!snapshot)return false;
+          const current=snapshot.data()?.active?.[key];
           return current?.id!==id || current.stopped===true;
         },
         release:()=>edit(a=>{ if(a[key]?.id===id)delete a[key]; })

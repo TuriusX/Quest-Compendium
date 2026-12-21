@@ -1,5 +1,7 @@
 import {flights} from './answerFlights';
 import {prepareQuestion, scopeOf, labelsOf} from './askScope';
+import {answerRouteErrors, logLostErrors} from './safeRoutes';
+import {dayCounter, speechText} from './speechLimits';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -343,6 +345,8 @@ const getHelperClient = (): GoogleGenAI => getGeminiClient();
 
 async function startServer() {
   const app = express();
+  // Before any route is added: an error in one request never takes the server, or anyone else's answer, with it.
+  answerRouteErrors(app);
   app.use(cors());
   // (QC_PORT: a second local test server beside the dev app's; never set on Cloud Run, which uses 3000.)
   const PORT = Number(process.env.QC_PORT) || 3000;
@@ -461,7 +465,7 @@ async function startServer() {
   // --- Guest abuse guard (must be registered BEFORE the /api/chat and /api/tts routes) ---
   registerGuestGuard(app, {
     verifyIdToken: async (token: string) => {
-      try { await getAuth().verifyIdToken(token); return true; } catch { return false; }
+      try { return (await getAuth().verifyIdToken(token)).uid; } catch { return false; }
     },
   });
 
@@ -1299,8 +1303,9 @@ h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;margin:0}</style></head>
     logUsage('narrator', model, r);
     return String(r?.text || '');
   };
-  const gameNarrator = (game: string): Promise<Narrator | null> =>
-    (withTimeout(narratorFor(game, narratorStore, writeNarrator), 5000, 'narrator') as Promise<Narrator | null>).catch(() => null);
+  // `mayMake`: asked only when the game has no narrator yet; false leaves it with the general storyteller for now.
+  const gameNarrator = (game: string, mayMake: () => boolean = () => true): Promise<Narrator | null> =>
+    (withTimeout(narratorFor(game, narratorStore, async (request) => (mayMake() ? writeNarrator(request) : '')), 5000, 'narrator') as Promise<Narrator | null>).catch(() => null);
 
   const chatHandler = async (req: express.Request, res: express.Response) => {
     logDebug(`[API Chat] Incoming request from uid: ${(req as any).user?.uid}`);
@@ -3037,7 +3042,10 @@ percentages:
     const error=prepareQuestion(req.body);
     if(error)return res.status(422).json({code:'context',error});
     if(!useFlights)return chatRoute(req,res);
-    const flight=await flights(getFirestore(),(req as any).user.uid).claim(req.body);
+    // The claim only guards against paying twice for one question: when it can't be made, the question is still answered.
+    const flight=await flights(getFirestore(),(req as any).user.uid).claim(req.body)
+      .catch((e:any)=>{console.warn('[chat] answering without a claim:',e?.message);return undefined;});
+    if(flight===undefined)return chatRoute(req,res);
     if(!flight)return res.status(409).json({code:'pending',error:labelsOf(req.body.language).pending});
     (req as any).answerFlight=flight;
     try {
@@ -3735,18 +3743,16 @@ percentages:
   // gemini-3.1-flash-tts-preview shuts down Dec 18, 2026: the fallback is the full Flash TTS (the same voices).
   const TTS_FALLBACK_MODEL = 'gemini-3.8-flash-tts';
 
+  // New narrators made for a read-aloud (a game nobody asked about in immersive mode yet): a few a day per player.
+  const narratorsMade = dayCounter(5, 100);
+
   app.post('/api/tts', optionalAuth, async (req, res) => {
     try {
-      const { text, voice = 'Puck', stream = true } = req.body;
-      // Immersive mode (owner, Nov 20 2026, idea #8): the same voice, read in character as the game's narrator, not flat.
-      const immersiveGame = req.body?.style === 'immersive' ? String(req.body?.game || '').replace(/[\r\n"]/g, ' ').trim().slice(0, 80) : '';
-      // The game's own narrator (narrator.ts): their voice and how they sound, the same character the answers speak as.
-      const narrator = req.body?.style === 'immersive' && immersiveGame ? await gameNarrator(immersiveGame) : null;
-      const faceId = req.body?.style === 'face' ? String(req.body?.face || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) : '';
-      const faceVoice = faceId ? await faceProfileFor(faceId) : null;
-      if (!text) {
-        return res.status(400).json({ error: 'Text is required for speech' });
-      }
+      // The text's kind, length and daily amount are checked before this (guestGuard.ts, speechLimits.ts).
+      const speech = speechText(req.body);
+      if ('error' in speech) return res.status(speech.status).json({ error: speech.error });
+      const { text } = speech;
+      const { voice = 'Puck', stream = true } = req.body;
       if (!BETA_ALL_ACCESS) {
         const u = (req as any).user;
         const token = req.headers.authorization?.split('Bearer ')[1] || '';
@@ -3766,7 +3772,14 @@ percentages:
       const cleanText = spokenAnswer(text);
       if (!cleanText) return res.status(400).json({ error: 'Nothing to read' });
 
-      const normalizedVoiceKey = (voice || 'puck').toLowerCase();
+      // Immersive mode (owner, Nov 20 2026, idea #8): the same voice, read in character as the game's narrator, not flat.
+      const immersiveGame = req.body?.style === 'immersive' && typeof req.body?.game === 'string' ? req.body.game.replace(/[\r\n"]/g, ' ').trim().slice(0, 80) : '';
+      // The game's own narrator (narrator.ts): their voice and how they sound, the same character the answers speak as.
+      const narrator = immersiveGame ? await gameNarrator(immersiveGame, () => narratorsMade.take(String((req as any).user?.uid || clientIp(req, Number(process.env.GUEST_PROXY_HOPS) || 1)))) : null;
+      const faceId = req.body?.style === 'face' ? String(req.body?.face || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) : '';
+      const faceVoice = faceId ? await faceProfileFor(faceId) : null;
+
+      const normalizedVoiceKey = String(voice || 'puck').toLowerCase();
       // Immersive mode: the narrator's own voice (any of Google's 30) instead of the player's choice.
       const targetVoice = faceVoice?.google || narrator?.google || (req.body?.style === 'immersive' ? 'Puck' : TTS_VOICE_MAP[normalizedVoiceKey] || 'Puck');
       const cacheKey = JSON.stringify([targetVoice, cleanText]);
@@ -4137,6 +4150,7 @@ percentages:
   if (pending.size) slow.push(`still loading: ${[...pending].join(', ')}`);
   console.log(`[warm] ${warm} in ${Date.now() - t0} ms${slow.length ? ` (slow: ${slow.join(', ')})` : ''}`);
 
+  logLostErrors(); // from here on (an error while starting still stops the start)
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[DEPLOYMENT] Quest Compendium Server v1.1.0 running on http://localhost:${PORT}`);
     warmGameSearch(); // the guide list, so the first game searches can mark games with a guide
