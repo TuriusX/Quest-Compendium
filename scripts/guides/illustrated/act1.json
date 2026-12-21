@@ -13019,6 +13019,1185 @@
         "w6": "8fcc5e9f322702c5b84391e775317a5bcc1dc7bb00b68c98c93b127f84a2a921",
         "w7": "1a57d4a59fcfca2bb4b2031869295b0d59dd4cc380ed68f39ab5c4c898f24a3f"
       }
+    },
+    {
+      "key": "rock",
+      "slug": "wyrms-rock-fortress",
+      "name": "Wyrm's Rock Fortress",
+      "act": 3,
+      "intro": "Attend the coronation on your first visit. Leave the rooftop for a return trip if you want to save the prisoners in the Iron Throne. Check Florrick’s cell before spending nights in the city.",
+      "jump": [
+        [
+          "rock-w1",
+          "Cross the bridge"
+        ],
+        [
+          "rock-w2",
+          "Armoury"
+        ],
+        [
+          "rock-w3",
+          "Coronation"
+        ],
+        [
+          "rock-w4",
+          "Truce or battle"
+        ],
+        [
+          "rock-roof",
+          "Return fight"
+        ],
+        [
+          "rock-w5",
+          "Bedchamber"
+        ],
+        [
+          "rock-w6",
+          "Vault key"
+        ],
+        [
+          "rock-w7",
+          "Florrick"
+        ],
+        [
+          "rock-w8",
+          "Wyrmway"
+        ],
+        [
+          "rock-ansur",
+          "Dragon fight"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "rock-w1",
+          "area": "South gate",
+          "title": "Get the party across together",
+          "source": "Find_a_Way_into_Wyrm%27s_Rock_Fortress",
+          "text": [
+            "At **6, 155**, show Blaze Elin the pass from Valeria or a coronation invitation. Let the speaker finish before clicking beyond the bridge. Without papers, claiming to protect Gortash takes Persuasion 30. On failure, get the pass at Sharess’ Caress or use the cliffs east of the gate.",
+            "Walk north across the lowered bridge. When the Watcher addresses you, hear out the invitation. Activate **Wyrm’s Rock** at **−9, 214**. For the actual floor plan see Arikel’s map of the Larian Studios game in Sources and illustrations."
+          ],
+          "exit": "Check the rooms west of the through road before going upstairs.",
+          "choices": [
+            [
+              "cross-w3",
+              "Get a pass"
+            ],
+            [
+              "cross-ledge",
+              "Bypass the gate"
+            ],
+            [
+              "rock-w2",
+              "Explore the barracks"
+            ],
+            [
+              "rock-w3",
+              "Accept the invitation"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "rock-w2",
+          "area": "Flaming Fist quarters",
+          "title": "Talk to the quartermaster while the fort is neutral",
+          "source": "Wyrm%27s_Rock_Fortress",
+          "text": [
+            "Find Arkleia Oloril in the armoury and claim Gortash sent you (Deception 10). If that fails, try Intimidation (18) with another speaker or leave the shop alone. The locked chest at **−28, 184** holds **Flame Enamelled Armour**. Send a single scout and check sight cones before picking the lock. Its initiative bonus helps a medium-armour wearer act before enemy casters.",
+            "In the barracks, catch Reynash at the other soldiers’ belongings. Ask where he keeps his haul. Even if he refuses, check the stone blocks at **21, 236** on the ramparts with your best investigator. Avoid waking the room with a fight."
+          ],
+          "exit": "Return to reception. Take the stairs up for the ceremony or down to the prison if Florrick’s deadline is close.",
+          "choices": [
+            [
+              "rock-w3",
+              "Enter the hall"
+            ],
+            [
+              "rock-w7",
+              "Rescue Florrick first"
+            ]
+          ],
+          "stash": [
+            "Flame Enamelled Armour"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "rock-w3",
+          "area": "Audience Hall",
+          "title": "Let the duke finish the ceremony",
+          "source": "Rescue_the_Grand_Duke",
+          "text": [
+            "Keep Karlach from charging Gortash. Bring Wyll to hear his father, approach the dais and let the ordination finish. **Do this before visiting the Iron Throne or disabling the Foundry.** Fighting now puts the controlled duke in the middle of a room full of Steel Watchers.",
+            "Speak with Ravengard afterwards. Hearing about Florrick can start her execution countdown. **Duke Ravengard’s Longsword** grants two Charisma while wielded. It can be stolen or looted, but a failed theft here can turn the room hostile. Leave it alone if protecting the duke is your priority.",
+            "Look for Mizora on the way out. With Wyll’s quest active, speak to her and her witnesses at camp **before boarding the submarine** or you risk finding the duke dead. Refusing to renew Wyll’s pact still leaves a rescue route, though Mizora can intervene against his father."
+          ],
+          "exit": "Decide what to tell Gortash before leaving the audience.",
+          "choices": [
+            [
+              "rock-w4",
+              "Weigh the truce"
+            ],
+            [
+              "gaol-w4",
+              "Check the deadline"
+            ]
+          ],
+          "stash": [
+            "Duke Ravengard’s Longsword"
+          ],
+          "image": 1,
+          "caption": "The ceremony puts Ravengard beside the man you may eventually fight."
+        },
+        {
+          "anchor": "w4",
+          "id": "rock-w4",
+          "area": "Gortash’s offer",
+          "title": "Choose what you want to preserve",
+          "source": "Get_Gortash%27s_Netherstone",
+          "text": [
+            "You can hear the proposal and defer a decision. For a lasting alliance, deal with Orin, bring her stone back and stand your ground when Gortash tests whether you will surrender the stones. Keeping him as an ally can cost you his equipment, including the **Tyrannical Jackboots**.",
+            "For a rescue run, leave peacefully. Free Florrick, go to the Lower City, evacuate the Iron Throne and then disable the Steel Watch Foundry. Going through with the submarine approach breaks the truce. Killing Gortash or destroying the Foundry first can cost you the underwater prisoners."
+          ],
+          "exit": "On the first visit go downstairs. Return to the upper floor for battle only after settling the hostages.",
+          "choices": [
+            [
+              "rock-w7",
+              "Take the prison stairs"
+            ],
+            [
+              "city-w6",
+              "Find the submarine"
+            ],
+            [
+              "rock-roof",
+              "Return ready to fight"
+            ]
+          ],
+          "stash": [
+            "Tyrannical Jackboots"
+          ],
+          "branchOnly": true
+        },
+        {
+          "anchor": "roof",
+          "id": "rock-roof",
+          "area": "Upper floor",
+          "title": "Take down the force curtains",
+          "source": "Enver_Gortash/Combat",
+          "text": [
+            "After disabling the Watch, the waypoint can disappear. Walk back across the bridge east of Basilisk Gate. Expect hostile Fists. Hold the stairs so only a few can reach you, then climb through the Audience Hall to the roof. Enter the statue corridor spread out. Shoot working **Micromodron Force Curtains** before pouring attacks into Gortash. Check the malfunctioning curtains before destroying them. Their effects can hurt his defences.",
+            "Back out of the grenade and flame zones. Use the doorway to draw guards away from the wall devices. Examine his reflective protection before firing arrows at him. On Honour, bait Tyrannical Branding with a separated summon’s first hit each round and keep the marked creature away from the group. Move out of the projected fist strike before the end of the round. Save your burst attacks for the extra health he gains from Bane.",
+            "Loot the **Netherstone-Studded Gauntlet** and complete the extraction for **Gortash’s Netherstone**. Check for **Gauntlet of the Tyrant**, **Cloth of Authority**, **Fabricated Arbalest** and the boots. Keep **Gortash’s Key** for the rooms behind him."
+          ],
+          "exit": "Walk around the bed before leaving the top floor.",
+          "choices": [
+            [
+              "rock-w5",
+              "Open the gilded chest"
+            ]
+          ],
+          "stash": [
+            "Netherstone-Studded Gauntlet",
+            "Gortash’s Netherstone",
+            "Gauntlet of the Tyrant",
+            "Cloth of Authority",
+            "Fabricated Arbalest",
+            "Gortash’s Key"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "rock-w5",
+          "area": "Private quarters",
+          "title": "Check both chests upstairs",
+          "source": "Wyrm%27s_Rock_Fortress",
+          "text": [
+            "Behind the bed at **−32, 219**, unlock the gilded chest with Gortash’s key or thieves’ tools. Take the **Helldusk Boots** for their fiery teleport and resistance to forced movement. Check the same container for a **Mind Flayer Parasite Specimen**.",
+            "Continue south to the opulent chest at **−32, 198** for **Servitor of the Black Hand Gloves** and a **Scroll of Wall of Ice**. The gloves add force to unarmed attacks and let a monk cast Fear. The wall can divide a crowded fight while you concentrate on one flank."
+          ],
+          "exit": "Stay in the apartment and inspect the wall near the southern chest.",
+          "choices": [
+            [
+              "rock-w6",
+              "Find the safe"
+            ]
+          ],
+          "stash": [
+            "Helldusk Boots",
+            "Mind Flayer Parasite Specimen",
+            "Servitor of the Black Hand Gloves",
+            "Scroll of Wall of Ice"
+          ],
+          "image": 2,
+          "caption": "The chest behind the bed and the safe behind the picture have different rewards."
+        },
+        {
+          "anchor": "w6",
+          "id": "rock-w6",
+          "area": "Wall safe",
+          "title": "Save the fifth vault key for the bank",
+          "source": "Wyrm%27s_Rock_Fortress",
+          "text": [
+            "Approach the picture at **−34, 202**. Perception (15) reveals the hidden safe. If the roll fails, move an untested companion close. Use Gortash’s key and collect the **High Security Vault nº5 Key** and **Elixir of Health**.",
+            "The key opens an individual vault at the Counting House. You still need to solve the bank’s main floor puzzle. Retrieve the key before taking the final boat to the brain."
+          ],
+          "exit": "Retrace the stairs to ground level. If the rescue is complete you can head north.",
+          "choices": [
+            [
+              "city-w4",
+              "Use the key"
+            ],
+            [
+              "rock-w7",
+              "Find the basement"
+            ]
+          ],
+          "stash": [
+            "High Security Vault nº5 Key",
+            "Elixir of Health"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "id": "rock-w7",
+          "area": "Reception",
+          "title": "Prioritise the prisoner with a deadline",
+          "source": "Free_Counsellor_Florrick",
+          "text": [
+            "From the main passage enter the southwest reception room at **−25, 210**. Follow the spiral stairs down. If Florrick survived earlier events, check the northwest cell. Once her execution countdown starts, five long rests can kill her. **Rescue her before resting for the dragon.**",
+            "Bring someone who can cast Invisibility or carry a spare potion. Open an escape route before you ask her to follow. Speak again outside to secure her support for the final battle."
+          ],
+          "exit": "Stop at the guard’s desk or take the west branch if you are returning for the dragon.",
+          "choices": [
+            [
+              "gaol-w1",
+              "Enter the prison"
+            ],
+            [
+              "gaol-w4",
+              "Escort Florrick"
+            ],
+            [
+              "rock-w8",
+              "Take the trials"
+            ],
+            [
+              "city-w1",
+              "Go north"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w8",
+          "id": "rock-w8",
+          "area": "Wyrmway",
+          "title": "Pass the four tests below the rock",
+          "source": "The_Wyrmway",
+          "text": [
+            "In the prison’s west passage hit each dragon torch with lightning and walk through the wall. A small scout can also use the mousehole on the western shore at **−70, 205**. Regroup before starting the trials.",
+            "**Justice** lies on the far left. Cast Remove Curse on the Judge and put The Cell on the empty stand. For **Insight**, walk the faint path between the left statues, catch the flying texts in turn-based mode and strike Suelto, the adviser who would prolong the war.",
+            "For **Strategy**, ask Gale how to deliver mate in two moves on your board or destroy the black king with lightning. In **Courage**, give the torch to a durable character who can spare their weapon hand. Keep them away from the edge and protect them for four turns. Use control spells to buy time."
+          ],
+          "exit": "Return to the statues, open the way into the sanctum and prepare before touching the remains.",
+          "choices": [
+            [
+              "rock-ansur",
+              "Awaken Ansur"
+            ],
+            [
+              "gaol-w5",
+              "Find the torches"
+            ],
+            [
+              "city-w1",
+              "Leave the dragon for later"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "ansur",
+          "id": "rock-ansur",
+          "area": "Dragon’s Sanctum",
+          "title": "Save protection for the second storm",
+          "source": "Ansur/Combat",
+          "text": [
+            "Give the party lightning resistance, separate along the flanks and avoid lining up in front of Ansur. Kill the water myrmidons early to keep their healing vapours from leaving more water for Ansur to electrify. Use heavy physical hits. Lightning is wasted here and the rain makes the party Wet on Tactician and Honour.",
+            "When Ansur begins Hoarding Energy, get behind intact crystals or group under **Globe of Invulnerability** before Stormheart Nova. The crystals break. On Honour, the first lethal blow leaves him at one health with 100 temporary hit points and another storm coming. Keep a second globe or fresh cover in reserve.",
+            "Loot **Balduran’s Giantslayer** from Ansur for a Strength fighter. Continue to the stone altar at **636, −964** for the **Helm of Balduran**. Its healing and stun immunity are valuable against mind flayers."
+          ],
+          "exit": "Return to the fortress and cross the north span for Basilisk Gate.",
+          "choices": [
+            [
+              "city-w1",
+              "Enter the Lower City"
+            ],
+            [
+              "gaol-w4",
+              "Finish the rescue"
+            ]
+          ],
+          "stash": [
+            "Balduran’s Giantslayer",
+            "Helm of Balduran"
+          ],
+          "image": 3,
+          "caption": "Choose shelter while the dragon is gathering power. You may need cover twice.",
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "File:WyrmsRockGroundfloorMap.png",
+        "Wyrm%27s_Rock_Fortress",
+        "Arkleia_Oloril",
+        "Fist_Reynash",
+        "Flame_Enamelled_Armour",
+        "Duke_Ravengard%27s_Longsword",
+        "Tyrannical_Jackboots",
+        "Cloth_of_Authority",
+        "Gauntlet_of_the_Tyrant",
+        "Fabricated_Arbalest",
+        "Helldusk_Boots",
+        "Servitor_of_the_Black_Hand_Gloves",
+        "High_Security_Vault_n%C2%BA5_Key",
+        "Helm_of_Balduran",
+        "Balduran%27s_Giantslayer",
+        "Find_a_Way_into_Wyrm%27s_Rock_Fortress",
+        "Rescue_the_Grand_Duke",
+        "Get_Gortash%27s_Netherstone",
+        "Enver_Gortash/Combat",
+        "Free_Counsellor_Florrick",
+        "The_Wyrmway",
+        "Ansur/Combat"
+      ],
+      "chart": [
+        "Fortress approaches and ground floor",
+        [
+          6,
+          155,
+          "Elin",
+          "w1"
+        ],
+        [
+          21,
+          236,
+          "Roof stash",
+          "w2"
+        ],
+        [
+          -28,
+          184,
+          "Armoury",
+          "w2"
+        ],
+        [
+          -25,
+          210,
+          "Prison stairs",
+          "w7"
+        ],
+        [
+          -9,
+          214,
+          "Waypoint",
+          "w1"
+        ],
+        [
+          -70,
+          205,
+          "West shore",
+          "w8"
+        ]
+      ],
+      "reviewed": {
+        "w1": "2e59e5c0b09e5e833e4e8d265162529893a5d5642dfda8d8022d97732b20582d",
+        "w2": "2132d4feae9b9bc90dab779b43733a5e0fcb698f657ec98a5cdbaa0a01c51e24",
+        "w3": "395f8643ae5b4bdbdd36a93e2c25042373d2eda15db556f991ee3c79312d17e8",
+        "w4": "737ec469e8bd32156bddccc4f8f27459f08d1df8e5ea33c611fa32de35b38a4b",
+        "w5": "b46c8f5fc5acc6218a263ed2519bb9ceb4a58bc57b62dce84c7e1445571911f2",
+        "w6": "7ea2f1978a0b097ad00a8363e845c2a36e96a427345d66b282cff93f91da4566",
+        "w7": "0e0206165b8ba746d572dbbd5abacbbbe6dbec91a9c908ca0d8dbe9212d525f4",
+        "w8": "ee4508143549a7bd708b1cccd36416b1a79ce0586b96004d47e1c114bbf02037"
+      }
+    },
+    {
+      "key": "gaol",
+      "slug": "wyrms-rock-prison",
+      "name": "Wyrm's Rock Prison",
+      "act": 3,
+      "intro": "Pick the route that matches your arrival. Visitors can talk past the desk, prisoners can bargain with a skull and rescuers can open a path from the cliffs. Prepare the exit before opening Florrick’s cell.",
+      "jump": [
+        [
+          "gaol-w1",
+          "Front desk"
+        ],
+        [
+          "gaol-marvin",
+          "Arrested"
+        ],
+        [
+          "gaol-w2",
+          "Patrol"
+        ],
+        [
+          "gaol-w3",
+          "Breach"
+        ],
+        [
+          "gaol-w4",
+          "Florrick"
+        ],
+        [
+          "gaol-escape",
+          "Escort"
+        ],
+        [
+          "gaol-w5",
+          "Dragon heads"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "gaol-w1",
+          "area": "Reception stairs",
+          "title": "Listen before waking the guard",
+          "source": "Breva_Brightmoon",
+          "text": [
+            "Take the spiral stairs at **−25, 210**. Ungroup before approaching Breva Brightmoon. Listen to her sleep talk (Perception 15). If you catch the name Otto, wake her and claim you are visiting your father. Otherwise demand an inspection (Intimidation 15) or say Ravengard sent you to question Florrick (Persuasion 15 if you know she is here).",
+            "If you would rather leave Breva asleep, steal the **Wyrm’s Rock Prison Key** or pick the entrance lock out of sight. This door and the cell doors have separate keys. If she refuses entry, leave calmly and take the cliff route."
+          ],
+          "exit": "Beyond the door, stop before the side corridor to watch the patrol.",
+          "choices": [
+            [
+              "gaol-w2",
+              "Sneak past Ivarus"
+            ],
+            [
+              "gaol-cliff",
+              "Come in from outside"
+            ],
+            [
+              "gaol-marvin",
+              "Start inside a cell"
+            ]
+          ],
+          "stash": [
+            "Wyrm’s Rock Prison Key"
+          ],
+          "image": 1,
+          "caption": "Wait by the desk to hear the sleeping guard’s clue before trying the door.",
+          "branchOnly": true
+        },
+        {
+          "anchor": "marvin",
+          "id": "gaol-marvin",
+          "area": "Intake cell",
+          "title": "Answer Marvin and retrieve your equipment",
+          "source": "Wyrm%27s_Rock_Prison",
+          "text": [
+            "If you were arrested, inspect the broken shelves on the back wall. Accept Marvin’s riddles. The thing that follows you is **a shadow**. The thing battered by blades is **an anvil**. Two correct answers put you beside the chests with Haste and Greater Invisibility for ten turns.",
+            "One correct answer puts you by the guardroom with Haste and Mirror Image. Miss both and you get only Haste there. You can also decline and pick the cell lock. In every case watch the **20-turn Fugitive** condition. Your magical cover can end well before it does.",
+            "Check both the **Equipment Chest** and **Evidence Chest** along the left row of cells. Taking items can force repeated Stealth checks. Equip essentials first and get out of sight before Haste ends. If a companion outside is free, have them distract the patrol."
+          ],
+          "exit": "Stay hidden until Fugitive expires before approaching the guards.",
+          "choices": [
+            [
+              "gaol-w2",
+              "Find the cell key"
+            ],
+            [
+              "gaol-w3",
+              "Get out through storage"
+            ]
+          ],
+          "stash": [
+            "Equipment Chest",
+            "Evidence Chest"
+          ],
+          "branchOnly": true
+        },
+        {
+          "anchor": "cliff",
+          "id": "gaol-cliff",
+          "area": "Eastern shoreline",
+          "title": "Come in behind the storage room",
+          "source": "Free_Counsellor_Florrick",
+          "text": [
+            "Approach the raised bridge from Wyrm’s Crossing. On the east side at **27, 158** cast Feather Fall on the group or use Fly. Check for a solid landing below before jumping. Follow the low rocks east to **42, 190** and let several companions attempt Perception to spot the crack.",
+            "Go inside. The breakable wall is now between you and storage. The desk is on the other side of the complex. For the cell layout see Arikel’s prison map from the Larian Studios game under Sources and illustrations."
+          ],
+          "exit": "Open the wall first, then check the patrol from the storage doorway.",
+          "choices": [
+            [
+              "gaol-w3",
+              "Break into storage"
+            ],
+            [
+              "gaol-w1",
+              "Try the stairs"
+            ]
+          ],
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "w2",
+          "id": "gaol-w2",
+          "area": "Junction",
+          "title": "Wait for Ivarus to turn",
+          "source": "Fist_Ivarus",
+          "text": [
+            "Follow the main corridor north to the junction. Check the open cell where Saunder, Creekrider and Jagic are off duty. Crouch and watch the red vision cones. Wait until Ivarus walks away from the three before entering turn-based mode.",
+            "Have a second character cast Minor Illusion away from your thief. Take the **Wyrm’s Rock Prison Cell Key** and **Storage Room Key** from Ivarus, then move the thief clear. If you miss the chance, pick the individual doors. Starting a fight here can break a Devotion oath.",
+            "If fighting starts, retreat down the narrow approach and slow the guards at the junction. Avoid area damage near occupied cells. Keep Florrick behind bars until the patrol is dealt with."
+          ],
+          "exit": "Take the east side corridor to prepare the exit or go north if you already opened it.",
+          "choices": [
+            [
+              "gaol-w3",
+              "Open the route"
+            ],
+            [
+              "gaol-w4",
+              "Reach the northwest cell"
+            ],
+            [
+              "gaol-w5",
+              "Explore the west wing"
+            ]
+          ],
+          "stash": [
+            "Wyrm’s Rock Prison Cell Key",
+            "Storage Room Key"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "gaol-w3",
+          "area": "Storage room",
+          "title": "Break a path to daylight",
+          "source": "Free_Counsellor_Florrick",
+          "text": [
+            "Unlock the storage door or pick it while the patrol is away. At **91, −720** examine the damaged wall. Medium Toughness requires at least 22 damage in one hit after weaknesses are applied. Use a heavy bludgeoning weapon or a strong force hit. Several weak hits do not add together.",
+            "If you came from the coast, break through in the opposite direction and unlock the door from inside. If noise draws Ivarus over, pull back from the doorway and wait until he returns to the corridor. Check that everyone can reach the crack in the outer wall."
+          ],
+          "exit": "From storage go west to the junction and north toward the cells.",
+          "choices": [
+            [
+              "gaol-w2",
+              "Check the patrol"
+            ],
+            [
+              "gaol-w4",
+              "Talk to Florrick"
+            ],
+            [
+              "gaol-escape",
+              "Leave with a follower"
+            ]
+          ],
+          "stash": [],
+          "image": 2,
+          "caption": "A hole in the storage wall gives the prisoner a route around the front desk."
+        },
+        {
+          "anchor": "w4",
+          "id": "gaol-w4",
+          "area": "Northwest cell",
+          "title": "Give Florrick a reason to leave",
+          "source": "Free_Counsellor_Florrick",
+          "text": [
+            "If the counsellor survived Waukeen’s Rest, look in the northwest cell. Reading an execution notice in the Lower City or learning of the sentence from Ravengard after the ceremony can start a five-long-rest deadline. Check the remaining days on the notices. Do not wait for the last morning.",
+            "Choose your best speaker. Tell her the city needs her (Persuasion 10) or challenge her resignation (Intimidation 10). A successful History prompt can offer another appeal. Use Inspiration if necessary. An open door alone will not convince her.",
+            "Once she agrees, use the cell key or pick the lock. Put her rescuer near the door and make sure the invisibility caster is free to concentrate."
+          ],
+          "exit": "Wait for Ivarus to walk away before moving Florrick out.",
+          "choices": [
+            [
+              "gaol-escape",
+              "Escort her"
+            ],
+            [
+              "gaol-w3",
+              "Prepare storage first"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "escape",
+          "id": "gaol-escape",
+          "area": "Escort",
+          "title": "Get beyond the patrol and speak again",
+          "source": "Free_Counsellor_Florrick",
+          "text": [
+            "Cast Invisibility on Florrick, switch to turn-based mode and lead her south from the cells. Turn east at the junction, go through storage and take the breach to the cliff. If using the main stairs instead, keep her invisible all the way past Breva.",
+            "If spotted, use Dimension Door with Florrick beside the caster to cross the exposed corridor. She can cast Hypnotic Pattern in an emergency, but casting breaks ordinary Invisibility. Let allies hold the junction while she leaves.",
+            "Outside the prison, **speak to Florrick again**. Her departure to gather allies is the confirmation you want before resting or returning to the torches."
+          ],
+          "exit": "Recover on the surface. Re-enter the west passage for the Wyrmway or continue north.",
+          "choices": [
+            [
+              "gaol-w5",
+              "Open the Wyrmway"
+            ],
+            [
+              "city-w1",
+              "Reach Basilisk Gate"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "id": "gaol-w5",
+          "area": "West passage",
+          "title": "Turn both dragon flames blue",
+          "source": "The_Wyrmway",
+          "text": [
+            "At the junction take the short western passage to the dead end. Target **each dragon head** with Shocking Grasp or an Arrow of Lightning. Check both flames are blue. If only one changes, target the other fixture directly. Walk through the apparent wall between them.",
+            "You can open the route without the duke’s book. From outside, a tiny creature can also investigate the mousehole on the western shore at **−70, 205**. Use the torches for the full group and prepare lightning resistance before the sanctum."
+          ],
+          "exit": "Follow the passage down to the statues.",
+          "choices": [
+            [
+              "rock-w8",
+              "Solve the trials"
+            ],
+            [
+              "rock-ansur",
+              "Fight Ansur"
+            ],
+            [
+              "city-w1",
+              "Leave for the city"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The change in flame colour confirms that each dragon head has received lightning damage.",
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "File:WyrmsRockPrisonMap.png",
+        "Medium_Toughness",
+        "Wyrm%27s_Rock_Prison_Key",
+        "Wyrm%27s_Rock_Prison_Cell_Key",
+        "Counsellor_Florrick",
+        "Unusual_Skull",
+        "Breva_Brightmoon",
+        "Wyrm%27s_Rock_Prison",
+        "Free_Counsellor_Florrick",
+        "Fist_Ivarus",
+        "The_Wyrmway"
+      ],
+      "chart": [
+        "Outside access to the prison",
+        [
+          -25,
+          210,
+          "Reception stairs",
+          "w1"
+        ],
+        [
+          27,
+          158,
+          "Jump point",
+          "cliff"
+        ],
+        [
+          42,
+          190,
+          "Crack in wall",
+          "w3"
+        ],
+        [
+          -70,
+          205,
+          "Mousehole",
+          "w5"
+        ]
+      ],
+      "reviewed": {
+        "w1": "f36caa1ed93a58137b0938ab29914a97f7f8af6350b24681da58c5bde43b1cd5",
+        "w2": "185e650957839d59a84a3563c0965cb7baf4e515f87fa44760c07b05606a3b8e",
+        "w3": "8dd9656bcb66111bbd11bf0c8a432d6de0bcac9ceb7594468d4f5be3a5eabda4",
+        "w4": "c4755cfd4980a8703a821c0a851e5b2ffea5af35c07aca93c9965e984cc79c85",
+        "w5": "6d7f75616834832654a9fa305c8acdbcb6fb1edeef1438881e11e10123e6e321"
+      }
+    },
+    {
+      "key": "city",
+      "slug": "lower-city",
+      "name": "Lower City",
+      "act": 3,
+      "intro": "Start at Basilisk Gate, follow the murder trail west and make a separate trip to the docks. Speak to the waveservants before sailing. Save the hostages before destroying the Foundry.",
+      "jump": [
+        [
+          "city-w1",
+          "Arrival"
+        ],
+        [
+          "city-w2",
+          "Elfsong"
+        ],
+        [
+          "city-wine",
+          "Save the targets"
+        ],
+        [
+          "city-w3",
+          "Buried caches"
+        ],
+        [
+          "city-hag",
+          "Vanra"
+        ],
+        [
+          "city-w4",
+          "Bank"
+        ],
+        [
+          "city-w5",
+          "Tower"
+        ],
+        [
+          "city-w6",
+          "Cargo hatch"
+        ],
+        [
+          "city-dive",
+          "Iron Throne"
+        ],
+        [
+          "city-w7",
+          "Redhammer"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "city-w1",
+          "area": "Basilisk Gate",
+          "title": "Check the deadlines before exploring",
+          "source": "Lower_City",
+          "text": [
+            "Cross the north span after the coronation. Activate **Basilisk Gate** at **134, −38**. Check that the Strange Apple arrived with you. If Florrick is still imprisoned, return now. Reading her execution notice starts a countdown if you did not already trigger it. Speaking to editor Ettvard Needle about the smear story can also leave you only until the next long rest to stop the presses.",
+            "Go northeast to the barracks at **155, −14** and hear Lora’s report about Vanra before investigating the Blushing Mermaid. Go west for the tavern. For the city view see Valk’s screenshot of the Larian Studios game in Sources and illustrations.",
+            "Use **Lower City Central Wall** at **−50, −55** as a base for changing companions. Bring Jaheira for the bank, Gale for the wizard’s shop and Astarion for Szarr Palace. Work toward level 12 before tackling the hardest bosses."
+          ],
+          "exit": "Follow the street west to the tavern opposite Baldur’s Mouth.",
+          "choices": [
+            [
+              "gaol-w4",
+              "Free Florrick"
+            ],
+            [
+              "city-w2",
+              "Visit Elfsong"
+            ],
+            [
+              "city-hag",
+              "Look for Vanra"
+            ],
+            [
+              "city-waves",
+              "Head to the docks"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "city-w2",
+          "area": "Elfsong Tavern",
+          "title": "Meet Devella before chasing the killer",
+          "source": "Elfsong_Tavern",
+          "text": [
+            "Enter at **56, −23**. If Valeria sent you, go upstairs to the murder scene. Show Devella the list from the flophouse and identify the targets still alive. If she has moved on, go straight to the festival. If you need the original evidence, return to Fraygo’s attic.",
+            "For the Emperor’s trail, go through the kitchen and down into the cellar. Keep the rats in a doorway with Spirit Guardians. Look in the smaller room at **−868, 544** for a button. It opens a barrel in the larger room. Heal before taking the hidden stairs. With Lae’zel present, try Persuasion or Intimidation (18) to send the githyanki away. If talks fail, keep your ranged companions above the stairs and concentrate on the enemy casters first."
+          ],
+          "exit": "Leave by the main door and take the southwest street to the outdoor wine tasting.",
+          "choices": [
+            [
+              "cross-attic",
+              "Recover the list"
+            ],
+            [
+              "city-wine",
+              "Reach Cora"
+            ],
+            [
+              "city-w5",
+              "Visit the wizard"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "Upstairs leads to the investigator. The kitchen leads down to the hideout."
+        },
+        {
+          "anchor": "wine",
+          "id": "city-wine",
+          "area": "Wine festival",
+          "title": "Interrupt the tasting and follow Dolor",
+          "source": "Investigate_the_Murders",
+          "text": [
+            "At **22, −38**, approach Cora Highberry with a character who can recognise poison. Warn her before she drinks. Keep a caster close with Counterspell ready for Dimension Door and put a defender beside Cora. If the real killer escapes, finish off the doubles and go directly west.",
+            "At Facemaker’s Boutique, **−182, −31**, call out when you find Dolor over Figaro. Choosing to sneak closer gives him time to kill the tailor. Disable the nearest attackers and keep spells with a wide blast away from the paralysed victims. If Dolor died at the festival, check back with Devella before resting.",
+            "Search Dolor for his **Hand Bag** and read the **Torn and Bloody Page**, the Dirge of the Unholy Assassin. Bring the hands to Candulhallow’s Tombstones and use the password **Sicarius** at the hidden door."
+          ],
+          "exit": "Go a few steps north of the boutique to check for buried treasure.",
+          "choices": [
+            [
+              "city-w3",
+              "Find the cache"
+            ],
+            [
+              "city-w4",
+              "Follow Jaheira’s lead"
+            ]
+          ],
+          "stash": [
+            "Hand Bag",
+            "Torn and Bloody Page"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "city-w3",
+          "area": "Western streets",
+          "title": "Dig beside the Baldur’s Gate waypoint",
+          "source": "Lower_City",
+          "text": [
+            "From **Baldur’s Gate** at **−198, −26** walk east to **−183, −22**. Keep a shovel in a party inventory. If nobody spots a mound, select the shovel and dig directly at the coordinates. The contents can vary.",
+            "Continue east to **−130, −20** for another cache (Survival 20). From there go north to the park entrance at **−130, 52**. Regroup before entering Bloomridge Park and have a way to reveal invisible attackers. To avoid the fight, stay on the southern streets."
+          ],
+          "exit": "Turn back toward Central Wall for the hag investigation or head downhill to the bank.",
+          "choices": [
+            [
+              "city-hag",
+              "Find the captain"
+            ],
+            [
+              "city-w4",
+              "Enter the bank"
+            ],
+            [
+              "city-w5",
+              "Search Heapside"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "hag",
+          "id": "city-hag",
+          "area": "Blushing Mermaid",
+          "title": "Get Vanra out alive",
+          "source": "Save_Vanra",
+          "text": [
+            "Speak with the hag survivors at Old Garlow’s Place and prepare **Hag’s Bane** from their recipe and ingredients. At the Blushing Mermaid question Captain Grisly upstairs. Refuse to kill Lora. The disguised hag can be forced to release Vanra by throwing the mixture at her before she dies.",
+            "Follow the cellar route through the illusory wall. Destroy the healing mushrooms in the lair, concentrating attacks on one at a time. If you lack the mixture, disable damaging riders, toggle non-lethal attacks and finish Ethel with a melee strike. Interact with her unconscious body to cut Vanra free. A spell or arrow can kill them both.",
+            "Return to Lora at **−61, −91** for **Amulet of Windrider** and **Duellist’s Prerogative**. Keep the rapier wielder’s off hand empty to benefit from its duelling abilities."
+          ],
+          "exit": "Return to Central Wall and head south toward the bank bridge.",
+          "choices": [
+            [
+              "city-w4",
+              "Visit the Counting House"
+            ],
+            [
+              "city-waves",
+              "Go to the waterfront"
+            ]
+          ],
+          "stash": [
+            "Hag’s Bane",
+            "Amulet of Windrider",
+            "Duellist’s Prerogative"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "city-w4",
+          "area": "Counting House",
+          "title": "Enter the code without stepping on extra plates",
+          "source": "The_Counting_House",
+          "text": [
+            "Bring Jaheira. Ask Head Clerk Meadhoney about the suspicious visitor and obtain a **Bank Pass**. Show it at each guarded gate. Keep it on your speaker. If refused, the captain also accepts a bribe with a dialogue check.",
+            "At the nine plates ungroup everyone. Face the vault door and count from the top left across each row. Step on **1, 3, 5, 6** in order. Use the gaps or jump to avoid extra tiles. If the pattern resets, move everyone clear, spread water over the plates and electrify the surface from a safe distance. The main lock is difficulty 99.",
+            "Protect Rakath from the ambush. Reveal invisible enemies near the bankers and interrupt attackers before they reach him. Speak to him afterwards and search the vault for the trail to the sewers. Gortash’s safe key opens the individual fifth high-security vault."
+          ],
+          "exit": "Take the sewer lead if you are pursuing Minsc, or return to the streets for supplies.",
+          "choices": [
+            [
+              "city-gold",
+              "Recover the stolen gold"
+            ],
+            [
+              "rock-w6",
+              "Find key five"
+            ],
+            [
+              "city-w5",
+              "Visit Sorcerous Sundries"
+            ]
+          ],
+          "stash": [
+            "Bank Pass"
+          ],
+          "image": 2,
+          "caption": "Use the numbered floor sequence in the directions. The individual vaults have their own keys."
+        },
+        {
+          "anchor": "gold",
+          "id": "city-gold",
+          "area": "Rakath’s request",
+          "title": "Bring the stolen money back",
+          "source": "Return_Rakath%27s_Gold",
+          "text": [
+            "Follow the Stone Lord to the Abandoned Cistern. Bring Jaheira if you want Minsc alive. Switch to non-lethal melee damage for his final hit and keep him away from lingering fire. Check the fleeing Zhentarim courier for the gold. If she got away, follow her to the Guildhall.",
+            "Rakath asks for 10,000 gold. A successful negotiation (20, or 15 with Minsc present) cuts that to 5,000. Get the **High Security Vault nº9 Key** and open the corresponding vault for **Elegant Studded Leather**, useful to a lightly armoured scout who needs initiative."
+          ],
+          "exit": "Return to the Heapside Strand waypoint or walk northeast from the bank.",
+          "choices": [
+            [
+              "city-w5",
+              "Visit the shop"
+            ],
+            [
+              "city-waves",
+              "Visit the mourners"
+            ]
+          ],
+          "stash": [
+            "High Security Vault nº9 Key",
+            "Elegant Studded Leather"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "city-w5",
+          "area": "Heapside and the tower",
+          "title": "Separate the shop vault from the tower portal",
+          "source": "Sorcerous_Sundries",
+          "text": [
+            "Activate **Heapside Strand** at **22, −135**. Check **25, −166** just south for buried treasure (Survival 15), then go north to the stained-glass dome. Buy scrolls for mobility and protection before confronting the wizard.",
+            "Ask the projection about the Nightsong. Upstairs choose the **pale blue portal at 13, −83** for Ramazith’s Tower. A wrong choice can knock the traveller down and eject them. Hear Lorroakan out before telling Aylin at camp. Bringing her back can start a fight.",
+            "For Gale’s book search, enter the office unseen instead. Interact with the Clasped Book at **17, −73** to open the basement vault portal. Keep the party clear of the doorway while the scout works."
+          ],
+          "exit": "Before visiting the Foundry or sailing, go west to Grey Harbour Docks.",
+          "choices": [
+            [
+              "city-waves",
+              "Start the funeral investigation"
+            ],
+            [
+              "city-w6",
+              "Locate the submersible"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "waves",
+          "id": "city-waves",
+          "area": "Water Queen’s House",
+          "title": "Ask about Holli before boarding",
+          "source": "Avenge_the_Drowned",
+          "text": [
+            "Activate **Grey Harbour Docks** at **−219, −155** and go south to the funeral at the Water Queen’s House. Tell Allandra Grey you will avenge Holli and ask about the black blood. Visiting the Iron Throne first can close this quest.",
+            "Return north to the fishers by the waypoint. Ask Gowlan and Fleer about the creature. Follow the oil clue east to Flymm Cargo. Leave the Steel Watch Foundry intact and Gortash alive while the prisoners need the submarine."
+          ],
+          "exit": "Approach the warehouse from the waterfront with a lockpicker and a way to control a doorway.",
+          "choices": [
+            [
+              "city-w6",
+              "Search the warehouse"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "id": "city-w6",
+          "area": "Flymm Cargo",
+          "title": "Uncover the hatch beneath the crates",
+          "source": "Flymm_Cargo",
+          "text": [
+            "Pick the warehouse doors at **−169, −150** (20). Let the worgs come to the doorway one at a time. Keep vulnerable casters out of lunging distance. After the fight, move the crates in the northwest corner at **−164, −141**. Perception (15) highlights the hatch, but you can uncover it yourself.",
+            "Below, go through the double doors at **−1076, 324**. Collect the **Infernal Iron** on the way to the dock. Question Redhammer and ask for passage. Keep him alive if you want the choice to surrender him later.",
+            "Attend the coronation first. For Wyll’s rescue route, resolve the camp conversation with Mizora before sailing. Rest and summon allies before departure. If you are still making preparations, turn back when Gortash gives his ultimatum. Continuing commits you to a timed evacuation and breaks any alliance."
+          ],
+          "exit": "Board when the rescue team is ready. Resolve Redhammer’s fate on the return trip.",
+          "choices": [
+            [
+              "city-waves",
+              "Speak to Allandra first"
+            ],
+            [
+              "city-dive",
+              "Plan the rescue"
+            ],
+            [
+              "city-w7",
+              "Already returned"
+            ]
+          ],
+          "stash": [
+            "Infernal Iron"
+          ],
+          "image": 3,
+          "caption": "The submersible is below the warehouse. Prepare the entire rescue party before boarding."
+        },
+        {
+          "anchor": "dive",
+          "id": "city-dive",
+          "area": "Iron Throne",
+          "title": "Give prisoners time to reach the ladder",
+          "source": "Iron_Throne",
+          "text": [
+            "You have **eight turns on Explorer, six on Balanced and five on Tactician or Honour**. Split immediately. Send a healer east to Ravengard, a fast character west to the cells and a third south to the laboratory. The fourth opens nearby cells and protects the central ladder.",
+            "Shoot door levers from range. Release the farthest prisoners first. Heal the duke before he steps out and use Dimension Door to move him away from Mizora’s spiders if she intervenes. If Omeluum is alive in the southwest lab, use Help at the cot, then its teleport to extract a rescuer.",
+            "Start back with at least two turns left. Keep the central passage clear of ice and fire. Close doors against pursuing sahuagin only after the prisoners pass. Climb all the way into the submersible before time expires."
+          ],
+          "exit": "Regroup at the dock for the confrontation with the waveservants.",
+          "choices": [
+            [
+              "city-w7",
+              "Decide Redhammer’s fate"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w7",
+          "id": "city-w7",
+          "area": "Return to the dock",
+          "title": "Decide whether to surrender the pilot",
+          "source": "Avenge_the_Drowned",
+          "text": [
+            "If Allandra is waiting, surrendering Redhammer earns **Wavemother’s Robe** and costs him his life. The robe resists fire and cold and heals the wearer at the start of turns spent standing in water. Protecting him instead means fighting the waveservants. Move off wet ground, keep him behind cover and interrupt hostile casters.",
+            "Allandra carries **Wavemother’s Sickle**, which grants advantage against Wet targets. To obtain both by force you would have to take the robe and then attack Allandra. This can turn the temple hostile even if the journal still records a successful handover.",
+            "With the underwater prisoners safe, approach the Foundry and speak to the Gondians before using explosives. Return to Gortash only after disabling the Watch if you intend to fight him."
+          ],
+          "exit": "Use Grey Harbour Docks for the Foundry or return to Wyrm’s Rock for the final confrontation.",
+          "choices": [
+            [
+              "rock-roof",
+              "Fight Gortash"
+            ],
+            [
+              "city-w4",
+              "Return to the bank"
+            ],
+            [
+              "city-w5",
+              "Prepare for the tower"
+            ]
+          ],
+          "stash": [
+            "Wavemother’s Robe",
+            "Wavemother’s Sickle"
+          ],
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "File:Lower_City.jpg",
+        "Knights_of_the_Shield_Hideout",
+        "Dirge_of_the_Unholy_Assassin",
+        "Hand_Bag",
+        "Stop_the_Presses",
+        "Bloomridge_Park",
+        "The_Blushing_Mermaid",
+        "Help_the_Hag_Survivors",
+        "Return_Rakath%27s_Gold",
+        "Water_Queen%27s_House",
+        "Wavemother%27s_Robe",
+        "Wavemother%27s_Sickle",
+        "Save_the_Gondians",
+        "Disable_the_Steel_Watch",
+        "Rescue_the_Grand_Duke",
+        "Lower_City",
+        "Elfsong_Tavern",
+        "Investigate_the_Murders",
+        "Save_Vanra",
+        "The_Counting_House",
+        "Sorcerous_Sundries",
+        "Avenge_the_Drowned",
+        "Flymm_Cargo",
+        "Iron_Throne"
+      ],
+      "chart": [
+        "Lower City streets",
+        [
+          134,
+          -38,
+          "Basilisk Gate",
+          "w1"
+        ],
+        [
+          56,
+          -23,
+          "Elfsong",
+          "w2"
+        ],
+        [
+          22,
+          -38,
+          "Festival",
+          "wine"
+        ],
+        [
+          -183,
+          -22,
+          "Cache",
+          "w3"
+        ],
+        [
+          -61,
+          -91,
+          "Lora’s house",
+          "hag"
+        ],
+        [
+          25,
+          -166,
+          "Strand dig",
+          "w5"
+        ],
+        [
+          -164,
+          -141,
+          "Cargo",
+          "w6"
+        ],
+        [
+          -229,
+          -261,
+          "Temple",
+          "waves"
+        ]
+      ],
+      "reviewed": {
+        "w1": "7b7113f0a90762267d032d8397b5c496e98e1bfb14286f4f0ab5cc46a4ca9905",
+        "w2": "d4a0404e548ad8da57806966c779c7e41fa9052b8725848b1469ad429dfc024c",
+        "w3": "dcb5ad2df3bf7aa14fa5d2f3b699ceca5846045bbed8d89b44c381517ff6822b",
+        "w4": "ab956ab13ef3f7e37913c002512b22224fa442595b12a8e6e88463b37f7f17dd",
+        "w5": "893dab8bdd328261dfc9857ffce5632355d928d455371a5514371def75651298",
+        "w6": "2552b455fa8631c0cf9558a5c45aaaa474a1c4f7ed9116c979115c04db3d35ea",
+        "w7": "adf8a0cace8c5a194a2af0156931f41a67a5d7ac9e82e07093fca1372ae55899"
+      }
     }
   ],
   "aliases": {
