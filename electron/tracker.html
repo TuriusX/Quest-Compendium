@@ -67,7 +67,7 @@
   .place .ic { display: inline-flex; align-items: center; justify-content: center; width: 1.45em; height: 1.35em; border-radius: 3px;
     border: 1px solid rgba(255,255,255,.16); background: rgba(16,12,28,.72); color: var(--accent); cursor: pointer; text-shadow: none; }
   .place .ic svg { width: .95em; height: .95em; }
-  .place .ic:hover { border-color: var(--accent); background: rgba(168,127,251,.2); color: #fff; }
+  .place .ic:hover { border-color: var(--accent); background: color-mix(in srgb,var(--accent) 20%,transparent); color: #fff; }
   .place.sure .ic.ok { display: none; }
   .place .ic.busy svg { animation: qcspin 1.1s linear infinite; }
   @keyframes qcspin { to { transform: rotate(360deg); } }
@@ -92,8 +92,8 @@
     border-radius: 3px; border: 1px solid rgba(255,255,255,.14); background: rgba(16,12,28,.7); color: var(--accent);
     text-shadow: none; opacity: .7; transition: opacity .12s steps(2); }
   #tracker:hover .head .book { opacity: 1; }
-  .head .book:hover { border-color: var(--accent); background: rgba(168,127,251,.2); color: #fff; }
-  .head .book svg { width: 1.15em; height: .9em; image-rendering: pixelated; }
+  .head .book:hover { border-color: var(--accent); background: color-mix(in srgb,var(--accent) 20%,transparent); color: #fff; }
+  .head .book svg { width: 1em; height: 1em; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round }
   /* The header's buttons at its right end: Aa (the look), then send to the edge (its arrow points at the edge). */
   .head .hbs { margin-left: auto; display: inline-flex; gap: .3em; }
   .head .book.aa { width: auto; padding: 0 .35em; font-weight: 800; font-size: .8em; height: 1.7em; letter-spacing: -.02em; }
@@ -277,7 +277,7 @@
   body.away { cursor: pointer; }
   #tab .rib { position: relative; display: flex; align-items: center; justify-content: flex-end; box-sizing: border-box;
     height: calc(14px * var(--scale)); min-width: calc(26px * var(--scale)); padding: 0 calc(4px * var(--scale)) 0 calc(8px * var(--scale));
-    background: var(--accent); image-rendering: pixelated;
+    background: var(--accent);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.35), inset -3px 0 0 rgba(0,0,0,.28);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, calc(5px * var(--scale)) 50%); }
   #tab.left .rib { justify-content: flex-start; padding: 0 calc(8px * var(--scale)) 0 calc(4px * var(--scale));
@@ -303,10 +303,8 @@
   body.attached #bAway .bm { display: inline; }
   body.attached #bAway .to { display: none; }
   body.attached .head { cursor: default; }
-  /* The attach / pop-out button's two faces. */
-  #bAttach .pop { display: none; }
-  body.attached #bAttach .pin { display: none; }
-  body.attached #bAttach .pop { display: inline; }
+  /* Let older detached logs return without offering a second detach control. */
+  body.attached #bAttach { display:none; }
   /* The controller is in the log (RB from the conversation): a ring around it. */
   #tracker.padfocus { box-shadow: inset 0 0 0 2px var(--accent); }
   .attachoffer { display: flex; align-items: center; gap: .4em; margin: 0 0 .3em 0; font-size: .82em; color: var(--dim); }
@@ -420,8 +418,8 @@
     <span class="tg" id="fold" title="Click: fold or open. Drag: move."><span class="title" id="title">Objectives</span><span class="count" id="count"></span><span class="chev" id="headChev">▾</span></span>
     <span class="hbs">
       <span class="book aa" id="bLook" title="Text size and look">Aa</span>
-      <span class="book" id="bAttach" title="Attach to the panel"><svg class="pin" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h2v5h2v1H8v1H7v1H5V7H4V6H3V5h2zM0 8h2v2h8V8h2v4H0z"/></svg><svg class="pop" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="currentColor" d="M6 0h6v6h-2V3.4L5.7 7.7 4.3 6.3 8.6 2H6zM0 2h4v2H2v6h6V8h2v4H0z"/></svg></span>
-      <span class="book hb" id="bAway" title="Send to the edge"><svg class="bm" viewBox="0 0 10 12" shape-rendering="crispEdges"><path fill="currentColor" d="M1 0h8v12L5 9l-4 3z"/></svg><svg class="to" viewBox="0 0 16 12" shape-rendering="crispEdges"><path fill="currentColor" d="M1 5h8V3h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1H9V7H1zM14 0h2v12h-2z"/></svg></span>
+      <span class="book" id="bAttach" title="Attach to the panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16m7-11-3 3 3 3"/></svg></span>
+      <span class="book hb" id="bAway" title="Send to the edge"><svg class="bm" viewBox="0 0 24 24"><path d="M6 4q0-1 2-1h8q2 0 2 2v16l-6-4-6 4z"/></svg><svg class="to" viewBox="0 0 24 24"><path d="M3 12h13m-5-5 5 5-5 5m10-13v16"/></svg></span>
     </span>
   </div>
   <div class="look off" id="look">

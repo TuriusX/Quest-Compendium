@@ -19,11 +19,14 @@ export function useLive(): LiveInfo {
   return info;
 }
 
+// Keep the alpha implementation available for a future trial, with no status requests while paused.
+export const LIVE_TRIAL = false;
 let availability: Promise<boolean> | null = null;
 /** Whether Live is offered here: the desktop app, and the server says this account may use it (asked once). */
 export function useLiveAvailable(): boolean {
   const [ok, setOk] = useState(false);
   useEffect(() => {
+    if (!LIVE_TRIAL) return;
     if (!(window as any).electronAPI?.liveCapture) return;
     if (!availability) {
       availability = (async () => {

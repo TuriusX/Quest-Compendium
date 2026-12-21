@@ -299,7 +299,7 @@ const SPECIALS: readonly Special[] = ONE_TAB ? ALL_SPECIALS.filter((k) => k !== 
 // ---- The layer ----------------------------------------------------------------------------------------------
 
 export function ControllerLayer({
-  enabled,
+  enabled, accentColor,
   padStyle = 'auto',
   talkButton = 'y',
   logAttached = false,
@@ -308,6 +308,7 @@ export function ControllerLayer({
   context,
 }: {
   enabled: boolean;
+  accentColor?: string;
   padStyle?: 'auto' | PadStyle;
   talkButton?: string;
   logAttached?: boolean;
@@ -624,7 +625,7 @@ export function ControllerLayer({
     const api = electronAPI();
     // Only the panel sends these (the Settings window has a controller layer too, without the game's context).
     if (!api?.setQuickMenu || /settings/.test(window.location.hash)) return;
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
+    const accent = accentColor || getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
     api.setQuickMenu(
       [{ key: 'panel', label: t('pad.openPanel') }, ...quickMenuRef.current.filter((i) => i.key !== 'hide').map(({ key, label }) => ({ key, label }))],
       {
@@ -663,7 +664,7 @@ export function ControllerLayer({
         },
       },
     );
-  }, [locale, t, style, questionLabels.join('\n'), quickIds.join(','), comboLabel, liveOffered, liveOn]);
+  }, [accentColor, locale, t, style, questionLabels.join('\n'), quickIds.join(','), comboLabel, liveOffered, liveOn]);
   useEffect(() => {
     electronAPI()?.onQuickAction?.((key: string) => {
       // Speak from the ring: listening while it's up; A asks, B cancels.
@@ -671,7 +672,7 @@ export function ControllerLayer({
       if (key.startsWith('talk-deeper')) return emit('qc-talk', { state: 'deeper', question: key.slice('talk-deeper|'.length) });
       if (key.startsWith('talk-')) return emit('qc-talk', { state: key.slice(5) });
       // Live from the orb's menu: on or off.
-      if (key === 'live-toggle') return live.request('toggle');
+      if (key === 'live-toggle' && liveOffered) return live.request('toggle');
       // A quick question picked from the list over the game.
       if (key.startsWith('ask:')) {
         const i = quickIdsRef.current.indexOf(key.slice(4) as never);

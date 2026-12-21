@@ -65,7 +65,10 @@ async function setup({ existing }) {
   });
   const data = { id: 'a', quest: 'Find the seed', sections: [{ id: 'answer', title: 'x', items: [{ id: 's:1:0', label: 'Go north', tick: true }] }],
     log: { now: { id: 's:1:0', text: 'Go north', tick: true, source: 'question', goal: 'Find the seed', doneCount: 0, total: 2 }, next: [{ id: 's:1:1', text: 'Dig', tick: true }], bookmark: 2 } };
-  await tracker.show(data, 'g1');
+  const priorWindows = wins.length;
+  assert.equal(await tracker.show(data, 'g1'), false, 'data alone does not open a new game’s log');
+  assert.equal(wins.length, priorWindows, 'no idle window until the player opens it');
+  assert.equal(await tracker.toggle(data,'g1'), 'shown');
   const win = wins[wins.length - 1];
   // The page reports its size (300 x 400): the window shows.
   handlers['tracker-msg']({ sender: win.webContents }, { type: 'size', width: 300, height: 400, view: 'full', hasData: true });

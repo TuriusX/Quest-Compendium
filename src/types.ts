@@ -388,7 +388,7 @@ export interface AppSettings {
   /** Find the markers again on the screen as it is now (default Ctrl+Shift+M; markers v2). */
   findMarkersShortcut?: string;
   enableThematicBanners?: boolean;
-  /** Interface style: 'lofi' (pixel art, default) or 'classic' (the original look). */
+  /** Legacy preferences are still accepted. Both layouts now use scalable typography and icons. */
   uiStyle?: UiStyle;
   /** Interface + AI answer language. */
   language?: 'en' | 'es' | 'pt' | 'de' | 'fr' | 'ru' | 'ja' | 'ko' | 'zh';
@@ -419,7 +419,7 @@ export interface AppSettings {
    */
   popupOrb?: boolean;
   /** The orb's look (owner, Nov 21 2026): the glass orb (default) or the app's icon, floating and glowing. */
-  popupOrbStyle?: 'orb' | 'icon';
+  popupOrbStyle?: 'orb' | 'icon' | 'q';
   /** "Where was I?" (session companion step 1): a recap card when a game starts after a day or more (default on). */
   recapCard?: boolean;
   /** The open combo was moved off View + Menu to L3 + R3 (once, Nov 17 2026; App.tsx). */

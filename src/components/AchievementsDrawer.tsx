@@ -17,7 +17,6 @@ import {
   MessageCircleQuestion,
   MapPin,
 } from './icons';
-import { PixelMedal, PixelTrophy, useLofi } from './pixelArt';
 import type { Achievement, SteamGameData } from '../types';
 import { playFanfareSound, playBlipSound } from '../utils/audio';
 import { useLocale, useT } from '../i18n';
@@ -60,7 +59,6 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
   focus,
 }) => {
   const t = useT();
-  const lofi = useLofi();
   const [activeView, setActiveView] = useState<'medals' | 'roadmap' | 'patches'>('medals');
   const [filter, setFilter] = useState<'all' | 'locked' | 'unlocked' | 'rare' | 'missable'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -148,7 +146,6 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
   });
 
   const getMedalSvg = (tier: 'gold' | 'silver' | 'bronze') => {
-    if (lofi) return <PixelMedal tier={tier} size={20} />;
     const colors = {
       gold: '#ffd700',
       silver: '#d1d5db',
@@ -257,7 +254,7 @@ export const AchievementsDrawer: React.FC<AchievementsDrawerProps> = ({
               <div className="flex flex-col gap-1.5 z-10 relative">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    {lofi ? <PixelTrophy size={28} /> : <Award className="w-[20px] h-[20px] text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.5)] flex-shrink-0" />}
+                    <Award className="w-5 h-5 text-[var(--accent-color)] shrink-0" />
                     <span className="text-white font-black text-[11px] tracking-wide uppercase drop-shadow-md">
                       {t('ach.allUnlocked', { n: totalCount })}
                     </span>

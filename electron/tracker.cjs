@@ -74,10 +74,9 @@ const MARGIN = 0;
 // Per game: collapsed (sections folded by their heading: { [section id]: true }), hidden (entries hidden with their ×,
 // by id: ids carry the area, so it's per area), limits (entries shown per section: 3, 6 or 0 = all; unset = 12),
 // backdrop (how dark the soft backdrop is, 0 = off to 95).
-// shown: the quest log is up for this game. A game with no quest log history starts with it shown (new players see it
-// without finding the header button); after that, up or away is remembered per game.
+// Wait for the Q, shortcut or an explicit request. The player's last choice stays per game.
 // attach: stuck to the panel (see the top); unset = the default for this install (store._meta.attachDefault).
-const DEFAULTS = { view: 'full', size: 'medium', alpha: 100, backdrop: 45, x: null, y: null, edge: 'right', collapsed: {}, hidden: [], limits: {}, shown: true };
+const DEFAULTS = { view: 'full', size: 'medium', alpha: 100, backdrop: 45, x: null, y: null, edge: 'right', collapsed: {}, hidden: [], limits: {}, shown: false };
 const MAX_HIDDEN = 600;
 /** The tracker grows with its content up to this share of the screen's height, then scrolls inside. */
 const MAX_HEIGHT_SHARE = 0.7;
@@ -120,8 +119,8 @@ function settingsFor(gameKey) {
   const s = { ...DEFAULTS, ...(saved || {}) };
   // Docked in the overlay unless the player popped this game's log out (owner, Oct 30 2026).
   s.attach = saved && typeof saved.attach === 'boolean' ? saved.attach : true;
-  // Games with settings from before the toggle had their quest log shown already.
-  if (saved && typeof saved.shown !== 'boolean') s.shown = true;
+  // A stored position alone does not indicate that the player wanted a log.
+  s.shown = saved?.shown === true;
   // Saved before the backdrop slider: on was the old fixed shade (45%), off is 0.
   if (typeof s.backdrop === 'boolean') s.backdrop = s.backdrop ? 45 : 0;
   s.backdrop = Number.isFinite(s.backdrop) ? Math.max(0, Math.min(95, Math.round(s.backdrop))) : DEFAULTS.backdrop;

@@ -1,0 +1,85 @@
+/* Shared by the panel and its standalone Settings window. */
+html:is([data-design=new],[data-design=original]) {
+ --qc-panel: color-mix(in srgb,var(--accent-color) 3%,#151c20);
+ --qc-line: #ffffff1c;
+ --qc-title: QCLora,Georgia,serif;
+ --qc-text: QCInter,'Segoe UI',system-ui,sans-serif;
+ color-scheme:dark;
+ & .qc-dots>span,& .qc-mana>span{border-radius:12px}
+ & .qc-return{display:inline-flex;gap:6px;align-items:center;color:var(--accent-color);font:550 12px var(--qc-text);cursor:pointer;padding:5px 6px;border-radius:8px}
+ & .qc-return:hover{background:var(--accent-dim)}
+ & .qc-welcome-scene{object-fit:cover;width:100%;max-height:188px;border-radius:16px;border:1px solid var(--accent-border)}
+ & .folio-head{
+   background:var(--qc-panel);padding-inline:11px;gap:9px;
+   & [role=menu]{background:#182025;border:1px solid var(--qc-line);box-shadow:0 16px 32px #0007;border-radius:16px;padding:7px;font-family:var(--qc-text);overscroll-behavior:contain}
+   & [role=menuitem]{min-height:36px;border-radius:9px;padding:9px 11px;font-weight:480;font-size:13px;line-height:1.36;color:#eef1f2;overflow-wrap:anywhere}
+   & [role=menuitem] svg{flex-shrink:0}
+   & [role=menuitem]>svg:not(.text-red-400){color:var(--accent-color)}
+   & [role=menuitem]:is(:hover,:focus-visible){background-color:var(--accent-dim);color:white}
+   & small{font-size:11px;color:#b9c6ca}
+   & .qc-games [role=menu]{width:min(380px,calc(100vw - 88px));max-height:calc(100vh - 94px);overflow-y:auto;scrollbar-gutter:stable}
+   & .qc-games [role=menu] :is(.truncate,.line-clamp-2){display:block;white-space:normal;text-overflow:clip;overflow-wrap:anywhere}
+   & .qc-games [role=menu] div.overflow-y-auto{max-height:min(43vh,330px);overscroll-behavior:contain}
+   & .qc-games [role=menu] button:has(>.text-red-400){color:#ffb8af}
+   & .qc-games [role=menu] .group:has([aria-current]){background-color:var(--accent-dim)}
+   & .qc-game-title{white-space:normal;line-height:1.22;overflow-wrap:anywhere;text-wrap:balance}
+   & .qc-games>button{padding:4px 5px;text-shadow:none}
+   & .qc-games>button>span:first-child{flex-shrink:0}
+   & #playing-tabs{margin-right:clamp(1px,1.8vw,24px)}
+   & .folio-log-label{display:none}
+   & :is([data-qc-header-signin],[data-qc-header-subscribe]){box-shadow:none}
+ }
+ & .folio-banner:not(.compact):before{background:linear-gradient(0deg,#111719ba,transparent 75%),linear-gradient(90deg,color-mix(in srgb,var(--accent-color) 8%,#101517) 0%,transparent 82%)}
+ & .folio-banner .folio-place>span{color:var(--accent-color)}
+ & .playing-settings{
+   background:#161d21;color:#edf1f1;border:1px solid var(--qc-line);box-shadow:none;font-family:var(--qc-text);
+   &>div:first-child{background:#11171b;padding:16px 20px}
+   &>div:first-child h3{font:560 22px/1.23 var(--qc-title);letter-spacing:-.035em}
+   &>div:first-child p{display:none}
+   & button{cursor:pointer}
+   & button:focus-visible,& select:focus-visible,& input:focus-visible{outline:2px solid var(--accent-color);outline-offset:2px}
+   & .qc-settings-nav{flex:0 0 clamp(152px,24%,214px);background:#11171b;border-right:1px solid var(--qc-line);padding:15px 10px;overflow:auto;overscroll-behavior:contain}
+   & .qc-settings-nav button{border-radius:10px;padding:11px 10px;font-size:13px;line-height:1.32;font-weight:510;min-height:44px;text-align:left;color:#c0cacf;overflow-wrap:anywhere}
+   & .qc-settings-nav button[aria-selected=true]{background:var(--accent-dim);border-color:var(--accent-border);color:var(--accent-color);box-shadow:none}
+   & .qc-settings-nav button[aria-selected=false] svg{color:#a6b5ba}
+   & .qc-settings-nav button:is([data-section=controller],[data-section=account]){margin-top:17px;position:relative}
+   & .qc-settings-nav button:is([data-section=controller],[data-section=account]):before{content:'';position:absolute;top:-10px;left:7px;right:7px;height:1px;background:var(--qc-line)}
+   & .qc-settings-body{min-width:0;flex:1;padding:22px 24px 28px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+   & .qc-settings-body h2{font:540 26px/1.25 var(--qc-title);letter-spacing:-.028em;margin-bottom:20px;color:#fffaf1}
+   & .qc-settings-body :is(label.uppercase,h4){color:#bbc9ce;font:620 11px/1.4 var(--qc-text);letter-spacing:.085em}
+   & .qc-settings-body :is(label,h4)>svg{color:var(--accent-color)}
+   & .qc-settings-body .text-zinc-500{color:#9caeb5}
+   & .qc-settings-body .text-zinc-400{color:#b9c5ca}
+   & .qc-settings-body :is(.bg-black\/40,.bg-black\/30,.bg-black\/20){background-color:#1e272c}
+   & .qc-settings-body [role=switch]{padding:13px 14px;text-align:left}
+   & .qc-settings-body [role=switch] .text-xs{font-size:13px}
+   & .qc-settings-body :is(.text-\[11px\],.text-\[10px\]){font-size:12px;line-height:1.45}
+   & .qc-settings-body>div{animation:none}
+   & .qc-settings-body input[type=range]{min-width:40px}
+   & .qc-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr));gap:7px}
+   & .qc-swatches button{min-height:80px;align-items:center;text-align:center;border-radius:11px;background:#1e272b;padding:11px 5px 8px;box-shadow:none;gap:8px}
+   & .qc-swatches button[aria-pressed=true]{background:var(--accent-dim)}
+   & .qc-swatches button:hover{background-color:#283337}
+   & .qc-swatches .qc-swatch{width:25px;height:25px;border-radius:50%;display:grid;place-items:center}
+   & .qc-swatches button>div>div{font-size:11.5px;line-height:1.27;overflow-wrap:anywhere}
+   & .qc-layout-choices,& .qc-orb-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+   & .qc-layout-choices button,& .qc-orb-options button{display:flex;justify-content:center;align-items:center;gap:8px;background:#1e272b;color:#ced8db;border-radius:10px;border:1px solid var(--qc-line);padding:10px;font-size:13px;font-weight:540}
+   & .qc-layout-choices button[aria-pressed=true],& .qc-orb-options button[aria-checked=true]{background:var(--accent-dim);border-color:var(--accent-border);color:var(--accent-color)}
+   & .qc-orb-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+   & .qc-orb-options button{flex-direction:column;overflow-wrap:anywhere}
+   & .qc-orb-options img{width:34px;height:34px;object-fit:contain}
+   & .qc-glass{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 32% 22%,white,transparent 22%),radial-gradient(circle at 56% 70%,var(--accent-color),#172631 71%);border:1px solid var(--accent-border)}
+ }
+}
+@media(max-width:670px){
+ html .playing-settings .qc-settings-body{padding:15px 13px 20px!important}
+ html .playing-settings .qc-settings-nav{flex-basis:133px!important;padding:10px 6px!important}
+ html .playing-settings .qc-settings-nav button{font-size:12px!important;padding-inline:5px!important}
+ html .playing-settings .qc-settings-body .w-52{width:60%}
+ html .playing-settings .qc-settings-body .qc-orb-options button{padding:8px 3px;font-size:12px}
+}
+@media(max-width:480px){
+ html .playing-settings .qc-settings-nav{flex-basis:50px!important}
+ html .playing-settings .qc-settings-nav button{justify-content:center}
+ html .playing-settings .qc-settings-nav button div>span{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden}
+}

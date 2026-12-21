@@ -4,10 +4,23 @@ import { createRequire } from "node:module";
 import { sharpenAction, PRECISE_ACTIONS } from "../answerBar";
 import { extractSteps, STEPS_RULES } from "../steps";
 import { formatShortcut } from "../src/utils/shortcut";
+import { panelTheme, swatches } from "../src/utils/panelTheme";
 import { storyPhrase } from "../src/utils/placeName";
 import { buildTrackerPayload, mergeSameSpot, type TrackerGuideArea } from "../src/utils/trackerPayload";
 
 const { formatAccelerator } = createRequire(import.meta.url)("../electron/accelerator.cjs");
+
+// A legacy implicit default can follow the layout. A player's selection always wins.
+assert.equal(panelTheme({theme:"purple"}, true).theme,"gold");
+assert.equal(panelTheme({theme:"purple"}, false).theme,"purple");
+for (const theme of Object.keys(swatches) as (keyof typeof swatches)[]) {
+  for (const playing of [false,true]) {
+    const choice = panelTheme({theme,themePicked:true},playing);
+    assert.equal(choice.theme,theme);
+    assert.equal(choice.palette.color,swatches[theme]);
+    assert.match(choice.palette.color,/^#[0-9a-f]{6}$/i);
+  }
+}
 
 let passed = 0;
 function test(name: string, fn: () => void) {

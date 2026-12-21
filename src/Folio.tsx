@@ -1,6 +1,6 @@
 import React, { useSyncExternalStore,useState } from 'react';
 import { useT,useLocale } from './i18n';
-import { Search, BookOpen, MapPin, Sparkles, ChevronDown, ChevronUp, PlayCircle, PanelsTopLeft, MessageCircle } from 'lucide-react';
+import { Search, BookOpen, MapPin, Sparkles, ChevronDown, ChevronUp, PlayCircle, MessageCircle } from 'lucide-react';
 import { useGameArt } from './utils/gameArt';
 import { sharpIgdb, useArt } from './utils/artCache';
 import { displayGameName } from './utils/gameName';
@@ -18,7 +18,7 @@ const wording={
 };
 export const windowsLayout = !!(window as any).electronAPI && /Win/.test(navigator.platform);
 const enabled=()=>windowsLayout && localStorage.getItem('folio.layout')!=='original';
-function apply(){const h=document.documentElement;h.dataset.design=enabled()?'new':'original';h.dataset.ui=enabled()?'folio':h.dataset.savedUi||'lofi'}
+function apply(){const h=document.documentElement;h.dataset.design=enabled()?'new':'original';h.dataset.ui=enabled()?'folio':'classic'}
 if(windowsLayout) apply();
 const sub=(fn:()=>void)=>{window.addEventListener('folio-layout',fn);window.addEventListener('storage',fn);return ()=>{window.removeEventListener('folio-layout',fn);window.removeEventListener('storage',fn)}};
 if(windowsLayout) window.addEventListener('storage',apply);
@@ -26,11 +26,6 @@ export const useFolio=()=>useSyncExternalStore(sub,enabled);
 export function changeLayout(on:boolean){
  if(!windowsLayout) return;
  localStorage.setItem('folio.layout',on?'new':'original');apply();window.dispatchEvent(new Event('folio-layout'))
-}
-export function SwitchLayout({close,cls}:{close:()=>void,cls:string}){
- const on=useFolio(),w=wording[useLocale()];
- if (!windowsLayout) return null;
- return <button className={cls} type="button" role="menuitem" data-design-switch="" onClick={()=>{changeLayout(!on);close()}}><PanelsTopLeft size={16} color="var(--accent-color)"/>{w[on?0:1]}</button>
 }
 const key=(s:string)=>s.normalize('NFD').toLowerCase().replace(/^the /,'').replace(/[^a-z0-9]/g,'');
 export function Banner({name,id,place}:{name:string,id:number,place:string}){

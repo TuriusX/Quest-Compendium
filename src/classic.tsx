@@ -5,6 +5,7 @@ import { lazy, Suspense } from 'react';
 import './index.css';
 import './folio.css';
 import './playing.css';
+import './desktopControls.css';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 // The new web app (src/web) is the web app for everyone (owner, Nov 25 2026: "i want the new app to show immediately for
 // everyone"); never in the desktop app. The old screens stay for what only they do: the desktop app's browser sign-in

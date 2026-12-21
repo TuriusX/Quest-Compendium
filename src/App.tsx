@@ -13,7 +13,6 @@ import {
   AppSettings, 
   ChatMessage, 
   ScreenPoint,
-  ColorTheme,
   DockPosition,
   PlaceDoing
 } from './types';
@@ -51,7 +50,7 @@ import { watchPlan, stopWatchingPlan } from './utils/billing';
 import { localTabKeys, saveLocalTabs } from './utils/localTabs';
 import { useCloudSync } from './hooks/useCloudSync';
 import { recordTombstone } from './hooks/tabMerge';
-import pixelSceneUrl from './pixel-scene.png';
+import { panelTheme } from './utils/panelTheme';
 import { LOCALES, aiLanguageName, applyLocale, detectLocale, translate, useLocale, useT } from './i18n';
 import { ControllerLayer } from './components/ControllerLayer';
 import { markersActiveFor, activeMarkersId, rememberAreaFind, setPointersActive } from './components/pointerStore';
@@ -157,7 +156,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   trackerNextShortcut: 'CmdOrCtrl+Shift+Down',
   questLogShortcut: 'CmdOrCtrl+Shift+L',
   enableThematicBanners: false,
-  uiStyle: 'lofi',
+  uiStyle: 'classic',
   language: detectLocale(),
   controllerEnabled: true,
   controllerToggle: 'back+start',
@@ -168,30 +167,15 @@ const DEFAULT_SETTINGS: AppSettings = {
   markerLifetime: 120,
 };
 
-const THEME_STYLES: Record<ColorTheme, { color: string; dim: string; border: string; glow: string }> = {
-  purple: { color: '#a87ffb', dim: 'rgba(168, 127, 251, 0.15)', border: 'rgba(168, 127, 251, 0.3)', glow: 'rgba(168, 127, 251, 0.4)' },
-  red: { color: '#E52521', dim: 'rgba(229, 37, 33, 0.15)', border: 'rgba(229, 37, 33, 0.3)', glow: 'rgba(229, 37, 33, 0.4)' },
-  cyan: { color: '#00f0ff', dim: 'rgba(0, 240, 255, 0.15)', border: 'rgba(0, 240, 255, 0.3)', glow: 'rgba(0, 240, 255, 0.4)' },
-  blue: { color: '#1E63F8', dim: 'rgba(30, 99, 248, 0.15)', border: 'rgba(30, 99, 248, 0.3)', glow: 'rgba(30, 99, 248, 0.4)' },
-  amber: { color: '#ffb84d', dim: 'rgba(255, 184, 77, 0.15)', border: 'rgba(255, 184, 77, 0.3)', glow: 'rgba(255, 184, 77, 0.4)' },
-  luigi: { color: '#55D731', dim: 'rgba(85, 215, 49, 0.15)', border: 'rgba(85, 215, 49, 0.3)', glow: 'rgba(85, 215, 49, 0.4)' },
-  masterchief: { color: '#6A7D51', dim: 'rgba(106, 125, 81, 0.15)', border: 'rgba(106, 125, 81, 0.3)', glow: 'rgba(106, 125, 81, 0.4)' },
-  gold: { color: '#ffd700', dim: 'rgba(255, 215, 0, 0.15)', border: 'rgba(255, 215, 0, 0.3)', glow: 'rgba(255, 215, 0, 0.4)' },
-  pink: { color: '#ff69b4', dim: 'rgba(255, 105, 180, 0.15)', border: 'rgba(255, 105, 180, 0.3)', glow: 'rgba(255, 105, 180, 0.4)' },
-  silver: { color: '#c0c0c0', dim: 'rgba(192, 192, 192, 0.15)', border: 'rgba(192, 192, 192, 0.3)', glow: 'rgba(192, 192, 192, 0.4)' },
-};
-
-
 /** "CmdOrCtrl+Shift+S" -> "Ctrl + Shift + S" (shown as Cmd on a Mac), for sentences (utils/shortcut). */
 const prettyShortcut = (accel?: string): string => formatShortcut(accel, { spaced: true });
 /** The panel's "Mouse unlocked" toast shows the first this-many times the shortcut opens it. */
 const MOUSE_TOAST_TIMES = 10;
 
-/** Apply the interface style: <html data-ui> switches the Lo-fi pixel layer in index.css on or off. */
-function applyUiStyle(style: AppSettings['uiStyle'], accentHex: string) {
+/** Keep legacy layout preference without loading the retired pixel theme. */
+function applyUiStyle(_style: AppSettings['uiStyle'], accentHex: string) {
   const html = document.documentElement;
-  html.dataset.savedUi = style === 'classic' ? 'classic' : 'lofi';
-  html.dataset.ui = html.dataset.design === 'new' ? 'folio' : html.dataset.savedUi;
+  html.dataset.ui = html.dataset.design === 'new' ? 'folio' : 'classic';
   const hex = accentHex.replace('#', '');
   const n = parseInt(hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex, 16);
   if (!Number.isNaN(n)) {
@@ -202,15 +186,9 @@ function applyUiStyle(style: AppSettings['uiStyle'], accentHex: string) {
 
 const DesktopLogin = React.lazy(() => import('./components/DesktopLogin').then(module => ({ default: module.DesktopLogin })));
 
-// Before 1.2 the default violet was written even when no swatch was chosen.
-// Selecting any swatch, including violet, always overrides Playing's default.
 function usePanelTheme(settings: AppSettings) {
-  const playing = useFolio();
-  const theme = playing && !settings.themePicked && settings.theme === 'purple' ? 'gold' : settings.theme;
-  const palette = theme === 'gold' && playing ? PLAYING_GOLD : THEME_STYLES[theme] || THEME_STYLES.purple;
-  return { playing, theme, palette };
+  return panelTheme(settings, useFolio());
 }
-const PLAYING_GOLD = {color:'#efd097', dim:'rgba(239,208,151,.12)', border:'rgba(239,208,151,.35)', glow:'rgba(239,208,151,.14)'};
 
 function SettingsStandalone() {
   const [settings, setSettings] = useState<AppSettings>(() => {
@@ -972,7 +950,11 @@ export default function App() {
 
   // Pop-up answers over the game: their size and corner (Settings).
   useEffect(() => {
-    (window as any).electronAPI?.setCardPrefs?.({ size: settings.popupSize || 'm', corner: settings.popupCorner || 'tr', speak: settings.popupReadAloud !== false, orb: settings.popupOrb !== false, orbStyle: settings.popupOrbStyle === 'icon' ? 'icon' : 'orb', relisten: settings.talkRelisten === true, quiet: settings.talkQuietGame !== false });
+    (window as any).electronAPI?.setCardPrefs?.({
+      size: settings.popupSize || 'm', corner: settings.popupCorner || 'tr', speak: settings.popupReadAloud !== false,
+      orb: settings.popupOrb !== false, orbStyle: settings.popupOrbStyle || 'orb',
+      relisten: settings.talkRelisten === true, quiet: settings.talkQuietGame !== false,
+    });
   }, [settings.popupSize, settings.popupCorner, settings.popupReadAloud, settings.popupOrb, settings.popupOrbStyle, settings.talkRelisten, settings.talkQuietGame]);
   // The pop-up's speaker button: its choice is the Settings switch's too.
   useEffect(() => {
@@ -3101,7 +3083,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   }, [palette, settings.language]);
 
   // Apply Theme CSS Variables
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     const t = palette;
     const root = document.documentElement.style;
     root.setProperty('--accent-color', t.color);
@@ -3115,7 +3097,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     // Apply Font Family
     const fonts: Record<string, string> = {
       'segoe': "'Segoe UI', system-ui, sans-serif",
-      'pixel': "'VT323', monospace",
+      'pixel': "'QCInter', 'Segoe UI', sans-serif",
       'lore': "'Literata', serif",
       'code': "'JetBrains Mono', monospace"
     };
@@ -4460,6 +4442,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       onUndo={undoLog}
       onSelect={setLogSel}
       onHideWatch={hideWatch}
+      onReturnToAsk={!popped && chatHidden ? () => setChatHidden(false) : undefined}
       onClose={() => { toggleQuestLog(); setTimeout(() => document.querySelector<HTMLElement>('[data-qc-ask-input]')?.focus(), 50); }}
       onPopOut={() => (window as any).electronAPI?.trackerAttach?.(false)}
       popped={popped}
@@ -4557,21 +4540,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   const logColumn = (side: 'left' | 'right') =>
     dockedLogOpen && logView && logSide === side ? (
       <div className={`${chatHidden ? 'w-full' : 'w-[300px]'} relative flex-shrink-0 h-full min-h-0 ${side === 'left' ? 'border-r qc-log-swing-l' : 'border-l qc-log-swing-r'} border-white/[0.1]`} style={{ WebkitAppRegion: 'no-drag' } as any}>
-        {/* The seam tab (owner, Nov 15 2026): on the line between the quest log and the chat. It points to the screen
-            edge to fold the chat away (only the log stays out), and back to bring the chat out again. */}
-        {(() => {
-          const towardChat = side === 'left'; // the chat is on the log's right when the log is on the left
-          const pointsRight = towardChat ? !chatHidden : chatHidden;
-          const label = tr(chatHidden ? 'header.showChat' : 'header.hideChat');
-          return (
-            <button type="button" data-qc-chat-tab={chatHidden ? 'show' : 'hide'} onClick={() => setChatHidden((h) => !h)} title={label} aria-label={label}
-              className={`absolute top-1/2 ${towardChat ? `right-0 ${chatHidden ? 'rounded-l-md border-r-0' : 'translate-x-1/2 rounded-md'}` : `left-0 ${chatHidden ? 'rounded-r-md border-l-0' : '-translate-x-1/2 rounded-md'}`} -translate-y-1/2 z-[60] w-3.5 h-14 flex items-center justify-center bg-[#16151f] border border-white/[0.14] text-zinc-400 hover:text-[var(--accent-color)] hover:border-[var(--accent-border)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white`}>
-              <svg viewBox="0 0 12 12" width="9" height="9" shape-rendering="crispEdges" aria-hidden="true" style={pointsRight ? undefined : { transform: 'scaleX(-1)' }}>
-                <path fill="currentColor" d="M4 2h2v2h2v2h2v2H8v2H6v2H4v-2h2V8h2V6H6V4H4z" />
-              </svg>
-            </button>
-          );
-        })()}
+        {/* The old seam tab (owner, Nov 15 2026) now lives in the panel menu. */}
         {questLogEl(false)}
       </div>
     ) : null;
@@ -4635,17 +4604,10 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           onOpenSearch={activeTab ? () => setSearchOpen((x) => !x) : undefined}
           soundEnabled={settings.soundEnabled}
           isDocked={settings.dockPosition !== 'undocked'}
-          onToggleDock={() => {
-            const newPos = settings.dockPosition === 'undocked' ? 'top-right' : 'undocked';
-            setSettings(s => ({ ...s, dockPosition: newPos }));
-            if ((window as any).electronAPI?.setDockPosition) {
-              (window as any).electronAPI.setDockPosition(newPos);
-            }
-          }}
+          onLogOnly={dockedLogOpen && isDesktop ? () => setChatHidden(true) : undefined}
           onToggleQuestLog={isDesktop ? toggleQuestLog : undefined}
           questLogKeys={formatShortcut(settings.questLogShortcut || 'CmdOrCtrl+Shift+L')}
           onTuckAway={isDesktop ? tuckAway : undefined}
-          tuckSide={tuckSide}
           questLogVisible={questLogVisible}
           questLogReady={!!trackerPayload}
           questLogPeek={logView ? {
@@ -4767,16 +4729,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
                      </select>
                    </label>
                    <div className="folio-wordmark"><img src="./gold.svg" width="25" height="22" alt=""/>Quest Compendium</div>
-                   {/* Welcome art */}
-                   <img
-                     src={pixelSceneUrl}
-                     alt={tr('welcome.sceneAlt')}
-                     className="qc-lofi-only w-full max-w-[384px] h-auto border-2 border-[var(--accent-border)] shadow-[6px_6px_0_rgba(0,0,0,0.6)]"
-                     style={{ imageRendering: 'pixelated', aspectRatio: '8 / 5' }}
-                   />
-                   <div className="qc-classic-only relative p-3 rounded-2xl bg-[var(--accent-dim)] border border-[var(--accent-border)] shadow-[0_0_20px_var(--accent-glow)]">
-                     <BookOpen className="w-8 h-8 text-[var(--accent-color)]" />
-                   </div>
+                   <img src="./folio/rosymorn-monastery.webp" alt="" className="qc-welcome-scene" />
 
                    <div className="space-y-2">
                      <h2 className="text-2xl font-fantasy font-bold text-white tracking-wide">{tr('welcome.title')}</h2>
@@ -5109,7 +5062,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
 
       {/* Controller support: focus navigation, quick questions, on-screen keyboard, button hints */}
       {poppedLogOpen && <PopWindow name="qc-log" title={tr('tracker.logTitle')}>{questLogEl(true)}</PopWindow>}
-      <ControllerLayer
+      <ControllerLayer accentColor={palette.color}
         enabled={settings.controllerEnabled !== false}
         padStyle={settings.controllerStyle || 'auto'}
         talkButton={settings.controllerTalk || 'off'}

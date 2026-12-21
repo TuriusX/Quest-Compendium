@@ -1285,13 +1285,13 @@ app.whenReady().then(() => {
       if (answerCard.recent()) add('answer', { key: 'answer', label: s.openAnswer });
       else if (answerCard.hasLast()) add('answer', { key: 'last', label: s.lastCard });
     }
-    // Live first of the rest (owner, Dec 3 2026: "this may end up a huge part of the app").
-    for (const k of ['live', 'questions', 'log']) add('go', pick(k));
+    // Live was first here on Dec 3 2026. The owner paused that trial for 1.2.
+    for (const k of ['questions','log']) add('go', pick(k));
     const panel = pick('panel');
-    if (panel) add('app', isAppVisible ? { key: 'back', label: s.backToGame || panel.label } : panel);
+    if (panel) add('go', isAppVisible ? { key: 'back', label: s.backToGame || panel.label } : panel);
     if (overGame && answerCard.orbOn()) add('app', { key: 'mute', label: s.mute, on: answerCard.readAloudOn() });
     add('app', pick('settings'));
-    if (overGame && answerCard.orbOn()) add('app', { key: 'hide', label: s.hide });
+    if (overGame && answerCard.orbOn()) add('visibility', { key: 'hide', label: s.hide });
     return { wheel, menu };
   }
   function openQuickMenu(how) {

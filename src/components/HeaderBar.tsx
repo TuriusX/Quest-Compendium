@@ -1,11 +1,9 @@
-import { SwitchLayout } from '../Folio';
 import React, { useState, useEffect } from 'react';
 import {
   Trophy,
   Settings as SettingsIcon,
   ScrollText,
-  ArrowRightToLine,
-  Square,
+  PanelLeft, PanelRightClose,
   RefreshCw,
   LogIn,
   MessageSquareText,
@@ -22,7 +20,6 @@ import { GameSwitcher } from './GameSwitcher';
 import { GlainIcon } from './GlainIcon';
 import { QuestLogMark } from './QuestLogo';
 import type { Detection } from './DetectionLine';
-import { LiveTopButton } from './LivePanel';
 
 interface HeaderBarProps {
   userData?: any;
@@ -55,7 +52,7 @@ interface HeaderBarProps {
   onOpenSearch?: () => void;
   soundEnabled: boolean;
   isDocked: boolean;
-  onToggleDock: () => void;
+  onLogOnly?: () => void;
   /** The quest log over the game (desktop): show it (if away or never shown) or send it away. */
   onToggleQuestLog?: () => void;
   /** The quest log's show / put away shortcut as shown ("Ctrl+Shift+L"). */
@@ -64,8 +61,6 @@ interface HeaderBarProps {
   questLogVisible?: boolean;
   /** Tuck the panel away (desktop): the same as the show/hide shortcut. */
   onTuckAway?: () => void;
-  /** The dock's screen edge, for the tuck chevron's direction. */
-  tuckSide?: 'left' | 'right';
   /** There's something to put on the quest log (a known place, or an answer with steps). */
   questLogReady?: boolean;
   /** The closed book: how many Now and Next steps are open (its badge), and the hover card's Now step and watch-out. */
@@ -110,12 +105,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onOpenSearch,
   soundEnabled,
   isDocked,
-  onToggleDock,
+  onLogOnly,
   onToggleQuestLog,
   questLogKeys,
   questLogVisible = false,
   onTuckAway,
-  tuckSide = 'right',
   questLogReady = true,
   questLogPeek,
   onSync,
@@ -231,53 +225,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </button>
         ) : null}
 
-        {/* Live mode (Dec 3 2026): its own button up here, where it's always in reach (the owner's account for now). */}
-        {isDesktop && <LiveTopButton />}
+        {/* Live (Dec 3 2026) is paused. Achievements and tuck away now live in More. */}
 
-        {/* Achievements: a trophy in the bar (owner, Dec 3 2026: it was two clicks away in the ⋯ menu). */}
-        {activeGame && (
-          <button
-            type="button"
-            data-qc-achievements=""
-            style={{ WebkitAppRegion: "no-drag" } as any}
-            onClick={() => {
-              playPageTurnSound(soundEnabled);
-              onToggleAchDrawer();
-            }}
-            aria-pressed={achOpen}
-            title={totalCount > 0 ? `${t('common.achievements')} · ${unlockedCount}/${totalCount}` : t('common.achievements')}
-            aria-label={totalCount > 0 ? `${t('common.achievements')} ${unlockedCount}/${totalCount}` : t('common.achievements')}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${achOpen ? 'text-amber-300 bg-amber-500/15' : 'text-amber-400/80 hover:text-amber-300 hover:bg-white/10'}`}
-          >
-            <Trophy className="w-4 h-4" />
-          </button>
-        )}
-
-        {/* Tuck the panel away (the quest log has its own bookmark on the panel's edge, and is in the ⋯ menu). */}
-        {isDesktop && (
-          <>
-            {/* Tuck away: the panel slides to the screen edge (Esc does the same). Hiding just the chat is the tab on the
-                seam between the quest log and the chat (App). */}
-            {onTuckAway && (
-              <button
-                type="button"
-                data-qc-hide-all
-                style={{ WebkitAppRegion: "no-drag" } as any}
-                onClick={onTuckAway}
-                title={t('header.tuckAway')}
-                aria-label={t('header.tuckAway')}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-[var(--accent-color)] hover:bg-white/10 transition-all cursor-pointer"
-              >
-                <svg viewBox="0 0 12 12" width="16" height="16" shapeRendering="crispEdges" aria-hidden="true" style={tuckSide === 'left' ? { transform: 'scaleX(-1)' } : undefined}>
-                  <path fill="currentColor" d="M1 2h2v2h2v2h2v2H5v2H3v2H1v-2h2V8h2V6H3V4H1zM9 1h2v10H9z" />
-                </svg>
-              </button>
-            )}
-
-          </>
-        )}
-
-        {/* "More": your playthrough, settings, quick tour, dock / undock, beta feedback */}
+        {/* "More": settings, progress, panel controls and help */}
         <div className="relative" style={{ WebkitAppRegion: "no-drag" } as any}>
           <button
             ref={menuBtnRef}
@@ -297,13 +247,25 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-              <div ref={menuRef} role="menu" aria-label={t('header.menu')} onKeyDown={onMenuKey} className="absolute right-0 top-10 z-50 max-h-[calc(100vh-75px)] overflow-y-auto w-64 max-w-[calc(100vw-24px)] py-1.5 rounded-xl bg-[#161620] border border-white/15 shadow-2xl animate-in fade-in zoom-in-95 duration-100">
-                <SwitchLayout cls={menuItem} close={()=>setMenuOpen(false)}/>
+              <div ref={menuRef} role="menu" aria-label={t('header.menu')} onKeyDown={onMenuKey} className="absolute right-0 top-10 z-50 max-h-[calc(100vh-75px)] overflow-y-auto w-72 max-w-[calc(100vw-64px)] py-1.5 rounded-xl bg-[#161620] border border-white/15 shadow-2xl animate-in fade-in zoom-in-95 duration-100">
+                {onOpenSettings && <>
+                  <button type="button" role="menuitem" onClick={pick(onOpenSettings)} className={menuItem}>
+                    <SettingsIcon size={17}/><span>{t('common.settings')}</span>
+                  </button>
+                </>}
+                {activeGame && <button type="button" role="menuitem" data-qc-achievements="" aria-pressed={achOpen}
+                  onClick={pick(()=>{playPageTurnSound(soundEnabled);onToggleAchDrawer()})} className={menuItem}>
+                  <Trophy size={17}/><span className="flex-1">{t('common.achievements')}</span>
+                  {!!totalCount && <small>{unlockedCount}/{totalCount}</small>}
+                </button>}
                 <button type="button" role="menuitem" onClick={pick(() => { playBlipSound(soundEnabled); window.dispatchEvent(new CustomEvent('qc-open-playthrough')); })} className={menuItem}>
                   <span className="w-4 h-4 flex items-center justify-center text-[13px]" aria-hidden="true">✦</span>
                   <span className="flex-1">{t('play.title')}</span>
                 </button>
-                {/* The quest log: shown or put away (tucked in as a bookmark when attached, the ribbon when popped out). */}
+                <hr className="my-1 border-white/10" />
+                {onLogOnly && <button type="button" role="menuitem" className={menuItem} onClick={pick(onLogOnly)}>
+                  <PanelLeft size={17}/><span>{t('header.hideChat')}</span>
+                </button>}
                 {onToggleQuestLog && (
                   <button type="button" role="menuitem" disabled={!questLogReady} onClick={pick(() => { playBlipSound(soundEnabled); onToggleQuestLog(); })} title={!questLogReady ? t('header.questLogEmpty') : undefined} className={`${menuItem} disabled:opacity-40 disabled:cursor-default`}>
                     <ScrollText className="w-4 h-4 text-[var(--accent-color)]" />
@@ -339,22 +301,14 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     <span className="flex-1">{userData?.isPremium ? t('prem.yourPlan') : t('prem.title')}</span>
                   </button>
                 )}
-                {onOpenSettings && (
-                  <button type="button" role="menuitem" onClick={pick(() => { playBlipSound(soundEnabled); onOpenSettings(); })} className={menuItem}>
-                    <SettingsIcon className="w-4 h-4 text-zinc-400" />
-                    <span className="flex-1">{t('common.settings')}</span>
-                  </button>
-                )}
+                {onTuckAway && <button type="button" role="menuitem" data-qc-hide-all className={menuItem} onClick={pick(onTuckAway)}>
+                  <PanelRightClose size={17}/><span>{t('header.tuckAway')}</span>
+                </button>}
+                <hr className="my-1 border-white/10" />
                 <button type="button" role="menuitem" onClick={pick(() => { playBlipSound(soundEnabled); window.dispatchEvent(new CustomEvent('qc-open-tour')); })} className={menuItem}>
                   <span className="w-4 h-4 flex items-center justify-center text-[13px]" aria-hidden="true">?</span>
                   <span className="flex-1">{t('tour.title')}</span>
                 </button>
-                {isDesktop && (
-                  <button type="button" role="menuitem" onClick={pick(() => { playBlipSound(soundEnabled); onToggleDock(); })} className={menuItem}>
-                    {isDocked ? <Square className="w-4 h-4 text-zinc-400" /> : <ArrowRightToLine className="w-4 h-4 text-zinc-400" />}
-                    <span className="flex-1">{isDocked ? t('header.undock') : t('header.dock')}</span>
-                  </button>
-                )}
                 <PWAInstallButton className={menuItem} state={pwa} onDone={() => setMenuOpen(false)} />
                 <div className="h-px bg-white/[0.08] my-1 mx-2" />
                 <button type="button" role="menuitem" onClick={pick(() => { playBlipSound(soundEnabled); onOpenFeedback(); })} className={menuItem}>

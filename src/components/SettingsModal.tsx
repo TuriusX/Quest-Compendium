@@ -42,7 +42,9 @@ import { AppSettings, ColorTheme, DockPosition, CloudSyncDiagnostics } from '../
 import { playBlipSound } from '../utils/audio';
 import { auth, logOut } from '../lib/firebase';
 import { getApiBaseUrl, setApiBaseUrl, testBackendHealth, DEFAULT_CLOUD_URL } from '../utils/api';
-import { LOCALES, normalizeLocale, useT } from '../i18n';
+import { LOCALES, normalizeLocale, useLocale, useT } from '../i18n';
+import { swatches } from '../utils/panelTheme';
+import { QuestLogo } from './QuestLogo';
 import { UpdateCheck } from './AppUpdates';
 import { padPreset } from '../utils/padGlyphs';
 import { QcButtonCard } from './QcButtonCard';
@@ -63,7 +65,18 @@ interface SettingsModalProps {
   gameName?: string;
 }
 
-type TabId = 'general' | 'voice' | 'overlay' | 'appearance' | 'shortcuts' | 'controller' | 'connection' | 'account';
+type TabId = 'general' | 'voice' | 'overlay' | 'appearance' | 'window' | 'shortcuts' | 'controller' | 'connection' | 'account';
+const interfaceLabels = {
+  en:['Window','Gold Q','Playing','Original','Hold to ask, click to reopen the last answer or right-click for more options.'],
+  es:['Ventana','Q dorada','En juego','Original','Mantén pulsado para preguntar. Haz clic para ver la última respuesta o clic derecho para más opciones.'],
+  pt:['Janela','Q dourado','Em jogo','Original','Segure para perguntar. Clique para rever a última resposta ou use o botão direito para mais opções.'],
+  de:['Fenster','Goldenes Q','Im Spiel','Original','Gedrückt halten für eine Frage. Klicken für die letzte Antwort, Rechtsklick für weitere Optionen.'],
+  fr:['Fenêtre','Q doré','En jeu','Original','Maintenez pour poser une question. Cliquez pour revoir la dernière réponse ou faites un clic droit pour plus d’options.'],
+  ru:['Окно','Золотая Q','В игре','Исходный','Удерживайте для вопроса. Щелчок откроет последний ответ, правая кнопка — меню.'],
+  ja:['ウィンドウ','金色のQ','プレイ中','従来版','長押しで質問、クリックで直前の回答、右クリックでメニューを開きます。'],
+  ko:['창','황금 Q','플레이 중','기존','길게 눌러 질문하고, 클릭해 마지막 답변을 보세요. 오른쪽 클릭으로 메뉴를 엽니다.'],
+  zh:['窗口','金色 Q','游戏中','原版','按住提问，单击查看上次的回答，右键单击打开更多选项。'],
+};
 
 /** A group of settings under one heading (with a line of help when it needs one). */
 function Section({ icon: Icon, title, hint, children }: { icon: React.FC<any>; title: string; hint?: string; children: React.ReactNode }) {
@@ -278,6 +291,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const tr = useT();
   const folioLayout=useFolio();
+  const [windowLabel, goldQ, playingName, originalName, orbHint] = interfaceLabels[useLocale()];
   const [activeTab, setActiveTab] = useState<TabId>('general');
   const desktop = typeof window !== 'undefined' && !!(window as any).electronAPI;
   const flip = (patch: Partial<AppSettings>) => { playBlipSound(soundEnabled); onUpdateSettings(patch); };
@@ -326,18 +340,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   if (!isOpen) return null;
 
-  const themes: { id: ColorTheme; name: string; color: string; desc: string }[] = [
-    { id: 'purple', name: 'Arcane Violet', color: '#a87ffb', desc: 'Psionic glow (default)' },
-    { id: 'red', name: 'Crimson Hero', color: '#E52521', desc: 'Classic platformer red' },
-    { id: 'cyan', name: 'Plasma Cyan', color: '#00f0ff', desc: 'Retro blaster glow' },
-    { id: 'blue', name: 'Hyper Blue', color: '#1E63F8', desc: 'High-speed blur' },
-    { id: 'amber', name: 'Bonfire Amber', color: '#ffb84d', desc: 'Warm checkpoint glow' },
-    { id: 'luigi', name: 'Player Two Green', color: '#55D731', desc: 'Ghost-hunting green' },
-    { id: 'masterchief', name: 'Spartan Olive', color: '#6A7D51', desc: 'Tactical armor glow' },
-    { id: 'gold', name: 'Relic Gold', color: document.documentElement.dataset.design==='new' ? '#efd097' : '#ffd700', desc: 'Treasure-room shine' },
-    { id: 'pink', name: 'Arcade Pink', color: '#ff69b4', desc: 'Fighting-game energy' },
-    { id: 'silver', name: 'Silver Blade', color: '#c0c0c0', desc: 'Monster-slayer steel' },
-  ];
+  const themes = Object.entries(swatches).map(([id,color])=>({id:id as ColorTheme,color}));
 
   const voices = [
     { id: 'device', name: tr('set.voiceDevice') },
@@ -364,12 +367,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const tabs: { id: TabId; label: string; icon: React.FC<any> }[] = [
     { id: 'general', label: tr('set.nav.general'), icon: Sparkles },
+    { id: 'appearance', label: tr('set.nav.appearance'), icon: Palette },
     { id: 'voice', label: tr('set.nav.voice'), icon: Volume2 },
     ...(desktop ? [{ id: 'overlay' as const, label: tr('set.nav.overlay'), icon: MessageSquareText }] : []),
-    { id: 'appearance', label: tr('set.nav.appearance'), icon: Palette },
-    { id: 'shortcuts', label: tr('set.nav.shortcuts'), icon: Keyboard },
+    ...(desktop ? [{ id:'window' as const, label:windowLabel, icon:Monitor }] : []),
     // Its own tab (owner, Nov 22 2026: the Quest Compendium button as visible as possible).
     { id: 'controller', label: tr('set.pad'), icon: Gamepad2 },
+    { id: 'shortcuts', label: tr('set.nav.shortcuts'), icon: Keyboard },
     { id: 'account', label: tr('set.nav.account'), icon: User },
   ];
 
@@ -379,10 +383,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         
         {/* Header */}
         <div className="p-4 border-b border-white/[0.08] flex items-center justify-between bg-black/40">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[var(--accent-dim)] border border-[var(--accent-border)] flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-[var(--accent-color)]" />
-            </div>
+          <div className="flex items-center gap-3">
+            <QuestLogo size={31}/>
             <div>
               <h3 className="font-fantasy font-bold text-base text-white">
                 {tr('set.title')}
@@ -406,14 +408,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         <div className="flex flex-1 overflow-hidden">
           {/* Sidebar Tabs */}
-          <div className="w-48 bg-black/40 border-r border-white/[0.08] p-3 space-y-1 overflow-y-auto">
+          <div className="qc-settings-nav" role="tablist" aria-orientation="vertical" aria-label={tr('set.title')}>
             {tabs.map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
-                  data-pad-tab=""
+                  data-pad-tab="" data-section={tab.id} role="tab" id={'section-'+tab.id} aria-controls="settings-content"
+                  onKeyDown={e=>{
+                    if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+                    e.preventDefault();
+                    const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(tabs.indexOf(tab)+(e.key==='ArrowDown'?1:-1)+tabs.length)%tabs.length;
+                    document.getElementById('section-'+tabs[next].id)?.focus();
+                    setActiveTab(tabs[next].id);
+                  }}
                   aria-selected={isActive}
                   onClick={() => {
                     playBlipSound(soundEnabled);
@@ -427,7 +436,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-[var(--accent-color)]' : 'text-zinc-500'}`} />
-                    <span className="truncate">{tab.label}</span>
+                    <span>{tab.label}</span>
                   </div>
                   {tab.id === 'account' && (
                     effectiveDiag?.lastWriteError ? (
@@ -442,7 +451,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* Main Content Area */}
-          <div className="flex-1 p-5 overflow-y-auto space-y-6">
+          <div className="qc-settings-body" key={activeTab} role="tabpanel" id="settings-content" aria-labelledby={'section-'+activeTab}>
+            <h2>{tabs.find(tab=>tab.id===activeTab)?.label}</h2>
 
             {/* Settings by what they're about (owner, Dec 8 2026: "take a long look at how the settings menus are laid out
                 and make changes to improve it so it's not so cluttered or confusing. Especially where certain settings are
@@ -603,6 +613,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {activeTab === 'overlay' && desktop && (
               <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
+                {/* The orb (owner, Nov 19 2026): in the pop-up's corner while the panel is away; off brings back the spine. */}
+                <Section icon={Sparkles} title={tr('set.sec.orb')}>
+                  <SwitchRow label={tr('set.popupOrb')} desc={orbHint} on={settings.popupOrb !== false} onToggle={() => flip({ popupOrb: settings.popupOrb === false })} />
+                    {settings.popupOrb !== false && (
+                      <div data-qc-orb-style="">
+                        <div className="qc-orb-options" role="radiogroup" aria-label={tr('set.orbStyle')}>
+                          {(['orb','q','icon'] as const).map(st => {
+                            const on=(settings.popupOrbStyle || 'orb') === st;
+                            return (
+                              <button key={st} type="button" role="radio" aria-checked={on}
+                                onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ popupOrbStyle: st }); }}
+                                className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${on ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white' : 'bg-black/30 border-white/[0.08] text-zinc-300 hover:border-white/20'}`}>
+                                {st==='orb'?<span className="qc-glass" aria-hidden="true"/>:<img width="34" height="34" alt="" src={st==='q'?'./gold.svg':'./icon.svg'}/>}
+                                <span>{st==='q'?goldQ:tr('set.orbStyle.'+st)}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                </Section>
+
                 {/* Pop-up answers over the game: what they do, their size and corner (owner, Nov 18 2026). */}
                 <Section icon={MessageSquareText} title={tr('set.popup')} hint={tr('set.popupHint')}>
                   <SwitchRow label={tr('set.popupHidePanel')} desc={tr('set.popupHidePanelHint')} on={settings.popupHidePanel !== false} onToggle={() => flip({ popupHidePanel: settings.popupHidePanel === false })} />
@@ -644,28 +676,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                 </Section>
 
-                {/* The orb (owner, Nov 19 2026): in the pop-up's corner while the panel is away; off brings back the spine. */}
-                <Section icon={Sparkles} title={tr('set.sec.orb')}>
-                  <SwitchRow label={tr('set.popupOrb')} desc={tr('set.popupOrbHint')} on={settings.popupOrb !== false} onToggle={() => flip({ popupOrb: settings.popupOrb === false })} />
-                    {settings.popupOrb !== false && (
-                      <div className="flex items-center gap-2 pl-1" data-qc-orb-style="">
-                        <span className="text-[11px] text-zinc-400 mr-1">{tr('set.orbStyle')}</span>
-                        <div className="grid grid-cols-2 gap-2 flex-1" role="radiogroup" aria-label={tr('set.orbStyle')}>
-                          {(['orb', 'icon'] as const).map((st) => {
-                            const on = (settings.popupOrbStyle === 'icon' ? 'icon' : 'orb') === st;
-                            return (
-                              <button key={st} type="button" role="radio" aria-checked={on}
-                                onClick={() => { playBlipSound(soundEnabled); onUpdateSettings({ popupOrbStyle: st }); }}
-                                className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${on ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] text-white' : 'bg-black/30 border-white/[0.08] text-zinc-300 hover:border-white/20'}`}>
-                                {tr(`set.orbStyle.${st}`)}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                </Section>
-
                 {/* The overlay (cards, the quick menu) in the player's own screenshots and recordings */}
                 <SwitchRow label={tr('set.recordOverlay')} desc={tr('set.recordOverlayDesc')} on={settings.markersInRecordings !== false} onToggle={() => flip({ markersInRecordings: settings.markersInRecordings === false })} />
               </div>
@@ -673,54 +683,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {activeTab === 'appearance' && (
               <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
-                <div className="space-y-2.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[var(--accent-color)]" />
-                    <span>{tr('set.style')}</span>
-                  </label>
-                  {windowsLayout && <button type="button" aria-pressed={folioLayout} className="w-full text-left px-3 py-2 border rounded-xl border-white/15 aria-pressed:bg-[var(--accent-dim)] text-sm font-semibold" onClick={()=>changeLayout(true)}>Quest Compendium · Folio {folioLayout?'✓':''}</button>}
-                  <div className="grid grid-cols-2 gap-2">
-                    {([
-                      { id: 'lofi', name: tr('set.style.lofi'), desc: tr('set.style.lofiDesc') },
-                      { id: 'classic', name: tr('set.style.classic'), desc: tr('set.style.classicDesc') },
-                    ] as const).map((opt) => {
-                      const isSelected = !folioLayout && (settings.uiStyle ?? 'lofi') === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          onClick={() => {
-                            playBlipSound(soundEnabled);
-                            changeLayout(false);onUpdateSettings({ uiStyle: opt.id });
-                          }}
-                          aria-pressed={isSelected}
-                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-[var(--accent-dim)] border-[var(--accent-border)]'
-                              : 'bg-black/30 border-white/[0.08] hover:border-white/20'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-xs text-white leading-tight">{opt.name}</span>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent-color)]" />}
-                          </div>
-                          <div className="text-[10px] text-zinc-400 leading-tight mt-0.5">{opt.desc}</div>
-                        </button>
-                      );
-                    })}
+                {windowsLayout && <Section icon={Sparkles} title={tr('set.style')}>
+                  <div className="qc-layout-choices">
+                    {[true,false].map(playing=><button key={String(playing)} aria-pressed={playing===folioLayout}
+                      onClick={()=>{changeLayout(playing);onUpdateSettings({uiStyle:'classic'})}}>
+                      {playing?playingName:originalName}{playing===folioLayout && <Check size={15}/>}
+                    </button>)}
                   </div>
-                </div>
-
+                </Section>}
                 <div className="space-y-2.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
                     <Palette className="w-4 h-4 text-[var(--accent-color)]" />
                     <span>{tr('set.themes')}</span>
                   </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div className="qc-swatches">
                     {themes.map((t) => {
                       const isSelected = settings.theme === t.id;
                       return (
                         <button
-                          key={t.id}
+                          key={t.id} data-theme={t.id}
                           onClick={() => {
                             playBlipSound(soundEnabled);
                             onUpdateSettings({ theme: t.id, themePicked:true });
@@ -735,14 +716,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           style={isSelected ? { borderColor: t.color } : undefined}
                         >
                           <span
-                            className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center shadow-[0_0_10px_currentColor]"
+                            className="qc-swatch"
                             style={{ backgroundColor: t.color, color: t.color }}
                           >
                             {isSelected && <Check className="w-3.5 h-3.5 text-[#16101f]" />}
                           </span>
                           <div className="min-w-0">
                             <div className="font-semibold text-[11px] text-white leading-tight">{tr(`set.theme.${t.id}`)}</div>
-                            <div className="text-[10px] text-zinc-500 leading-tight">{tr(`set.theme.${t.id}.d`)}</div>
                           </div>
                         </button>
                       );
@@ -764,14 +744,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <Type className="w-4 h-4 text-[var(--accent-color)]" />
                     <span>{tr('set.chatText')}</span>
                   </label>
-                  <div role="group" aria-label={tr('set.chatFont')} className="grid grid-cols-2 gap-2">
+                  <div role="group" aria-label={tr('set.chatFont')} className="grid grid-cols-3 gap-2">
                     {([
                       ['segoe', 'font-sans'],
-                      ['pixel', 'font-pixel text-base'],
                       ['lore', 'font-lore'],
                       ['code', 'font-code'],
                     ] as const).map(([id, cls]) => {
-                      const isSelected = settings.chatFont === id;
+                      const isSelected = (settings.chatFont==='pixel'?'segoe':settings.chatFont) === id;
                       return (
                         <button
                           key={id}
@@ -806,7 +785,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className="font-mono text-zinc-300 w-9 text-right font-bold text-xs">{settings.chatFontSize}px</span>
                   </div>
                 </div>
-
+              </div>
+            )}
+            {(desktop ? activeTab==='window' : activeTab==='appearance') && (
+              <div className="space-y-6">
                 <div className="space-y-2.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
                     <Monitor className="w-4 h-4 text-[var(--accent-color)]" />
@@ -903,6 +885,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onMouseUp={() => {
                         onUpdateSettings({ uiScale: localUiScale });
                         playBlipSound(soundEnabled);
+                      }}
+                      onKeyUp={(e) => {
+                        if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))
+                          onUpdateSettings({uiScale:Number(e.currentTarget.value)/100});
                       }}
                       onTouchEnd={() => {
                         onUpdateSettings({ uiScale: localUiScale });

@@ -159,14 +159,13 @@
   body.nogl #orbCss { display: block; } body.nogl #orbGl { display: none; }
   body.talklisten #orbCss, body.talklisten #orbIcon { filter: hue-rotate(-115deg) saturate(1.3) drop-shadow(0 0 8px #6ee7b7); }
   body.fan #orbCss { filter: brightness(1.35) drop-shadow(0 0 12px var(--accent)); }
-  /* The app icon instead of the glass orb (owner, Nov 21 2026: players choose): the book floating, glowing in the
-     theme's colour; brighter while the fan is out, its glow pulsing while a card waits. */
-  #orbIcon { display: none; position: absolute; inset: var(--pad); width: var(--d); height: var(--d); image-rendering: pixelated;
-             pointer-events: none; user-select: none; animation: iconFloat 3.2s ease-in-out infinite, iconGlow 3.2s ease-in-out infinite; }
+  /* The app icon instead of the glass orb (owner, Nov 21 2026: players choose). Keep both logos still at rest.
+     Only pulse while a card waits. */
+  #orbIcon { display: none; position: absolute; inset: var(--pad); width: var(--d); height: var(--d); object-fit:contain;image-rendering:auto;
+             pointer-events: none; user-select: none; filter:drop-shadow(0 1px 4px #0009); }
   body.icon #orbIcon { display: block; } body.icon #orbGl, body.icon #orbCss { display: none !important; }
-  body.fan #orbIcon { animation: iconFloat 3.2s ease-in-out infinite; filter: brightness(1.2) drop-shadow(0 0 4px var(--accent)) drop-shadow(0 0 16px var(--accent)); }
-  body.dot #orbIcon { animation: iconFloat 3.2s ease-in-out infinite, iconGlow 1.2s ease-in-out infinite; }
-  @keyframes iconFloat { 0%, 100% { transform: translateY(calc(2px * var(--s))); } 50% { transform: translateY(calc(-2px * var(--s))); } }
+  body.fan #orbIcon { filter: brightness(1.2) drop-shadow(0 0 4px var(--accent)) drop-shadow(0 0 16px var(--accent)); }
+  body.dot #orbIcon { animation: iconGlow 1.2s ease-in-out 3; }
   @keyframes iconGlow { 0%, 100% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 80%, transparent)) drop-shadow(0 0 9px color-mix(in srgb, var(--accent) 45%, transparent)); }
                         50% { filter: drop-shadow(0 0 4px var(--accent)) drop-shadow(0 0 16px color-mix(in srgb, var(--accent) 70%, transparent)); } }
   /* A card whose time ran out waits in the orb: a small dot (and the orb's glow pulses, in the shader). */
@@ -283,7 +282,7 @@
     --tint: var(--accent); border-width: 1px; border-color: color-mix(in srgb,var(--tint) 43%,#323e42);
     background: radial-gradient(ellipse 95% 240px at 0 0, color-mix(in srgb,var(--tint) 10%,transparent),transparent), rgba(20,27,30,.985);
   }
-  body.immersive.answer:not(.caption) .card { --tint:#ebc889; }
+  body.immersive.answer:not(.caption) .card { --tint:color-mix(in srgb,var(--accent) 82%,#ffe5b5); }
   body.fight.answer:not(.caption) .card { border-color:#ff7a7a; }
   body.answer:not(.caption) .in {
     gap:calc(11px * var(--s)); box-sizing:border-box; max-height:calc(var(--room) - 10px);
@@ -386,7 +385,7 @@
   <div class="timer" id="timerBar"><i id="timer"></i></div>
 </div>
 </div>
-<div id="orb" role="button"><canvas id="orbGl"></canvas><div id="orbCss"></div><img id="orbIcon" src="orb-icon.svg" alt="" draggable="false"><div id="orbDot"></div><svg id="liveRing" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="46"/><circle class="run" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100 100"/></svg><div id="liveSpark"></div><div id="liveEye" aria-hidden="true"><span id="liveLeft"></span></div></div>
+<div id="orb" role="button"><canvas id="orbGl"></canvas><div id="orbCss"></div><img id="orbIcon" src="../dist/gold.svg" alt="" draggable="false"><div id="orbDot"></div><svg id="liveRing" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="46"/><circle class="run" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100 100"/></svg><div id="liveSpark"></div><div id="liveEye" aria-hidden="true"><span id="liveLeft"></span></div></div>
 <div id="face" role="button" aria-label="Talk to Live"><div id="faceIn"><img id="faceImg" alt="" draggable="false"><video id="faceVid" autoplay playsinline></video>
 <svg id="faceArt" viewBox="0 0 200 200">
   <defs>
@@ -1157,6 +1156,10 @@
     // (A card on its way: the state says so a moment before the card's content arrives; the orb stays till it morphs.)
     const show = !!O.on && (captionOpen || (!!O.orb && !isOpen) || ((b.contains('morphing') || (!!O.card && !isOpen)) && !!O.home));
     b.toggle('orbshow', show);
+    if (O.icon) {
+      const src = O.goldQ ? '../dist/gold.svg' : '../dist/icon.svg';
+      if ($('orbIcon').getAttribute('src')!==src) $('orbIcon').setAttribute('src',src);
+    }
     b.toggle('icon', !!O.icon);
     b.toggle('dot', show && !!O.dot && !isOpen);
     b.toggle('menu', !!O.menu && !isOpen);

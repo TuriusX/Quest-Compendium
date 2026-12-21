@@ -1,9 +1,9 @@
 .folio-wordmark{display:none}
 html[data-design=new] {
- --paper:#12181b;--edge:#ffffff1c;--gold:#efd097;--lav:color-mix(in srgb,var(--accent-color) 82%,white);
+ --paper:#12181b;--edge:#ffffff1c;--gold:var(--accent-color);--lav:color-mix(in srgb,var(--accent-color) 82%,white);
  --title:QCLora,Georgia,serif;
  & .folio-auth{background:radial-gradient(ellipse at 52% 28%,#392844 0,#181726 44%,#100f1a 90%);overflow:auto;align-items:safe center}
- & .folio-auth>div{border:1px solid #655175;background:linear-gradient(180deg,transparent 0,#17162391 90px,#171623 176px),url('../src/pixel-scene.png') center 9%/100% auto no-repeat,#171623;box-shadow:0 18px 66px #0006;border-radius:22px;padding:108px 28px 28px;flex-shrink:0}
+ & .folio-auth>div{border:1px solid #655175;background:linear-gradient(180deg,transparent 0,#17162391 90px,#171623 176px),url('/folio/rosymorn-monastery.webp') center 9%/100% auto no-repeat,#171623;box-shadow:0 18px 66px #0006;border-radius:22px;padding:108px 28px 28px;flex-shrink:0}
  & .folio-auth>div>button.absolute{background:#13121dcc;color:white}
  & .folio-auth>div>.w-16{display:none}
  & .folio-auth h2{font:500 30px/1.32 var(--title);letter-spacing:-.045em;text-transform:capitalize;font-variant:normal;text-shadow:0 3px 18px #130b17}
@@ -16,7 +16,7 @@ html[data-design=new] {
  & .folio-start>div{gap:16px;position:relative}
  & .folio-start .folio-wordmark{display:flex;align-items:center;position:absolute;left:0;top:4px;font-weight:700;font-size:14px;gap:10px;letter-spacing:-.02em}
  & .folio-start small,.folio-place i{font:700 10px/1.4 'Segoe UI',sans-serif;color:#e1cfff;background:#3c3055;padding:2px 7px;letter-spacing:.12em;text-transform:uppercase;border-radius:5px}
- & .folio-start img.qc-lofi-only{max-width:100%;width:100%;height:clamp(98px,23vh,212px)!important;object-fit:cover;object-position:center 55%;border:1px solid #6c5275;border-radius:16px;box-shadow:0 9px 30px #08061647}
+ & .folio-start img.qc-welcome-scene{max-width:100%;width:100%;height:clamp(98px,23vh,212px)!important;object-fit:cover;object-position:center 55%;border:1px solid #6c5275;border-radius:16px;box-shadow:0 9px 30px #08061647}
  & .folio-start h2,.folio-empty h2,.folio-chat [data-qc-answer-card]>.font-fantasy{font:500 26px/1.27 var(--title);letter-spacing:-.03em;text-wrap:balance}
  & .folio-start p{font-size:14px;color:#bfbdce}
  & .folio-start button.h-11{height:50px;background:#272539;color:#dfdaeb;font-size:15px;border-color:#716083}
@@ -104,7 +104,7 @@ html[data-design=new] {
 }
 
 html[data-design=new] .folio-head [data-folio-place]{display:none}
-html[data-design=new] .folio-auth>div{background:linear-gradient(180deg,transparent 38px,#17162345 85px,#171623 152px),url('./pixel-scene.png') center -64px/100% auto no-repeat,#171623}
+html[data-design=new] .folio-auth>div{background:linear-gradient(180deg,transparent 38px,#17162345 85px,#171623 152px),url('/folio/rosymorn-monastery.webp') center -64px/100% auto no-repeat,#171623}
 html[data-design=new] .folio-auth>div>h2{font-size:30px;letter-spacing:-.03em}
 html[data-design=new] .folio-auth>div>button.absolute{z-index:1}
 html[data-design=new] .folio-auth input{background:#0f0e19;color:white}

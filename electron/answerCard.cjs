@@ -357,7 +357,8 @@ function createAnswerCard(opts) {
   const orbLook = () => ({
     ...orbState.look(orb), on: orb.on, home: orb.on && orb.away, geo: { ...orbState.orbGeometry(scale()), inset: MARGIN }, speak: prefs.speak,
     // The orb's look (owner, Nov 21 2026): the glass orb, or the app's icon floating and glowing.
-    icon: prefs.orbStyle === 'icon',
+    icon: prefs.orbStyle !== 'orb',
+    goldQ: prefs.orbStyle === 'q',
     scale: scale(), right: prefs.corner === 'tr' || prefs.corner === 'br', bottom: prefs.corner === 'bl' || prefs.corner === 'br', strings: opts.strings(),
   });
 
@@ -1082,7 +1083,7 @@ function createAnswerCard(opts) {
         corner: ['tr', 'tl', 'br', 'bl'].includes(p && p.corner) ? p.corner : 'tr',
         speak: !(p && p.speak === false),
         orb: !(p && p.orb === false),
-        orbStyle: p && p.orbStyle === 'icon' ? 'icon' : 'orb',
+        orbStyle: p && (p.orbStyle === 'q' || p.orbStyle === 'icon') ? p.orbStyle : 'orb',
         // Talk's back and forth (Dec 1 2026, "Desktop Orb Talk" step 2): after a Talk reply is read, listen for an answer.
         // Off unless turned on (owner, Dec 1 2026: "You should have to click it again or press \ again").
         relisten: !!(p && p.relisten === true),

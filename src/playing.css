@@ -3,7 +3,7 @@
 @font-face{font-family:QCInter;src:url('./companion/inter.woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:QCLora;src:url('./companion/lora.woff2');font-weight:400 700;font-display:swap}
 html[data-design=new] {
- --sky:#b0cfda; --line:#343e42; --playing-font:QCInter,"Segoe UI",system-ui,sans-serif;
+ --sky:color-mix(in srgb,var(--accent-color) 55%,#c3dcde); --line:#343e42; --playing-font:QCInter,"Segoe UI",system-ui,sans-serif;
  & body, & .playing-frame, & [data-qc-log], & .playing-settings{font-family:var(--playing-font);color:#f9f6ed}
  & .playing-frame{flex-direction:column;backdrop-filter:none;transition:none;box-shadow:none!important;background-color:rgb(16 20 23 / var(--bg-opacity,1))!important}
  & .playing-columns{position:relative}
@@ -62,8 +62,8 @@ html[data-design=new] {
  & .folio-start,& .folio-auth{background:radial-gradient(ellipse at 55% 12%,#293737,#101417 75%)}
  & .folio-start .grid>button,& .folio-start button.h-11,& .playing-settings{background:#1a2125;color:#f3f5ee;border-color:#404b4e;box-shadow:none}
  & .folio-start button.h-11:hover{background:#263136}
- & .folio-start img.qc-lofi-only{border-color:#78694d}
- & .folio-auth>div{background:linear-gradient(180deg,transparent 20px,#192023 159px),url('./pixel-scene.png') center -52px/100% auto no-repeat,#192023;border-color:#445054}
+ & .folio-start img.qc-welcome-scene{border-color:#78694d}
+ & .folio-auth>div{background:linear-gradient(180deg,transparent 20px,#192023 159px),url('/folio/rosymorn-monastery.webp') center -52px/100% auto no-repeat,#192023;border-color:#445054}
  & .folio-auth input{background:#101619}
  & .playing-settings .font-fantasy{font-family:var(--title);letter-spacing:-.018em}
  & .playing-settings>div:first-child{background:#12181b}
@@ -72,7 +72,7 @@ html[data-design=new] {
  html[data-design=new] .playing-action-label{display:inline;padding-left:3px;font:540 12px/1.3 var(--playing-font)}
 }
 @media(min-width:810px){
- html[data-design=new] .folio-log-label{display:inline;color:#f6dfb4;font-size:13px;font-weight:600;white-space:nowrap}
+ html[data-design=new] .folio-log-label{display:inline;color:var(--accent-color);font-size:13px;font-weight:600;white-space:nowrap}
  html[data-design=new] .folio-head button:has(.folio-log-label){width:auto;gap:8px;padding:0 10px 0 5px}
 }
 @media(max-height:670px){

@@ -114,7 +114,7 @@ export function GameSwitcher({
 
   const item = 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-[13px] text-zinc-200 hover:bg-white/[0.07] focus:bg-white/[0.07] outline-none cursor-pointer';
   return (
-    <div className="relative min-w-0" style={{ WebkitAppRegion: 'no-drag' } as any}>
+    <div className="qc-games relative min-w-0" style={{ WebkitAppRegion: 'no-drag' } as any}>
       <button
         ref={btnRef}
         type="button"
@@ -133,9 +133,8 @@ export function GameSwitcher({
         {active ? coverOf(active, 'w-[34px] h-[34px]', 'w-2.5 h-2.5') : <span className="flex-shrink-0 w-[34px] h-[34px] rounded-md border border-[var(--accent-border)] grid place-items-center"><Plus className="w-5 h-5 text-[var(--accent-color)]" /></span>}
         <span className="min-w-0 flex flex-col gap-0.5">
           <span className="min-w-0 flex items-center gap-1.5">
-            {/* One line, cut with … (owner, Nov 24 2026, overlay audit: it wrapped onto two lines as soon as the questions
-                pill showed); the full name is the button's tooltip. */}
-            <span className="min-w-0 text-[14px] font-bold leading-[1.2] text-white truncate">{name}</span>
+            {/* Replaces the single-line ellipsis (Nov 24 2026). A title can use the full row. */}
+            <span className="qc-game-title min-w-0 text-[14px] font-semibold text-white">{name}</span>
             <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true" className={`flex-shrink-0 text-zinc-400 transition-transform ${open ? 'rotate-180' : ''}`}>
               <path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
             </svg>
@@ -232,7 +231,7 @@ export function GameSwitcher({
                       className={`${item} min-w-0 flex-1 hover:bg-transparent focus:bg-transparent`}
                     >
                       <span className={`w-2 h-2 flex-shrink-0 rounded-full ${running ? 'bg-emerald-400' : 'bg-zinc-600'}`} aria-hidden="true" />
-                      <span className={`truncate ${on ? 'font-bold text-white' : ''}`}>{tab.name}</span>
+                      <span className={on ? 'font-semibold text-white' : ''}>{tab.name}</span>
                       <span className="ml-auto flex-shrink-0 text-[11.5px] text-zinc-500 flex items-center gap-1 group-hover:hidden group-focus-within:hidden">
                         {sub}
                         {running && ach.length > 0 && (
@@ -281,7 +280,7 @@ export function GameSwitcher({
                 <div className="text-zinc-500">{t('side.emptySub')}</div>
               </div>
             )}
-            <div className="h-px bg-white/[0.08] my-1.5 mx-1" />
+            <hr className="my-1 border-white/10"/>
             <button type="button" role="menuitem" onClick={pick(onStartCreateTab)} className={item}>
               <Plus className="w-4 h-4 text-[var(--accent-color)]" />
               <span>{gamesMode ? t('spaces.addGame') : t('side.new')}</span>
@@ -307,7 +306,8 @@ export function GameSwitcher({
                     <span className="ml-auto flex-shrink-0 text-[11.5px] text-zinc-500">{t('switch.changeGame')}</span>
                   </button>
                 )}
-                {/* Delete this playthrough (owner, Dec 6 2026): asks first, then it's erased on every device. */}
+                {/* Delete this playthrough (owner, Dec 6 2026): asks first, then it's erased on every device. */}
+                <hr className="my-1 border-white/10"/>
                 <button
                   type="button"
                   role="menuitem"
