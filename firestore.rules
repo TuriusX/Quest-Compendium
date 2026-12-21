@@ -6,13 +6,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Fields only the server may set (it uses the Admin SDK, which these rules don't apply to).
-    // Players must never be able to grant themselves Premium or reset their own question counts.
-    function serverOnlyFields() {
-      return ['isPremium', 'subscriptionStatus', 'stripeCustomerId',
-              'proQueriesAvailable', 'flashQueriesAvailable', 'proQueriesToday', 'flashQueriesToday',
-              'lastResetDate', '_upgradedToday', 'freeQueriesUsed', 'allowancePlan',
-              'locateDate', 'locatesUsed'];
+    // The only fields of an account's record the apps write; everything else (Premium, grants, trials, question and search
+    // counts, and whatever is added later) is the server's, through the Admin SDK, which these rules don't apply to. A list
+    // of what's allowed, so a server field added later is covered without anyone having to list it (audit, Dec 21 2026).
+    // Every release since 0.5.6 writes these and no others.
+    function playerFields() {
+      return ['settings', 'tabs', 'deletedTabs', 'updatedAt', 'email'];
     }
 
     function isOwner(userId) {
@@ -23,15 +22,15 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isOwner(userId);
 
-      // New accounts: the app may start the record with the free defaults, nothing more.
+      // New accounts: the app may start the record, with the free defaults at most.
       allow create: if isOwner(userId)
-        && !request.resource.data.keys().hasAny(serverOnlyFields().removeAll(['isPremium', 'subscriptionStatus']))
+        && request.resource.data.keys().hasOnly(playerFields().concat(['isPremium', 'subscriptionStatus']))
         && (!('isPremium' in request.resource.data) || request.resource.data.isPremium == false)
         && (!('subscriptionStatus' in request.resource.data) || request.resource.data.subscriptionStatus in ['beta', 'inactive']);
 
-      // Updates: anything except the server-only fields.
+      // Updates: the player's own fields only.
       allow update: if isOwner(userId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOnlyFields());
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(playerFields());
 
       // No deleting: a fresh record would reset the daily question counts.
       allow delete: if false;
