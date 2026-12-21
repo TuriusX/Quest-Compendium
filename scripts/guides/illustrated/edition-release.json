@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "c0ba889fce4bc4d0418904c9b4edc8c0ca75edfa",
+  "commit": "3067d56e5c48ae273bd0f4992a4ddf6e478f4929",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "376227994b7a07d60a37e01c4bbd142e9b67d71f0d7063f87e1167b84f3e9af4",
+  "catalog": "a36a97305fa347db28af62caa0b50443bc8da7d559ccd3c1fe2907ced00d81dc",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -193,6 +193,18 @@
     "assets/act1/wyrms-crossing/hero.webp": "effe6ae7393a3ec7d8a032f5445a17caebaf9ebc45a4790d8a2115dda37bbebc",
     "assets/act1/wyrms-crossing/1.webp": "ff5851baddebd5689c0d8df922ede550ef1905890185d8154419f62de4ba45c5",
     "assets/act1/wyrms-crossing/2.webp": "0bc656330d90fbbc34108713f317be14a2e5c51d9322cfc724ba946a02f6081e",
-    "assets/act1/wyrms-crossing/3.webp": "3c0873a58418016bb6d9b04056d1a1662ca149490ef91e8697e03365470c3aa1"
+    "assets/act1/wyrms-crossing/3.webp": "3c0873a58418016bb6d9b04056d1a1662ca149490ef91e8697e03365470c3aa1",
+    "assets/act1/wyrms-rock-fortress/hero.webp": "8415909006538f44a236fc8cd76e48f8e5c80839c832245446517a0f7ac095fb",
+    "assets/act1/wyrms-rock-fortress/1.webp": "0b433ef9df0dfc691d60b5ef77d43678952bfb1f2c677b4911aec693fce8a0af",
+    "assets/act1/wyrms-rock-fortress/2.webp": "9af6e9187f7c6b7d1437590dbad76524d253915e927b7eedd3aa220a8a60429a",
+    "assets/act1/wyrms-rock-fortress/3.webp": "bce05ccd8669a55764f2d465ba296a9b0467234422d30d46fbb5e102e5e365fe",
+    "assets/act1/wyrms-rock-prison/hero.webp": "3d5e2c6f7cca12fdad815c97f2570c24cdb55663c333ce65d712d0f25ffd74f6",
+    "assets/act1/wyrms-rock-prison/1.webp": "534a46f91e2ed188155ddbc9432a4e15c619b8b4ca722e15b16c317681819d01",
+    "assets/act1/wyrms-rock-prison/2.webp": "10b6d404f4bb277929d88ffe9dcee8c5f2f15d6adf40dd7c66c3b8610eb238fc",
+    "assets/act1/wyrms-rock-prison/3.webp": "8f5e121226ca76018b28619ab49670fd53098de14329f207e28de377ecc6a310",
+    "assets/act1/lower-city/hero.webp": "a29e1e81eafc8c90c8c5c6cdd807cbfe8cd1b6e855f66c44d052452ca984f5fa",
+    "assets/act1/lower-city/1.webp": "2f8961efb35b001198eeb51df4894f5d6125aa8b219544abcfc98e119f31da7a",
+    "assets/act1/lower-city/2.webp": "fafea4b1c75fbe1d3ac3f2b46da513e08374b9f44e5dbc5d4e6403dd3212a02c",
+    "assets/act1/lower-city/3.webp": "e35b44ad6de5b4ca1a87382a8c470a4eb5ca5c898e6c269c885c96705d641463"
   }
 }
