@@ -168,7 +168,6 @@ function App(){
     if(sample){show('account');return}
     if(!who||!tab||request.current||loading||(!audioData&&!draft.trim()&&!pic)||uid&&offline)return;
     const installment=part.trim()||specificTitle(titles,draft)||(t as GameTab & {collectionPick?:string}).collectionPick;
-    if(collection(game.name,game.appId)&&!installment){show('ask');note('Select a game in this collection.');return}
     const ac=new AbortController();request.current=ac;
     const at=Date.now(),question=draft.trim()||(audioData?'Voice question':'Help me with this screen.');
     const place=area?{name:area,confirmed:true,checkedAt:at}:t.place;
@@ -290,7 +289,7 @@ function App(){
       {modal==='place'&&<form onSubmit={e=>{e.preventDefault();show(null)}}><p>Override the location for your next questions in this game.</p><input placeholder={t.place?.name||'Area name'} maxLength={100} value={area} onChange={e=>locate(e.target.value)}/><button className="primary wide">Done</button><button className="textlink" type="button" onClick={()=>{locate('');show(null)}}>Use saved location</button></form>}
       {modal==='ask'&&<form onSubmit={e=>{e.preventDefault();void send()}}>
         <label>{t.name}</label>
-        {collection(game.name,game.appId)&&(titles.length?<select value={part||(t as GameTab & {collectionPick?:string}).collectionPick||''} onChange={e=>pick(e.target.value)}><option value="">Choose the installment</option>{titles.map(s=><option key={s}>{s}</option>)}</select>:<input placeholder="Game in the collection" value={part} onChange={e=>pick(e.target.value)}/>)}
+        {collection(game.name,game.appId)&&(titles.length?<select value={part||(t as GameTab & {collectionPick?:string}).collectionPick||''} onChange={e=>pick(e.target.value)}><option value="">Which game? (optional)</option>{titles.map(s=><option key={s}>{s}</option>)}</select>:<input placeholder="Game in the collection (optional)" value={part} onChange={e=>pick(e.target.value)}/>)}
         <input aria-label="Area" value={area} maxLength={100} placeholder={t.place?.name||'Location (optional)'} onChange={e=>locate(e.target.value)}/>
         <textarea autoFocus maxLength={1500} placeholder="What do you need help with?" value={draft} onChange={e=>type(e.target.value)}/>
         {pic&&<button className="line" type="button" onClick={()=>attach('')}><img className="thumb" src={pic} alt="Attachment"/> Remove photo <X size={16}/></button>}

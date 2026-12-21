@@ -1,5 +1,5 @@
 import {flights} from './answerFlights';
-import {prepareQuestion, scopeOf, labelsOf} from './askScope';
+import {prepareQuestion, scopeOf, labelsOf, collectionPrompt} from './askScope';
 import {answerRouteErrors, logLostErrors} from './safeRoutes';
 import {dayCounter, speechText} from './speechLimits';
 import crypto from 'crypto';
@@ -1985,7 +1985,7 @@ percentages:
       // (src/utils/quickQuestions.ts). "Show me where" only makes sense with markers on.
       const precisionShot = !!imageBase64 && !site && !chatMode && !general && req.body.precision===1;
       const quick = isQuickId(req.body.quick) && !(req.body.quick === 'where' && !wantMarkers && !precisionShot) ? req.body.quick : null;
-      if(bundle)systemInstruction+=perQ('\n\nThe player selected '+JSON.stringify(bundle.name)+' in '+JSON.stringify(bundle.game)+'. Verify facts against this installment and edition only. Never mix the games or assume a starting location.');
+      if(bundle)systemInstruction+=perQ('\n\n'+collectionPrompt(bundle));
       if(general)systemInstruction+=perQ('\n\nThe player explicitly requested general advice. Give a brief overview for this game without assuming any position, inventory or progress. Do not emit place or progress updates.');
       else if (quick) {
         const prompt = precisionShot && quick === 'where'

@@ -1,5 +1,5 @@
 import {Shot,getShot} from './PrecisionShot';
-import {completedAnswer,collection} from '../utils/askFocus';
+import {completedAnswer,focusText} from '../utils/askFocus';
 import { chatPage } from '../utils/chatPage';
 import { spokenAnswer, speechChunks } from '../utils/spokenAnswer';
 import { useFolio, ModeGlyph, Research } from '../Folio';
@@ -57,7 +57,7 @@ import { ChatMessage, GameTab, AiMode, SteamGameData } from '../types';
 import { getApiBaseUrl, DEFAULT_PREVIEW_URL } from '../utils/api';
 import { auth } from '../lib/firebase';
 import { playSnapSound, playChimeSound, playBlipSound } from '../utils/audio';
-import { useT } from '../i18n';
+import { useLocale, useT } from '../i18n';
 import { QuestLogo } from './QuestLogo';
 import { ReportAnswerModal, type ReportTarget } from './ReportAnswerModal';
 import { PlaceBar } from './PlaceBar';
@@ -94,6 +94,10 @@ const VOTE_REASONS = ['place', 'info', 'marker', 'unhelpful'] as const;
 interface ChatAreaProps {
   installment?:string;
   changeInstallment?:()=>void;
+  /** A collection with no game picked: opens the choice. Never needed before asking. */
+  pickInstallment?:()=>void;
+  /** A game was just picked: the last answer may be about another one, so no follow-ups to it. */
+  newInstallment?:boolean;
   /** The player's questions left (the user status): Pro and Fast counts for the switch next to the send button. */
   quota?: any;
   /** A guest: the sign-in card can show under their last answer of the day (onSignIn opens sign-in). */
@@ -263,7 +267,7 @@ const REMARK_PLUGINS = [remarkGfm];
 /** An answer's text: the finished answers and the one being written look the same. */
 const ANSWER_MD_CLASS = 'qc-md leading-relaxed break-words space-y-2.5 [&_p]:mb-2.5 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_strong]:text-white [&_strong]:font-semibold [&_h1]:text-lg [&_h1]:font-bold [&_h1]:text-[var(--accent-color)] [&_h1]:border-b [&_h1]:border-white/10 [&_h1]:pb-1 [&_h2]:text-base [&_h2]:font-bold [&_h2]:text-[var(--accent-color)] [&_h3]:text-sm [&_h3]:font-bold [&_h3]:text-white [&_code]:bg-black/60 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:text-purple-300 [&_code]:font-code [&_code]:text-xs [&_pre]:bg-black/80 [&_pre]:border [&_pre]:border-white/10 [&_pre]:p-3.5 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_table]:my-2 [&_th]:border [&_th]:border-white/15 [&_th]:p-2 [&_th]:bg-white/[0.06] [&_th]:font-semibold [&_th]:text-xs [&_td]:border [&_td]:border-white/10 [&_td]:p-2 [&_td]:text-xs [&_blockquote]:border-l-2 [&_blockquote]:border-[var(--accent-color)] [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-zinc-400';
 /** The links in an answer being written: plain links (marker badges come with the finished answer). */
-const soFarLink = ({ href, children, node: _n, ...rest }: any) => <a href={href} {...rest}>{children}</a>;
+const soFarLink = ({ href, children, node: _n, ...rest }: any) => <a href={href} {...rest} target="_blank" rel="noreferrer">{children}</a>;
 /**
  * A message's markdown, parsed again only when its text or its marker badges change (not on every render of the
  * conversation: a tick, a streamed answer, a panel resize).
@@ -296,7 +300,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   isGuest = false,
   onSignIn,
   activeTab,
-  onSendMessage, installment, changeInstallment,
+  onSendMessage, installment, changeInstallment, pickInstallment, newInstallment,
   isLoading,
   answerSoFar = '',
   answerStep = '',
@@ -351,6 +355,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   onFullVoice,
   talkNarrator,
 }) => {
+  const uiLocale = useLocale();
   const t = useT();
   // (Read aloud's voice and style, as set: a Talk reply on the card uses Talk's instead, handlePlayTTS.)
   const ttsVoiceSetting = ttsVoice;
@@ -1695,7 +1700,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             app sends that screenshot again, the desktop app takes a fresh one). The rest are under "More". */}
         {(() => {
           const msgs = activeTab?.messages ?? [];
-          const asked = !isLoading&&completedAnswer(msgs.at(-1))&&(!collection(activeTab?.activeSteamGame?.name||activeTab?.name||'', Number(activeTab?.activeSteamGame?.appId))||!!installment);
+          const asked = !isLoading&&completedAnswer(msgs.at(-1))&&!newInstallment;
           let shot: string | undefined;
           if (asked) {
             const last = msgs.map((m) => m.id).lastIndexOf(lastAssistantId ?? '');
@@ -1710,7 +1715,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           };
           return (
             <div className="relative mb-2 flex items-center gap-1.5">
-              {installment&&<button type="button" className="truncate max-w-[36%] text-xs text-violet-300" onClick={changeInstallment}>{installment} ×</button>}
+              {installment?<button type="button" className="truncate max-w-[36%] text-xs text-violet-300" onClick={changeInstallment}>{installment} ×</button>
+                :pickInstallment&&<button type="button" className="shrink-0 text-xs text-violet-300" onClick={pickInstallment}>{focusText(uiLocale).game}</button>}
               {firstAsk && <button type="button" data-pad-stop="quick" className="rounded-full cursor-pointer mr-auto" onClick={() => setShowTour(true)}>{t('tour.title')}</button>}
               {!firstAsk && <div role="group" aria-label={t('quick.label')} className="min-w-0 flex flex-nowrap gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {shown.map((id) => (
@@ -2384,7 +2390,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                             );
                           }
                           return (
-                            <a href={href} {...rest}>
+                            <a href={href} {...rest} target="_blank" rel="noreferrer">
                               {children}
                             </a>
                           );

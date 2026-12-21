@@ -601,7 +601,7 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
   const submitting=useRef<symbol|null>(null);
   const latest=state.turns.at(-1);
   const canFollow=!!latest?.answer?.trim()&&!latest.problem&&!latest.chat&&!busy&&
-    (!collection(game.name,game.appId)||!!focus.selected&&latest.installment===focus.selected);
+    !focus.fresh;
   const send = async (o: { question: string; retry?:Turn; quick?: QuickId; audio?: string; shot?: { full: string; thumb: string } | null; noChat?: boolean }) => {
     if (busy||submitting.current||!mounted.current) return;
     const request=Symbol(); submitting.current=request;
@@ -929,7 +929,8 @@ function GameView({ who, game, locale, language, style, onStyle, onAnswered, onB
           ))}
           {!busy && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {focus.selected&&<button className="w-chip" onClick={focus.reset}>{focus.selected} ×</button>}
+              {focus.selected?<button className="w-chip" onClick={focus.reset}>{focus.selected} ×</button>
+                :collection(game.name,game.appId)&&<button className="w-chip" onClick={()=>void focus.pick(game.name,game.appId)}>{focusText(locale).game}</button>}
               {[...chips, ...(moreChips ? moreChipIds : [])].map((id) => (
                 <button key={id} className="w-chip" onClick={() => { setMoreChips(false); void send({ question: t(quickLabelKey(id)), quick: id }); }}>{t(quickLabelKey(id))}</button>
               ))}

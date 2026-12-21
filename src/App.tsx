@@ -1047,7 +1047,7 @@ export default function App() {
   // fact database's list for a sure place, filled on demand with a ticket from Help me here or an answer.
   const worthLocale = useLocale();
   const focus=useAskFocus(JSON.stringify([activeTab?.id,ptId]),worthLocale);
-  const sendingQuestion=useRef(false);
+  const sendingQuestion=useRef<symbol|null>(null);
   const { here: worthHere, redeem: redeemWorth } = useWorthHere(
     activeTab ? activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name : undefined,
     logPlace && (logPlace.sure || logPlace.confirmed) ? logPlace.name : undefined,
@@ -3594,8 +3594,10 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     // memory or quest log of this one), kept out of this game's history, and filed in that game's compendium after.
     const aside = typed ? asideGameIn(text, tabs, activeTab.id) : null;
     const asideTab = aside ? tabs.find((t) => t.id === aside.tabId) : undefined;
-    if(isLoadingAi||sendingQuestion.current)return;
-    sendingQuestion.current=true;
+    // A question still waiting for its area to be picked gives way to a new one; it never blocks it.
+    if(isLoadingAi||(sendingQuestion.current&&!focus.dismiss()))return;
+    const sending=Symbol();
+    sendingQuestion.current=sending;
     try {
     const currentPlace=aside||!placeCurrent?null:activeTab.place;
     const selection=await focus.choose({
@@ -4207,7 +4209,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       setAnswerSoFar(null);
       setAnswerStep(null);
     }
-    } finally { sendingQuestion.current=false; }
+    } finally { if(sendingQuestion.current===sending)sendingQuestion.current=null; }
   };
 
   // Tab Handlers
@@ -4837,7 +4839,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
             ) : (
               <ChatArea
                 logInView={dockedLogOpen || poppedLogOpen}
-                installment={focus.selected} changeInstallment={focus.reset}
+                installment={focus.selected} changeInstallment={focus.reset} newInstallment={focus.fresh}
+                pickInstallment={isBundle(activeGame?.name||activeTab?.name||'',Number(activeGame?.appId))?()=>void focus.pick(activeGame?.name||activeTab?.name||'',Number(activeGame?.appId)):undefined}
                 activeTab={chatTab || activeTab}
                 quota={userData}
                 isGuest={!!user?.isGuest}
@@ -5072,7 +5075,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           const nowMsg = activeTab?.questLog?.now ? msgs.find((x) => x.id === activeTab.questLog!.now) : undefined;
           let lastAnswer: ChatMessage | undefined;
           for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === 'assistant') { lastAnswer = msgs[i]; break; }
-          return { goal: nowMsg ? answerTitle(nowMsg) : '', combat: !!lastAnswer?.combat, asked: !isLoadingAi&&completedAnswer(msgs.at(-1))&&(!isBundle(activeGame?.name||activeTab?.name||'',Number(activeGame?.appId))||!!focus.selected) };
+          return { goal: nowMsg ? answerTitle(nowMsg) : '', combat: !!lastAnswer?.combat, asked: !isLoadingAi&&completedAnswer(msgs.at(-1))&&!focus.fresh };
         })()}
       />
 

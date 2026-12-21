@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {collection, focusText, installments, needsArea, specificTitle, type Focus, type FocusInput} from '../utils/askFocus';
+import {collection, focusText, installmentFor, installments, needsArea, type Focus, type FocusInput} from '../utils/askFocus';
 
 type Picture = {full:string; thumb:string};
 type Choice = Focus & {pic?:Picture};
@@ -9,12 +9,16 @@ type Prompt = {game:string; titles?:string[]; selected?:string; finish:(value:Ch
 // question simply because a player opened or dismissed the chooser.
 export function useAskFocus(scope:string, locale:string, resize?:(file:Blob)=>Promise<Picture|null>) {
   const [selected,setSelected]=useState<string>();
+  const [fresh,setFresh]=useState(false); // a game picked since the last question
+  const picked=useRef<{game:string; installment:string}|null>(null);
   const [prompt,show]=useState<Prompt|null>(null);
   const last=useRef<{game:string; installment:string; since:number} | null>(null);
   const pending=useRef<Prompt|null>(null);
   useEffect(()=>{
     last.current=null;
+    picked.current=null;
     setSelected(undefined);
+    setFresh(false);
     return ()=>{ pending.current?.finish(null); };
   },[scope]);
   const open=(game:string,titles?:string[],selected?:string)=>new Promise<Choice|null>(resolve=>{
@@ -35,11 +39,8 @@ export function useAskFocus(scope:string, locale:string, resize?:(file:Blob)=>Pr
     if(collection(o.game,o.appId)){
       const titles=installments(o.game,o.appId);
       const prior=last.current?.game===o.game?last.current:null;
-      const title=o.retry?.installment||specificTitle(titles,o.question)||prior?.installment||(await open(o.game,titles))?.installment;
-      if(!title)return null;
-      result.installment=title;
-      result.fresh=title!==prior?.installment;
-      result.since=result.fresh?Date.now():prior?.since;
+      const chosen=picked.current?.game===o.game?picked.current.installment:undefined;
+      Object.assign(result,installmentFor({titles,question:o.question,retry:o.retry?.installment,picked:chosen,prior}));
       if(result.fresh&&o.quick==='after')return null;
     }
     if(o.retry?.manualArea)result.area=o.retry.manualArea;
@@ -49,12 +50,26 @@ export function useAskFocus(scope:string, locale:string, resize?:(file:Blob)=>Pr
       if(!answer)return null;
       Object.assign(result,answer);
     }
-    if(result.installment)last.current={game:o.game,installment:result.installment,since:result.since!};
-    if(result.installment)setSelected(result.installment);
+    if(result.installment){
+      last.current={game:o.game,installment:result.installment,since:result.since!};
+      setSelected(result.installment);
+    }
+    picked.current=null;
+    setFresh(false);
     return result;
   }
-  return {choose, dialog:prompt?<Chooser key={prompt.titles?'title':'area'} prompt={prompt} locale={locale} resize={resize}/>:null,
-    selected, reset:()=>{last.current=null;setSelected(undefined);pending.current?.finish(null);}};
+  /** The player says which of a collection's games they're playing (the "Which game?" button). No question waits for it. */
+  async function pick(game:string,appId?:number){
+    const installment=(await open(game,installments(game,appId)))?.installment;
+    if(!installment)return;
+    picked.current={game,installment};
+    setSelected(installment);
+    setFresh(installment!==(last.current?.game===game?last.current.installment:undefined));
+  }
+  /** Closes an open choice; whether there was one. */
+  const dismiss=()=>{const p=pending.current;p?.finish(null);return !!p;};
+  return {choose, pick, dismiss, fresh, dialog:prompt?<Chooser key={prompt.titles?'title':'area'} prompt={prompt} locale={locale} resize={resize}/>:null,
+    selected, reset:()=>{last.current=null;picked.current=null;setSelected(undefined);setFresh(false);pending.current?.finish(null);}};
 }
 
 function Chooser({prompt:p,locale,resize}:{prompt:Prompt;locale:string;resize?: (file:Blob)=>Promise<Picture|null>}) {
