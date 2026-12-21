@@ -28,6 +28,17 @@ html:is([data-design=new],[data-design=original]) {
    & #playing-tabs{margin-right:clamp(1px,1.8vw,24px)}
    & .folio-log-label{display:none}
    & :is([data-qc-header-signin],[data-qc-header-subscribe]){box-shadow:none}
+   /* Leave space for the game title and the orb shortcut, even with long translated labels. */
+   @media (max-width:900px){
+     gap:6px;padding-inline:8px;
+     & [data-qc-header-signin]>svg{display:none}
+     & #playing-tabs{margin-right:3px}
+     & #playing-tabs button{padding-inline:7px}
+   }
+ }
+ /* With bumper hints, keep the tab names and drop just the decorative icons. */
+ @media (max-width:900px){
+   &.qc-pad #playing-tabs button>svg{display:none}
  }
  & .folio-banner:not(.compact):before{background:linear-gradient(0deg,#111719ba,transparent 75%),linear-gradient(90deg,color-mix(in srgb,var(--accent-color) 8%,#101517) 0%,transparent 82%)}
  & .folio-banner .folio-place>span{color:var(--accent-color)}

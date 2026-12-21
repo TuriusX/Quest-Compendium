@@ -349,9 +349,6 @@ body:has([data-qc-log-waiting]) [data-qc-noplace] { display: none; }
 [data-qc-log]:not(:focus-within) [data-qc-keyhints] { display: none; }
 /* The switch in the top bar (one-bar header, Nov 24 2026): the badges sit just inside its ends. */
 html.qc-pad [data-qc-tabs].qc-viewseg::before, html.qc-pad [data-qc-tabs].qc-viewseg::after { margin: 0 1px; padding: 1px 3px; font-size: 8.5px; }
-/* With a controller the top bar's Hide button makes way for those badges (the game's name keeps its room): holding B
-   does the same, and the controller can't click it anyway. */
-html.qc-pad [data-qc-hide-all] { display: none; }
 html.qc-pad [data-qc-tabs]::before { content: var(--qc-g-lb, "LB"); }
 html.qc-pad [data-qc-tabs]::after { content: var(--qc-g-rb, "RB"); }
 /* Bigger targets for a controller. */

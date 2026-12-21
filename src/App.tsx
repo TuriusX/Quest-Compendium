@@ -4608,6 +4608,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           onToggleQuestLog={isDesktop ? toggleQuestLog : undefined}
           questLogKeys={formatShortcut(settings.questLogShortcut || 'CmdOrCtrl+Shift+L')}
           onTuckAway={isDesktop ? tuckAway : undefined}
+          tuckSide={tuckSide}
+          orbEnabled={settings.popupOrb !== false}
           questLogVisible={questLogVisible}
           questLogReady={!!trackerPayload}
           questLogPeek={logView ? {

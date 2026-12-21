@@ -3,7 +3,7 @@ import {
   Trophy,
   Settings as SettingsIcon,
   ScrollText,
-  PanelLeft, PanelRightClose,
+  PanelLeft, ArrowRightToLine,
   RefreshCw,
   LogIn,
   MessageSquareText,
@@ -61,6 +61,8 @@ interface HeaderBarProps {
   questLogVisible?: boolean;
   /** Tuck the panel away (desktop): the same as the show/hide shortcut. */
   onTuckAway?: () => void;
+  tuckSide?: 'left' | 'right';
+  orbEnabled?: boolean;
   /** There's something to put on the quest log (a known place, or an answer with steps). */
   questLogReady?: boolean;
   /** The closed book: how many Now and Next steps are open (its badge), and the hover card's Now step and watch-out. */
@@ -110,6 +112,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   questLogKeys,
   questLogVisible = false,
   onTuckAway,
+  tuckSide = 'right',
+  orbEnabled = true,
   questLogReady = true,
   questLogPeek,
   onSync,
@@ -119,6 +123,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   const t = useT();
   const pwa = usePWAInstall();
   const isDesktop = typeof window !== 'undefined' && !!(window as any).electronAPI;
+  const minimizeLabel = t(orbEnabled ? 'header.tuckAway' : 'header.minimize');
   const [isClosing, setIsClosing] = useState(false);
   // The "More" menu: the header's less-used controls.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -225,7 +230,22 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </button>
         ) : null}
 
-        {/* Live (Dec 3 2026) is paused. Achievements and tuck away now live in More. */}
+        {/* Live (Dec 3 2026) is paused. Keep minimize separate from Close, with More between them. */}
+        {isDesktop && onTuckAway && (
+          <button
+            type="button"
+            data-qc-minimize=""
+            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+            onClick={onTuckAway}
+            disabled={isClosing}
+            title={`${minimizeLabel} (Esc)`}
+            aria-label={minimizeLabel}
+            aria-keyshortcuts="Escape"
+            className="grid place-items-center w-8 h-8 rounded-lg text-[var(--accent-color)] hover:bg-[var(--accent-dim)] transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-current disabled:opacity-50"
+          >
+            <ArrowRightToLine size={18} aria-hidden="true" className={tuckSide === 'left' ? '-scale-x-100' : undefined} />
+          </button>
+        )}
 
         {/* "More": settings, progress, panel controls and help */}
         <div className="relative" style={{ WebkitAppRegion: "no-drag" } as any}>
@@ -301,9 +321,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     <span className="flex-1">{userData?.isPremium ? t('prem.yourPlan') : t('prem.title')}</span>
                   </button>
                 )}
-                {onTuckAway && <button type="button" role="menuitem" data-qc-hide-all className={menuItem} onClick={pick(onTuckAway)}>
-                  <PanelRightClose size={17}/><span>{t('header.tuckAway')}</span>
-                </button>}
                 <hr className="my-1 border-white/10" />
                 <button type="button" role="menuitem" onClick={pick(() => { playBlipSound(soundEnabled); window.dispatchEvent(new CustomEvent('qc-open-tour')); })} className={menuItem}>
                   <span className="w-4 h-4 flex items-center justify-center text-[13px]" aria-hidden="true">?</span>
