@@ -123,6 +123,10 @@ const { createFocusHelper } = require('./focus.cjs');
 const { pickCaptureDisplay } = require('./gameScreen.cjs');
 const tracker = require('./tracker.cjs');
 const logWindow = require('./logWindow.cjs');
+// Only the app itself is shown in its windows; links go to the player's browser (electron/links.cjs).
+const { guardLinks } = require('./links.cjs');
+const appHome = () => (isDev ? 'http://localhost:3000/' : require('url').pathToFileURL(path.join(__dirname, '../dist/index.html')).href);
+const openInBrowser = (url) => { shell.openExternal(url).catch(() => {}); };
 /** Around a screenshot for the AI: the quest log (popped out or its ribbon) out of the picture, then back. */
 // Our windows kept out of every screenshot the app takes for the AI (the quest logs; the pop-up card and the quick menu
 // when the player lets them into their own screenshots: owner, Nov 24 2026).
@@ -678,20 +682,8 @@ function createWindow() {
   mainWindow.on('move', () => tracker.follow());
 
   // The popped-out quest log: the app draws it into a window of its own (electron/logWindow.cjs).
-  mainWindow.webContents.on('did-create-window', (w, details) => { logWindow.adopt(w, details); });
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    const log = logWindow.openOptions(details);
-    if (log) return log;
-    return {
-      action: 'allow',
-      overrideBrowserWindowOptions: {
-        webPreferences: {
-          nodeIntegration: false,
-          contextIsolation: true,
-        }
-      }
-    };
-  });
+  mainWindow.webContents.on('did-create-window', (w, details) => { logWindow.adopt(w, details); guardLinks(w.webContents, { home: 'about:blank', openInBrowser }); });
+  guardLinks(mainWindow.webContents, { home: appHome(), openInBrowser, own: (details) => logWindow.openOptions(details) });
 
   if (startAwayAtLogin) mainWindow.webContents.once('did-finish-load', startAway);
 
@@ -3104,17 +3096,7 @@ ipcMain.on('open-settings-window', () => {
   });
   attachEditMenu(settingsWindow);
 
-  settingsWindow.webContents.setWindowOpenHandler(({ url }) => {
-    return {
-      action: 'allow',
-      overrideBrowserWindowOptions: {
-        webPreferences: {
-          nodeIntegration: false,
-          contextIsolation: true,
-        }
-      }
-    };
-  });
+  guardLinks(settingsWindow.webContents, { home: appHome(), openInBrowser });
 
   if (isDev) {
     settingsWindow.loadURL('http://localhost:3000/#settings');
