@@ -1,4 +1,4 @@
-import { localTabKeys, saveLocalTabs } from '../utils/localTabs';
+import { claimLocalTabs, localTabKeys, saveLocalTabs, sharedOwner, tabsAtSignIn } from '../utils/localTabs';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { deviceTimeZone } from '../utils/answerModel';
 import { appSource } from '../utils/source';
@@ -11,7 +11,7 @@ import { getApiBaseUrl } from '../utils/api';
 import { deviceId } from '../utils/deviceId';
 import {
   canonicalStringify, removeUndefinedFields, isLegacyWelcomeTab, sanitizeTabsForCloud,
-  mergeTabState, readTombstones, writeTombstones, cleanTombstones, dropLegacyDeletedList, UploadGovernor,
+  mergeTabState, readTombstones, writeTombstones, cleanTombstones, dropLegacyDeletedList, heldDeletes, UploadGovernor,
   type TabState, type MergeOutcome
 } from './tabMerge';
 
@@ -111,6 +111,31 @@ export function useCloudSync(
     localDataRef.current = { settings: localSettings, tabs: localGameTabs };
   }, [localSettings, localGameTabs]);
 
+  // Whose games are in memory: an account's id, 'guest', or null (nobody's, or unknown: saved by an older version). One
+  // account's games must never be merged into another's (audit, Dec 21 2026), so they're changed over the moment the
+  // account does, before anything is read from or written to its cloud copy.
+  const tabsOf = useRef<string | null | undefined>(undefined);
+  if (tabsOf.current === undefined) {
+    tabsOf.current = typeof window === 'undefined' ? null : localStorage.getItem('quest_guest_session') ? 'guest' : sharedOwner(localStorage);
+  }
+  const showTabs = (tabs: GameTab[], of: string | null) => {
+    localDataRef.current = { ...localDataRef.current, tabs };
+    setLocalGameTabs(tabs);
+    tabsOf.current = of;
+  };
+  /** An account signed in: its own games replace another account's. A guest's own come along (they made them just now). */
+  const openAccount = (uid: string) => {
+    if (typeof window === 'undefined') return;
+    const tabs = tabsAtSignIn(localStorage, uid, { tabs: localDataRef.current.tabs, of: tabsOf.current ?? null });
+    if (!tabs) return;
+    showTabs(tabs, uid);
+    claimLocalTabs(localStorage, uid, tabs);
+  };
+  /** Signed out: the account's games leave the screen. Its own copy stays on this PC for when it signs in again. */
+  const closeAccount = () => {
+    if (tabsOf.current && tabsOf.current !== 'guest') showTabs([], null);
+  };
+
   // One-time cleanup: the old per-device "deleted tab ids" list caused a cross-device write war and is no longer used.
   useEffect(() => {
     dropLegacyDeletedList();
@@ -128,6 +153,7 @@ export function useCloudSync(
    * out-of-date list.
    */
   const pushTabs = async (uid: string, why: string): Promise<boolean> => {
+    if (tabsOf.current !== uid) return false; // the account just changed: these aren't its games
     if (!uploadGovernor.current.allow()) {
       const message = 'Too many tab uploads in a short time. Sync paused for 30 seconds to protect your data.';
       setLastWriteError({ code: 'sync-loop-guard', message, timestamp: Date.now() });
@@ -144,7 +170,7 @@ export function useCloudSync(
         const cloudTabs: any[] = Array.isArray(data.tabs) ? data.tabs : [];
         cloudCount = cloudTabs.length;
         const cloudState: TabState = { tabs: cloudTabs, deleted: cleanTombstones(data.deletedTabs) };
-        const result = mergeTabState({ tabs: startTabs, deleted: readTombstones() }, cloudState);
+        const result = mergeTabState({ tabs: startTabs, deleted: readTombstones(uid), removing: heldDeletes() }, cloudState);
         if (result.cloudChanged) {
           tx.set(userRef, removeUndefinedFields({
             tabs: sanitizeTabsForCloud(result.merged.tabs),
@@ -163,7 +189,7 @@ export function useCloudSync(
           saveLocalTabs(localStorage, outcome.merged.tabs, [...localTabKeys({ uid }), 'quest_compendium_tabs_backup']);
         } catch {}
       }
-      writeTombstones(outcome.merged.deleted);
+      writeTombstones(outcome.merged.deleted, uid);
       lastSyncedData.current = { ...lastSyncedData.current, tabs: canonicalStringify(sanitizeTabsForCloud(outcome.merged.tabs)) };
 
       const summary = `cloud had ${cloudCount} tabs, this device had ${startTabs.length}, merged ${outcome.merged.tabs.length}`;
@@ -283,6 +309,7 @@ export function useCloudSync(
             localStorage.removeItem('quest_guest_session');
             window.dispatchEvent(new Event('quest_auth_change'));
           }
+          openAccount(result.user.uid);
           setUser(result.user);
         }
       })
@@ -297,6 +324,7 @@ export function useCloudSync(
           saveGuestHandover(); // a guest signing in keeps what they did (merged into the account below)
           localStorage.removeItem('quest_guest_session');
         }
+        openAccount(currentUser.uid);
         setGuestUser(null);
         setUser(currentUser);
         setIsInitializing(true);
@@ -352,6 +380,7 @@ export function useCloudSync(
       // 2. Only if no Google account is logged in, check for an explicit guest session
       const savedGuest = typeof window !== 'undefined' ? localStorage.getItem('quest_guest_session') : null;
       if (savedGuest) {
+        closeAccount();
         setUser(null);
         setGuestUser({
           uid: savedGuest,
@@ -385,6 +414,7 @@ export function useCloudSync(
       }
 
       // 3. Completely unauthenticated and no guest session
+      closeAccount();
       setUser(null);
       setGuestUser(null);
       setSubscriptionStatus('beta');
@@ -399,6 +429,8 @@ export function useCloudSync(
   useEffect(() => {
     // Only apply guest parameters if there is genuinely no logged-in Google account
     if (guestUser && !auth.currentUser) {
+      closeAccount();
+      tabsOf.current = 'guest'; // App.tsx shows the guest's own games
       setSubscriptionStatus('beta');
       setUserData({
         isPremium: false,
@@ -489,6 +521,7 @@ export function useCloudSync(
         addEvent('LISTENER_ATTACH', `Attaching onSnapshot listener to users/...${user.uid.slice(-6)}`);
 
         unsubscribe = onSnapshot(userRef, (docSnap) => {
+          if (tabsOf.current !== user.uid) return; // the account just changed
           const now = Date.now();
           const meta = docSnap.metadata;
           setLastSnapshotTime(now);
@@ -568,7 +601,7 @@ export function useCloudSync(
 
             // Tabs: merge with this device's tabs (see tabMerge.ts). Only write if the merged result differs from the cloud.
             const outcome = mergeTabState(
-              { tabs: localDataRef.current.tabs, deleted: readTombstones() },
+              { tabs: localDataRef.current.tabs, deleted: readTombstones(user.uid), removing: heldDeletes() },
               { tabs: cloudTabs, deleted: cleanTombstones(data.deletedTabs) }
             );
             if (outcome.localChanged) {
@@ -578,7 +611,7 @@ export function useCloudSync(
                 saveLocalTabs(localStorage, outcome.merged.tabs, [...localTabKeys({ uid: user.uid }), 'quest_compendium_tabs_backup']);
               } catch {}
             }
-            writeTombstones(outcome.merged.deleted);
+            writeTombstones(outcome.merged.deleted, user.uid);
 
             // Update trackers so the local debounced sync doesn't loop
             lastSyncedData.current.tabs = canonicalStringify(sanitizeTabsForCloud(outcome.merged.tabs));

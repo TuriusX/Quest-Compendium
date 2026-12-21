@@ -1,7 +1,7 @@
 // Run: npm run test:sync   (or: npx tsx tests/tabMerge.test.ts)
 import assert from "node:assert/strict";
 import {
-  canonicalStringify, isLegacyWelcomeTab, mergeTabState, sanitizeTabsForCloud, UploadGovernor,
+  canonicalStringify, isLegacyWelcomeTab, mergeTabState, sanitizeTabsForCloud, tabTime, UploadGovernor,
   type TabState,
 } from "../src/hooks/tabMerge";
 
@@ -127,6 +127,7 @@ function simulate(seed: number) {
   let nextId = 1;
   const lastActivity = new Map<string, number>();   // ground truth: time of the latest create/edit of each tab
   const lastDelete = new Map<string, number>();     // ground truth: time of the latest deletion of each tab
+  const asked = new Map<string, string>();          // ground truth: every question asked (and not deleted) -> its tab
 
   // What the app does after a snapshot or a local change: one transaction = read fresh cloud, merge, write only if different.
   const transaction = (i: number) => {
@@ -153,6 +154,21 @@ function simulate(seed: number) {
       const id = "t" + nextId++;
       c.local = { ...c.local, tabs: [...c.local.tabs, tab(id, { createdAt: clock, lastActive: clock })] };
       lastActivity.set(id, clock);
+    } else if (r < 0.43 && cloud.tabs.some((x) => x.id && !(cloud.deleted[x.id] >= tabTime(x)))) {
+      // Asked on the phone, the web app or the Deck: saved straight to the account, and no device holds a copy to put back.
+      const live = cloud.tabs.filter((x) => !(cloud.deleted[x.id] >= tabTime(x))), t = live[rng.int(live.length)];
+      const m = { id: "p" + clock, role: "user", text: "q", timestamp: clock } as any;
+      cloud = { ...cloud, tabs: cloud.tabs.map((x) => (x.id === t.id ? { ...x, messages: [...x.messages, m], lastActive: clock } : x)) };
+      lastActivity.set(t.id, clock); asked.set(m.id, t.id);
+      clients.forEach((_, j) => queue.push(j));
+    } else if (r < 0.5) {                                             // ask a question
+      const t = c.local.tabs[rng.int(c.local.tabs.length)], m = { id: "m" + clock, role: "user", text: "q", timestamp: clock } as any;
+      c.local = { ...c.local, tabs: c.local.tabs.map((x) => (x.id === t.id ? { ...x, messages: [...x.messages, m], lastActive: clock } : x)) };
+      lastActivity.set(t.id, clock); asked.set(m.id, t.id);
+    } else if (r < 0.56 && c.local.tabs.some((x) => x.messages.length)) { // delete a question
+      const t = c.local.tabs.find((x) => x.messages.length)!, id = t.messages[rng.int(t.messages.length)].id;
+      c.local = { tabs: c.local.tabs.map((x) => (x.id === t.id ? { ...x, messages: x.messages.filter((m) => m.id !== id), lastActive: clock } : x)), deleted: { ...c.local.deleted, [id]: clock } };
+      lastActivity.set(t.id, clock); asked.delete(id);
     } else if (r < 0.75) {                                            // edit
       const t = c.local.tabs[rng.int(c.local.tabs.length)];
       c.local = { ...c.local, tabs: c.local.tabs.map((x) => (x.id === t.id ? { ...x, notes: "n" + clock, lastActive: clock } : x)) };
@@ -183,10 +199,16 @@ function simulate(seed: number) {
     return { ok: false, why: `wrong tabs alive: expected [${expectedAlive}] got [${actualAlive}]`, writes, ops };
   }
   for (const t of cloud.tabs) if (t.lastActive !== lastActivity.get(t.id)) return { ok: false, why: `tab ${t.id} lost its latest edit`, writes, ops };
+  // No question is ever lost: in a tab nobody deleted, every one asked on any device is there, and no deleted one.
+  for (const t of cloud.tabs) {
+    if (lastDelete.has(t.id)) continue;
+    const want = [...asked].filter(([, tabId]) => tabId === t.id).map(([id]) => id).sort(), got = t.messages.map((m) => m.id).sort();
+    if (want.join() !== got.join()) return { ok: false, why: `tab ${t.id} has questions [${got}], expected [${want}]`, writes, ops };
+  }
   return { ok: allSame && tombs && queue.length === 0, why: allSame ? (tombs ? "" : "tombstones differ") : "views differ", writes, ops };
 }
 
-test("STRESS: 500 random 3-device histories (create/edit/delete, random delivery order) always converge and stop writing", () => {
+test("STRESS: 500 random 3-device histories (create/ask/edit/delete, random delivery order) lose no question, converge and stop writing", () => {
   let worst = 0, failures: string[] = [];
   for (let seed = 1; seed <= 500; seed++) {
     const r: any = simulate(seed);

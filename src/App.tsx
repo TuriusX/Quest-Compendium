@@ -49,7 +49,7 @@ import { setStepDone, addDone, doneForRequest, areaMovedPast, endedFight, type D
 import { watchPlan, stopWatchingPlan } from './utils/billing';
 import { localTabKeys, saveLocalTabs } from './utils/localTabs';
 import { useCloudSync } from './hooks/useCloudSync';
-import { recordTombstone } from './hooks/tabMerge';
+import { holdDeletes, recordTombstone, releaseDeletes } from './hooks/tabMerge';
 import { panelTheme } from './utils/panelTheme';
 import { LOCALES, aiLanguageName, applyLocale, detectLocale, translate, useLocale, useT } from './i18n';
 import { ControllerLayer } from './components/ControllerLayer';
@@ -552,19 +552,8 @@ export default function App() {
         setLegacyTabs([]);
         setActiveTabId('');
       } else if (user && !user.isGuest) {
-        // Switching to Google account: restore user-specific tabs if local is empty/default
-        try {
-          const userKey = `quest_compendium_tabs_${user.uid}`;
-          const saved = localStorage.getItem(userKey) || localStorage.getItem('quest_compendium_tabs');
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed)) {
-              const cleaned = parsed.filter(t => t && t.id !== 'guest-welcome-compendium' && t.name !== 'Welcome, Explorer');
-              setLegacyTabs(cleaned);
-              appPicksTab(cleaned[0]?.id || '');
-            }
-          }
-        } catch {}
+        // The account's own games are in already (useCloudSync openAccount, before its cloud copy was merged in).
+        appPicksTab(legacyTabs[0]?.id || '');
       }
     }
     lastUserIdentityRef.current = currentIdentity;
@@ -591,7 +580,8 @@ export default function App() {
   // ---- Game spaces (flag on): this device's, merged with the account's, then the compendium tabs migrated in (safe on
   // every start: only what's missing is added, nothing is removed, the tabs stay as they were). A failed check or no
   // connection leaves the compendiums showing; it's tried again on the next start. ----
-  const spacesOwner = user && !user.isGuest ? user.uid : 'guest';
+  const accountUid: string | null = user && !user.isGuest ? user.uid : null;
+  const spacesOwner = accountUid || 'guest';
   useEffect(()=>clearShots(),[spacesOwner]);
   const [spacesCatalog, setSpacesCatalog] = useState<CatalogGame[]>([]);
   useEffect(() => {
@@ -610,7 +600,7 @@ export default function App() {
       const catalog = (await fetchGuideIndex().catch(() => [])).map((g) => ({ id: g.key, name: g.game }));
       if (live) setSpacesCatalog(catalog);
       try {
-        const plan = await planMigration(legacyTabs, readTombstones(), resolveTabWithServer, catalog, s.tabMap);
+        const plan = await planMigration(legacyTabs, readTombstones(accountUid), resolveTabWithServer, catalog, s.tabMap);
         if (plan.ok) s = importPlan(s, plan);
         else console.warn('[spaces] the migration check failed; the compendiums stay:', plan.problems.join('; '));
         if (!plan.ok && !s.games.length) return;
@@ -2368,7 +2358,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     setQaDeleted(null);
     if (!d) return;
     const now = Date.now();
-    recordDeletedMessages(d.ids, now);
+    recordDeletedMessages(d.ids, now, accountUid);
+    releaseDeletes(d.ids);
     if (spacesOn) {
       setTabs((prev) => prev.map((t) => {
         if (t.id !== d.tabId) return t;
@@ -2387,6 +2378,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     const ids = qaPair(tab.messages, answerId);
     if (!ids.length) return;
     const removed = tab.messages.map((msg, at) => ({ at, msg })).filter((x) => ids.includes(x.msg.id));
+    holdDeletes(ids); // a sync before the delete is final leaves the pair out (tabMerge heldDeletes)
     const logPatch = logWithout(tab.questLog, ids);
     const logBefore = logPatch ? (Object.fromEntries(Object.keys(logPatch).map((k) => [k, (tab.questLog as any)?.[k]])) as QaDeleted['logBefore']) : undefined;
     setTabs((prev) => prev.map((t) => (t.id === tab.id
@@ -2406,6 +2398,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     if (!d) return;
     qaPending.current = null;
     if (qaTimer.current) { clearTimeout(qaTimer.current); qaTimer.current = null; }
+    releaseDeletes(d.ids);
     setQaDeleted(null);
     setTabs((prev) => prev.map((t) => {
       if (t.id !== d.tabId) return t;
@@ -3197,6 +3190,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
 
     try {
       const guest = !user && !!localStorage.getItem('quest_guest_session');
+      // Signed out: the empty screen isn't saved over the last account's games.
+      if (!user && !guest && !legacyTabs.length) return;
       saveLocalTabs(localStorage, legacyTabs, localTabKeys(user, guest));
     } catch {}
   }, [legacyTabs, user, isInitializing]);
@@ -3566,7 +3561,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   const clearTalk = (tabId: string) => {
     const now = Date.now();
     const ids = (tabs.find((t) => t.id === tabId)?.talk || []).map((m) => m.id);
-    if (ids.length) recordDeletedMessages(ids, now);
+    if (ids.length) recordDeletedMessages(ids, now, accountUid);
     setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, talk: [], lastActive: now } : t)));
   };
 
@@ -4286,7 +4281,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     if (spacesOn && spacesRef.current) return;
 
     // Record a timestamped deletion. Sync shares it with every device so the tab is not restored (see tabMerge.ts).
-    recordTombstone(tabId);
+    recordTombstone(tabId, Date.now(), accountUid);
 
     // Immediately persist remaining tabs locally
     try {

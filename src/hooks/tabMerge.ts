@@ -10,12 +10,15 @@
  *  2. A tab is alive unless a tombstone exists that is at least as new as the tab's last activity (editing a tab after
  *     it was deleted brings it back).
  *  3. For a tab present on both sides, the one with the newer lastActive wins. Ties are broken deterministically, so the
- *     result is the same no matter which device runs the merge.
+ *     result is the same no matter which device runs the merge. Its conversation is never the price of that: messages only
+ *     the other copy has are always kept (audit, Dec 21 2026: a PC ticking a step erased answers asked on the phone). A
+ *     message goes only when its deletion is recorded.
  *  4. Tabs are ordered deterministically (createdAt, then id).
  *  5. A device uploads ONLY if the merged result differs from what the cloud already holds, so once every device agrees,
  *     nobody writes anymore.
  */
 import type { ChatMessage, GameTab } from '../types';
+import { otherAccounts } from '../utils/localTabs';
 
 // ---------- small helpers (moved here from useCloudSync.ts, which re-exports them) ----------
 
@@ -87,6 +90,7 @@ export function sanitizeTabsForCloud(tabs: GameTab[]): GameTab[] {
  */
 export type Tombstones = Record<string, number>;
 
+/** Deletions made while signed out or as a guest, and every account's before Dec 21 2026. An account's own: `_<uid>`. */
 const TOMBSTONE_KEY = 'quest_tab_tombstones';
 const LEGACY_DELETED_KEY = 'quest_deleted_tab_ids';
 const TOMBSTONE_MAX_COUNT = 500;
@@ -109,27 +113,46 @@ function capTombstones(t: Tombstones): Tombstones {
   return Object.fromEntries(entries.slice(0, TOMBSTONE_MAX_COUNT));
 }
 
-export function readTombstones(): Tombstones {
+const tombstoneKey = (uid?: string | null) => (uid ? `${TOMBSTONE_KEY}_${uid}` : TOMBSTONE_KEY);
+
+/**
+ * This device's record of deletions, per account: on a shared PC one player's deletions must never remove another's
+ * games. The list from before they were kept apart is taken over only when this is the PC's one account (whose they are
+ * is unknown otherwise; what was uploaded is in the account's own record already).
+ */
+export function readTombstones(uid?: string | null): Tombstones {
   try {
-    const raw = typeof window !== 'undefined' ? localStorage.getItem(TOMBSTONE_KEY) : null;
+    if (typeof window === 'undefined') return {};
+    let raw = localStorage.getItem(tombstoneKey(uid));
+    if (raw === null && uid && !otherAccounts(localStorage, uid).length) raw = localStorage.getItem(TOMBSTONE_KEY);
     return raw ? cleanTombstones(JSON.parse(raw)) : {};
   } catch {
     return {};
   }
 }
 
-export function writeTombstones(t: Tombstones): void {
+export function writeTombstones(t: Tombstones, uid?: string | null): void {
   try {
-    if (typeof window !== 'undefined') localStorage.setItem(TOMBSTONE_KEY, JSON.stringify(capTombstones(cleanTombstones(t))));
+    if (typeof window !== 'undefined') localStorage.setItem(tombstoneKey(uid), JSON.stringify(capTombstones(cleanTombstones(t))));
   } catch { /* storage unavailable */ }
 }
 
-/** Call when the user deletes a tab. */
-export function recordTombstone(tabId: string, now: number = Date.now()): void {
-  const t = readTombstones();
-  t[tabId] = now;
-  writeTombstones(t);
+/** The record with these ids (tabs or messages) deleted now. */
+export function withDeleted(t: Tombstones, ids: string[], now: number = Date.now()): Tombstones {
+  return capTombstones({ ...t, ...Object.fromEntries(ids.map((id) => [id, now])) });
 }
+
+/** Call when the user deletes a tab. */
+export function recordTombstone(tabId: string, now: number = Date.now(), uid?: string | null): void {
+  writeTombstones(withDeleted(readTombstones(uid), [tabId], now), uid);
+}
+
+// Messages taken out of a conversation while Undo still shows (App.tsx deleteQa): not recorded as deleted yet, but a sync
+// in those seconds must not put them back from the other copy.
+const undoable = new Set<string>();
+export const holdDeletes = (ids: string[]): void => ids.forEach((id) => undoable.add(id));
+export const releaseDeletes = (ids: string[]): void => ids.forEach((id) => undoable.delete(id));
+export const heldDeletes = (): string[] => [...undoable];
 
 /** The old per-device list must never influence sync again (it caused the write war). */
 export function dropLegacyDeletedList(): void {
@@ -143,6 +166,8 @@ export function dropLegacyDeletedList(): void {
 export interface TabState {
   tabs: GameTab[];
   deleted: Tombstones;
+  /** Message ids taken out on this device that can still be undone (heldDeletes): left out of the result, not recorded. */
+  removing?: string[];
 }
 
 export interface MergeOutcome {
@@ -190,7 +215,26 @@ function compareVersions(a: GameTab, b: GameTab): number {
   return sa === sb ? 0 : sa > sb ? 1 : -1;
 }
 
-/** Cloud copy won, but keep this device's heavy local-only extras (audio, full images, achievements) and unsynced messages. */
+/** Where each message is, on one side: its id -> the ids of the tabs that have it. */
+function messageTabs(tabs: Map<string, GameTab>): Map<string, string[]> {
+  const at = new Map<string, string[]>();
+  for (const t of tabs.values()) for (const m of t.messages || []) if (m?.id) at.set(m.id, [...(at.get(m.id) || []), t.id]);
+  return at;
+}
+
+/**
+ * The winning copy with the messages only the other copy has, in order of time. One the winner's side has in another tab
+ * was moved there (a side question filed in its own game, App.tsx asideMoved): not put back where it came from.
+ */
+function withMissingMessages(won: GameTab, other: GameTab, wonSide: Map<string, string[]>): GameTab {
+  if (!Array.isArray(other.messages) || !other.messages.length) return won;
+  const have = new Set((won.messages || []).map((m) => m.id));
+  const missing = other.messages.filter((m) => m?.id && !have.has(m.id) && !wonSide.get(m.id)?.some((id) => id !== won.id));
+  if (!missing.length) return won;
+  return { ...won, messages: [...(won.messages || []), ...missing].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)) };
+}
+
+/** Cloud copy won, but keep this device's heavy local-only extras (audio, full images, achievements). */
 function enrichFromLocal(cloudTab: GameTab, localTab: GameTab): GameTab {
   const out: GameTab = { ...cloudTab };
   if (localTab.messages && out.messages) {
@@ -205,15 +249,6 @@ function enrichFromLocal(cloudTab: GameTab, localTab: GameTab): GameTab {
         bannerImageUrl: cm.bannerImageUrl && cm.bannerImageUrl.length > 0 ? cm.bannerImageUrl : lm.bannerImageUrl,
       };
     });
-
-    // Never lose messages that were added locally and not yet synced to the cloud
-    const cloudMsgIds = new Set(out.messages.map(m => m.id));
-    const extraLocal = localTab.messages.filter(m => !cloudMsgIds.has(m.id));
-    if (extraLocal.length > 0) {
-      out.messages = [...out.messages, ...extraLocal].sort((m1, m2) => (m1.timestamp || 0) - (m2.timestamp || 0));
-    }
-  } else if (localTab.messages && (!out.messages || out.messages.length === 0)) {
-    out.messages = localTab.messages;
   }
   if (localTab.activeSteamGame && out.activeSteamGame && localTab.activeSteamGame.appId === out.activeSteamGame.appId) {
     out.activeSteamGame = {
@@ -235,10 +270,8 @@ export function withoutDeletedMessages(tab: GameTab, deleted: Tombstones): GameT
 }
 
 /** Call when the user deletes messages from a conversation (recorded like a deleted tab, so it syncs). */
-export function recordDeletedMessages(ids: string[], now: number = Date.now()): void {
-  const t = readTombstones();
-  for (const id of ids) t[id] = now;
-  writeTombstones(t);
+export function recordDeletedMessages(ids: string[], now: number = Date.now(), uid?: string | null): void {
+  writeTombstones(withDeleted(readTombstones(uid), ids, now), uid);
 }
 
 function isAlive(tab: GameTab, deleted: Tombstones): boolean {
@@ -261,13 +294,18 @@ export function mergeTabState(local: TabState, cloud: TabState): MergeOutcome {
   const cloudById = new Map<string, GameTab>();
   for (const t of cloud.tabs || []) if (t && t.id && !isLegacyWelcomeTab(t)) cloudById.set(t.id, t);
 
+  const localAt = messageTabs(localById);
+  const cloudAt = messageTabs(cloudById);
+
   for (const id of new Set([...localById.keys(), ...cloudById.keys()])) {
     const l = localById.get(id);
     const c = cloudById.get(id);
     if (l && !c) chosen.set(id, l);
     else if (c && !l) chosen.set(id, c);
     else if (l && c) {
-      const won = compareVersions(l, c) >= 0 ? l : enrichFromLocal(c, l);
+      const won = compareVersions(l, c) >= 0
+        ? withMissingMessages(l, c, localAt)
+        : withMissingMessages(enrichFromLocal(c, l), l, cloudAt);
       // The Talk conversation: both copies' messages, whichever copy won (a talk on one device and an answer on another).
       const talk = mergeTalk(l.talk, c.talk);
       chosen.set(id, talk ? { ...won, talk } : won);
@@ -276,7 +314,10 @@ export function mergeTabState(local: TabState, cloud: TabState): MergeOutcome {
 
   // 3. Alive tabs, in a deterministic order, without deleted messages (a device that still had them would add them
   // back as "unsynced" otherwise).
-  const mergedTabs = [...chosen.values()].filter(t => isAlive(t, deleted)).map(t => withoutDeletedMessages(t, deleted)).sort(byOrder);
+  const removing = new Set(local.removing || []);
+  const mergedTabs = [...chosen.values()].filter(t => isAlive(t, deleted)).map(t => withoutDeletedMessages(t, deleted))
+    .map(t => (removing.size && t.messages?.some(m => removing.has(m.id)) ? { ...t, messages: t.messages.filter(m => !removing.has(m.id)) } : t))
+    .sort(byOrder);
   const merged: TabState = { tabs: mergedTabs, deleted };
 
   // 4. Change detection. Compare the SANITIZED views so heavy local-only data never looks like a difference.

@@ -7,7 +7,7 @@
  */
 import { doc, getDoc, runTransaction } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { cleanTombstones, removeUndefinedFields, sanitizeTabsForCloud, type TabState } from '../hooks/tabMerge';
+import { cleanTombstones, removeUndefinedFields, sanitizeTabsForCloud, withDeleted, type TabState } from '../hooks/tabMerge';
 import type { ChatMessage, GameTab } from '../types';
 import type { Game, Place, Turn } from './webApi';
 import { erasedAt, tabFor, withTalk as withTalkShared, withTurn as withTurnShared } from '../utils/accountTurns';
@@ -125,11 +125,11 @@ export async function addTurn(uid: string, game: Game, turn: Turn, place: Place 
 
 /**
  * The account's spaces with one question and its answer taken out of this game's space (Delete under an answer). The
- * space's lastActive moves on, so the copy without it wins when devices merge (as the desktop's delete does). Pure.
+ * space's lastActive moves on, and `ids` are to be recorded as deleted (as the desktop's delete does). Pure.
  */
-export function withoutTurn(tabs: GameTab[], game: Game, turnId: string, now = Date.now()): { tabs: GameTab[]; changed: boolean } {
+export function withoutTurn(tabs: GameTab[], game: Game, turnId: string, now = Date.now()): { tabs: GameTab[]; changed: boolean; ids: string[] } {
   const tab = tabFor(tabs, game);
-  if (!tab) return { tabs, changed: false };
+  if (!tab) return { tabs, changed: false, ids: [] };
   const msgs = tab.messages || [];
   const drop = new Set<string>();
   if (turnId.startsWith('c-')) {
@@ -144,8 +144,8 @@ export function withoutTurn(tabs: GameTab[], game: Game, turnId: string, now = D
     drop.add(`w${turnId}-a`);
   }
   const kept = msgs.filter((m) => !drop.has(m.id));
-  if (kept.length === msgs.length) return { tabs, changed: false };
-  return { tabs: tabs.map((t) => (t === tab ? { ...t, messages: kept, lastActive: now } : t)), changed: true };
+  if (kept.length === msgs.length) return { tabs, changed: false, ids: [] };
+  return { tabs: tabs.map((t) => (t === tab ? { ...t, messages: kept, lastActive: now } : t)), changed: true, ids: [...drop] };
 }
 
 /** Deletes one question and its answer from this game's space on the account. Never throws. */
@@ -157,7 +157,9 @@ export async function removeTurnCloud(uid: string, game: Game, turnId: string): 
       const data: any = snap.exists() ? snap.data() : {};
       const now = Date.now();
       const r = withoutTurn(Array.isArray(data.tabs) ? data.tabs : [], game, turnId, now);
-      if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), updatedAt: now }), { mergeFields: ['tabs', 'updatedAt'] });
+      // Recorded as deleted too, or another device still holding the answer would put it back (tabMerge.ts).
+      const deletedTabs = withDeleted(cleanTombstones(data.deletedTabs), r.ids, now);
+      if (r.changed) tx.set(ref, removeUndefinedFields({ tabs: sanitizeTabsForCloud(r.tabs), deletedTabs, updatedAt: now }), { mergeFields: ['tabs', 'deletedTabs', 'updatedAt'] });
     });
   } catch (e: any) {
     console.warn('[web] not deleted from the account:', e?.message);
