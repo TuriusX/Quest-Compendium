@@ -191,6 +191,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         />
       </div>
 
+      <div id="playing-tabs" className="empty:hidden" style={{WebkitAppRegion:"no-drag"} as React.CSSProperties}/>
       {/* Right controls */}
       <div className="flex items-center gap-1 flex-shrink-0">
         {/* (Ask | Talk | Guide moved out of the bar to its own row under it: owner, Dec 3 2026, "so it's not so crowded up
@@ -421,7 +422,7 @@ const QuestLogToggle: React.FC<{ open: boolean; ready: boolean; peek?: { now?: s
         title={showPeek ? undefined : ready || open ? `${label}${keys ? ` (${keys})` : ''}` : t('header.questLogEmpty')}
         className={`relative w-10 h-10 rounded-lg flex items-center justify-center border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white ${open ? 'bg-[var(--accent-dim)] border-[var(--accent-border)] shadow-[0_0_14px_var(--accent-glow)]' : 'border-transparent hover:bg-white/[0.06] hover:border-[var(--accent-border)]'} ${ready || open ? 'cursor-pointer' : 'cursor-default'}`}
       >
-        <QuestLogMark />
+        <QuestLogMark /><span className="folio-log-label" aria-hidden="true">{t("tracker.logTitle")}</span>
         {!open && ready && !!peek?.steps && (
           // Keep the step count round (owner, Dec 3 2026: it showed as a square).
           <span className={`qc-count-dot absolute -top-1 -right-1 h-4 ${peek.steps > 9 ? 'min-w-[18px] px-1' : 'w-4'} rounded-full bg-[var(--accent-color)] text-black text-[10px] font-black tabular-nums flex items-center justify-center shadow-[0_0_0_2px_#0a0b10]`} aria-hidden="true">{peek.steps > 9 ? '9+' : peek.steps}</span>

@@ -54,6 +54,7 @@
   "files": [
     "dist/**/*",
     "electron/**/*",
+    "src/companion/*.woff2",
     "!electron/*.cs",
     "!dist/server.cjs",
     "!dist/server.cjs.map",

@@ -2,7 +2,7 @@ import {Shot,getShot} from './PrecisionShot';
 import {completedAnswer,collection} from '../utils/askFocus';
 import { chatPage } from '../utils/chatPage';
 import { spokenAnswer, speechChunks } from '../utils/spokenAnswer';
-import { useFolio, Banner, ModeGlyph, Research } from '../Folio';
+import { useFolio, ModeGlyph, Research } from '../Folio';
 import { FirstAsk } from './FirstAsk';
 import { isFirstAsk } from '../utils/firstAsk';
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle, forwardRef } from 'react';
@@ -94,7 +94,6 @@ const VOTE_REASONS = ['place', 'info', 'marker', 'unhelpful'] as const;
 interface ChatAreaProps {
   installment?:string;
   changeInstallment?:()=>void;
-  bannerPlace?: string;
   /** The player's questions left (the user status): Pro and Fast counts for the switch next to the send button. */
   quota?: any;
   /** A guest: the sign-in card can show under their last answer of the day (onSignIn opens sign-in). */
@@ -136,6 +135,7 @@ interface ChatAreaProps {
    * The latest answer about a goal offers "Set as Now" with its steps; any answer can be pinned.
    */
   questLog?: { now?: string; pins?: string[]; hidden?: string[] };
+  logInView?: boolean;
   onSetNow?: (msgId: string) => void;
   /** A question just set this answer as the quest log's Now by itself: Undo, for a few seconds. */
   nowUndo?: { msgId?: string; onUndo: () => void } | null;
@@ -291,7 +291,6 @@ function ProPatience() {
 }
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
-  bannerPlace,
   markersOn = true,
   quota,
   isGuest = false,
@@ -328,7 +327,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   onOpenPremium,
   logAttached = false,
   questLog,
-  onSetNow,
+  onSetNow, logInView,
   nowUndo,
   onPinAnswer,
   onDismissOffer,
@@ -548,7 +547,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // Ask | Guides (and search) as a small switch in the top bar (owner, Nov 24 2026, overlay audit: one bar instead of
   // three); where there's no top bar, the full-width row as before.
   const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setViewSlot(document.getElementById('qc-view-slot')); }, []);
+  // Keep full-width tabs on small panels. Re-evaluate only when crossing the breakpoint.
+  useEffect(() => {
+    const wide=window.matchMedia('(min-width: 780px)');
+    const sync=()=>setViewSlot(document.getElementById(folio && wide.matches ? 'playing-tabs' : 'qc-view-slot'));
+    sync();
+    wide.addEventListener('change',sync);
+    return ()=>wide.removeEventListener('change',sync);
+  }, [folio]);
   const preferredModel: 'pro' | 'flash' = answerModel === 'fast' ? 'flash' : 'pro';
   // Switching between the server's two models is silent (owner, Nov 22 2026): players only see questions left.
   const noteSwitch = (_to: AnswerModel) => {};
@@ -1876,6 +1882,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               type="button"
               onClick={toggleVoiceRecording}
               title={isRecording ? t('chat.stopVoice') : t('chat.voice')}
+              data-playing-mic={isRecording ? "listening" : "idle"}
               aria-label={isRecording ? t('chat.stopVoice') : t('chat.voice')}
               className={`relative p-2 rounded-xl transition-all cursor-pointer ${
                 isRecording
@@ -1964,13 +1971,13 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 mode === m ? 'bg-[var(--accent-dim)] text-white shadow-[inset_0_0_0_1px_var(--accent-border)]' : 'text-zinc-400 hover:text-zinc-100'
               }`}
             >
+              {folio && <ModeGlyph tab={m}/>}
               {t(m === 'ask' ? (ONE_TAB ? 'main.one' : 'main.ask') : m === 'talk' ? 'main.talk' : 'main.guide')}
             </button>
           ))}
         </div>,
         viewSlot,
       )}
-      {folio && activeTab && <Banner key={activeTab.id} name={activeTab.activeSteamGame?.name || activeTab.name} id={Number(activeTab.activeSteamGame?.appId)||0} place={bannerPlace||activeTab.place?.name||""}/>}
       {activeTab && !viewSlot && (
         <div className="folio-nav flex-shrink-0 h-10 flex items-stretch min-w-0 border-b border-white/[0.08] bg-black/15">
           {/* Ask | Guide, the full width (owner, Nov 5 2026) */}
@@ -2255,17 +2262,19 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                     </div>
                   ) : (<>
                   {folio&&!isUser&&<Research msg={msg}/>}
-                  {folio && msg.role==='assistant' && !msg.isStreaming && !msg.collapsed && !!msg.text && (typeof msg.searched==='boolean'||msg.sourceLinks?.length||msg.guideRefs?.length||doSteps(msg).length||msg.visual) ? (()=>{
+                  {folio && msg.role==='assistant' && !msg.isStreaming && !msg.collapsed && msg.text && (() => {
+                    const track = !msg.combat && onSetNow && doSteps(msg).length>0 && (!logInView || questLog?.now!==msg.id);
+                    // Long answers retain instant narration and save without scrolling past the answer.
+                    if (!track && msg.text.length < 480) return null;
                     const saved=!!questLog?.pins?.includes(msg.id);
-
-                    return <>
-                      <div className="folio-tools">
-                        {!msg.combat && doSteps(msg).length>0 && onSetNow && <button type="button" onClick={()=>onSetNow(msg.id)}><BookOpenText/>{t('tracker.logTitle')}</button>}
+                    return <div className="folio-tools">
+                      {track && <button type="button" onClick={()=>onSetNow?.(msg.id)}><BookOpenText/>{t('tracker.logTitle')}</button>}
+                      {msg.text.length>=480 && <>
                         <button type="button" onClick={()=>handlePlayTTS(msg.id,msg.text)}><Volume2/>{t(isAudioPlaying?'chat.stopNarration':'chat.readAloud')}</button>
-                        {onPinAnswer&&<button type="button" aria-pressed={saved} title={t(saved?'tracker.logUnpin':'tracker.logPin')} onClick={()=>onPinAnswer(msg.id)}><Bookmark fill={saved?'currentColor':'none'}/>{t(saved?'tracker.logPinnedAnswer':'tracker.logPin')}</button>}
-                      </div>
-                    </>
-                  })():null}
+                        {onPinAnswer && <button type="button" aria-pressed={saved} onClick={()=>onPinAnswer(msg.id)}><Bookmark/>{t(saved?'tracker.logPinnedAnswer':'tracker.logPin')}</button>}
+                      </>}
+                    </div>;
+                  })()}
                   {/* The answer's title (the server's short name for it, as the quest log uses) over a longer answer that
                       doesn't start with its own heading (owner, Nov 24 2026, answers as pages). */}
                   {!isUser && msg.title && msg.text.length > 400 && !/^\s*#/.test(msg.text) && (
@@ -2350,7 +2359,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   )}
                   {!isDesktopApp && markerCard(false)}
                   {!isUser&&<Shot id={msg.id} title={t('quick.where')} key={msg.id}/>}
-                  <div style={{ fontFamily: 'var(--chat-font-family)' }} className={ANSWER_MD_CLASS}>
+                  <div style={{ fontFamily: folio && isUser ? 'var(--title)' : 'var(--chat-font-family)' }} className={ANSWER_MD_CLASS}>
                     <MessageMarkdown
                       markerKey={!isUser && markersOn && msg.points?.length ? `${msg.points.length}:${(msg.donePoints ?? []).join(',')}` : ''}
                       link={({ href, children, node, ...rest }: any) => {
@@ -2431,7 +2440,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                         {onPinAnswer && (
                           <button type="button" onClick={() => onPinAnswer(msg.id)} aria-pressed={!!questLog?.pins?.includes(msg.id)}
                             className="px-2.5 py-1 rounded border border-white/15 bg-[#1b1a24] text-[12px] font-mono font-bold text-zinc-200 flex items-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-white">
-                            <Bookmark className="w-3 h-3" fill={questLog?.pins?.includes(msg.id) ? 'currentColor' : 'none'} />{questLog?.pins?.includes(msg.id) ? t('tracker.logPinnedAnswer') : t('tracker.logPin')}
+                            <Bookmark className="w-3 h-3" fill={questLog?.pins?.includes(msg.id) ? 'currentColor' : 'none'} />
+                            {questLog?.pins?.includes(msg.id) ? t('tracker.logPinnedAnswer') : t('tracker.logPin')}
                           </button>
                         )}
                         {onDismissOffer && (
@@ -2447,7 +2457,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                       Hydrogen (low) · 10:38", owner Nov 22 2026: show which model answered). Not on the app's own
                       welcome line. */}
                   {!isUser && msg.modelUsed !== 'app' && (
-                    <div className="order-last mt-3 pt-2 border-t border-white/[0.06] flex items-center gap-2 text-xs text-zinc-400">
+                    <div className="playing-answer-actions order-last mt-3 pt-2 border-t border-white/[0.06] flex items-center gap-2 text-xs text-zinc-400">
                       <span className="min-w-0 truncate text-[11px] text-zinc-400">
                         {[
                           msg.kind === 'spot' || msg.kind === 'help' ? msg.modelUsed : modelLabel(msg.modelUsed),
@@ -2487,6 +2497,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                           ) : (
                             <>
                               <Volume2 className="w-3.5 h-3.5" aria-label={t('chat.listen')} />
+                              {folio && <span className="playing-action-label">{t("chat.readAloud")}</span>}
                             </>
                           )}
                         </button>
@@ -2529,6 +2540,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                             className={`p-1.5 rounded-lg transition-colors cursor-pointer hover:bg-white/10 ${questLog?.pins?.includes(msg.id) ? 'text-[var(--accent-color)]' : 'text-zinc-400 hover:text-white'}`}
                           >
                             <Bookmark className="w-3.5 h-3.5" fill={questLog?.pins?.includes(msg.id) ? 'currentColor' : 'none'} />
+                            {folio && <span className="playing-action-label">{t(questLog?.pins?.includes(msg.id)?'tracker.logPinnedAnswer':'tracker.logPin')}</span>}
                           </button>
                         )}
 

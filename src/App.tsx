@@ -1,3 +1,4 @@
+import { Banner, useFolio } from './Folio';
 import {useAskFocus} from './components/AskFocus';
 import {completedAnswer,collection as isBundle} from './utils/askFocus';
 import { refreshSteam, refreshTabSteam, shouldPollSteam } from './utils/steamRefresh';
@@ -107,6 +108,7 @@ import { PopWindow } from './components/PopWindow';
 import { useWorthHere } from './hooks/useWorthHere';
 import { useAchievementHelp, usePins, togglePin as toggleAchPin, writePins, readPins, helpKey } from './utils/achievementHelp';
 import { useAchievementGuide, tipMatches } from './utils/achievementGuide';
+import { sameStepIcon } from './focusItem';
 import { focusMedia } from './focusMedia';
 import { TargetShot } from './components/TargetShot';
 import { DrawnCard } from './components/DrawnCard';
@@ -200,6 +202,16 @@ function applyUiStyle(style: AppSettings['uiStyle'], accentHex: string) {
 
 const DesktopLogin = React.lazy(() => import('./components/DesktopLogin').then(module => ({ default: module.DesktopLogin })));
 
+// Before 1.2 the default violet was written even when no swatch was chosen.
+// Selecting any swatch, including violet, always overrides Playing's default.
+function usePanelTheme(settings: AppSettings) {
+  const playing = useFolio();
+  const theme = playing && !settings.themePicked && settings.theme === 'purple' ? 'gold' : settings.theme;
+  const palette = theme === 'gold' && playing ? PLAYING_GOLD : THEME_STYLES[theme] || THEME_STYLES.purple;
+  return { playing, theme, palette };
+}
+const PLAYING_GOLD = {color:'#efd097', dim:'rgba(239,208,151,.12)', border:'rgba(239,208,151,.35)', glow:'rgba(239,208,151,.14)'};
+
 function SettingsStandalone() {
   const [settings, setSettings] = useState<AppSettings>(() => {
     try {
@@ -217,6 +229,7 @@ function SettingsStandalone() {
     }
   });
 
+  const {theme, palette} = usePanelTheme(settings);
   const updateSettings = (updated: Partial<AppSettings>) => {
     const newSettings = { ...settings, ...updated };
     setSettings(newSettings);
@@ -259,14 +272,14 @@ function SettingsStandalone() {
   }, []);
 
   useEffect(() => {
-    const t = THEME_STYLES[settings.theme] || THEME_STYLES.purple;
+    const t = palette;
     document.documentElement.style.setProperty('--accent-color', t.color);
     document.documentElement.style.setProperty('--accent-dim', t.dim);
     document.documentElement.style.setProperty('--accent-border', t.border);
     document.documentElement.style.setProperty('--accent-glow', t.glow);
     applyUiStyle(settings.uiStyle, t.color);
     applyLocale(settings.language);
-  }, [settings.uiStyle, settings.theme, settings.language]);
+  }, [settings.uiStyle, palette, settings.language]);
 
   return (
     <div className="w-screen h-screen bg-[#0c0d14] text-zinc-100 overflow-auto">
@@ -275,7 +288,7 @@ function SettingsStandalone() {
       <SettingsModal 
         isOpen={true} 
         onClose={closeWindow}
-        settings={settings}
+        settings={theme === settings.theme ? settings : {...settings, theme}}
         onUpdateSettings={updateSettings}
         soundEnabled={settings.soundEnabled}
         syncDiagnostics={typeof window !== 'undefined' ? (window as any).__questSyncDiagnostics : undefined}
@@ -1034,7 +1047,9 @@ export default function App() {
     trackerPickRef.current = id;
     setTrackerPickId(id);
   };
-  const trackerAccent = (THEME_STYLES[settings.theme] || THEME_STYLES.purple).color;
+  const {playing, theme, palette} = usePanelTheme(settings);
+  const panelSettings = React.useMemo(()=>theme===settings.theme ? settings : {...settings,theme}, [settings,theme]);
+  const trackerAccent = palette.color;
   const trackerKeyOfGame = trackerGameKey(activeTab, activeTab?.activeSteamGame || (runningOpen ? globalActiveGame : null));
   const trackerWords = trackerLabels(tr); // the tracker's words follow the app language
   // Where the player is: this playthrough's own place. Never the place saved for the game from another tab (owner, Oct
@@ -3081,13 +3096,13 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
 
   // The hidden panel's spine follows the theme and the language (electron/spine.cjs).
   useEffect(() => {
-    const t = THEME_STYLES[settings.theme] || THEME_STYLES.purple;
+    const t = palette;
     (window as any).electronAPI?.setLook?.({ accent: t.color, label: tr('tracker.spine'), tuckLabel: tr('header.tuckHandle') });
-  }, [settings.theme, settings.language]);
+  }, [palette, settings.language]);
 
   // Apply Theme CSS Variables
   useEffect(() => {
-    const t = THEME_STYLES[settings.theme] || THEME_STYLES.purple;
+    const t = palette;
     const root = document.documentElement.style;
     root.setProperty('--accent-color', t.color);
     root.setProperty('--accent-dim', t.dim);
@@ -3109,7 +3124,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     applyLocale(settings.language);
     // The right-click menu (spelling suggestions, Cut, Copy, Paste) in the same language.
     (window as any).electronAPI?.setEditLabels?.({ cut: translate('edit.cut'), copy: translate('edit.copy'), paste: translate('edit.paste'), selectAll: translate('edit.selectAll'), addWord: translate('edit.addWord'), noSuggestions: translate('edit.noSuggestions') });
-  }, [settings.theme, settings.windowOpacity, settings.tabFontSize, settings.chatFontSize, settings.chatFont, settings.uiStyle, settings.language]);
+  }, [palette, settings.windowOpacity, settings.tabFontSize, settings.chatFontSize, settings.chatFont, settings.uiStyle, settings.language]);
 
   // Handle Steam Auth Return
   useEffect(() => {
@@ -4490,6 +4505,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           void sendVisualEvent('drawnWrong');
           updateMessageById(msg.id,m=>({...m,drawnHidden:true}));
         }}/>;
+        // The details drawer already carries the original complete picture.
+        if (playing && now.source==='question' && (!logView.where || actionStep?.pick) && media?.kind==='visual' &&
+            visual?.kind==='picture' && sameStepIcon(actionStep?.text || now.text,currentGear,visual.url)) return null;
         if (media?.kind==='visual' && visual) return <>
           {visual.kind==='video' && besideVideo(actionStep,currentGear) && focusedItem}
           <VisualCard key={now.id} visual={visual} compact onEvent={type=>{
@@ -4592,36 +4610,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     }
   };
 
-  return (
-    <Suspense fallback={<div className="w-screen h-screen bg-[#0c0d14]" />}>
-      {focus.dialog}
-    <div className={`w-screen h-screen flex overflow-clip ${isDesktop ? 'bg-transparent' : 'bg-[#0c0d14]'}`}>
-      {/* Background CRT scan line ambient glow */}
-      <div className="absolute inset-0 bg-radial from-purple-900/10 via-transparent to-transparent pointer-events-none" />
-
-      {/* The hidden docked panel shows as a book spine on the screen edge (electron/spine.cjs), not as part of this window. */}
-
-      {/* Main App Window Frame */}
-      <div 
-        className={`flex flex-row min-h-0 min-w-0 overflow-clip backdrop-blur-2xl relative transition-all ${getDockClasses(settings.dockPosition)}`}
-        style={{
-          backgroundColor: `rgba(14, 14, 18, ${settings.windowOpacity / 100})`,
-          boxShadow: '0 0 35px var(--accent-glow)'
-        }}
-      >
-        {logColumn('left')}
-        <div className={`flex-1 min-w-0 min-h-0 flex flex-col relative ${chatHidden && dockedLogOpen ? 'hidden' : ''}`}>
-        {/* "Mouse unlocked": the panel opened with the show/hide shortcut (the first 10 times) */}
-        {mouseToast && (
-          <div role="status" aria-live="polite" className="pointer-events-none absolute bottom-48 left-1/2 -translate-x-1/2 z-[80] max-w-[90%] animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <div className="qc-px-frame px-3.5 py-2 rounded-lg bg-[#16101f]/95 border border-[var(--accent-border)] shadow-[0_0_18px_var(--accent-glow)] text-[12.5px] font-semibold text-white text-center">
-              {mouseToast}
-            </div>
-          </div>
-        )}
-
-        {/* Header Bar */}
-        <HeaderBar
+  const panelHeader = (<HeaderBar
           userData={userData}
           tabs={tabs}
           activeTabId={activeTabId}
@@ -4665,11 +4654,46 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
             steps: (logView.now && !logView.now.done ? 1 : 0) + logView.next.filter((st) => !st.done).length,
             watch: !logView.done && (logView.checklist?.length || 0)<=1 && logView.watch && !logView.watch.fromGuide ? logView.watch.text : undefined,
           } : undefined}
-          theme={settings.theme}
+          theme={theme}
           onSync={syncDiagnostics?.triggerSyncNow}
           playthroughs={playthroughMenu}
           runningTabId={spacesOn && spaces ? runningTab?.id : undefined}
-        />
+        />);
+  return (
+    <Suspense fallback={<div className="w-screen h-screen bg-[#0c0d14]" />}>
+      {focus.dialog}
+    <div className={`w-screen h-screen flex overflow-clip ${isDesktop ? 'bg-transparent' : 'bg-[#0c0d14]'}`}>
+      {/* Background CRT scan line ambient glow */}
+      <div className="absolute inset-0 bg-radial from-purple-900/10 via-transparent to-transparent pointer-events-none" />
+
+      {/* The hidden docked panel shows as a book spine on the screen edge (electron/spine.cjs), not as part of this window. */}
+
+      {/* Main App Window Frame */}
+      <div
+        className={`playing-frame flex flex-row min-h-0 min-w-0 overflow-clip backdrop-blur-2xl relative transition-all ${getDockClasses(settings.dockPosition)}`}
+        style={{
+          backgroundColor: `rgba(14, 14, 18, ${settings.windowOpacity / 100})`,
+          boxShadow: '0 0 35px var(--accent-glow)'
+        }}
+      >
+        {playing && <div className={chatHidden ? "hidden" : "contents"}>{panelHeader}</div>}
+        {playing && !chatHidden && activeTab && <Banner key={activeTab.id}
+          name={activeTab.activeSteamGame?.name || activeTab.name}
+          id={Number(activeTab.activeSteamGame?.appId)||0} place={activeTab.place?.name || ''}/>}
+        <div className={playing ? 'playing-columns flex flex-1 min-w-0 min-h-0' : 'contents'}>
+        {logColumn('left')}
+        <div className={`flex-1 min-w-0 min-h-0 flex flex-col relative ${chatHidden && dockedLogOpen ? 'hidden' : ''}`}>
+        {/* "Mouse unlocked": the panel opened with the show/hide shortcut (the first 10 times) */}
+        {mouseToast && (
+          <div role="status" aria-live="polite" className="pointer-events-none absolute bottom-48 left-1/2 -translate-x-1/2 z-[80] max-w-[90%] animate-in fade-in slide-in-from-bottom-2 duration-200">
+            <div className="qc-px-frame px-3.5 py-2 rounded-lg bg-[#16101f]/95 border border-[var(--accent-border)] shadow-[0_0_18px_var(--accent-glow)] text-[12.5px] font-semibold text-white text-center">
+              {mouseToast}
+            </div>
+          </div>
+        )}
+
+        {/* Header Bar */}
+        {!playing && panelHeader}
         {/* With one space per game (flag on): the "Which game is this?" line, or the playthrough when there are several (the name is in the header), the
             detection line only when it has something to do, and the one-time migration notice. */}
         {(spacesOn && spaces ? (
@@ -4862,9 +4886,9 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
               </div>
             ) : (
               <ChatArea
+                logInView={dockedLogOpen || poppedLogOpen}
                 installment={focus.selected} changeInstallment={focus.reset}
                 activeTab={chatTab || activeTab}
-                bannerPlace={activeTab?.place?.name}
                 quota={userData}
                 isGuest={!!user?.isGuest}
                 onSignIn={openSignIn}
@@ -5025,13 +5049,14 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         </div>
         </div>
         {logColumn('right')}
+        </div>
       </div>
 
       {/* Settings Modal */}
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
-        settings={settings}
+        settings={panelSettings}
         onUpdateSettings={(updated) => setSettings(s => ({ ...s, ...updated }))}
         gameName={activeTab ? displayGameName(activeTab.name) : ''}
         soundEnabled={settings.soundEnabled}

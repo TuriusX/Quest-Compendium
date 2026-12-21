@@ -1,3 +1,4 @@
+import { useFolio } from '../Folio';
 import type {LocalPerson} from '../questBrief';
 import { QuestFocus, AreaButton, focusCss } from './QuestFocus';
 import React, { useEffect, useRef, useState } from 'react';
@@ -123,6 +124,7 @@ export function QuestLog(p: QuestLogProps) {
   // Earlier's sessions: the newest open, older ones folded until tapped (by key).
   const [openSession, setOpenSession] = useState<string | null>(null);
   const locale = useLocale();
+  const playing = useFolio();
   const [phoneOpen, setPhoneOpen] = useState(false);
   const phone = ({
     en:['Phone companion','Scan and sign in with the same account to follow your quest on your phone.'],
@@ -374,7 +376,8 @@ export function QuestLog(p: QuestLogProps) {
 
         {v.watch?.before && watchLine}
         {(n || v.done) && <>
-          <QuestFocus locale={locale} people={p.people} goal={n?.goal || v.done?.goal || ''} complete={!!v.done}
+          <QuestFocus locale={locale} playing={playing}
+            item={playing && !areaOpen && !p.media && (!w || v.now?.step?.pick) && p.focusItem} people={p.people} goal={n?.goal || v.done?.goal || ''} complete={!!v.done}
             rows={v.checklist || (n ? [n, ...v.next] : [])}
             selected={p.sel} select={p.onSelect} expanded={routeOpen} expand={open=>setExpandedRoute(open?routeKey:null)}
             toggle={p.onCheck} ask={p.onDraft} context={mine && p.memoryOn}
@@ -415,9 +418,9 @@ export function QuestLog(p: QuestLogProps) {
           <strong className="block text-sm text-white">{t('tracker.logInvite')}</strong>
           <span className="block mt-1 text-[13px] text-zinc-300">{t('tracker.logInviteSub')} ↗</span>
         </button>}
-        {!areaOpen && (p.media || ((!w || v.now?.step?.pick) && p.focusItem))}
+        {!areaOpen && (p.media || (!playing && (!w || v.now?.step?.pick) && p.focusItem))}
         {!w && (p.facts || v.here || v.more.length > 0 || v.watch?.fromGuide) &&
-          <AreaButton locale={locale} place={place?.name} open={areaOpen} toggle={()=>setAreaKey(areaOpen?'':routeKey)}/>}
+          <AreaButton playing={playing} locale={locale} place={place?.name} open={areaOpen} toggle={()=>setAreaKey(areaOpen?'':routeKey)}/>}
         {/* The place is known but not what the player is doing: what's here, from the guide, and no Now. */}
         {areaOpen && v.here && !n && (
           <div data-qc-log-here="">

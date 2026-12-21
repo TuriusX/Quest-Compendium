@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8">
 <title>Quest Compendium answer</title>
-<!-- The app's own faces (as the panel loads them); without the network, the system face stands in. -->
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Silkscreen&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<!-- Reuse the local Playing fonts. The overlay can launch with no network. -->
 <style>
+  @font-face {font-family:QCInter;src:url('../src/companion/inter.woff2');font-weight:100 900;font-display:swap}
+  @font-face {font-family:QCLora;src:url('../src/companion/lora.woff2');font-weight:400 700;font-display:swap}
   /* Pop-up answers over the game (answerCard.cjs; owner, Nov 17-18 2026, docs "Pop-up answers"). Never focused; the
      mouse only reaches it over the card. Sizes are for a 1080p screen at Medium (--s scales Small / Large). */
-  :root { --accent: #a87ffb; --s: 1; --ink: #ece9f4; --muted: #a49db8; --amber: #f3b64c; --good: #6fd39a; --box: 66px; --d: 40px; --pad: 13px; --ci: 24px; }
+  :root { --accent: #efd097; --s: 1; --ink: #f9f6ed; --muted: #b5bdc0; --amber: #f4cb87; --good: #9fe1c3; --box: 66px; --d: 40px; --pad: 13px; --ci: 24px; }
   html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; user-select: none;
-               font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; color: var(--ink); }
+               font-family: QCInter, 'Segoe UI', system-ui, sans-serif; color: var(--ink); }
   .card { position: absolute; top: 0; width: 100%; box-sizing: border-box; border-radius: calc(16px * var(--s));
-          background: rgba(13, 12, 20, .94); border: calc(2px * var(--s)) solid var(--accent); box-shadow: 0 10px 34px rgba(0, 0, 0, .6);
+          background: rgba(16, 20, 23, .95); border: calc(2px * var(--s)) solid var(--accent); box-shadow: 0 10px 34px rgba(0, 0, 0, .6);
           overflow: hidden; opacity: 0; transform: translateY(-8px); transition: opacity .22s, transform .22s; }
   body.bottom .card { top: auto; bottom: 0; transform: translateY(8px); }
   body.on .card { opacity: 1; transform: none; }
   .in { padding: calc(18px * var(--s)) calc(20px * var(--s)) calc(14px * var(--s)); display: flex; flex-direction: column; gap: calc(10px * var(--s)); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: calc(26px * var(--s)); }
-  .place { font: calc(12px * var(--s)) 'Silkscreen', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  .place { font: calc(12px * var(--s)) QCInter, 'Segoe UI', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chip { font-weight: 700; font-size: calc(12px * var(--s)); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 999px; padding: 1px calc(9px * var(--s)); flex: none; }
   .btns { display: none; gap: calc(6px * var(--s)); flex: none; }
@@ -111,16 +112,16 @@
   /* Immersive mode (owner, Nov 20 2026, idea #8): a storybook card. The narrator's words in a book face between gold
      quotes, the title as a chapter heading, a warm candle-lit glow in the theme colour; facts and warnings unchanged. */
   body.immersive .card { --gold: #d8b36a; border-color: color-mix(in srgb, var(--accent) 55%, var(--gold));
-    background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 60%), rgba(16, 13, 20, .95);
+    background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 60%), rgba(18, 24, 27, .96);
     box-shadow: 0 10px 34px rgba(0, 0, 0, .6), inset 0 0 0 1px color-mix(in srgb, var(--gold) 14%, transparent), 0 0 calc(26px * var(--s)) color-mix(in srgb, var(--gold) 16%, transparent); }
-  body.immersive .t { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: calc(24px * var(--s)); letter-spacing: .005em; }
-  body.immersive .sum { position: relative; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 500;
+  body.immersive .t { font-family: QCLora, Georgia, serif; font-weight: 700; font-size: calc(24px * var(--s)); letter-spacing: .005em; }
+  body.immersive .sum { position: relative; font-family: QCLora, Georgia, serif; font-style: italic; font-weight: 500;
     font-size: calc(24px * var(--s)); line-height: 1.32; color: #f4ecdc; padding: 0 calc(14px * var(--s)); }
   body.immersive .sum::before, body.immersive .sum::after { position: absolute; font-style: normal; font-weight: 700; font-size: calc(34px * var(--s)); line-height: 1; color: var(--gold); opacity: .85; }
   body.immersive .sum::before { content: '\201C'; left: calc(-4px * var(--s)); top: calc(-2px * var(--s)); }
   body.immersive .sum::after { content: '\201D'; right: calc(-2px * var(--s)); bottom: calc(-14px * var(--s)); }
-  body.immersive .steps li { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: calc(17px * var(--s)); }
-  body.immersive .body { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: calc(18px * var(--s)); line-height: 1.4; color: #f4ecdc; }
+  body.immersive .steps li { font-family: QCLora, Georgia, serif; font-weight: 600; font-size: calc(17px * var(--s)); }
+  body.immersive .body { font-family: QCLora, Georgia, serif; font-weight: 500; font-size: calc(18px * var(--s)); line-height: 1.4; color: #f4ecdc; }
   body.immersive .steps .n { background: var(--gold); font-family: 'Cormorant Garamond', Georgia, serif; }
   body.immersive .chip { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 50%, transparent); }
   /* The orb's how-to-ask line (no answer yet). */
@@ -279,8 +280,8 @@
 
   /* Reader. Only the text scrolls; the controls and optional visual stay accessible. */
   body.answer:not(.caption) .card {
-    --tint: var(--accent); border-width: 1px; border-color: color-mix(in srgb,var(--tint) 45%,#292737);
-    background: radial-gradient(ellipse 95% 240px at 0 0, color-mix(in srgb,var(--tint) 10%,transparent),transparent), rgba(17,16,26,.985);
+    --tint: var(--accent); border-width: 1px; border-color: color-mix(in srgb,var(--tint) 43%,#323e42);
+    background: radial-gradient(ellipse 95% 240px at 0 0, color-mix(in srgb,var(--tint) 10%,transparent),transparent), rgba(20,27,30,.985);
   }
   body.immersive.answer:not(.caption) .card { --tint:#ebc889; }
   body.fight.answer:not(.caption) .card { border-color:#ff7a7a; }
@@ -299,9 +300,9 @@
   body.answer:not(.caption) .q {display:none}
   body.answer:not(.caption) .steps:empty {display:none}
   body.answer:not(.caption) .body {
-    font:400 calc(15px * var(--s))/1.52 'Segoe UI',sans-serif;color:#e2dfea;white-space:normal;
+    font:400 calc(15px * var(--s))/1.52 QCInter,'Segoe UI',sans-serif;color:#e3eaec;white-space:normal;
     overflow-y:auto;overscroll-behavior:contain;min-height:0;overflow-wrap:anywhere;scrollbar-width:thin;
-    scrollbar-color:#615974 transparent;padding-right:calc(6px * var(--s));overflow-anchor:none;
+    scrollbar-color:#526064 transparent;padding-right:calc(6px * var(--s));overflow-anchor:none;
   }
   .body p {margin:0 0 .63em}
   .body p:last-child {margin-bottom:0}
@@ -350,6 +351,10 @@
   body.answer.tight .foot {padding-top:5px}
   body.answer.tight #media.viewing .frame,body.answer.tight #wideImg {max-height:calc(var(--room)*.34)}
 
+  body.answer .t { font-family: QCLora, Georgia, serif; letter-spacing: -.02em; }
+  .place {color:var(--accent);font-weight:620}
+  #menu {background:#1a2125}
+  body.talklisten #orbCss {background:radial-gradient(circle at 35% 30%,#f6fffa,#60dbac 42%,#187b61);filter:drop-shadow(0 0 8px #6ee7b7)}
 </style>
 </head>
 <body>

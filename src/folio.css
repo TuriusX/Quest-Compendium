@@ -1,7 +1,7 @@
 .folio-wordmark{display:none}
 html[data-design=new] {
- --paper:#141420;--edge:#ffffff19;--gold:#ffdb9a;--lav:color-mix(in srgb,var(--accent-color) 64%,white);
- --title:Literata,Georgia,serif;
+ --paper:#12181b;--edge:#ffffff1c;--gold:#efd097;--lav:color-mix(in srgb,var(--accent-color) 82%,white);
+ --title:QCLora,Georgia,serif;
  & .folio-auth{background:radial-gradient(ellipse at 52% 28%,#392844 0,#181726 44%,#100f1a 90%);overflow:auto;align-items:safe center}
  & .folio-auth>div{border:1px solid #655175;background:linear-gradient(180deg,transparent 0,#17162391 90px,#171623 176px),url('../src/pixel-scene.png') center 9%/100% auto no-repeat,#171623;box-shadow:0 18px 66px #0006;border-radius:22px;padding:108px 28px 28px;flex-shrink:0}
  & .folio-auth>div>button.absolute{background:#13121dcc;color:white}

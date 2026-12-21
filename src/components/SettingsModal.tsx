@@ -334,7 +334,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     { id: 'amber', name: 'Bonfire Amber', color: '#ffb84d', desc: 'Warm checkpoint glow' },
     { id: 'luigi', name: 'Player Two Green', color: '#55D731', desc: 'Ghost-hunting green' },
     { id: 'masterchief', name: 'Spartan Olive', color: '#6A7D51', desc: 'Tactical armor glow' },
-    { id: 'gold', name: 'Relic Gold', color: '#ffd700', desc: 'Treasure-room shine' },
+    { id: 'gold', name: 'Relic Gold', color: document.documentElement.dataset.design==='new' ? '#efd097' : '#ffd700', desc: 'Treasure-room shine' },
     { id: 'pink', name: 'Arcade Pink', color: '#ff69b4', desc: 'Fighting-game energy' },
     { id: 'silver', name: 'Silver Blade', color: '#c0c0c0', desc: 'Monster-slayer steel' },
   ];
@@ -375,7 +375,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-4xl bg-[#0c0d14] border border-white/15 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_var(--accent-glow)] overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="playing-settings w-full max-w-4xl bg-[#0c0d14] border border-white/15 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_var(--accent-glow)] overflow-hidden flex flex-col max-h-[90vh]">
         
         {/* Header */}
         <div className="p-4 border-b border-white/[0.08] flex items-center justify-between bg-black/40">
@@ -723,7 +723,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           key={t.id}
                           onClick={() => {
                             playBlipSound(soundEnabled);
-                            onUpdateSettings({ theme: t.id });
+                            onUpdateSettings({ theme: t.id, themePicked:true });
                           }}
                           aria-pressed={isSelected}
                           aria-label={tr(`set.theme.${t.id}`)}
