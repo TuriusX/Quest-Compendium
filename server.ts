@@ -4150,11 +4150,15 @@ percentages:
   if (pending.size) slow.push(`still loading: ${[...pending].join(', ')}`);
   console.log(`[warm] ${warm} in ${Date.now() - t0} ms${slow.length ? ` (slow: ${slow.join(', ')})` : ''}`);
 
-  logLostErrors(); // from here on (an error while starting still stops the start)
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[DEPLOYMENT] Quest Compendium Server v1.1.0 running on http://localhost:${PORT}`);
     warmGameSearch(); // the guide list, so the first game searches can mark games with a guide
   });
 }
 
-startServer();
+// A background read that fails, also while starting, is logged; only a start that itself fails stops the server.
+logLostErrors();
+startServer().catch((e) => {
+  console.error('[start] failed:', e);
+  process.exit(1);
+});

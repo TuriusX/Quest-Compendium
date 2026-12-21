@@ -57,5 +57,8 @@ try {
 const src = readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
 assert.ok(src.indexOf('answerRouteErrors(app)') > 0 && src.indexOf('answerRouteErrors(app)') < src.search(/\bapp\.(use|get|post)\(/));
 assert.match(src, /\.claim\(req\.body\)\s*\.catch\(/);
+// The net is there before anything starts reading (a failed read while starting stopped a new server), and a start that
+// itself fails still ends it.
+assert.match(src, /\nlogLostErrors\(\);\s*startServer\(\)\.catch\(/);
 console.log('PASS route errors: answered, logged, and the server keeps going');
 process.exit(0);
