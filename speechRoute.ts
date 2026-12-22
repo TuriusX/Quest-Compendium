@@ -1,6 +1,7 @@
 import type { Express, RequestHandler } from 'express';
 import { clientIp } from './guestGuard';
 import type { Narrator } from './narrator';
+import type { Reservation, SpeechBudget } from './speechBudget';
 import { dayCounter, speechText } from './speechLimits';
 import { spokenAnswer, speechChunks } from './src/utils/spokenAnswer';
 import { ttsPcm, pcmToWav } from './ttsAudio';
@@ -13,10 +14,12 @@ export interface SpeechDeps {
   gameNarrator: (game: string, mayMake?: () => boolean) => Promise<Narrator | null>;
   faceProfileFor: (id: unknown) => Promise<Narrator | null>;
   getGeminiClient: () => { models: { generateContent: (request: any) => Promise<any> } };
+  /** What an account may still have read aloud today (speechBudget.ts). */
+  budget: SpeechBudget;
 }
 
 /** /api/tts: an answer read aloud by one of Gemini's voices. */
-export function registerSpeech(app: Express, { optionalAuth, BETA_ALL_ACCESS, getFirestoreDocREST, gameNarrator, faceProfileFor, getGeminiClient }: SpeechDeps) {
+export function registerSpeech(app: Express, { optionalAuth, BETA_ALL_ACCESS, getFirestoreDocREST, gameNarrator, faceProfileFor, getGeminiClient, budget }: SpeechDeps) {
   const TTS_VOICE_MAP: Record<string, string> = {
     'puck': 'Puck',
     'charon': 'Charon',
@@ -56,7 +59,7 @@ export function registerSpeech(app: Express, { optionalAuth, BETA_ALL_ACCESS, ge
 
   app.post('/api/tts', optionalAuth, async (req, res) => {
     try {
-      // The text's kind, length and daily amount are checked before this (guestGuard.ts, speechLimits.ts).
+      // The text's kind and length, and what guests and callers without an account may have, are checked before this (guestGuard.ts).
       const speech = speechText(req.body);
       if ('error' in speech) return res.status(speech.status).json({ error: speech.error });
       const { text } = speech;
@@ -111,6 +114,17 @@ export function registerSpeech(app: Express, { optionalAuth, BETA_ALL_ACCESS, ge
         return res.json({ ...cached, cached: true });
       }
 
+      // From here on it costs money. The account's amount for the day is taken first, once per request, and only for sound
+      // that has to be made: a refused request and a replay from the cache above take nothing.
+      const account = res.locals.speechAccount || (req as any).user?.uid;
+      const taken: Reservation | null = account ? await budget.reserve(String(account), cleanText.length) : null;
+      if (taken && 'why' in taken) {
+        return taken.why === 'spent'
+          ? res.status(429).json({ error: 'TTS Rate limit exceeded. Using local fallback.' })
+          : res.status(503).json({ error: 'TTS is unavailable right now. Using local fallback.' });
+      }
+      let paid = false;
+
       // 1. Primary Engine: Gemini 3.1 Flash TTS Studio Model (Included with Gemini API Key)
       try {
         const ai = getGeminiClient();
@@ -144,6 +158,7 @@ export function registerSpeech(app: Express, { optionalAuth, BETA_ALL_ACCESS, ge
               ttsModel = TTS_FALLBACK_MODEL;
               ttsResult = await speak(ttsModel);
             }
+            paid = true;
             logUsage('narration', ttsModel, ttsResult);
             const inlinePart = ttsResult.candidates?.[0]?.content?.parts?.[0];
             const b64Data = inlinePart?.inlineData?.data;
@@ -251,6 +266,8 @@ export function registerSpeech(app: Express, { optionalAuth, BETA_ALL_ACCESS, ge
         }
       } catch (geminiTtsErr: any) {
         console.warn('Gemini Studio TTS encounter:', geminiTtsErr?.message);
+      } finally {
+        if (taken && 'giveBack' in taken && !paid) await taken.giveBack(); // the voice made nothing: the device's own reads this one
       }
 
       // (No OpenAI voice since Nov 24 2026: the app falls back to the computer's own voice.)

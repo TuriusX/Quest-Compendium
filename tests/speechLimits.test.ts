@@ -51,15 +51,18 @@ const longest = sentence.repeat(150).slice(0, SPEECH_MAX_CHARS); // twice the lo
 }
 // What a guest is counted for is what is made: never more pieces than counted (the first one is short).
 for (const text of [answer, longest, 'Yes.', sentence]) assert.ok(speechChunks(spokenAnswer(text)).length <= Math.ceil(text.length / 600) * 1.4 + 1);
-// An account: far more than anyone listens to, and a stop for a script; other accounts aren't touched.
+// An account has requests a minute here (its amount a day: tests/speechBudget.test.ts); other accounts aren't touched.
 {
-  const s = await serve();
+  const s = await serve({ ttsAccountPerMin: 5 });
   let n = 0;
   while (await s.say({ text: longest }, 'ok-u1') === 200) n++;
-  assert.equal(n, Math.floor(SPEECH_ACCOUNT_CHARS / SPEECH_MAX_CHARS));
+  assert.equal(n, 5);
   assert.equal(await s.say({ text: longest }, 'ok-u2'), 200);
+  day += 60_000;
+  assert.equal(await s.say({ text: longest }, 'ok-u1'), 200);
   s.close();
 }
+assert.ok(SPEECH_ACCOUNT_CHARS >= 12 * SPEECH_MAX_CHARS); // far more than anyone listens to
 {
   const c = dayCounter(2, 3, () => day);
   assert.deepEqual([c.take('a'), c.take('a'), c.take('a'), c.take('b'), c.take('b')], [true, true, false, true, false]);

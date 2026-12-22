@@ -8,6 +8,8 @@
 export const SPEECH_MAX_CHARS = 12_000;
 /** A signed-in account's day. (Guests and callers without an account have the smaller limits of guestGuard.ts.) */
 export const SPEECH_ACCOUNT_CHARS = 150_000;
+/** And its requests a minute: a spoken reply asks once per sentence. */
+export const SPEECH_ACCOUNT_PER_MIN = 240;
 
 /** The request's text, or why it's refused. */
 export function speechText(body: any): { text: string } | { status: number; error: string } {

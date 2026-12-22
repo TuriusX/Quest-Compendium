@@ -2,6 +2,7 @@ import {flights} from './answerFlights';
 import {prepareQuestion, scopeOf, labelsOf, collectionPrompt} from './askScope';
 import {answerRouteErrors, logLostErrors} from './safeRoutes';
 import { registerSpeech } from './speechRoute';
+import { speechBudget } from './speechBudget';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -461,7 +462,7 @@ async function startServer() {
   };
 
   // --- Guest abuse guard (must be registered BEFORE the /api/chat and /api/tts routes) ---
-  registerGuestGuard(app, {
+  const guard = registerGuestGuard(app, {
     verifyIdToken: async (token: string) => {
       try { return (await getAuth().verifyIdToken(token)).uid; } catch { return false; }
     },
@@ -3705,7 +3706,7 @@ percentages:
     return { text: cleaned || text, points, nearby };
   }
 
-  registerSpeech(app, { optionalAuth, BETA_ALL_ACCESS, getFirestoreDocREST, gameNarrator, faceProfileFor, getGeminiClient });
+  registerSpeech(app, { optionalAuth, BETA_ALL_ACCESS, getFirestoreDocREST, gameNarrator, faceProfileFor, getGeminiClient, budget: speechBudget(guard.limits.ttsAccountChars) });
 
   // --- Public Privacy Policy Endpoint (for Microsoft Store & Web verification) ---
   app.get(['/privacy', '/privacy-policy'], (req, res) => {

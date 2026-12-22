@@ -11,20 +11,22 @@
  *   - the same three for TTS from guests or anonymous callers, weighted by text length
  *   - a cap on distinct guest IDs per IP per day, and a rate limit on guest /api/user/status calls
  *     (the server creates a memory entry per guest ID it sees; without this a script could exhaust memory and crash it)
- * Signed-in users are never affected in chat (their tokens are verified with Firebase and skipped); their read-aloud
- * has a large daily amount per account, and every caller's text must be text of a sensible length (speechLimits.ts).
+ * Signed-in users are never affected in chat (their tokens are verified with Firebase and skipped). For read-aloud they
+ * have a number of requests a minute here, and a large amount a day that all the server's instances share
+ * (speechBudget.ts); every caller's text must be text of a sensible length (speechLimits.ts).
  *
  * Existing per-guest quotas in server.ts stay as they are; this sits in front of them.
- * State is in memory (same as the existing guest quotas): it resets on restart and is per Cloud Run instance.
+ * State here is in memory (same as the existing guest quotas): it resets on restart and is per Cloud Run instance.
  * For a hard, restart-proof ceiling set Cloud Run --max-instances=1 (fine at this scale) or move counters to Firestore.
  *
  * Tunable via environment variables (defaults in DEFAULTS below):
  *   GUEST_CHAT_PER_IP_DAILY, GUEST_CHAT_GLOBAL_DAILY, GUEST_CHAT_PER_IP_PER_MIN,
  *   GUEST_TTS_PER_IP_DAILY,  GUEST_TTS_GLOBAL_DAILY,  GUEST_TTS_PER_IP_PER_MIN, TTS_ACCOUNT_CHARS_DAILY,
+ *   TTS_ACCOUNT_PER_MIN,
  *   GUEST_IDS_PER_IP_DAILY, GUEST_STATUS_PER_IP_PER_MIN, GUEST_PROXY_HOPS, GUEST_MAX_TRACKED_IPS
  */
 import type { Express, NextFunction, Request, Response } from 'express';
-import { dayCounter, speechText, SPEECH_ACCOUNT_CHARS } from './speechLimits';
+import { speechText, SPEECH_ACCOUNT_CHARS, SPEECH_ACCOUNT_PER_MIN } from './speechLimits';
 
 export interface GuestGuardLimits {
   chatPerIpDaily: number;
@@ -33,8 +35,10 @@ export interface GuestGuardLimits {
   ttsPerIpDaily: number;
   ttsGlobalDaily: number;
   ttsPerIpPerMin: number;
-  /** Characters read aloud per signed-in account a day. */
+  /** Characters of new speech per signed-in account a day (counted in speechBudget.ts, not here). */
   ttsAccountChars: number;
+  /** Read-aloud requests per signed-in account a minute, whatever comes of them. */
+  ttsAccountPerMin: number;
   /** How many reverse-proxy hops append to X-Forwarded-For (Cloud Run's front end = 1). */
   proxyHops: number;
   maxTrackedIps: number;
@@ -53,6 +57,7 @@ export const DEFAULTS: GuestGuardLimits = {
   ttsGlobalDaily: 1000,
   ttsPerIpPerMin: 20,
   ttsAccountChars: SPEECH_ACCOUNT_CHARS,
+  ttsAccountPerMin: SPEECH_ACCOUNT_PER_MIN,
   proxyHops: 1,
   maxTrackedIps: 50_000,
   guestIdsPerIpDaily: 20,
@@ -85,6 +90,7 @@ export function loadLimits(env: Record<string, string | undefined>, overrides: P
     ttsGlobalDaily: envNum(env.GUEST_TTS_GLOBAL_DAILY, DEFAULTS.ttsGlobalDaily),
     ttsPerIpPerMin: envNum(env.GUEST_TTS_PER_IP_PER_MIN, DEFAULTS.ttsPerIpPerMin),
     ttsAccountChars: envNum(env.TTS_ACCOUNT_CHARS_DAILY, DEFAULTS.ttsAccountChars),
+    ttsAccountPerMin: envNum(env.TTS_ACCOUNT_PER_MIN, DEFAULTS.ttsAccountPerMin),
     proxyHops: envNum(env.GUEST_PROXY_HOPS, DEFAULTS.proxyHops),
     maxTrackedIps: envNum(env.GUEST_MAX_TRACKED_IPS, DEFAULTS.maxTrackedIps),
     guestIdsPerIpDaily: envNum(env.GUEST_IDS_PER_IP_DAILY, DEFAULTS.guestIdsPerIpDaily),
@@ -121,6 +127,7 @@ export function registerGuestGuard(app: Express, deps: GuestGuardDeps): { limits
   type Bucket = typeof chat;
   const sessions = new Map<string, { day: string; ids: Set<string> }>();
   const statusBurst = new Map<string, Window>();
+  const speechBurst = new Map<string, Window>();
 
   function purge() {
     const d = today();
@@ -130,7 +137,7 @@ export function registerGuestGuard(app: Express, deps: GuestGuardDeps): { limits
       for (const [k, v] of b.burst) if (t >= v.reset) b.burst.delete(k);
     }
     for (const [k, v] of sessions) if (v.day !== d) sessions.delete(k);
-    for (const [k, v] of statusBurst) if (t >= v.reset) statusBurst.delete(k);
+    for (const b of [statusBurst, speechBurst]) for (const [k, v] of b) if (t >= v.reset) b.delete(k);
   }
   setInterval(purge, 60_000).unref();
 
@@ -230,9 +237,8 @@ export function registerGuestGuard(app: Express, deps: GuestGuardDeps): { limits
     return next();
   });
 
-  // ---- /api/tts: the text's length for everyone, then an amount a day: per account, or per network and in all for
-  // guests and callers without an account ------------------------------------------------------------------------
-  const accountSpeech = dayCounter(limits.ttsAccountChars, Infinity, now);
+  // ---- /api/tts: the text's length for everyone, then: guests and callers without an account have an amount a day, per
+  // network and in all; an account has requests a minute (its amount a day is counted where the speech is made) ----
   app.use('/api/tts', async (req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'POST') return next();
     const speech = speechText(req.body);
@@ -246,9 +252,18 @@ export function registerGuestGuard(app: Express, deps: GuestGuardDeps): { limits
     } catch {
       /* treat as anonymous */
     }
+    if (account) {
+      const uid = String(account), t = now();
+      let w = speechBurst.get(uid);
+      if (!w || t >= w.reset) w = { n: 0, reset: t + 60_000 };
+      if (w.n >= limits.ttsAccountPerMin) return res.status(429).json({ error: 'TTS Rate limit exceeded. Using local fallback.' });
+      w.n += 1;
+      speechBurst.set(uid, w);
+      res.locals.speechAccount = uid;
+      return next();
+    }
     const units = Math.max(1, Math.ceil(len / TTS_CHARS_PER_UNIT)); // long texts cost several Gemini calls
-    const ok = account ? accountSpeech.take(String(account), len)
-      : !take(tts, clientIp(req, limits.proxyHops), units, limits.ttsPerIpDaily, limits.ttsGlobalDaily, limits.ttsPerIpPerMin);
+    const ok = !take(tts, clientIp(req, limits.proxyHops), units, limits.ttsPerIpDaily, limits.ttsGlobalDaily, limits.ttsPerIpPerMin);
     if (ok) return next();
     // Same shape the existing TTS route uses when Gemini is rate-limited; the client falls back to local speech.
     return res.status(429).json({ error: 'TTS Rate limit exceeded. Using local fallback.' });
