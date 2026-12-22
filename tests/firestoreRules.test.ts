@@ -16,6 +16,12 @@ assert.match(users, /allow delete: if false;/);
 assert.equal((users.match(/allow /g) || []).length, 4, 'one rule each for read, create, update and delete');
 assert.doesNotMatch(rules, /hasAny/, 'a list of what is NOT allowed misses the next server field');
 
+// The file is what's live (owner, Dec 21 2026): the experimental game spaces aren't open there, and publishing this must
+// not open them. Nor the server's own counts: only what's named here is open at all.
+const opened = [...rules.matchAll(/match (\/[^\s{]*(?:\{[^}]*\}[^\s{]*)*) \{/g)].map((m) => m[1]);
+assert.deepEqual(opened, ['/databases/{database}/documents', '/{document=**}', '/users/{userId}', '/playthrough/{game}', '/config/{document=**}', '/feedback/{feedbackId}']);
+assert.match(rules, /match \/\{document=\*\*\} \{\s*allow read, write: if false;/); // everything else
+
 // What the apps write to the record: a field missing from the rules would stop sync for everyone.
 let writes = 0;
 for (const file of ['src/hooks/useCloudSync.ts', 'src/web/webCloud.ts', 'src/companion/bridge.ts']) {

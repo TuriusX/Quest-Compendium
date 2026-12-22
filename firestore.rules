@@ -42,14 +42,9 @@ service cloud.firestore {
         allow create, update: if isOwner(userId) && request.resource.data.entries is list && request.resource.data.entries.size() <= 40;
       }
 
-      // One space per game (games-not-tabs, behind the app's flag): a document per game (and _meta, the migration's
-      // map) and one per playthrough of it: the player's own.
-      match /games/{gameId} {
-        allow read, write: if isOwner(userId);
-        match /playthroughs/{ptId} {
-          allow read, write: if isOwner(userId);
-        }
-      }
+      // One space per game (users/{uid}/games, behind the app's flag, which is off) is NOT open: this file is what's
+      // live, and the live rules never had it (owner, Dec 21 2026). Opening it is a decision of its own, for when that
+      // feature ships; the rules written for it are in commit ad4b0b0e2.
     }
 
     // App configuration (client update checks, desktop version info): public read, no client writes

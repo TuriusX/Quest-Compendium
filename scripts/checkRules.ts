@@ -30,6 +30,13 @@ const cases: Case[] = [
   { name: 'start a record with a grant', allow: false, method: 'create', before: null, after: { settings: {}, premiumGrant: true } },
   { name: 'start a record as Premium', allow: false, method: 'create', before: null, after: { settings: {}, isPremium: true } },
   { name: 'delete my record (it would reset the counts)', allow: false, method: 'delete', before: has },
+  { name: 'read my playthrough notes', allow: true, method: 'get', before: { entries: [] }, path: 'users/me/playthrough/g' },
+  // Not open: the experimental game spaces (as in the live rules), and the server's own counts.
+  { name: 'read a game space', allow: false, method: 'get', before: { a: 1 }, path: 'users/me/games/g' },
+  { name: 'write a game space', allow: false, method: 'create', before: null, after: { a: 1 }, path: 'users/me/games/g' },
+  { name: 'write a playthrough of one', allow: false, method: 'create', before: null, after: { a: 1 }, path: 'users/me/games/g/playthroughs/p' },
+  { name: 'read my speech count', allow: false, method: 'get', before: { chars: 9 }, path: 'speechDays/2026-12-21/accounts/me' },
+  { name: 'clear my speech count', allow: false, method: 'update', before: { chars: 9 }, after: { chars: 0 }, path: 'speechDays/2026-12-21/accounts/me' },
 ];
 const testCases = cases.map((c) => {
   const path = `/databases/(default)/documents/${c.path || 'users/me'}`;
