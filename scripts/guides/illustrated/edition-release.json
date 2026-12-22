@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "3067d56e5c48ae273bd0f4992a4ddf6e478f4929",
+  "commit": "07dce15c4a631cf424c74b52b403f01701dbccb5",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "a36a97305fa347db28af62caa0b50443bc8da7d559ccd3c1fe2907ced00d81dc",
+  "catalog": "55db852e5cbdd75c30d588060fe9cec0dafcc14349271eb8d1b8885c9a4ff5b7",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -205,6 +205,18 @@
     "assets/act1/lower-city/hero.webp": "a29e1e81eafc8c90c8c5c6cdd807cbfe8cd1b6e855f66c44d052452ca984f5fa",
     "assets/act1/lower-city/1.webp": "2f8961efb35b001198eeb51df4894f5d6125aa8b219544abcfc98e119f31da7a",
     "assets/act1/lower-city/2.webp": "fafea4b1c75fbe1d3ac3f2b46da513e08374b9f44e5dbc5d4e6403dd3212a02c",
-    "assets/act1/lower-city/3.webp": "e35b44ad6de5b4ca1a87382a8c470a4eb5ca5c898e6c269c885c96705d641463"
+    "assets/act1/lower-city/3.webp": "e35b44ad6de5b4ca1a87382a8c470a4eb5ca5c898e6c269c885c96705d641463",
+    "assets/act1/bloomridge-park/hero.webp": "7d02edc3a91ef41f901735a60358975dfe96d2cb9e7e13fbee543d6cd6a97ad5",
+    "assets/act1/bloomridge-park/1.webp": "51e44a6c23f7024bf4de9444bab141f78a82990ca3b57f042e220f91b2e3511c",
+    "assets/act1/bloomridge-park/2.webp": "8176e32b5fb3f4a4116ab37659e38a106debe0bc058c20e52c5bb7eedb0c7ead",
+    "assets/act1/bloomridge-park/3.webp": "2092c1b3e3292c6a166f94406e7f68be2668eb9ab2815b1d8f7dcc5135db7e7c",
+    "assets/act1/counting-house/hero.webp": "9fb5851016c869f63e7a2d61d4ae7955684f2daeae36f9cacaece08424184b7c",
+    "assets/act1/counting-house/1.webp": "bf2c170be56277544a7663235c7c3ddceda6bc6bf4cfca18c4474d46efef09f6",
+    "assets/act1/counting-house/2.webp": "fde70790e81910ae0d9bae1b9f83ad0b681f530f759affec0237ccd23aa8a63c",
+    "assets/act1/counting-house/3.webp": "3c3a529f839b843f710776f6861d834d2c3051c776ea845ce2116dc2c7738ad3",
+    "assets/act1/sorcerous-sundries/hero.webp": "d65c794afe0f64e30642b5754d143e3f00a79bfebd69982ddd628e17d54f2680",
+    "assets/act1/sorcerous-sundries/1.webp": "be44aa7481a762cf49b4260e1e9243cb4b4d1b1d99e24cb4da59133757948776",
+    "assets/act1/sorcerous-sundries/2.webp": "727895c597b796217402f04855a747973b84cb7c60e3b0a9f8550b917ac9505e",
+    "assets/act1/sorcerous-sundries/3.webp": "a51565f5d5054b2dcf4ac2fe88f0777b3a828150b6694e82fae820f09b293597"
   }
 }
