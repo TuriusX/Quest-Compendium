@@ -138,6 +138,22 @@ export function writeTombstones(t: Tombstones, uid?: string | null): void {
   } catch { /* storage unavailable */ }
 }
 
+/** Both records in one: the newest time of each. */
+export function newestOf(a: Tombstones, b: Tombstones): Tombstones {
+  const out: Tombstones = { ...a };
+  for (const [id, ts] of Object.entries(b)) out[id] = Math.max(out[id] || 0, ts);
+  return out;
+}
+/** What a sync brought, added to this device's record. (Not written over it: something can be deleted while it ran.) */
+export const addTombstones = (t: Tombstones, uid?: string | null): void => writeTombstones(newestOf(readTombstones(uid), t), uid);
+
+/** Sent when something was deleted here: it's uploaded even when nothing else changed (useCloudSync). */
+export const DELETIONS_EVENT = 'quest_deletions_changed';
+const recordDeleted = (ids: string[], now: number, uid?: string | null): void => {
+  writeTombstones(withDeleted(readTombstones(uid), ids, now), uid);
+  try { window.dispatchEvent(new Event(DELETIONS_EVENT)); } catch { /* not in a window */ }
+};
+
 /** The record with these ids (tabs or messages) deleted now. */
 export function withDeleted(t: Tombstones, ids: string[], now: number = Date.now()): Tombstones {
   return capTombstones({ ...t, ...Object.fromEntries(ids.map((id) => [id, now])) });
@@ -145,15 +161,40 @@ export function withDeleted(t: Tombstones, ids: string[], now: number = Date.now
 
 /** Call when the user deletes a tab. */
 export function recordTombstone(tabId: string, now: number = Date.now(), uid?: string | null): void {
-  writeTombstones(withDeleted(readTombstones(uid), [tabId], now), uid);
+  recordDeleted([tabId], now, uid);
 }
 
-// Messages taken out of a conversation while Undo still shows (App.tsx deleteQa): not recorded as deleted yet, but a sync
-// in those seconds must not put them back from the other copy.
-const undoable = new Set<string>();
-export const holdDeletes = (ids: string[]): void => ids.forEach((id) => undoable.add(id));
-export const releaseDeletes = (ids: string[]): void => ids.forEach((id) => undoable.delete(id));
-export const heldDeletes = (): string[] => [...undoable];
+/** How long a deleted answer can be undone. */
+export const UNDO_MS = 8000;
+// Messages taken out of a conversation while Undo still shows (utils/undoDelete.ts): not recorded as deleted yet, but a
+// sync in those seconds must not put them back from the other copy. Per account, each with the time it was taken out, and
+// kept in the browser's storage too: an app closed in those seconds finishes the delete at the next start.
+const undoable = new Map<string, Tombstones>();
+const heldKey = (uid: string) => `quest_held_deletes_${uid}`;
+function readHeld(uid?: string | null): Tombstones {
+  let saved: Tombstones = {};
+  try { if (uid) saved = cleanTombstones(JSON.parse(localStorage.getItem(heldKey(uid)) || '{}')); } catch { /* storage unavailable */ }
+  return { ...saved, ...undoable.get(uid || '') };
+}
+function writeHeld(held: Tombstones, uid?: string | null): void {
+  undoable.set(uid || '', held);
+  try {
+    if (!uid) return; // a guest's games aren't synced
+    if (Object.keys(held).length) localStorage.setItem(heldKey(uid), JSON.stringify(held));
+    else localStorage.removeItem(heldKey(uid));
+  } catch { /* storage unavailable */ }
+}
+export const holdDeletes = (ids: string[], uid?: string | null, now: number = Date.now()): void => writeHeld({ ...readHeld(uid), ...Object.fromEntries(ids.map((id) => [id, now])) }, uid);
+export const releaseDeletes = (ids: string[], uid?: string | null): void => writeHeld(Object.fromEntries(Object.entries(readHeld(uid)).filter(([id]) => !ids.includes(id))), uid);
+export const heldDeletes = (uid?: string | null): string[] => Object.keys(readHeld(uid));
+/** The account's deletes left behind by a closed app: recorded once nobody can undo them any more. Gives the time until the next one, if any. */
+export function finishLeftDeletes(uid: string, now: number = Date.now()): number | null {
+  const over = (at: number) => at + UNDO_MS + 2000 - now; // (the app that made it goes first)
+  const held = Object.entries(readHeld(uid)), done = held.filter(([, at]) => over(at) <= 0).map(([id]) => id);
+  if (done.length) { recordDeleted(done, now, uid); releaseDeletes(done, uid); }
+  const left = held.filter(([id]) => !done.includes(id)).map(([, at]) => over(at));
+  return left.length ? Math.min(...left) : null;
+}
 
 /** The old per-device list must never influence sync again (it caused the write war). */
 export function dropLegacyDeletedList(): void {
@@ -167,12 +208,14 @@ export function dropLegacyDeletedList(): void {
 export interface TabState {
   tabs: GameTab[];
   deleted: Tombstones;
-  /** Message ids taken out on this device that can still be undone (heldDeletes): left out of the result, not recorded. */
+  /** Message ids taken out on this device that can still be undone (heldDeletes): not shown here, and kept in the cloud until it's final. */
   removing?: string[];
 }
 
 export interface MergeOutcome {
   merged: TabState;
+  /** The tabs for the cloud: merged, with what can still be undone. */
+  upload: GameTab[];
   /** merged differs from what this device currently has: apply it locally */
   localChanged: boolean;
   /** merged differs from what the cloud currently has: upload it */
@@ -274,7 +317,7 @@ export function withoutDeletedMessages(tab: GameTab, deleted: Tombstones): GameT
 
 /** Call when the user deletes messages from a conversation (recorded like a deleted tab, so it syncs). */
 export function recordDeletedMessages(ids: string[], now: number = Date.now(), uid?: string | null): void {
-  writeTombstones(withDeleted(readTombstones(uid), ids, now), uid);
+  recordDeleted(ids, now, uid);
 }
 
 function isAlive(tab: GameTab, deleted: Tombstones): boolean {
@@ -286,9 +329,7 @@ const view = (tabs: GameTab[]): string => canonicalStringify(sanitizeTabsForClou
 
 export function mergeTabState(local: TabState, cloud: TabState): MergeOutcome {
   // 1. Tombstones: union, newest wins.
-  const union: Tombstones = { ...cloud.deleted };
-  for (const [id, ts] of Object.entries(local.deleted)) union[id] = Math.max(union[id] || 0, ts);
-  const deleted = capTombstones(union);
+  const deleted = capTombstones(newestOf(cloud.deleted, local.deleted));
 
   // 2. Newest version of each tab.
   const chosen = new Map<string, GameTab>();
@@ -318,9 +359,10 @@ export function mergeTabState(local: TabState, cloud: TabState): MergeOutcome {
   // 3. Alive tabs, in a deterministic order, without deleted messages (a device that still had them would add them
   // back as "unsynced" otherwise).
   const removing = new Set(local.removing || []);
-  const mergedTabs = [...chosen.values()].filter(t => isAlive(t, deleted)).map(t => withoutDeletedMessages(t, deleted))
-    .map(t => (removing.size && t.messages?.some(m => removing.has(m.id)) ? { ...t, messages: t.messages.filter(m => !removing.has(m.id)) } : t))
-    .sort(byOrder);
+  const upload = [...chosen.values()].filter(t => isAlive(t, deleted)).map(t => withoutDeletedMessages(t, deleted)).sort(byOrder);
+  // What can still be undone stays in the cloud: taken out there too, a device that has it would put it back, over and over.
+  const mergedTabs = !removing.size ? upload
+    : upload.map(t => (t.messages?.some(m => removing.has(m.id)) ? { ...t, messages: t.messages.filter(m => !removing.has(m.id)) } : t));
   const merged: TabState = { tabs: mergedTabs, deleted };
 
   // 4. Change detection. Compare the SANITIZED views so heavy local-only data never looks like a difference.
@@ -328,10 +370,11 @@ export function mergeTabState(local: TabState, cloud: TabState): MergeOutcome {
   const localChanged = mergedView !== view(local.tabs || []) || canonicalStringify(deleted) !== canonicalStringify(local.deleted);
   // Ignore dead entries still sitting in the cloud array; only a real difference in the live view (or tombstones) needs a write.
   const cloudLive = (cloud.tabs || []).filter(t => t && t.id && !isLegacyWelcomeTab(t) && isAlive(t, deleted));
-  const cloudChanged = mergedView !== view(cloudLive) || canonicalStringify(deleted) !== canonicalStringify(cloud.deleted);
+  const cloudChanged = (removing.size ? view(upload) : mergedView) !== view(cloudLive) || canonicalStringify(deleted) !== canonicalStringify(cloud.deleted);
 
   return {
     merged,
+    upload,
     localChanged,
     cloudChanged,
     reason: `merged ${local.tabs?.length ?? 0} local + ${cloud.tabs?.length ?? 0} cloud tabs into ${mergedTabs.length}`,

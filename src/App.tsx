@@ -49,7 +49,8 @@ import { setStepDone, addDone, doneForRequest, areaMovedPast, endedFight, type D
 import { watchPlan, stopWatchingPlan } from './utils/billing';
 import { localTabKeys, saveLocalTabs } from './utils/localTabs';
 import { useCloudSync } from './hooks/useCloudSync';
-import { holdDeletes, recordTombstone, releaseDeletes } from './hooks/tabMerge';
+import { recordTombstone } from './hooks/tabMerge';
+import { UndoableDelete } from './utils/undoDelete';
 import { panelTheme } from './utils/panelTheme';
 import { LOCALES, aiLanguageName, applyLocale, detectLocale, translate, useLocale, useT } from './i18n';
 import { ControllerLayer } from './components/ControllerLayer';
@@ -2344,21 +2345,12 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
   // Delete a question and its answer (owner, Nov 20 2026, idea #10): gone from the conversation at once, so from what
   // later questions send (their history), the quest log (Now, Saved, Earlier), the recap and the pop-up's Last card, and
   // the playthrough notes it added. Undo for 8 seconds (or Ctrl+Z); only then is the delete made final for the other
-  // copies (tombstones: tabMerge for tabs, deletedMsgs for game spaces), so Undo always works.
+  // copies (utils/undoDelete.ts; tombstones: tabMerge for tabs, deletedMsgs for game spaces), so Undo always works.
   type QaDeleted = { tabId: string; ids: string[]; removed: { at: number; msg: ChatMessage }[]; logBefore?: Partial<NonNullable<GameTab['questLog']>>; gone: PlayEntry[] };
   const [qaDeleted, setQaDeleted] = useState<QaDeleted | null>(null);
-  const qaPending = useRef<QaDeleted | null>(null);
-  const qaTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const finishDelete = () => {
-    const d = qaPending.current;
-    qaPending.current = null;
-    if (qaTimer.current) { clearTimeout(qaTimer.current); qaTimer.current = null; }
+  const qaFinal = (d: QaDeleted, uid: string | null, now: number) => {
     setQaDeleted(null);
-    if (!d) return;
-    const now = Date.now();
-    recordDeletedMessages(d.ids, now, accountUid);
-    releaseDeletes(d.ids);
-    if (spacesOn) {
+    if (spacesOn && uid === accountUid) {
       setTabs((prev) => prev.map((t) => {
         if (t.id !== d.tabId) return t;
         const all = Object.entries({ ...(t.deletedMsgs || {}), ...Object.fromEntries(d.ids.map((id) => [id, now])) }).sort((a, b) => b[1] - a[1]).slice(0, 300);
@@ -2367,36 +2359,32 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
     }
     for (const id of d.ids) (window as any).electronAPI?.forgetAnswer?.(id);
   };
-  const finishDeleteRef = useRef(finishDelete);
-  finishDeleteRef.current = finishDelete;
+  const qaFinalRef = useRef(qaFinal);
+  qaFinalRef.current = qaFinal;
+  const [undoable] = useState(() => new UndoableDelete<QaDeleted>((...a) => qaFinalRef.current(...a)));
+  useEffect(() => undoable.accountIs(accountUid), [undoable, accountUid]);
   const deleteQa = (answerId: string) => {
     const tab = activeTab;
     if (!tab) return;
-    if (qaPending.current) finishDelete();
     const ids = qaPair(tab.messages, answerId);
     if (!ids.length) return;
     const removed = tab.messages.map((msg, at) => ({ at, msg })).filter((x) => ids.includes(x.msg.id));
-    holdDeletes(ids); // a sync before the delete is final leaves the pair out (tabMerge heldDeletes)
     const logPatch = logWithout(tab.questLog, ids);
     const logBefore = logPatch ? (Object.fromEntries(Object.keys(logPatch).map((k) => [k, (tab.questLog as any)?.[k]])) as QaDeleted['logBefore']) : undefined;
+    const gone = playRef.current.entries.filter((e) => e.msgId && ids.includes(e.msgId));
+    const d: QaDeleted = { tabId: tab.id, ids, removed, logBefore, gone };
+    undoable.start(d, accountUid); // a sync before the delete is final leaves the pair out (tabMerge heldDeletes)
+    setQaDeleted(d);
     setTabs((prev) => prev.map((t) => (t.id === tab.id
       // lastActive: this copy is the newer one, or a sync in the 8 seconds before the delete is final brings the pair back
       // from the account's copy (owner, Nov 25 2026: "I have to delete it twice before they go away").
       ? { ...t, messages: t.messages.filter((m) => !ids.includes(m.id)), lastActive: Date.now(), ...(logPatch ? { questLog: nextLogState(t.questLog, logPatch) } : {}) }
       : t)));
-    const gone = playRef.current.entries.filter((e) => e.msgId && ids.includes(e.msgId));
     if (gone.length) updatePlay((p) => forgetAnswers(p, ids));
-    const d: QaDeleted = { tabId: tab.id, ids, removed, logBefore, gone };
-    qaPending.current = d;
-    setQaDeleted(d);
-    qaTimer.current = setTimeout(() => finishDeleteRef.current(), 8000);
   };
   const undoDelete = () => {
-    const d = qaPending.current;
+    const d = undoable.undo(accountUid);
     if (!d) return;
-    qaPending.current = null;
-    if (qaTimer.current) { clearTimeout(qaTimer.current); qaTimer.current = null; }
-    releaseDeletes(d.ids);
     setQaDeleted(null);
     setTabs((prev) => prev.map((t) => {
       if (t.id !== d.tabId) return t;
@@ -2422,7 +2410,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       undoDeleteRef.current();
     };
     // Closing the app inside the 8 seconds: the delete is made final now.
-    const unload = () => finishDeleteRef.current();
+    const unload = () => undoable.finish();
     window.addEventListener('keydown', key);
     window.addEventListener('beforeunload', unload);
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('beforeunload', unload); };

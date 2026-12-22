@@ -11,8 +11,8 @@ import { getApiBaseUrl } from '../utils/api';
 import { deviceId } from '../utils/deviceId';
 import {
   canonicalStringify, removeUndefinedFields, isLegacyWelcomeTab, sanitizeTabsForCloud,
-  mergeTabState, readTombstones, writeTombstones, cleanTombstones, dropLegacyDeletedList, heldDeletes, UploadGovernor,
-  type TabState, type MergeOutcome
+  mergeTabState, readTombstones, addTombstones, cleanTombstones, dropLegacyDeletedList, heldDeletes, finishLeftDeletes,
+  newestOf, DELETIONS_EVENT, UploadGovernor, type TabState, type MergeOutcome, type Tombstones
 } from './tabMerge';
 
 // Raised with a desktop release that direct-download users must move to (config/desktop_client.minVersion).
@@ -146,6 +146,50 @@ export function useCloudSync(
   // Last line of defence: if uploads ever run away again, pause instead of hammering Firestore.
   const uploadGovernor = useRef(new UploadGovernor());
 
+  // The deletions the account's cloud copy is known to have. One made here since is uploaded even when nothing else
+  // changed (the Undo of a deleted answer ran out), and stays due until an upload that had it went through (review, Dec 21
+  // 2026: another device's old copy brought the answer back).
+  const cloudDeleted = useRef<{ uid: string; ids: Tombstones }>({ uid: '', ids: {} });
+  const inCloud = (uid: string, ids: Tombstones) => {
+    cloudDeleted.current = { uid, ids: cloudDeleted.current.uid === uid ? newestOf(cloudDeleted.current.ids, ids) : ids };
+  };
+  const deletionsDue = (uid: string) => {
+    const have = cloudDeleted.current.uid === uid ? cloudDeleted.current.ids : {};
+    return Object.entries(readTombstones(uid)).some(([id, at]) => !(have[id] >= at));
+  };
+  // Counts up when there may be something to upload that isn't a change of the tabs: a deletion, a failed upload to try
+  // again (after 5 seconds, then longer each time, up to 5 minutes), or the connection being back.
+  const [syncCheck, setSyncCheck] = useState(0);
+  const retry = useRef<{ wait: number; timer?: ReturnType<typeof setTimeout> }>({ wait: 0 });
+  const tryAgain = (atLeast = 5_000) => {
+    const r = retry.current;
+    lastSyncedData.current = { ...lastSyncedData.current, tabs: '' };
+    r.wait = Math.min(Math.max(r.wait * 2, atLeast), 300_000);
+    clearTimeout(r.timer);
+    r.timer = setTimeout(() => setSyncCheck((n) => n + 1), r.wait);
+  };
+  useEffect(() => {
+    const check = () => setSyncCheck((n) => n + 1);
+    window.addEventListener(DELETIONS_EVENT, check);
+    window.addEventListener('online', check);
+    return () => {
+      window.removeEventListener(DELETIONS_EVENT, check);
+      window.removeEventListener('online', check);
+      clearTimeout(retry.current.timer);
+    };
+  }, []);
+  // A delete the app was closed on, while it could still be undone: finished now.
+  useEffect(() => {
+    if (!user || user.isGuest) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      const next = finishLeftDeletes(user.uid);
+      if (next !== null) timer = setTimeout(finish, next);
+    };
+    finish();
+    return () => clearTimeout(timer);
+  }, [user]);
+
   /**
    * The ONLY way tabs are written to the cloud. Inside one Firestore transaction it reads the current SERVER copy, merges it
    * with this device's tabs and deletions (see tabMerge.ts), and writes only if the result differs from what the cloud already
@@ -153,11 +197,13 @@ export function useCloudSync(
    * out-of-date list.
    */
   const pushTabs = async (uid: string, why: string): Promise<boolean> => {
-    if (tabsOf.current !== uid) return false; // the account just changed: these aren't its games
+    const signedIn = () => tabsOf.current === uid;
+    if (!signedIn()) return false; // the account just changed: these aren't its games
     if (!uploadGovernor.current.allow()) {
       const message = 'Too many tab uploads in a short time. Sync paused for 30 seconds to protect your data.';
       setLastWriteError({ code: 'sync-loop-guard', message, timestamp: Date.now() });
       addEvent('SYNC_LOOP_GUARD', message, true);
+      tryAgain(30_000);
       return false;
     }
     const userRef = doc(db, 'users', uid);
@@ -166,20 +212,27 @@ export function useCloudSync(
       let cloudCount = 0;
       const outcome: MergeOutcome = await runTransaction(db, async (tx) => {
         const snap = await tx.get(userRef);
+        if (!signedIn()) throw new Error('Another account signed in');
         const data: any = snap.exists() ? snap.data() : {};
         const cloudTabs: any[] = Array.isArray(data.tabs) ? data.tabs : [];
         cloudCount = cloudTabs.length;
         const cloudState: TabState = { tabs: cloudTabs, deleted: cleanTombstones(data.deletedTabs) };
-        const result = mergeTabState({ tabs: startTabs, deleted: readTombstones(uid), removing: heldDeletes() }, cloudState);
+        const result = mergeTabState({ tabs: startTabs, deleted: readTombstones(uid), removing: heldDeletes(uid) }, cloudState);
         if (result.cloudChanged) {
           tx.set(userRef, removeUndefinedFields({
-            tabs: sanitizeTabsForCloud(result.merged.tabs),
+            tabs: sanitizeTabsForCloud(result.upload),
             deletedTabs: result.merged.deleted,
             updatedAt: Date.now()
           }), { mergeFields: ['tabs', 'deletedTabs', 'updatedAt'] });
         }
         return result;
       });
+
+      addTombstones(outcome.merged.deleted, uid);
+      if (!signedIn()) return false; // someone else's games are on screen now
+      inCloud(uid, outcome.merged.deleted);
+      clearTimeout(retry.current.timer);
+      retry.current = { wait: 0 };
 
       // Apply the merged result locally, unless the user changed something while we were talking to the server
       // (in that case the next sync round handles it).
@@ -189,7 +242,6 @@ export function useCloudSync(
           saveLocalTabs(localStorage, outcome.merged.tabs, [...localTabKeys({ uid }), 'quest_compendium_tabs_backup']);
         } catch {}
       }
-      writeTombstones(outcome.merged.deleted, uid);
       lastSyncedData.current = { ...lastSyncedData.current, tabs: canonicalStringify(sanitizeTabsForCloud(outcome.merged.tabs)) };
 
       const summary = `cloud had ${cloudCount} tabs, this device had ${startTabs.length}, merged ${outcome.merged.tabs.length}`;
@@ -202,11 +254,12 @@ export function useCloudSync(
       }
       return true;
     } catch (err: any) {
+      if (!signedIn()) return false;
       const code = err?.code || 'unknown';
       const message = err?.message || String(err);
       setLastWriteError({ code, message, timestamp: Date.now() });
       addEvent('WRITE_ERROR', `${why}: tab sync failed: [${code}] ${message}`, true);
-      lastSyncedData.current = { ...lastSyncedData.current, tabs: '' }; // retry on the next change
+      tryAgain();
       return false;
     }
   };
@@ -350,6 +403,7 @@ export function useCloudSync(
         })
           .then(res => res.json())
           .then(data => {
+            if (tabsOf.current !== currentUser.uid) return; // another account signed in meanwhile
             if (data && typeof data.proQueriesAvailable === 'number') {
               const isPrem = Boolean(data.isPremium || data.subscriptionStatus === 'active');
               // The server's answer is the truth (Premium can end now: cancelled in the portal), on and off.
@@ -372,7 +426,7 @@ export function useCloudSync(
             setIsInitializing(false);
           })
           .catch(() => {
-            setIsInitializing(false);
+            if (tabsOf.current === currentUser.uid) setIsInitializing(false);
           });
         return;
       }
@@ -468,6 +522,7 @@ export function useCloudSync(
       addEvent('INIT_DOC_START', `Checking user doc in Firestore (users/...${user.uid.slice(-6)})`);
       try {
         const docSnap = await getDoc(userRef);
+        if (isCancelled || tabsOf.current !== user.uid) return; // the account just changed: these aren't its games
         if (!docSnap.exists()) {
           // A new account made from a guest session: the guest's conversations, progress and ticks start it off.
           const handover = readGuestHandover();
@@ -494,6 +549,7 @@ export function useCloudSync(
             tabs: initialTabs,
             updatedAt: Date.now()
           }), { merge: true });
+          if (isCancelled) return;
           const now = Date.now();
           setLastSuccessfulWriteTime(now);
           addEvent('INIT_DOC_SUCCESS', `Initial user doc created in Firestore with ${localDataRef.current.tabs.length} tabs`);
@@ -501,6 +557,7 @@ export function useCloudSync(
           addEvent('INIT_DOC_EXISTS', `User doc exists in Firestore`);
         }
       } catch (err: any) {
+        if (isCancelled) return;
         const code = err?.code || 'unknown';
         const message = err?.message || String(err);
         setLastWriteError({ code, message, timestamp: Date.now() });
@@ -601,7 +658,7 @@ export function useCloudSync(
 
             // Tabs: merge with this device's tabs (see tabMerge.ts). Only write if the merged result differs from the cloud.
             const outcome = mergeTabState(
-              { tabs: localDataRef.current.tabs, deleted: readTombstones(user.uid), removing: heldDeletes() },
+              { tabs: localDataRef.current.tabs, deleted: readTombstones(user.uid), removing: heldDeletes(user.uid) },
               { tabs: cloudTabs, deleted: cleanTombstones(data.deletedTabs) }
             );
             if (outcome.localChanged) {
@@ -611,7 +668,8 @@ export function useCloudSync(
                 saveLocalTabs(localStorage, outcome.merged.tabs, [...localTabKeys({ uid: user.uid }), 'quest_compendium_tabs_backup']);
               } catch {}
             }
-            writeTombstones(outcome.merged.deleted, user.uid);
+            addTombstones(outcome.merged.deleted, user.uid);
+            inCloud(user.uid, cleanTombstones(data.deletedTabs));
 
             // Update trackers so the local debounced sync doesn't loop
             lastSyncedData.current.tabs = canonicalStringify(sanitizeTabsForCloud(outcome.merged.tabs));
@@ -650,7 +708,7 @@ export function useCloudSync(
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, addEvent]);
 
-  // Sync Local to Cloud whenever settings or tabs change (with debounce)
+  // Sync Local to Cloud whenever settings, tabs or deletions change (with debounce)
   useEffect(() => {
     if (!user || user.isGuest || (subscriptionStatus !== 'active' && subscriptionStatus !== 'beta') || isInitializing) return;
 
@@ -660,9 +718,10 @@ export function useCloudSync(
     // Prevent loop: only upload what actually changed compared to the last sync
     const settingsChanged = currentSettingsCanonical !== lastSyncedData.current.settings;
     const tabsChanged = currentTabsCanonical !== lastSyncedData.current.tabs;
-    if (!settingsChanged && !tabsChanged) return;
+    if (!settingsChanged && !tabsChanged && !deletionsDue(user.uid)) return;
 
     const flushSync = () => {
+      if (tabsOf.current !== user.uid) return; // the account just changed
       if (settingsChanged) {
         lastSyncedData.current = { ...lastSyncedData.current, settings: currentSettingsCanonical };
         setDoc(doc(db, 'users', user.uid), removeUndefinedFields({ settings: localSettings, updatedAt: Date.now() }), { merge: true })
@@ -678,7 +737,7 @@ export function useCloudSync(
             lastSyncedData.current = { ...lastSyncedData.current, settings: '' }; // retry on next edit
           });
       }
-      if (tabsChanged) {
+      if (tabsChanged || deletionsDue(user.uid)) {
         void pushTabs(user.uid, 'edit');
       }
     };
@@ -709,7 +768,7 @@ export function useCloudSync(
       window.removeEventListener('quest_flush_sync', handleBeforeUnloadOrFlush);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [localSettings, localGameTabs, user, subscriptionStatus, isInitializing, addEvent, estimatedUploadSizeKb]);
+  }, [localSettings, localGameTabs, syncCheck, user, subscriptionStatus, isInitializing, addEvent, estimatedUploadSizeKb]);
 
   const effectiveUser = guestUser ? guestUser : user;
   const currentUid = user?.uid || guestUser?.uid || null;
@@ -787,6 +846,7 @@ export function useCloudSync(
       }
       addEvent('MANUAL_SYNC_START', `Manual sync: merging ${localDataRef.current.tabs.length} local tabs with the cloud (${estimatedUploadSizeKb} KB)...`);
       const tabsOk = await pushTabs(user.uid, 'manual');
+      if (tabsOf.current !== user.uid) return false; // the account just changed: these aren't its settings
       try {
         const currentSettings = localDataRef.current.settings;
         await setDoc(doc(db, 'users', user.uid), removeUndefinedFields({ settings: currentSettings, updatedAt: Date.now() }), { merge: true });
