@@ -14198,6 +14198,1070 @@
         "w6": "2552b455fa8631c0cf9558a5c45aaaa474a1c4f7ed9116c979115c04db3d35ea",
         "w7": "adf8a0cace8c5a194a2af0156931f41a67a5d7ac9e82e07093fca1372ae55899"
       }
+    },
+    {
+      "key": "park",
+      "slug": "bloomridge-park",
+      "name": "Bloomridge Park",
+      "act": 3,
+      "intro": "Get Sparky home before you go looking for trouble. Two buried caches sit along a route around the pool, where an argument over a ball can draw you straight into an ambush.",
+      "jump": [
+        [
+          "park-w1",
+          "Choose a gate"
+        ],
+        [
+          "park-dog",
+          "Catch Sparky"
+        ],
+        [
+          "park-w2",
+          "Meet the patrol"
+        ],
+        [
+          "park-w3",
+          "Second cache"
+        ],
+        [
+          "park-w4",
+          "Spot the ambush"
+        ],
+        [
+          "park-fight",
+          "Protect civilians"
+        ],
+        [
+          "park-w6",
+          "Edenosa"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "park-w1",
+          "area": "Park entrances",
+          "title": "Approach from the fence or the gate",
+          "source": "Bloomridge_Park",
+          "text": [
+            "From the Baldur’s Gate waypoint walk east past Facemaker’s Boutique. Go through the broken fence at **−167, −21** for the shortest walk to the first cache. From the north use the main gate at **−130, 52** and stay on the paving. See Valk’s view of the Larian Studios game under Sources and illustrations.",
+            "Coming from the Blushing Mermaid? The wall breach behind it at **−107, −71** brings you in on the opposite side. Follow the perimeter toward the paved ground. If you hear children arguing near water, back away until the dog is safe."
+          ],
+          "exit": "Look for Albert running after a dog. Keep your shovel on the character leading the party.",
+          "choices": [
+            [
+              "park-dog",
+              "Help Albert"
+            ],
+            [
+              "park-w2",
+              "Follow the side path"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "dog",
+          "id": "park-dog",
+          "area": "Paved walk",
+          "title": "Stop the chase and dig by the west fence",
+          "source": "Sparky",
+          "text": [
+            "Switch to turn-based mode when Sparky runs within reach. Use Speak with Animals and suggest that running will feel better tomorrow (Persuasion 15). A tall tale about a dog’s lifetime limit on runs works too (Deception 15). Without the spell, Animal Handling takes 25. If you miss him, wait on the loop for his next pass.",
+            "Resolve the chase before heading to the fountain. Albert runs away when the attack starts and Sparky can die. Check the dirt at **−164, 7** with Survival (10). The **western buried chest** holds gold, a random gem and a very rare scroll. Save the scroll for a difficult encounter or let a wizard learn it if eligible."
+          ],
+          "exit": "Follow the paved route back toward the statue. Leave the red-outlined travellers’ chests alone while the patrol watches.",
+          "choices": [
+            [
+              "park-w2",
+              "Check the patrol"
+            ],
+            [
+              "park-w3",
+              "Dig south of the statue"
+            ]
+          ],
+          "stash": [
+            "western buried chest"
+          ],
+          "image": 1,
+          "caption": "Catch Sparky on the paved loop before the fighting starts."
+        },
+        {
+          "anchor": "w2",
+          "id": "park-w2",
+          "area": "Statue of Balduran",
+          "title": "Find the civilians before choosing a firing line",
+          "source": "Bloomridge_Park",
+          "text": [
+            "Near the gate by Lavernica’s Home at **−91, −65**, listen for Caerdwyn, Kepli and Morgan discussing their book. The four retired Fists on the bench are visitors. Look for the moving patrol if you want to speak with Manip Edenosa.",
+            "She knows someone is hiding near the fountain but misjudges their intentions. Talking to her does not remove the ambush. At the central statue, leave Eugenie Kenridge and Wendel Ashgrove room to pass. Watch for Bertram and Martina Kostaka walking toward the water. Wait until they turn away before opening fire."
+          ],
+          "exit": "Go south from the statue. Keep the pool on the edge of your view.",
+          "choices": [
+            [
+              "park-w3",
+              "Search the garden"
+            ],
+            [
+              "park-w4",
+              "Scout the pool"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "park-w3",
+          "area": "Southern garden",
+          "title": "Dig even if the mound stays hidden",
+          "source": "Bloomridge_Park",
+          "text": [
+            "At **−130, −20** move a companion proficient in Survival to the front. The check is 20. On a miss, open the inventory, use a shovel and target the soil at your feet. Shift the dig point slightly if you hit paving. This is the same cache marked in the Lower City route.",
+            "The **southern buried chest** contains gold, a random potion and a very rare scroll. Check the potion before assigning it to your scout. The herbs and mushrooms around the pond are free to gather. Taking supplies from the picnic blankets can bring the patrol down on you."
+          ],
+          "exit": "Ungroup beside the flowerbeds. Send your best observer just far enough to see the waterfall.",
+          "choices": [
+            [
+              "park-w4",
+              "Identify the attackers"
+            ],
+            [
+              "city-w3",
+              "Return to the streets"
+            ]
+          ],
+          "stash": [
+            "southern buried chest"
+          ],
+          "image": 2,
+          "caption": "Use the coordinates for the dig. The flowers are a useful place to regroup."
+        },
+        {
+          "anchor": "w4",
+          "id": "park-w4",
+          "area": "Waterfall approach",
+          "title": "Look past the two visible figures",
+          "source": "Bloomridge_Park",
+          "text": [
+            "Conall and Emen are arguing about a ball at the pool. You cannot hand it back to resolve the scene. Walking down to it triggers the encounter. Pause for the passive Perception check (10). Look for three Night Blades, a Reaper and two Death’s Heads beyond the pair in view.",
+            "If you spot them, crouch and climb through the flowerbeds at **−135, −5**. Put a second shooter on the east stairs. Start from hiding for a chance to surprise the assassins. If nobody spots them, split the party before approaching and keep a caster ready to reveal invisible enemies.",
+            "If Orin’s followers invite you to join the killing, refusing starts combat. Letting them attack and flee costs civilian lives and skips the conversation with the brain."
+          ],
+          "exit": "Keep one defender close to the walkers and leave a clear lane for them to run.",
+          "choices": [
+            [
+              "park-fight",
+              "Defend the park"
+            ],
+            [
+              "city-w4",
+              "Leave the area"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The ball beside the waterfall draws the eye away from the higher paths."
+        },
+        {
+          "anchor": "fight",
+          "id": "park-fight",
+          "area": "Eastern stairs",
+          "title": "Stop the knives before chasing hidden enemies",
+          "source": "Reaper_of_Bhaal",
+          "text": [
+            "Use the stairs at **−86, −40** for ranged attacks. Start by disabling enemies next to unarmoured visitors. Sanctuary can protect a civilian while you move in. Avoid persistent fire or ice across the paths the bystanders use to flee.",
+            "Move vulnerable allies out of the Reaper’s Aura of Murder. It makes piercing attacks especially dangerous. If Sanctuary prevents a direct hit, aim a small area spell at empty ground beside the attacker after checking the blast radius. Use Faerie Fire to expose hidden enemies.",
+            "Examine each Death’s Head. When Unstoppable is active, spend individual Magic Missile hits to strip charges before using a high-damage attack. If the Fists join in, keep them clear of your spell areas."
+          ],
+          "exit": "When combat ends, wait for the patrol to approach.",
+          "choices": [
+            [
+              "park-w6",
+              "Hear the message"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "id": "park-w6",
+          "area": "Fountain",
+          "title": "Let the patrol finish speaking",
+          "source": "Manip_Edenosa",
+          "text": [
+            "If Edenosa survived the fight, the elder brain speaks through her and she dies when the connection ends. A Soldier can gain Urgent Communications here. If she fell earlier, Griff can deliver the message, but he carries no specimen.",
+            "Find **Edenosa’s body**. Her **Mind Flayer Parasite Specimen** can unlock an illithid power. The guards treat looting her as theft. Wait until they turn away or lure them aside with Minor Illusion, then check sight cones with one hidden character. Leave the specimen if there is no safe opening."
+          ],
+          "exit": "Return south toward the waterfront. Bring Jaheira before crossing the bridge to the Counting House.",
+          "choices": [
+            [
+              "bank-w1",
+              "Visit the bank"
+            ],
+            [
+              "city-wine",
+              "Check the murder targets"
+            ]
+          ],
+          "stash": [
+            "Mind Flayer Parasite Specimen"
+          ]
+        }
+      ],
+      "refs": [
+        "File:Bloomridge_Park.jpg",
+        "Albert",
+        "Night_Blade",
+        "Death%27s_Head_of_Bhaal",
+        "Fist_Griff",
+        "Bloomridge_Park",
+        "Sparky",
+        "Reaper_of_Bhaal",
+        "Manip_Edenosa"
+      ],
+      "chart": [
+        "Bloomridge Park",
+        [
+          -130,
+          52,
+          "Main gate",
+          "w1"
+        ],
+        [
+          -167,
+          -21,
+          "Broken fence",
+          "w1"
+        ],
+        [
+          -164,
+          7,
+          "First cache",
+          "dog"
+        ],
+        [
+          -91,
+          -65,
+          "Side gate",
+          "w2"
+        ],
+        [
+          -130,
+          -20,
+          "Second cache",
+          "w3"
+        ],
+        [
+          -135,
+          -5,
+          "Flowerbeds",
+          "w4"
+        ],
+        [
+          -86,
+          -40,
+          "Stairs",
+          "fight"
+        ]
+      ],
+      "reviewed": {
+        "w1": "dde15c72119a506b5d02ae2db8e2f2fd05af749d7f8a80498922bd669e3cd3ef",
+        "w2": "8dec0fb93c961588f3cd03b0c334ff7b218c6abed89a056dd3525cf23d6f925e",
+        "w3": "9c20e07ed67ab06a92f2b30d98ff8ab3c02b29c471ed59b5ade31312703fa7fe",
+        "w4": "8cbf71bcbe71a0dd9f48404e75d7b9a9fa1d1b4a6a223d7076cfb6bccd76aa8b",
+        "w6": "1890575162781ddc0d776c33ce0329c65f2a11ee559f8a72be8b971b3b181b1e"
+      }
+    },
+    {
+      "key": "bank",
+      "slug": "counting-house",
+      "name": "Counting House",
+      "act": 3,
+      "intro": "Bring Jaheira, a lockpicker and a way to expose invisible attackers. Get the pass upstairs, leave the side rooms for later if necessary and protect the banker when the main door opens.",
+      "jump": [
+        [
+          "bank-w1",
+          "Ask Meadhoney"
+        ],
+        [
+          "bank-pass",
+          "Other ways in"
+        ],
+        [
+          "bank-w2",
+          "Gates and safes"
+        ],
+        [
+          "bank-w3",
+          "Glyphs"
+        ],
+        [
+          "bank-w4",
+          "Plate order"
+        ],
+        [
+          "bank-w5",
+          "Save Rakath"
+        ],
+        [
+          "bank-w6",
+          "Nine vaults"
+        ],
+        [
+          "bank-w7",
+          "Recover the gold"
+        ],
+        [
+          "bank-minsc",
+          "Save Minsc"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "bank-w1",
+          "area": "Teller hall",
+          "title": "Get a pass without paying",
+          "source": "Head_Clerk_Meadhoney",
+          "text": [
+            "Walk south from Heapside Strand toward **−98, −148** and cross the bridge to the northern doors. Find Meadhoney at **−103, −179**. Lead with a perceptive speaker. Insight (10) reveals why he looks anxious. Ask about the heavily armed visitor who went below with Rakath.",
+            "Offer to check on the banker (Persuasion 18). A rogue can claim security expertise for 15. Take the **Bank Pass** and put it on the character who will approach each guard. Show it to Captain Faril at the gate in the middle of the counter."
+          ],
+          "exit": "Go downstairs together. Keep the pass for the second checkpoint.",
+          "choices": [
+            [
+              "bank-pass",
+              "Failed the roll"
+            ],
+            [
+              "bank-w2",
+              "Descend with the pass"
+            ]
+          ],
+          "stash": [
+            "Bank Pass"
+          ],
+          "image": 1,
+          "caption": "The central gate is the way down. Check in with the clerk before approaching the guards.",
+          "branchOnly": true
+        },
+        {
+          "anchor": "pass",
+          "id": "bank-pass",
+          "area": "Staff offices",
+          "title": "Find the spare pass and the code book",
+          "source": "Bank_Pass",
+          "text": [
+            "If Meadhoney refuses, try negotiating a bribe with Faril. A thief can also take a pass from the clerk or the cabinet at **−102, −180** in the Head Clerk’s office. The upper corridor is restricted. Wait for both guards to pass and pick the office lock (20) unseen.",
+            "The Head Banker’s office next door holds the historical clue to the vault code. See Arikel’s map of the Larian Studios game under Sources and illustrations. If you have the pass already you can skip the offices and go straight down."
+          ],
+          "exit": "Return to the counter and show the pass before walking through the gates.",
+          "choices": [
+            [
+              "bank-w2",
+              "Avoid the gas trap"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "bank-w2",
+          "area": "Lower storage",
+          "title": "Keep a rescuer outside the gates",
+          "source": "The_Counting_House",
+          "text": [
+            "At the next pair of gates show the pass again. Leave one character outside. Perception (18) can reveal four marble plates between the gates. Triggering them locks both ends and releases poison. The button behind the counter at **−123, −172** opens both gates and disables the trap. A trapped rogue can pick a gate (25).",
+            "Follow the stairs through the vault door. The eight ordinary **safes** behind grates take matching keys or Sleight of Hand 20. Teleport through a clear gap in the bars and reserve a second use to get out. The six numbered vaults opposite take 25. A key for a safe will not open a vault with the same number."
+          ],
+          "exit": "Stay below for the Stone Lord. For the waterfront detour return to the ground floor.",
+          "choices": [
+            [
+              "bank-w3",
+              "Cross the sigils"
+            ],
+            [
+              "bank-docks",
+              "Check the docks"
+            ]
+          ],
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "docks",
+          "id": "bank-docks",
+          "area": "Optional waterfront",
+          "title": "Check the route back before jumping",
+          "source": "The_Counting_House",
+          "text": [
+            "Double doors at **−116, −196** lead to the guarded southwest docks. A Bank Pass does not give you free access to the waterfront. Scout before moving the group. If a guard challenges you, retreat indoors to avoid turning the entire route hostile.",
+            "From outside you can jump from the southern tip of the Flymm Cargo pier to the moored boat. Check the landing for patrols and keep a teleport in reserve. The side containers are optional. The main vault is reached from the bank interior."
+          ],
+          "exit": "Return through the doors and descend to the room opposite the grated safes.",
+          "choices": [
+            [
+              "bank-w3",
+              "Disable the glyphs"
+            ],
+            [
+              "city-w6",
+              "Check Flymm Cargo"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "bank-w3",
+          "area": "Side vaults",
+          "title": "Disable both teleport circles",
+          "source": "The_Counting_House",
+          "text": [
+            "Facing away from the entry stairs, look left through the doorway opposite the safes. Investigation (15) reveals two transposition glyphs. Leave the group behind the threshold. Shoot or press the buttons at **−971, 797** and **−975, 797**. The circles remain visible after deactivation.",
+            "If you miss the checks, Misty Step beyond the marked floor. A walking follower can be sent straight back to the entry. Switch to that character and bring them across separately or regroup in the main corridor. These glyphs guard the side vaults."
+          ],
+          "exit": "Return to the central route and stop everyone before the grid of nine tiles.",
+          "choices": [
+            [
+              "bank-w4",
+              "Open the main door"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "id": "bank-w4",
+          "area": "High-security door",
+          "title": "Walk 1, 3, 5, 6 with one character",
+          "source": "The_Counting_House",
+          "text": [
+            "The clue is the year in **Flintdigger’s Abridged Dwarven History** at **−93, −181** in the Head Banker’s office. Face the vault door. The far row reads 1, 2, 3 from left to right. Ungroup and send summons well back.",
+            "Step on **far left, far right, centre, middle right**. Use short jumps between plates so pathfinding never crosses 2. Watch each light register. If the lights reset, move clear before restarting.",
+            "For a bypass, get everyone off the tiles, throw water across the grid and hit the wet floor with lightning. Wait for the surface to clear. The main lock is difficulty 99. Save your tools for the smaller vaults."
+          ],
+          "exit": "Bring the others through once the door is open. Prepare See Invisibility before entering the hall.",
+          "choices": [
+            [
+              "bank-w5",
+              "Protect the bank staff"
+            ]
+          ],
+          "stash": [
+            "Flintdigger’s Abridged Dwarven History"
+          ],
+          "image": 2,
+          "caption": "Count from the far left while facing the door. Use the floor in the game to line up each move."
+        },
+        {
+          "anchor": "w5",
+          "id": "bank-w5",
+          "area": "Inner hall",
+          "title": "Protect Rakath before pursuing the thieves",
+          "source": "The_Counting_House",
+          "text": [
+            "Watch Minsc break out of the mimic and leave with the false Jaheira. The immediate danger is inside the alcoves. Put Sanctuary on Rakath before the assassins can surround him. If he attacks and breaks it, heal him and block the nearest path to him.",
+            "Reveal invisible Reapers with Faerie Fire. Keep the Cashguards clear of your blast radius. Strip Unstoppable from Death’s Heads with individual Magic Missile hits and spend your biggest attacks once the charges are gone. Stay outside the Reapers’ piercing aura when possible.",
+            "Speak with Rakath promptly if he survived. If he died you lose his commission, but you can still investigate the mud in the broken vault and pursue Minsc."
+          ],
+          "exit": "Check the perimeter vaults or go straight to the muddy tracks.",
+          "choices": [
+            [
+              "bank-w6",
+              "Look for keys"
+            ],
+            [
+              "bank-w7",
+              "Take the commission"
+            ],
+            [
+              "bank-minsc",
+              "Follow the thieves"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "Check the side alcoves as soon as the thieves disappear."
+        },
+        {
+          "anchor": "w6",
+          "id": "bank-w6",
+          "area": "Vaults one to four",
+          "title": "Match the high-security keys",
+          "source": "The_Counting_House",
+          "text": [
+            "Each perimeter lock takes Sleight of Hand 30 or the corresponding **High Security** key. Try Guidance and advantage on Dexterity checks. Save tools by using the keys you already have. Open number seven first if you need better gloves.",
+            "**One** uses the key from the trapped display case below Ramazith’s Tower. Take the **Nymph Cloak** for Dominate Person. **Two** uses Lady Jannath’s key and contains **Jannath’s Hat** and jewellery.",
+            "**Three** uses the key from Cazador’s sarcophagus. Take **The Long Arm of the Gur**, a heavy crossbow intended for hunting undead. **Four** uses the key upstairs at the Water Queen’s House. **Trident of the Waves** sets up lightning or cold attacks by making targets Wet."
+          ],
+          "exit": "Continue around the perimeter. Keep any unneeded keys for your return trip.",
+          "choices": [
+            [
+              "bank-more",
+              "Check five to nine"
+            ],
+            [
+              "bank-w7",
+              "Follow the money"
+            ]
+          ],
+          "stash": [
+            "Nymph Cloak",
+            "Jannath’s Hat",
+            "The Long Arm of the Gur",
+            "Trident of the Waves"
+          ]
+        },
+        {
+          "anchor": "more",
+          "id": "bank-more",
+          "area": "Vaults five to nine",
+          "title": "Use the gloves on the remaining locks",
+          "source": "The_Counting_House",
+          "text": [
+            "**Five** uses the key hidden behind the picture in Gortash’s apartment. Pick up **A Father’s Diary** and **Ravengard’s Scourger**. **Six** holds a **Mind Flayer Parasite Specimen** and records of the Prism heist. Its key is in the northwest Iron Throne chest. Pick the lock instead of risking a rescue turn.",
+            "**Seven** uses Nine-Fingers Keene’s key. Equip **Knock Knuckle Gloves** for Knock and a bonus to Sleight of Hand. **Eight** holds Viconia’s jewels. Its key is in a jewellery box in the Cloister of Sombre Embrace.",
+            "**Nine** contains **Elegant Studded Leather** for a lightly armoured character who needs initiative. Wait for Rakath’s reward key if you want to conserve tools."
+          ],
+          "exit": "Go to the smashed vault at the back of the hall.",
+          "choices": [
+            [
+              "rock-w6",
+              "Find key five"
+            ],
+            [
+              "bank-w7",
+              "Earn key nine"
+            ]
+          ],
+          "stash": [
+            "A Father’s Diary",
+            "Ravengard’s Scourger",
+            "Mind Flayer Parasite Specimen",
+            "Knock Knuckle Gloves",
+            "Elegant Studded Leather"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "id": "bank-w7",
+          "area": "The stolen deposit",
+          "title": "Pick a route to the Abandoned Cistern",
+          "source": "Return_Rakath%27s_Gold",
+          "text": [
+            "Accept Rakath’s request to recover **10,000 gold**. At **−691, 873** inside the smashed vault, examine the mud. Even if you miss the Perception check, the sewer route is open.",
+            "For the short route, go to the garden north of the Steel Watch Foundry. Enter the door marked Keep Out. Weight both pressure plates with companions or crates and use the ornate hatch in the secret room.",
+            "Coming from the sewers, cross the pipes above the caustic water at **−186, 883** and head north. Force the stuck sluice with Athletics or open the water valve, wait about five seconds and turn the temperature valve. Watch for both gauges to reach their ideal states together."
+          ],
+          "exit": "Bring Jaheira to the cistern and check your non-lethal toggle before the last blow.",
+          "choices": [
+            [
+              "bank-minsc",
+              "Rescue Minsc"
+            ],
+            [
+              "bank-repay",
+              "Already recovered the gold"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "minsc",
+          "id": "bank-minsc",
+          "area": "Cistern",
+          "title": "Knock out the real Stone Lord",
+          "source": "The_High_Harper",
+          "text": [
+            "Stop the fleeing Zhentarim courier if you can. Eliminate the impersonator and keep Minsc out of burning or electrified ground. Turn on non-lethal damage, remove damaging weapon coatings and finish him with a melee hit. An arrow or spell can kill him even with the toggle on.",
+            "Insist that the Emperor protect Minsc. Follow him to Boo and finish the conversation before leaving. If the courier escaped with the gold, follow the trail back to the Guildhall."
+          ],
+          "exit": "Bring the recovered money and Minsc to Rakath inside the bank.",
+          "choices": [
+            [
+              "bank-repay",
+              "Negotiate the repayment"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "repay",
+          "id": "bank-repay",
+          "area": "Return to the bank",
+          "title": "Ask the Guild to share the loss",
+          "source": "Return_Rakath%27s_Gold",
+          "text": [
+            "Return the full amount or ask Rakath to share the cost. The dialogue check falls from **20 to 15** with Minsc present. Success reduces the payment to 5,000 gold. On failure, you can still finish by bringing the full 10,000.",
+            "Collect the **High Security Vault nº9 Key** and use it inside the main vault for the armour. Check the other unclaimed vaults before climbing back to the street."
+          ],
+          "exit": "Head northeast toward the stained-glass dome of Sorcerous Sundries.",
+          "choices": [
+            [
+              "bank-more",
+              "Check the armour"
+            ],
+            [
+              "sundries-w1",
+              "Enter the shop"
+            ]
+          ],
+          "stash": [
+            "High Security Vault nº9 Key"
+          ]
+        }
+      ],
+      "refs": [
+        "File:CountingHouseFirstFloor.png",
+        "Bank_Pass",
+        "The_High_Harper",
+        "Minsc",
+        "Return_Rakath%27s_Gold",
+        "Nymph_Cloak",
+        "The_Long_Arm_of_the_Gur",
+        "Trident_of_the_Waves",
+        "Knock_Knuckle_Gloves",
+        "Elegant_Studded_Leather",
+        "High_Security_Vault_n%C2%BA1_Key",
+        "High_Security_Vault_n%C2%BA3_Key",
+        "High_Security_Vault_n%C2%BA6_Key",
+        "High_Security_Vault_n%C2%BA7_Key",
+        "Head_Clerk_Meadhoney",
+        "The_Counting_House"
+      ],
+      "chart": [
+        "Bank and street access",
+        [
+          -98,
+          -148,
+          "Approach",
+          "w1"
+        ],
+        [
+          -103,
+          -179,
+          "Meadhoney",
+          "w1"
+        ],
+        [
+          -123,
+          -172,
+          "Gas switch",
+          "w2"
+        ],
+        [
+          -116,
+          -196,
+          "Dock door",
+          "docks"
+        ],
+        [
+          -93,
+          -181,
+          "Code book",
+          "w4"
+        ]
+      ],
+      "reviewed": {
+        "w1": "43069d2a87398d72eaa201e4bccc8d7120bd698884a6dc53589afd58ba309f06",
+        "w2": "bf24926e9be6c407f6e41d0122e98ca6643a58876cdce2a3df1e9d834cd9c13e",
+        "w3": "17acbb611337f9a945074843ccd7aeada5af620c9d79b865807fc306f8c57958",
+        "w4": "704c43ad00a6828ddf3d1bd2fb4131155ec0cd767542b41805ffbe025fe0c876",
+        "w5": "7ee328920507ed9f3d846ee71152c1816b99f7f3265935e49f47921e91dcf328",
+        "w6": "fee00d368867eddb934cd4e8c863c0e1901e57940a6916ffc0d378dca5059911",
+        "w7": "32471d04658cc5b0faa327cf2d33716b506911a446ba48ad779271737ecb8f70"
+      }
+    },
+    {
+      "key": "sundries",
+      "slug": "sorcerous-sundries",
+      "name": "Sorcerous Sundries",
+      "act": 3,
+      "intro": "Trade before confronting the wizard. Use the office book for the underground vault and the pale blue portal for the tower. Bring a trap specialist, See Invisibility and a way to remove curses.",
+      "jump": [
+        [
+          "sundries-w1",
+          "Shopping"
+        ],
+        [
+          "sundries-w2",
+          "Office"
+        ],
+        [
+          "sundries-w3",
+          "Ramazith door"
+        ],
+        [
+          "sundries-knight",
+          "Hidden books"
+        ],
+        [
+          "sundries-w4",
+          "Two levers"
+        ],
+        [
+          "sundries-karsus",
+          "Gale’s book"
+        ],
+        [
+          "sundries-codex",
+          "Necromancy"
+        ],
+        [
+          "sundries-w5",
+          "Greataxe"
+        ],
+        [
+          "sundries-lamp",
+          "Lamp escape"
+        ],
+        [
+          "sundries-w6",
+          "Tower portal"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "sundries-w1",
+          "area": "Trade floor",
+          "title": "Shop before heading upstairs",
+          "source": "Sorcerous_Sundries",
+          "text": [
+            "From Heapside Strand walk north to the stained-glass dome. Trade with Rolan or the projection at the central desk before changing who runs the tower. **Birthright** raises Charisma by two up to 22. **Armour of Landfall** gives a light-armour caster advantage on Constitution saves to maintain concentration. Save some gold for copying scrolls.",
+            "Speak quietly to Tolna at **8, −92**. Ask where the rare books are kept. Try Persuasion or Deception (18) or Intimidation (16). If she refuses, you can still reach her office. Look under the counter for The Path to Elminster and trade for rare scrolls.",
+            "If a projection takes over from Rolan, his unique stock stays with him. Check the trade button during his dialogue. You can steal the **Sorcerous Sundries Office Key** from Tolna, but the door can also be picked. Avoid a theft attempt in front of the Animated Armours. For the shop interior see Pandora’s screenshot of the Larian Studios game in Sources and illustrations."
+          ],
+          "exit": "Take the stairs to the left balcony. If your only goal is Lorroakan, skip the office.",
+          "choices": [
+            [
+              "sundries-w2",
+              "Enter the office"
+            ],
+            [
+              "sundries-w6",
+              "Meet the wizard"
+            ]
+          ],
+          "stash": [
+            "Birthright",
+            "Armour of Landfall",
+            "Sorcerous Sundries Office Key"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "sundries-w2",
+          "area": "Tolna’s office",
+          "title": "Open the bookcase portal unseen",
+          "source": "Sorcerous_Sundries",
+          "text": [
+            "Leave the group off the patrol route. At **12, −79** wait for the Animated Eye and armour to turn away. Enter turn-based mode and open the door with the key or pick it (15). Keep a movement action available to get inside. Ordinary Invisibility can end when you interact with the lock.",
+            "Read the lamp warning on the notice board. Pick up the **Sorcerous Sundries Basement Chest Key** on the desk. At the curved shelves at **17, −73**, interact with the **Clasped Book**. It opens a portal into the central room below.",
+            "Bring companions through while the patrol is away. Check your thieves’ tools, summons and healing first. You cannot simply go to camp inside the vault."
+          ],
+          "exit": "Note where you arrive. The north wall hides an optional library and the south corridor leads to the puzzle.",
+          "choices": [
+            [
+              "sundries-w3",
+              "Start south"
+            ],
+            [
+              "sundries-knight",
+              "Search north first"
+            ]
+          ],
+          "stash": [
+            "Sorcerous Sundries Basement Chest Key",
+            "Clasped Book"
+          ],
+          "image": 1,
+          "caption": "Search the shelves as well as the desk. The book opens a different route from the public portals."
+        },
+        {
+          "anchor": "w3",
+          "id": "sundries-w3",
+          "area": "Portal chamber",
+          "title": "Cross the trapped approach one at a time",
+          "source": "Sorcerous_Vault",
+          "text": [
+            "From the office portal, send one scout south. If you came from the tower’s Vault button instead, you are in the north room by the Red Knight book. Open the way south with the lever. The tower button is one-way. Wait for trap checks before crossing each flagstone. Disarm where possible or jump clear of a plate with a safe landing on the far side. Park followers on confirmed safe ground. The basement key opens the chest at **371, 1011**.",
+            "At the **Ramazith** door use the Mystery Door Key from the tower, pick the lock (15) or cast Knock. Enter cautiously. The round plates near the doors can vent Cloudkill. Look for the trap control at **369, 1003**. If gas appears, retreat to the corridor and let it clear.",
+            "The central room has doors for Karsus, Elminster and Silverhand. You can use Knock directly on each sealed book room if you have slots to spare. Save the lever puzzle for a party short of spell slots."
+          ],
+          "exit": "For the two main books, start at Silverhand. For the optional books, backtrack to the arrival portal.",
+          "choices": [
+            [
+              "sundries-w4",
+              "Follow the levers"
+            ],
+            [
+              "sundries-knight",
+              "Search both hidden rooms"
+            ],
+            [
+              "sundries-karsus",
+              "Opened Karsus already"
+            ]
+          ],
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "knight",
+          "id": "sundries-knight",
+          "area": "Hidden libraries",
+          "title": "Get two scrolls worth copying",
+          "source": "Sorcerous_Vault",
+          "text": [
+            "Check the brickwork north of the arrival portal at **369, 1033**. Perception (15) reveals a button. Follow the passage to the glowing display case at **368, 1056** and pick it (20). Read **The Red Knight’s Final Strategem** for the **Scroll of Artistry of War**. Its multiple hits are excellent against Unstoppable.",
+            "Back south of the entry portal, inspect the wall behind the chest opposite the key chest. Walk through at **350, 1010** to reach the hidden study. Read **Caution Before the Seelie** for the **Scroll of Bestial Communion**, which summons a deva. Give both scrolls to a wizard to transcribe before spending the only copies."
+          ],
+          "exit": "Return to the southern passage and go through Ramazith.",
+          "choices": [
+            [
+              "sundries-w3",
+              "Find the hub"
+            ],
+            [
+              "sundries-w4",
+              "Unlock the vaults"
+            ]
+          ],
+          "stash": [
+            "The Red Knight’s Final Strategem",
+            "Scroll of Artistry of War",
+            "Caution Before the Seelie",
+            "Scroll of Bestial Communion"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "sundries-w4",
+          "area": "Silverhand puzzle",
+          "title": "Pull the two levers on separate trips",
+          "source": "Sorcerous_Vault",
+          "text": [
+            "Read the door labels before each move. For **Karsus**, go through Silverhand, Abjuration and Silver in that order. Enter the alcove and pull the unlock lever. Take a return door back to the central room and check that Karsus opens.",
+            "For **Elminster**, start from the central room again. Go through Silverhand, Evocation and Wish. Pull the second unlock lever. The controls that disarm the floor traps do not unlock the book rooms.",
+            "If a choice loops you back, check which labels are visible. Karsus and Elminster together mean you are at the start. Abjuration and Evocation together mean you have already passed Silverhand. Keep the party separated until both paths are safe."
+          ],
+          "exit": "Read the books with the intended characters. Choose the reader for Elminster especially carefully.",
+          "choices": [
+            [
+              "sundries-karsus",
+              "Read the Annals"
+            ],
+            [
+              "sundries-codex",
+              "Open Elminster"
+            ],
+            [
+              "sundries-w5",
+              "Find the axe"
+            ]
+          ],
+          "stash": [],
+          "image": 2,
+          "caption": "Use the names on the doors in the game to distinguish the two routes."
+        },
+        {
+          "anchor": "karsus",
+          "id": "sundries-karsus",
+          "area": "Karsus vault",
+          "title": "Find Gale’s book and the invisible chest",
+          "source": "The_Annals_of_Karsus",
+          "text": [
+            "Search the stone shelf at **318, 997** for **The Annals of Karsus** and a loose **Scroll of Dethrone**. Reading the Annals produces another copy. Show Gale the book and hear him out about the Crown before deciding whether to encourage his ambitions.",
+            "Use See Invisibility around **326, 998** to reveal the gilded chest with **Foebreaker**. Its bludgeoning damage bypasses resistance, making it useful against tough targets that shrug off ordinary hammers. Check the second hidden chest before leaving."
+          ],
+          "exit": "Return to the three named doors. Prepare Remove Curse before touching the next book.",
+          "choices": [
+            [
+              "sundries-codex",
+              "Read the Codex"
+            ],
+            [
+              "sundries-w5",
+              "Leave the books"
+            ]
+          ],
+          "stash": [
+            "The Annals of Karsus",
+            "Scroll of Dethrone",
+            "Foebreaker"
+          ]
+        },
+        {
+          "anchor": "codex",
+          "id": "sundries-codex",
+          "area": "Elminster vault",
+          "title": "Choose who takes the curse",
+          "source": "The_Tharchiate_Codex",
+          "text": [
+            "Pick the display case at **416, 998** (20). Switch to the character who read the Necromancy of Thay before interacting with **The Tharchiate Codex**. Tharchiate Withering reduces Constitution. Cast Remove Curse or Greater Restoration on the reader to turn it into **Tharchiate Vigour**, which gives 20 temporary hit points after a long rest.",
+            "Reopen the Necromancy of Thay with its reader and finish the last page. A Wisdom save (20) protects against Baleful Knowledge. Even if it fails you can still gain **Danse Macabre** to summon four ghouls. Remove the additional curse before the next fight."
+          ],
+          "exit": "Return through Silverhand for the weapon or retrace your steps to the entry portal.",
+          "choices": [
+            [
+              "sundries-w5",
+              "Break the Illusion door"
+            ],
+            [
+              "sundries-karsus",
+              "Visit Karsus"
+            ],
+            [
+              "sundries-w6",
+              "Return to the shop"
+            ]
+          ],
+          "stash": [
+            "The Tharchiate Codex",
+            "Tharchiate Vigour",
+            "Danse Macabre"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "sundries-w5",
+          "area": "Illusion door",
+          "title": "Break the door instead of using it",
+          "source": "Hellfire_Greataxe",
+          "text": [
+            "Go through Silverhand from the main room. In the room with Abjuration and Evocation, target **Illusion** with an attack. Interacting normally teleports you back to the start. If that happens, go through Silverhand again.",
+            "Break the door and look in the gilded chest at **366, 941** for the **Hellfire Greataxe**. Give it to a two-handed fighter who can use the extra fire damage. Return to the arrival chamber for the lamp or the exit."
+          ],
+          "exit": "Only investigate the lamp with a way to summon a replacement occupant.",
+          "choices": [
+            [
+              "sundries-lamp",
+              "Enter the hidden room"
+            ],
+            [
+              "sundries-w6",
+              "Leave the vault"
+            ]
+          ],
+          "stash": [
+            "Hellfire Greataxe"
+          ]
+        },
+        {
+          "anchor": "lamp",
+          "id": "sundries-lamp",
+          "area": "Northern passage",
+          "title": "Get back out of the peculiar lamp",
+          "source": "Sorcerous_Vault",
+          "text": [
+            "In the passage north of the portal, find the chest at **361, 1039**. Walk through the wall behind the opposite chest. The lamp trades places with whoever touches it. Leave someone outside for Yafeu’s conversation and send in just one looter. Ask Yafeu for compensation while he is still there for 1,000 gold.",
+            "Search the containers for potions and gold before escaping. Open the gilded chest at **−1602, 113** for a **Scroll of Summon Quasit**. Cast it inside so the quasit replaces the prisoner. From outside, a companion can summon Mage Hand and have the hand drag the lamp. Throwing the lamp does not perform the swap.",
+            "Avoid touching it in succession with party members. That only changes who needs rescuing. When the temporary occupant disappears, the lamp can be lost for good."
+          ],
+          "exit": "Gather the party at the original portal and return to Tolna’s office.",
+          "choices": [
+            [
+              "sundries-w6",
+              "Choose the right portal"
+            ]
+          ],
+          "stash": [
+            "Scroll of Summon Quasit"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "id": "sundries-w6",
+          "area": "Mezzanine",
+          "title": "Read the plaque before stepping through",
+          "source": "Sorcerous_Sundries",
+          "text": [
+            "Leave the office when the patrol is clear. Tell the projection you have information on the Nightsong. Look at the four plaques. The **pale blue portal at 13, −83** describes an immortal child of a deity. Use that description even if the camera has reversed your left and right.",
+            "The wrong portals can down and eject the traveller. Keep another companion outside until you have confirmed the route. If necessary return to the entrance to revive the fallen character.",
+            "In the tower, hear Lorroakan’s plan before bringing Aylin from camp. If you intend to defend her, finish trading and prepare for a battle with elemental allies before reporting back to her."
+          ],
+          "exit": "Step through the pale blue portal for Ramazith’s Tower or take the stairs down to the street.",
+          "choices": [
+            [
+              "sundries-w1",
+              "Finish shopping"
+            ],
+            [
+              "city-w6",
+              "Follow the dock route"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "Confirm the answer on the plaque in the game before entering the light.",
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "File:Sorcerous_Sundries_Inside.jpg",
+        "File:Sorcerous_Vault.webp",
+        "Tolna_Tome-Monger",
+        "Sorcerous_Sundries_Office_Key",
+        "Birthright",
+        "Armour_of_Landfall",
+        "The_Wizard_of_Waterdeep",
+        "The_Red_Knight%27s_Final_Stratagem",
+        "Caution_Before_the_Seelie",
+        "Scroll_of_Bestial_Communion",
+        "Foebreaker",
+        "The_Tharchiate_Codex",
+        "Danse_Macabre",
+        "Necromancy_of_Thay",
+        "Hellfire_Greataxe",
+        "Scroll_of_Summon_Quasit",
+        "Ramazith%27s_Tower",
+        "Sorcerous_Sundries",
+        "Sorcerous_Vault",
+        "The_Annals_of_Karsus"
+      ],
+      "chart": [
+        "Sundries shop and gallery",
+        [
+          -14,
+          -72,
+          "Trade desk",
+          "w1"
+        ],
+        [
+          8,
+          -92,
+          "Tolna",
+          "w1"
+        ],
+        [
+          12,
+          -79,
+          "Office",
+          "w2"
+        ],
+        [
+          17,
+          -73,
+          "Bookcase",
+          "w2"
+        ],
+        [
+          13,
+          -83,
+          "Tower portal",
+          "w6"
+        ]
+      ],
+      "reviewed": {
+        "w1": "b35ad2ff61aae34a9e44d5af31e740eeaccd9fd7a4e5fe68110ac0b07a19195a",
+        "w2": "2f21fae097969d5f952007fafbd46dd5dc80045bd2a6b04823ff48282b97e574",
+        "w3": "c985a0051da2ce2f41b97e14920140b90681405ae53944d63f4a445d44f62c65",
+        "w4": "382b3f6f144e64aa01625f1f391255057ed1428f710db5aba85bf2e5e6f1a5e1",
+        "w5": "9bd29aa8b6036b8d994425c40bd9998ce1cf0717e309b7002a4505e05f51bd40",
+        "w6": "801675bb0bcc5df61597d9b524fe6d3ef3e5b2b0bb23600077353065eb5727a3"
+      }
     }
   ],
   "aliases": {
