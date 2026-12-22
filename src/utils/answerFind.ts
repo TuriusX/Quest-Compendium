@@ -1,7 +1,8 @@
 /**
  * Find old answers again, and delete a question and its answer (owner, Nov 20 2026, ideas #1 and #10).
  *
- * - qaPair: the ids a delete removes: the answer, and the question it answered (the player's message just before it).
+ * - answerLinks: which question each answer belongs to; questionFor, turnsIn, inTurns and addAnswer go by it.
+ * - qaPair: the ids a delete removes: the answer, and the question it answered.
  * - logWithout: the quest log without them (Now, Saved, Earlier, closed offers).
  * - searchAnswers: the player's questions and answers matching some words, across games or in one; all on this
  *   computer, no AI call. Every word must appear (in any order, accents and case ignored); the question and the
@@ -10,19 +11,107 @@
  */
 import type { ChatMessage, GameTab, QuestLogState } from '../types';
 
-/** The answer and the question it answered (only one question: a question answered twice keeps the other answer's). */
-export function qaPair(messages: ChatMessage[], answerId: string): string[] {
-  const i = messages.findIndex((m) => m.id === answerId);
-  if (i < 0) return [];
-  const ids = [answerId];
-  const q = messages[i - 1];
-  if (q && q.role === 'user') {
-    const next = messages[i + 1];
-    // The question had a second answer after this one (asked again): the question stays with it.
-    const answeredAgain = !!next && next.role === 'assistant' && !next.asideMoved;
-    if (!answeredAgain) ids.unshift(q.id);
+/**
+ * The id of the question an answer says it answers: `replyTo` on the ones written since Dec 21 2026, and always in the
+ * ids of the web app's, the phone's and the Deck's (`w7-q` / `w7-a`, accountTurns withTurn). Older desktop ones don't say.
+ */
+const asks = (a: ChatMessage): string | undefined => a.replyTo || (/.-a$/.test(String(a.id)) ? a.id.slice(0, -1) + 'q' : undefined);
+/** Not the app's own welcome, a note (spot, help), or the line left where a side question was asked. */
+const isAnswer = (m: ChatMessage) => !!m && m.role === 'assistant' && !m.kind && !m.asideMoved && m.modelUsed !== 'app';
+
+/**
+ * Which question each answer belongs to: answer id -> question id. Two devices asking at once put their messages between
+ * each other's (review, Dec 21 2026), so what an answer says comes first. The older ones that don't say are then matched
+ * among themselves: the answer after a question is that question's. Where that can't be known (several questions followed
+ * by several answers) nothing is guessed: they have no link, and stay as they are.
+ *
+ * `unsure`: questions followed by more older answers than one: only the first is known to be theirs.
+ */
+function pairing(messages: ChatMessage[]): { links: Map<string, string>; unsure: Set<string> } {
+  const links = new Map<string, string>(), unsure = new Set<string>();
+  const questions = new Set(messages.filter((m) => m?.role === 'user').map((m) => m.id));
+  const answered = new Set<string>();
+  for (const m of messages) {
+    const q = isAnswer(m) ? asks(m) : undefined;
+    if (q && questions.has(q)) { links.set(m.id, q); answered.add(q); }
   }
-  return ids;
+  let asked: string[] = [], replies: string[] = [];
+  const match = () => {
+    if (asked.length && replies.length && (asked.length === 1 || replies.length === 1)) {
+      const q = asked[asked.length - 1];
+      links.set(replies[0], q);
+      if (replies.length > 1) unsure.add(q);
+    }
+    asked = []; replies = [];
+  };
+  for (const m of messages) {
+    if (m?.role === 'user') {
+      if (answered.has(m.id) || /.-q$/.test(String(m.id))) continue; // its answer says so, or will
+      if (replies.length) match();
+      asked.push(m.id);
+    } else if (isAnswer(m) && !asks(m)) replies.push(m.id);
+  }
+  match();
+  return { links, unsure };
+}
+export const answerLinks = (messages: ChatMessage[]): Map<string, string> => pairing(messages).links;
+
+// The chat screen asks this for every message it draws: worked out once for each version of a conversation.
+const linksOf = new WeakMap<ChatMessage[], Map<string, string>>();
+
+/** The question a message is about: the one it answers; for a note, or an older answer that can't be matched, the one before it. */
+export function questionFor(messages: ChatMessage[], id: string): ChatMessage | undefined {
+  const i = messages.findIndex((m) => m.id === id);
+  if (i < 0) return undefined;
+  let links = linksOf.get(messages);
+  if (!links) linksOf.set(messages, (links = answerLinks(messages)));
+  const q = links.get(id);
+  if (q) return messages.find((m) => m.id === q);
+  if (isAnswer(messages[i]) && asks(messages[i])) return undefined; // its question isn't here any more
+  for (let j = i - 1; j >= 0; j--) if (messages[j].role === 'user') return messages[j];
+  return undefined;
+}
+
+/** The questions of a conversation, each with its answers (none yet: an empty list), in the order they're kept. */
+export function turnsIn(messages: ChatMessage[]): { question: ChatMessage; answers: ChatMessage[] }[] {
+  const of = new Map<string, ChatMessage[]>();
+  const links = answerLinks(messages);
+  for (const m of messages) { const q = links.get(m?.id); if (q) of.set(q, [...(of.get(q) || []), m]); }
+  return messages.filter((m) => m?.role === 'user').map((question) => ({ question, answers: of.get(question.id) || [] }));
+}
+
+/**
+ * The messages in the order they were answered, each question with its answers right after it (a question still waiting:
+ * when it was asked). The newest answer is last, as in a conversation on one device.
+ */
+export function inTurns(messages: ChatMessage[], links: Map<string, string> = answerLinks(messages)): ChatMessage[] {
+  const turns = new Map<string, { at: number; all: ChatMessage[] }>();
+  for (const m of messages) {
+    const key = links.get(m.id) ?? m.id;
+    const turn = turns.get(key) || { at: 0, all: [] };
+    turn.at = Math.max(turn.at, m.timestamp || 0);
+    turn.all.push(m);
+    turns.set(key, turn);
+  }
+  const answer = (m: ChatMessage) => (links.has(m.id) ? 1 : 0);
+  for (const t of turns.values()) t.all.sort((a, b) => answer(a) - answer(b) || (a.timestamp || 0) - (b.timestamp || 0));
+  return [...turns.values()].sort((a, b) => a.at - b.at).flatMap((t) => t.all);
+}
+
+/** A finished answer added to the conversation, with its question: after anything another device sent in the meantime. */
+export function addAnswer(messages: ChatMessage[], answer: ChatMessage): ChatMessage[] {
+  const links = answerLinks(messages);
+  const turn = messages.filter((m) => m.id === answer.replyTo || (!!answer.replyTo && links.get(m.id) === answer.replyTo));
+  return [...messages.filter((m) => !turn.includes(m)), ...turn, answer];
+}
+
+/** The answer and the question it answered. A question with another answer stays with that one. */
+export function qaPair(messages: ChatMessage[], answerId: string): string[] {
+  if (!messages.some((m) => m.id === answerId)) return [];
+  const { links, unsure } = pairing(messages);
+  const q = links.get(answerId);
+  if (!q || unsure.has(q) || [...links].some(([a, to]) => to === q && a !== answerId)) return [answerId];
+  return [q, answerId];
 }
 
 /** The quest log without these messages: Now, Saved (pins), Earlier steps from them, and their closed "Set as Now" offers. */
@@ -55,16 +144,14 @@ const fold = (s: string) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g,
 const plain = (s: string) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/[*_#`>|]+/g, ' ').replace(/\[(.*?)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
 const gameOf = (t: GameTab) => t.activeSteamGame?.name || t.name || '';
 
-/** Every answer of a tab with the question before it (answers moved to another tab, and the stubs left, are skipped). */
+/** Every answer of a tab with its question (the stubs left by answers moved to another tab are skipped). */
 function pairsOf(t: GameTab): { answer: ChatMessage; question: string }[] {
   const out: { answer: ChatMessage; question: string }[] = [];
   const msgs = t.messages || [];
-  for (let i = 0; i < msgs.length; i++) {
-    const m = msgs[i];
+  const links = answerLinks(msgs), byId = new Map(msgs.map((m) => [m.id, m]));
+  for (const m of msgs) {
     if (m.role !== 'assistant' || m.asideMoved || !String(m.text || '').trim()) continue;
-    let question = '';
-    for (let j = i - 1; j >= 0; j--) if (msgs[j].role === 'user') { question = String(msgs[j].text || ''); break; } else if (msgs[j].role === 'assistant') break;
-    out.push({ answer: m, question });
+    out.push({ answer: m, question: String(byId.get(links.get(m.id) || '')?.text || '') });
   }
   return out;
 }

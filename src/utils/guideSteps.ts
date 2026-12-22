@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { guideApi, type GuidePage } from './guideApi';
 import { GUIDE_DONE_EVENT, readDone } from './guideProgress';
 import { clipWords, type TrackerItem } from './trackerPayload';
+import { questionFor } from './answerFind';
 import type { ChatMessage, GameTab } from '../types';
 
 /**
@@ -38,8 +39,7 @@ export function questTexts(tab: GameTab | null | undefined, msg: ChatMessage | n
   const out: string[] = [];
   if (msg) {
     out.push(msg.title || '', String(msg.text || '').slice(0, 2000));
-    const i = tab ? tab.messages.findIndex((m) => m.id === msg.id) : -1;
-    for (let j = i - 1; j >= 0 && tab; j--) if (tab.messages[j].role === 'user') { out.push(tab.messages[j].text || ''); break; }
+    out.push((tab && questionFor(tab.messages, msg.id)?.text) || '');
   }
   if (tab?.place?.story) out.push(tab.place.story);
   // The objective Locate me saw on screen (the journal's quest, an on-screen objective).

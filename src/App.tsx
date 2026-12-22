@@ -69,7 +69,7 @@ import {
 } from './utils/playthrough';
 import { eraseKeys } from './utils/accountTurns';
 import { eraseOnAccount, flushErases } from './utils/erasePlaythrough';
-import { qaPair, logWithout } from './utils/answerFind';
+import { addAnswer, qaPair, logWithout, questionFor } from './utils/answerFind';
 import { recordDeletedMessages, TALK_KEEP } from './hooks/tabMerge';
 import type { TalkAsk } from './components/TalkView';
 import { readChatStream } from './utils/chatStream';
@@ -1364,10 +1364,8 @@ export default function App() {
     };
     const sigOf = (m: ChatMessage) => `${m.id}:${(m.text || '').length}:${pictureOf(m)?.url.slice(-40) || ''}`;
     const send = (m: ChatMessage, tab: GameTab) => {
-      const i = tab.messages.findIndex((x) => x.id === m.id);
-      let question = '';
-      let spoken = false;
-      for (let k = i - 1; k >= 0; k--) if (tab.messages[k].role === 'user') { question = String(tab.messages[k].text || ''); spoken = !!tab.messages[k].audioBase64; break; }
+      const q = questionFor(tab.messages, m.id);
+      const question = String(q?.text || ''), spoken = !!q?.audioBase64;
       cardSentRef.current = { id: m.id, sig: sigOf(m) };
       api.answerArrived({
         id: m.id,
@@ -2694,15 +2692,8 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       if (auto) api.hideScreenPointers?.();
     };
     const tab = tabsRef.current.find((t) => t.messages.some((m) => m.id === id));
-    const at = tab ? tab.messages.findIndex((m) => m.id === id) : -1;
-    const msg = tab && at >= 0 ? tab.messages[at] : undefined;
-    let shot: string | undefined;
-    for (let i = at - 1; tab && i >= 0; i--) {
-      if (tab.messages[i].role === 'user') {
-        shot = tab.messages[i].imageUrl;
-        break;
-      }
-    }
+    const msg = tab?.messages.find((m) => m.id === id);
+    const shot = tab && questionFor(tab.messages, id)?.imageUrl;
     const listed = msg?.points ?? [];
     const gone = msg?.removedPoints ?? [];
     if (!msg || !shot || (!listed.length && !gone.length)) return stop();
@@ -3676,13 +3667,14 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       const sessionExpiredMessage: ChatMessage = {
         id: `msg-${nowExpired + 1}`,
         role: 'assistant',
+        replyTo: userMessage.id,
         text: 'Your session expired. Please sign in again.',
         timestamp: nowExpired,
         modelUsed: 'Session Expired'
       };
 
       setTabs(prev => prev.map(t => 
-        t.id === activeTab.id ? { ...t, messages: [...t.messages, sessionExpiredMessage], lastActive: nowExpired } : t
+        t.id === activeTab.id ? { ...t, messages: addAnswer(t.messages, sessionExpiredMessage), lastActive: nowExpired } : t
       ));
       return;
     }
@@ -3843,13 +3835,14 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           const sessionExpiredMessage: ChatMessage = {
             id: `msg-${nowExpired + 1}`,
             role: 'assistant',
+            replyTo: userMessage.id,
             text: 'Your session expired. Please sign in again.',
             timestamp: nowExpired,
             modelUsed: 'Session Expired'
           };
 
           setTabs(prev => prev.map(t => 
-            t.id === activeTab.id ? { ...t, messages: [...t.messages, sessionExpiredMessage], lastActive: nowExpired } : t
+            t.id === activeTab.id ? { ...t, messages: addAnswer(t.messages, sessionExpiredMessage), lastActive: nowExpired } : t
           ));
           return;
         }
@@ -3924,6 +3917,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       const aiMessage: ChatMessage = {
         id: `msg-${nowAi + 1}`,
         role: 'assistant',
+        replyTo: userMessage.id,
         text: finalAiText,
         modelUsed: data.modelUsed || 'Gemini 3.8 Flash',
         ...(aside ? { aside: aside.name } : {}),
@@ -4119,7 +4113,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
           const msgs = ticked.length
             ? t.messages.map((m) => (m.id === objId ? { ...m, doneSteps: [...new Set([...(m.doneSteps || []), ...ticked])].sort((a, b) => a - b) } : m))
             : t.messages;
-          return { ...t, messages: [...msgs, aiMessage], lastActive: nowAi, ...(place ? { place } : {}), ...(autoNow || conflicts.length ? { questLog: nextLogState(t.questLog, { ...(autoNow && t.questLog?.now === nowBefore ? { now: aiMessage.id } : {}), ...(conflicts.length ? { held: [...(t.questLog?.held || []).filter((h) => !conflicts.some((c) => c.id === h.id)), ...conflicts] } : {}) }) } : {}) };
+          return { ...t, messages: addAnswer(msgs, aiMessage), lastActive: nowAi, ...(place ? { place } : {}), ...(autoNow || conflicts.length ? { questLog: nextLogState(t.questLog, { ...(autoNow && t.questLog?.now === nowBefore ? { now: aiMessage.id } : {}), ...(conflicts.length ? { held: [...(t.questLog?.held || []).filter((h) => !conflicts.some((c) => c.id === h.id)), ...conflicts] } : {}) }) } : {}) };
         });
         return nextTabs;
       });
@@ -4170,12 +4164,13 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         const sessionExpiredMessage: ChatMessage = {
           id: `msg-${nowExpired + 1}`,
           role: 'assistant',
+          replyTo: userMessage.id,
           text: 'Your session expired. Please sign in again.',
           timestamp: nowExpired,
           modelUsed: 'Session Expired'
         };
         setTabs(prev => prev.map(t => 
-          t.id === activeTab.id ? { ...t, messages: [...t.messages, sessionExpiredMessage], lastActive: nowExpired } : t
+          t.id === activeTab.id ? { ...t, messages: addAnswer(t.messages, sessionExpiredMessage), lastActive: nowExpired } : t
         ));
         return;
       }
@@ -4188,6 +4183,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
       const errorMessage: ChatMessage = {
         id: `msg-${nowCatch + 1}`,
         role: 'assistant',
+        replyTo: userMessage.id,
         text: isLimitReached 
           ? limitText || `**${tr('err.limitTitle')}**\n\n${errorMsg}`
           : `${tr(offline ? 'err.offline' : 'err.noAnswer')}\n\n*${tr('err.details', { d: errorMsg })}*`,
@@ -4199,7 +4195,7 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
 
       setTabs(prev => {
         const nextTabs = prev.map(t => 
-          t.id === activeTab.id ? { ...t, messages: [...t.messages, errorMessage], lastActive: nowCatch } : t
+          t.id === activeTab.id ? { ...t, messages: addAnswer(t.messages, errorMessage), lastActive: nowCatch } : t
         );
         return nextTabs;
       });
@@ -4471,12 +4467,11 @@ ${tr('spot.left', { n: Number(data.spotsLeft) })}` : ''}`,
         const now=logView.now;
         if (!now?.msgId || !activeTab) return null;
         const messages=activeTab.messages;
-        const index=messages.findIndex(m=>m.id===now.msgId);
-        const msg=messages[index];
+        const msg=messages.find(m=>m.id===now.msgId);
         if (!msg || msg.collapsed) return null;
         // Only the original question's screenshot, never a newer frame or a different answer's capture.
-        const question=messages[index-1];
-        const shot=question?.role==='user' && MARKERS_ON && settings.showPointersOnScreen!==false && !msg.markersUnplaced
+        const question=questionFor(messages,msg.id);
+        const shot=question && MARKERS_ON && settings.showPointersOnScreen!==false && !msg.markersUnplaced
           ? question.imageUrl : undefined;
         const visual=actionVisual(msg.visual,msg.steps,Number(now.id.split(':').pop()));
         const media=focusMedia(now.text+' '+(now.detail||''),{...msg,visual},shot,now.total===1);

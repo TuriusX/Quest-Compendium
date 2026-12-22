@@ -4,6 +4,7 @@ import {
   canonicalStringify, isLegacyWelcomeTab, mergeTabState, sanitizeTabsForCloud, tabTime, UploadGovernor,
   type TabState,
 } from "../src/hooks/tabMerge";
+import { addAnswer, qaPair, turnsIn } from "../src/utils/answerFind";
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -128,6 +129,8 @@ function simulate(seed: number) {
   const lastActivity = new Map<string, number>();   // ground truth: time of the latest create/edit of each tab
   const lastDelete = new Map<string, number>();     // ground truth: time of the latest deletion of each tab
   const asked = new Map<string, string>();          // ground truth: every question asked (and not deleted) -> its tab
+  const answers = new Map<string, string>();        // ground truth: question -> the answer that is its own
+  const waiting: { q: string; tab: string }[][] = [[], [], []]; // each device's questions still being answered
 
   // What the app does after a snapshot or a local change: one transaction = read fresh cloud, merge, write only if different.
   const transaction = (i: number) => {
@@ -157,18 +160,19 @@ function simulate(seed: number) {
     } else if (r < 0.43 && cloud.tabs.some((x) => x.id && !(cloud.deleted[x.id] >= tabTime(x)))) {
       // Asked on the phone, the web app or the Deck: saved straight to the account, and no device holds a copy to put back.
       const live = cloud.tabs.filter((x) => !(cloud.deleted[x.id] >= tabTime(x))), t = live[rng.int(live.length)];
-      const m = { id: "p" + clock, role: "user", text: "q", timestamp: clock } as any;
-      cloud = { ...cloud, tabs: cloud.tabs.map((x) => (x.id === t.id ? { ...x, messages: [...x.messages, m], lastActive: clock } : x)) };
-      lastActivity.set(t.id, clock); asked.set(m.id, t.id);
+      const m = { id: `p${clock}-q`, role: "user", text: "q", timestamp: clock } as any, a = { id: `p${clock}-a`, role: "assistant", text: "a", timestamp: clock + 1 } as any;
+      cloud = { ...cloud, tabs: cloud.tabs.map((x) => (x.id === t.id ? { ...x, messages: [...x.messages, m, a], lastActive: clock + 1 } : x)) };
+      lastActivity.set(t.id, clock + 1); asked.set(m.id, t.id); answers.set(m.id, a.id);
       clients.forEach((_, j) => queue.push(j));
     } else if (r < 0.5) {                                             // ask a question
       const t = c.local.tabs[rng.int(c.local.tabs.length)], m = { id: "m" + clock, role: "user", text: "q", timestamp: clock } as any;
       c.local = { ...c.local, tabs: c.local.tabs.map((x) => (x.id === t.id ? { ...x, messages: [...x.messages, m], lastActive: clock } : x)) };
-      lastActivity.set(t.id, clock); asked.set(m.id, t.id);
-    } else if (r < 0.56 && c.local.tabs.some((x) => x.messages.length)) { // delete a question
-      const t = c.local.tabs.find((x) => x.messages.length)!, id = t.messages[rng.int(t.messages.length)].id;
-      c.local = { tabs: c.local.tabs.map((x) => (x.id === t.id ? { ...x, messages: x.messages.filter((m) => m.id !== id), lastActive: clock } : x)), deleted: { ...c.local.deleted, [id]: clock } };
-      lastActivity.set(t.id, clock); asked.delete(id);
+      lastActivity.set(t.id, clock); asked.set(m.id, t.id); waiting[i].push({ q: m.id, tab: t.id });
+    } else if (r < 0.56 && c.local.tabs.some((x) => x.messages.some((m) => m.role === "assistant"))) { // delete an answer and its question
+      const t = c.local.tabs.find((x) => x.messages.some((m) => m.role === "assistant"))!, all = t.messages.filter((m) => m.role === "assistant");
+      const gone = qaPair(t.messages, all[rng.int(all.length)].id);
+      c.local = { tabs: c.local.tabs.map((x) => (x.id === t.id ? { ...x, messages: x.messages.filter((m) => !gone.includes(m.id)), lastActive: clock } : x)), deleted: { ...c.local.deleted, ...Object.fromEntries(gone.map((id) => [id, clock])) } };
+      lastActivity.set(t.id, clock); gone.forEach((id) => asked.delete(id));
     } else if (r < 0.75) {                                            // edit
       const t = c.local.tabs[rng.int(c.local.tabs.length)];
       c.local = { ...c.local, tabs: c.local.tabs.map((x) => (x.id === t.id ? { ...x, notes: "n" + clock, lastActive: clock } : x)) };
@@ -177,6 +181,13 @@ function simulate(seed: number) {
       const t = c.local.tabs[rng.int(c.local.tabs.length)];
       c.local = { tabs: c.local.tabs.filter((x) => x.id !== t.id), deleted: { ...c.local.deleted, [t.id]: clock } };
       lastDelete.set(t.id, clock);
+    }
+    if (waiting[i].length && rng.next() < 0.5) {                      // the answer to a question asked a while ago
+      const w = waiting[i].shift()!, a = { id: "a" + ++clock, role: "assistant", replyTo: w.q, text: "a", timestamp: clock } as any;
+      if (c.local.tabs.some((x) => x.id === w.tab)) {
+        c.local = { ...c.local, tabs: c.local.tabs.map((x) => (x.id === w.tab ? { ...x, messages: addAnswer(x.messages, a), lastActive: clock } : x)) };
+        lastActivity.set(w.tab, clock); answers.set(w.q, a.id);
+      }
     }
     if (rng.next() < 0.7) transaction(i);                             // debounce fired (sometimes the device stays "offline" a while)
     if (rng.next() < 0.5) { if (!drain()) return { ok: false, why: "did not settle while running", writes }; }
@@ -202,13 +213,15 @@ function simulate(seed: number) {
   // No question is ever lost: in a tab nobody deleted, every one asked on any device is there, and no deleted one.
   for (const t of cloud.tabs) {
     if (lastDelete.has(t.id)) continue;
-    const want = [...asked].filter(([, tabId]) => tabId === t.id).map(([id]) => id).sort(), got = t.messages.map((m) => m.id).sort();
-    if (want.join() !== got.join()) return { ok: false, why: `tab ${t.id} has questions [${got}], expected [${want}]`, writes, ops };
+    // And each has its own answer, whatever was asked elsewhere meanwhile.
+    const want = [...asked].filter(([, tabId]) => tabId === t.id).map(([id]) => `${id}>${answers.get(id) || ""}`).sort();
+    const got = turnsIn(t.messages).map((x) => `${x.question.id}>${x.answers.map((m) => m.id)}`).sort();
+    if (want.join() !== got.join()) return { ok: false, why: `tab ${t.id} has [${got}], expected [${want}]`, writes, ops };
   }
   return { ok: allSame && tombs && queue.length === 0, why: allSame ? (tombs ? "" : "tombstones differ") : "views differ", writes, ops };
 }
 
-test("STRESS: 500 random 3-device histories (create/ask/edit/delete, random delivery order) lose no question, converge and stop writing", () => {
+test("STRESS: 500 random 3-device histories (create/ask/edit/delete, random delivery order) keep every question with its own answer, converge and stop writing", () => {
   let worst = 0, failures: string[] = [];
   for (let seed = 1; seed <= 500; seed++) {
     const r: any = simulate(seed);

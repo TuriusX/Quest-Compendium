@@ -93,6 +93,8 @@ export interface ChatMessage {
   /** The web app: the desktop and Steam Deck card under this answer (GetAppCard). */
   getAppNudge?: boolean;
   role: 'user' | 'assistant' | 'system';
+  /** An answer: the id of the question it answers (utils/answerFind.ts answerLinks). Never what's just before it: another device's question can land in between. */
+  replyTo?: string;
   /** A side question (Nov 19 2026, utils/asideGame.ts): about another game, named; kept out of this game's history and memory. */
   aside?: string;
   /** A side question moved into its game's compendium: this line is left behind ("Answered in X →"). */

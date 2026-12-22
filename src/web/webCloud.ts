@@ -10,7 +10,8 @@ import { db } from '../lib/firebase';
 import { cleanTombstones, removeUndefinedFields, sanitizeTabsForCloud, withDeleted, type TabState } from '../hooks/tabMerge';
 import type { ChatMessage, GameTab } from '../types';
 import type { Game, Place, Turn } from './webApi';
-import { erasedAt, tabFor, withTalk as withTalkShared, withTurn as withTurnShared } from '../utils/accountTurns';
+import { answerToShow, erasedAt, spaceTurns, tabFor, withTalk as withTalkShared, withTurn as withTurnShared } from '../utils/accountTurns';
+import { answerLinks } from '../utils/answerFind';
 
 export { erasedAt, tabFor };
 
@@ -37,11 +38,8 @@ export async function cloudTabs(uid: string): Promise<GameTab[]> {
 /** A space's conversation as questions and answers (the last few). */
 export function turnsOf(tab: GameTab, max = 20): Turn[] {
   const out: Turn[] = [];
-  const msgs = (tab.messages || []).filter((m) => m && !m.aside && (m.role === 'user' || m.role === 'assistant'));
-  for (let i = 0; i < msgs.length; i++) {
-    const m = msgs[i];
-    if (m.role !== 'user') continue;
-    const a = msgs[i + 1]?.role === 'assistant' ? msgs[i + 1] : undefined;
+  for (const { question: m, answers } of spaceTurns(tab)) {
+    const a = answerToShow(answers) || answers.at(-1);
     const q = String(m.text || '').trim();
     out.push({
       id: `c-${m.id}`,
@@ -131,18 +129,11 @@ export function withoutTurn(tabs: GameTab[], game: Game, turnId: string, now = D
   const tab = tabFor(tabs, game);
   if (!tab) return { tabs, changed: false, ids: [] };
   const msgs = tab.messages || [];
-  const drop = new Set<string>();
-  if (turnId.startsWith('c-')) {
-    const qid = turnId.slice(2);
-    const i = msgs.findIndex((m) => m.id === qid);
-    if (i >= 0) {
-      drop.add(qid);
-      if (msgs[i + 1]?.role === 'assistant') drop.add(msgs[i + 1].id);
-    }
-  } else {
-    drop.add(`w${turnId}-q`);
-    drop.add(`w${turnId}-a`);
-  }
+  // The question and every answer that is its own (never just the next message: that can be another device's).
+  const own = turnId.startsWith('c-');
+  const qid = own ? turnId.slice(2) : `w${turnId}-q`;
+  const drop = new Set<string>(own ? [qid] : [qid, `w${turnId}-a`]);
+  for (const [a, q] of answerLinks(msgs)) if (q === qid) drop.add(a);
   const kept = msgs.filter((m) => !drop.has(m.id));
   if (kept.length === msgs.length) return { tabs, changed: false, ids: [] };
   return { tabs: tabs.map((t) => (t === tab ? { ...t, messages: kept, lastActive: now } : t)), changed: true, ids: [...drop] };

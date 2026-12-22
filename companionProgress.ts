@@ -1,4 +1,4 @@
-import {tabFor,liveTabs,sharedTalk,sharedTurns,erasedAt,type AccountGame} from './src/utils/accountTurns';
+import {tabFor,liveTabs,sharedTalk,sharedTurns,erasedAt,answerToShow,spaceTurns,type AccountGame} from './src/utils/accountTurns';
 import {cleanTombstones,withoutDeletedMessages,tabTime} from './src/hooks/tabMerge';
 import {setStepDone,type DoneItem} from './src/utils/progressMemory';
 import {buildLogView} from './src/utils/questLogView';
@@ -37,9 +37,9 @@ export function companionRead(data:Data,game:AccountGame){
 export function companionEdit(data:Data,game:AccountGame,c:Change,now=Date.now()){
   const {tabs,tab,ambiguous}=forGame(data,game);
   if(!validChange(c)||!tab||ambiguous||c.tabId&&tab.id!==c.tabId)return;
-  const msgs=tab.messages.filter(m=>!m.aside&&(m.role==='assistant'||m.role==='user'));
-  const pos=msgs.findIndex(m=>m.id===c.mid&&m.role==='user'),answer=msgs[pos+1];
-  if(pos<0||answer?.role!=='assistant'||answer.isStreaming||answer.modelUsed==='Limit Reached'||(c.answerId&&answer.id!==c.answerId))return;
+  // The answer companionRead showed for this question.
+  const answer=answerToShow(spaceTurns(tab).find(t=>t.question.id===c.mid)?.answers||[]);
+  if(!answer||answer.isStreaming||(c.answerId&&answer.id!==c.answerId))return;
   const step=answer.steps?.[c.index];
   if(!step||step.kind==='warning'||step.text!==c.text||tab.questLog?.passed?.some(s=>s.id==='s:'+answer.id+':'+c.index))return;
   const done=new Set(answer.doneSteps||[]);

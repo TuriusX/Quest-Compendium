@@ -5,6 +5,7 @@
  * Pure, so it can be checked without the account.
  */
 import { mergeTabState, mergeTalk, removeUndefinedFields, type TabState } from '../hooks/tabMerge';
+import { addAnswer, turnsIn } from './answerFind';
 import type { ChatMessage, GameTab, QuestStep } from '../types';
 
 export type AccountGame = { name: string; appId?: number; art?: string };
@@ -60,7 +61,7 @@ export function withTurn(cloud: TabState, game: AccountGame, turn: AccountTurn, 
   const p = extra.prefix || 'w';
   const user: ChatMessage = { id: `${p}${turn.id}-q`, role: 'user', text: turn.voice ? '🎤 Voice question' : turn.q, timestamp: turn.at } as ChatMessage;
   const ai: ChatMessage = removeUndefinedFields({
-    id: `${p}${turn.id}-a`, role: 'assistant', text: turn.answer, timestamp: (turn.at || now) + 1, modelUsed: extra.model || 'web',
+    id: `${p}${turn.id}-a`, role: 'assistant', replyTo: user.id, text: turn.answer, timestamp: (turn.at || now) + 1, modelUsed: extra.model || 'web',
     ...(turn.sources?.length ? { sourceLinks: turn.sources } : {}),
     ...(turn.visual ? { visual: turn.visual } : {}),
     ...(turn.visual && turn.visualRef ? { visualRef: turn.visualRef } : {}),
@@ -70,10 +71,12 @@ export function withTurn(cloud: TabState, game: AccountGame, turn: AccountTurn, 
   }) as ChatMessage;
   const cur = tabFor(liveTabs(cloud), game);
   const base: GameTab = cur || newTab(game, now);
-  const have = new Set((base.messages || []).map((m) => m.id));
+  let messages = base.messages || [];
+  if (!messages.some((m) => m.id === user.id)) messages = [...messages, user];
+  if (!messages.some((m) => m.id === ai.id)) messages = addAnswer(messages, ai);
   const next: GameTab = {
     ...base,
-    messages: [...(base.messages || []), ...[user, ai].filter((m) => !have.has(m.id))],
+    messages,
     lastActive: now,
     ...(place?.name ? { place: { ...(base.place || {}), ...place, name: String(place.name), confirmed: !!(base.place?.confirmed && base.place.name === place.name), checkedAt: now } as any } : {}),
   };
@@ -84,14 +87,19 @@ export function withTurn(cloud: TabState, game: AccountGame, turn: AccountTurn, 
 /** One question and its answer from the account, as the Deck shows it. mid: the question's message id. */
 export type SharedTurn = { answerId?:string; doneSteps?:number[]; passed?:number[]; mid: string; q: string; answer: string; at: number; model?: string; title?: string; steps?: QuestStep[]; combat?: boolean; place?: string; sources?: { url: string; title: string; site: string }[] };
 
+/** The answer to show for a question: the newest one (asked again), never the limit message. */
+export const answerToShow = (answers: ChatMessage[]): ChatMessage | undefined =>
+  answers.filter((a) => typeof a.text === 'string' && a.text.trim() && a.modelUsed !== 'Limit Reached').at(-1);
+
+/** A space's questions and answers, without side questions (about another game) and notes. */
+export const spaceTurns = (tab: GameTab | undefined) => turnsIn((tab?.messages || []).filter((m) => m && !m.aside));
+
 /** A space's latest questions and answers (any device's), oldest first; limit and error replies left out. */
 export function sharedTurns(tab: GameTab | undefined, max = 20, companion=false): SharedTurn[] {
   const out: SharedTurn[] = [];
-  const msgs = (tab?.messages || []).filter((m) => m && !m.aside && (m.role === 'user' || m.role === 'assistant'));
-  for (let i = 0; i < msgs.length; i++) {
-    const m = msgs[i];
-    const a = msgs[i + 1];
-    if (m.role !== 'user' || a?.role !== 'assistant' || typeof a.text !== 'string' || !a.text.trim() || a.modelUsed === 'Limit Reached') continue;
+  for (const { question: m, answers } of spaceTurns(tab)) {
+    const a = answerToShow(answers);
+    if (!a) continue;
     const placeName = typeof (a as any).place === 'string' ? (a as any).place : (a as any).place?.name;
     out.push(removeUndefinedFields({
       mid: String(m.id),

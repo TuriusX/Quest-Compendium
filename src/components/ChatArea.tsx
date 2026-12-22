@@ -1,5 +1,6 @@
 import {Shot,getShot} from './PrecisionShot';
 import {completedAnswer,focusText} from '../utils/askFocus';
+import { questionFor } from '../utils/answerFind';
 import { chatPage } from '../utils/chatPage';
 import { spokenAnswer, speechChunks } from '../utils/spokenAnswer';
 import { useFolio, ModeGlyph, Research } from '../Folio';
@@ -1254,10 +1255,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
   const sendVote = async (msg: ChatMessage, vote: 'up' | 'down' | 'none', reason?: string) => {
     try {
-      const msgs = activeTab?.messages ?? [];
-      const idx = msgs.findIndex((m) => m.id === msg.id);
-      let question = '';
-      for (let j = idx - 1; j >= 0; j--) if (msgs[j].role === 'user') { question = msgs[j].text; break; }
+      const question = questionFor(activeTab?.messages ?? [], msg.id)?.text || '';
       const token = auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null;
       await fetch(`${getApiBaseUrl()}/api/answer-feedback`, {
         method: 'POST',
@@ -1294,14 +1292,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // Controller mode's Actions menu (ControllerLayer): the answer's ⋯ menu items without opening the menu.
   const answerActionRef = useRef<(id: string, action: string) => void>(() => {});
   answerActionRef.current = (id, action) => {
-    const idx = activeTab.messages.findIndex((m) => m.id === id);
-    const msg = activeTab.messages[idx];
+    const msg = activeTab.messages.find((m) => m.id === id);
     if (!msg) return;
     if (action === 'copy') handleCopyMessage(id, msg.text);
     else if (action === 'save') handleSaveToNotes(id, msg.text);
     else if (action === 'report') {
-      let question = '';
-      for (let j = idx - 1; j >= 0; j--) if (activeTab.messages[j].role === 'user') { question = activeTab.messages[j].text; break; }
+      const question = questionFor(activeTab.messages, id)?.text || '';
       setReportTarget({
         messageId: msg.id, answer: msg.text, question,
         game: activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name,
@@ -1703,8 +1699,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           const asked = !isLoading&&completedAnswer(msgs.at(-1))&&!newInstallment;
           let shot: string | undefined;
           if (asked) {
-            const last = msgs.map((m) => m.id).lastIndexOf(lastAssistantId ?? '');
-            for (let i = last - 1; i >= 0; i--) if (msgs[i].role === 'user') { shot = msgs[i].imageUrl; break; }
+            shot = questionFor(msgs, lastAssistantId ?? '')?.imageUrl;
           }
           const lastAnswer = lastAssistantId ? msgs.find((m) => m.id === lastAssistantId) : undefined;
           const chips = quickChips({ asked: asked && !!lastAssistantId, combat: !!lastAnswer?.combat, canShowWhere: !!shot && !getShot(lastAssistantId||'') });
@@ -2137,8 +2132,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             </div>
           </div>
         ) : (
-          activeTab.messages.slice(page.start, page.end).map((msg, offset) => {
-            const msgIndex = page.start + offset;
+          activeTab.messages.slice(page.start, page.end).map((msg) => {
             const isUser = msg.role === 'user';
             const isAudioPlaying = playingAudioId === msg.id;
             const isNoteSaved = savedNoteMessageId === msg.id;
@@ -2147,14 +2141,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             // the numbered checkboxes live in the text.
             const markerCard = (compact: boolean) => {
               if (isUser || !markersOn || !msg.points || msg.points.length === 0) return null;
-                          const shotUrl = (() => {
-                              // The screenshot this answer is about: the nearest earlier question that had one.
-                              for (let i = msgIndex - 1; i >= 0; i--) {
-                                const m = activeTab.messages[i];
-                                if (m.role === 'user') return m.imageUrl;
-                              }
-                              return undefined;
-                            })();
+                          // The screenshot this answer is about: its question's.
+                          const shotUrl = questionFor(activeTab.messages, msg.id)?.imageUrl;
                           const points = msg.points;
                           const done = msg.donePoints ?? [];
                           const api = (window as any).electronAPI;
@@ -2336,11 +2324,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   {!isUser && msg.place && (
                     <PlaceBar
                       msg={msg}
-                      question={(() => {
-                        const idx = activeTab.messages.findIndex((m) => m.id === msg.id);
-                        for (let j = idx - 1; j >= 0; j--) if (activeTab.messages[j].role === 'user') return activeTab.messages[j];
-                        return undefined;
-                      })()}
+                      question={questionFor(activeTab.messages, msg.id)}
                       confirmedPlace={activeTab.place?.confirmed ? activeTab.place.name : undefined}
                       confirmedStory={activeTab.place?.storyConfirmed ? activeTab.place.story : undefined}
                       onChoosePlace={(name) => {
@@ -2595,9 +2579,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                                   role="menuitem"
                                   onClick={() => {
                                     setActionMenu(null);
-                                    const idx = activeTab.messages.findIndex((m) => m.id === msg.id);
-                                    let question = '';
-                                    for (let j = idx - 1; j >= 0; j--) if (activeTab.messages[j].role === 'user') { question = activeTab.messages[j].text; break; }
+                                    const question = questionFor(activeTab.messages, msg.id)?.text || '';
                                     setReportTarget({
                                       messageId: msg.id, answer: msg.text, question,
                                       game: activeTab.activeSteamGame?.name || activeGame?.name || activeTab.name,
@@ -2663,8 +2645,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   {/* A quick reply (one question tab, Dec 13 2026: small talk and short follow-ups): its question asked
                       properly, for when the player wanted the whole answer. */}
                   {!isUser && msg.chat && !msg.isStreaming && (() => {
-                    let q = '';
-                    for (let i = msgIndex - 1; i >= 0; i--) if (activeTab.messages[i].role === 'user') { q = String(activeTab.messages[i].text || '').trim(); break; }
+                    const q = String(questionFor(activeTab.messages, msg.id)?.text || '').trim();
                     if (!q || q === t('chat.voiceMessage')) return null;
                     return (
                       <button type="button" data-qc-full-answer="" data-pad-action="" data-pad-label={t('one.fullAnswer')} disabled={isLoading}
@@ -2681,11 +2662,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                       className="mt-2"
                       points={msg.removedPoints}
                       labels={msg.removedMarkers}
-                      imageUrl={(() => {
-                        // The screenshot this answer is about: the nearest earlier question that had one.
-                        for (let i = msgIndex - 1; i >= 0; i--) if (activeTab.messages[i].role === 'user') return activeTab.messages[i].imageUrl;
-                        return undefined;
-                      })()}
+                      imageUrl={questionFor(activeTab.messages, msg.id)?.imageUrl}
                     />
                   )}
 

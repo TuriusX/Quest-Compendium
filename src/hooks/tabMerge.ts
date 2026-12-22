@@ -11,14 +11,15 @@
  *     it was deleted brings it back).
  *  3. For a tab present on both sides, the one with the newer lastActive wins. Ties are broken deterministically, so the
  *     result is the same no matter which device runs the merge. Its conversation is never the price of that: messages only
- *     the other copy has are always kept (audit, Dec 21 2026: a PC ticking a step erased answers asked on the phone). A
- *     message goes only when its deletion is recorded.
+ *     the other copy has are always kept (audit, Dec 21 2026: a PC ticking a step erased answers asked on the phone),
+ *     each question with its answers (utils/answerFind.ts inTurns). A message goes only when its deletion is recorded.
  *  4. Tabs are ordered deterministically (createdAt, then id).
  *  5. A device uploads ONLY if the merged result differs from what the cloud already holds, so once every device agrees,
  *     nobody writes anymore.
  */
 import type { ChatMessage, GameTab } from '../types';
 import { otherAccounts } from '../utils/localTabs';
+import { answerLinks, inTurns } from '../utils/answerFind';
 
 // ---------- small helpers (moved here from useCloudSync.ts, which re-exports them) ----------
 
@@ -223,15 +224,17 @@ function messageTabs(tabs: Map<string, GameTab>): Map<string, string[]> {
 }
 
 /**
- * The winning copy with the messages only the other copy has, in order of time. One the winner's side has in another tab
- * was moved there (a side question filed in its own game, App.tsx asideMoved): not put back where it came from.
+ * The winning copy with the messages only the other copy has, turn by turn in order of time. What answers what is read
+ * from each copy before they're mixed: older answers only show it by where they stand. A message the winner's side has in
+ * another tab was moved there (a side question filed in its own game, App.tsx asideMoved): not put back where it came from.
  */
 function withMissingMessages(won: GameTab, other: GameTab, wonSide: Map<string, string[]>): GameTab {
   if (!Array.isArray(other.messages) || !other.messages.length) return won;
   const have = new Set((won.messages || []).map((m) => m.id));
   const missing = other.messages.filter((m) => m?.id && !have.has(m.id) && !wonSide.get(m.id)?.some((id) => id !== won.id));
   if (!missing.length) return won;
-  return { ...won, messages: [...(won.messages || []), ...missing].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)) };
+  const links = new Map([...answerLinks(other.messages), ...answerLinks(won.messages || [])]);
+  return { ...won, messages: inTurns([...(won.messages || []), ...missing], links) };
 }
 
 /** Cloud copy won, but keep this device's heavy local-only extras (audio, full images, achievements). */

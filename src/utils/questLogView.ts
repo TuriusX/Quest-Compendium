@@ -16,6 +16,7 @@ import { stepBrief, type Brief } from '../questBrief';
 import type { ChatMessage, GameTab, PlaceDoing, QuestStep } from '../types';
 import type { TrackerData, TrackerItem, TrackerSection } from './trackerPayload';
 import { samePlace } from './placeName';
+import { questionFor } from './answerFind';
 import { earlierSessions, type EarlierSession } from './earlierSessions';
 
 export type LogStep = Brief & {
@@ -540,12 +541,8 @@ export function matchDoing(
   return best >= 0 && bestScore >= 3 ? { index: best, matched: shownName(bestLabel) } : null;
 }
 
-/** The player's question an answer replies to (the last question before it). */
-export function questionOf(msgs: ChatMessage[], answerId: string): string {
-  const i = msgs.findIndex((m) => m.id === answerId);
-  for (let j = i - 1; j >= 0; j--) if (msgs[j].role === 'user') return String(msgs[j].text || '');
-  return '';
-}
+/** The words of the question an answer replies to. */
+export const questionOf = (msgs: ChatMessage[], answerId: string): string => String(questionFor(msgs, answerId)?.text || '');
 
 /**
  * Names in a text: capitalised words and runs of them ("Lower City", "Gate of Divinity"), not a sentence's first word
