@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "07dce15c4a631cf424c74b52b403f01701dbccb5",
+  "commit": "7670996f8ce270719008ae9af1eb496620375d8b",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "55db852e5cbdd75c30d588060fe9cec0dafcc14349271eb8d1b8885c9a4ff5b7",
+  "catalog": "4c84f87a78bf430c4d1891fbf8ab34c1843243a9099ac7786791a0e36f8d12b4",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -217,6 +217,18 @@
     "assets/act1/sorcerous-sundries/hero.webp": "d65c794afe0f64e30642b5754d143e3f00a79bfebd69982ddd628e17d54f2680",
     "assets/act1/sorcerous-sundries/1.webp": "be44aa7481a762cf49b4260e1e9243cb4b4d1b1d99e24cb4da59133757948776",
     "assets/act1/sorcerous-sundries/2.webp": "727895c597b796217402f04855a747973b84cb7c60e3b0a9f8550b917ac9505e",
-    "assets/act1/sorcerous-sundries/3.webp": "a51565f5d5054b2dcf4ac2fe88f0777b3a828150b6694e82fae820f09b293597"
+    "assets/act1/sorcerous-sundries/3.webp": "a51565f5d5054b2dcf4ac2fe88f0777b3a828150b6694e82fae820f09b293597",
+    "assets/act1/ramaziths-tower/hero.webp": "1b466a901db75d30c73dda68a663085d7c69784942232b8505c5db678687e730",
+    "assets/act1/ramaziths-tower/1.webp": "128a53006d2814581577d64c3adbc3ec541a7be6eb30670b854c81283224852f",
+    "assets/act1/ramaziths-tower/2.webp": "20338d90b426104ed4e276a87b7e3f098c69512904b3c3de946352e47bef9fdb",
+    "assets/act1/ramaziths-tower/3.webp": "237b134302ed60fbdd75d7bbf6669daae5e3d44ff1e1efff18d9a4d8c6f1a559",
+    "assets/act1/iron-throne/hero.webp": "37b0e1be0fb0f932aee566a3237885bfa1c2bd9a68e66dd6ba992539ed01e06a",
+    "assets/act1/iron-throne/1.webp": "90107d0d5319ad8efe6ad85cb0fb94b6c80664741b69be34ceaf06c741f74f7e",
+    "assets/act1/iron-throne/2.webp": "d527e6528a70d058d167ab07cf3a730c1e51e9004295ada72b401fa2f011b75c",
+    "assets/act1/iron-throne/3.webp": "a4526c8be8f01ddd7b146e8cfae3b40287d95718ed18b49bfc0cfbafed683aaf",
+    "assets/act1/steel-watch-foundry/hero.webp": "77e4ee505bd3a07c4f5621b26f1bb3784cb1e1f36c4d89adaf14b10f0d317c18",
+    "assets/act1/steel-watch-foundry/1.webp": "d45813bf7abe77ab96454d7f9915360925e2ee3b914c0e8e17e9be91b54efe1c",
+    "assets/act1/steel-watch-foundry/2.webp": "a87145ce55539ed55ad80e0f74ad69f1a323076472e263f0a46f397218ac2689",
+    "assets/act1/steel-watch-foundry/3.webp": "8f1c7a74ad1a51452ee069bcce317e236f9de3f69b7449152d0ca9fa059c16a1"
   }
 }
