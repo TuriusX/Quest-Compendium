@@ -15262,6 +15262,983 @@
         "w5": "9bd29aa8b6036b8d994425c40bd9998ce1cf0717e309b7002a4505e05f51bd40",
         "w6": "801675bb0bcc5df61597d9b524fe6d3ef3e5b2b0bb23600077353065eb5727a3"
       }
+    },
+    {
+      "key": "spire",
+      "slug": "ramaziths-tower",
+      "name": "Ramazith's Tower",
+      "act": 3,
+      "intro": "Resolve Aylin’s claim on the tower before jumping for the desks. One button sends a scout away alone. Another brings everyone to two of the best caster upgrades in the city.",
+      "jump": [
+        [
+          "spire-w1",
+          "Shop portal"
+        ],
+        [
+          "spire-aylin",
+          "Call Aylin"
+        ],
+        [
+          "spire-w2",
+          "Elemental Retort"
+        ],
+        [
+          "spire-w3",
+          "Floating desks"
+        ],
+        [
+          "spire-buttons",
+          "Button labels"
+        ],
+        [
+          "spire-w4",
+          "Locked globes"
+        ],
+        [
+          "spire-w5",
+          "Bank key"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "spire-w1",
+          "area": "Sorcerous Sundries",
+          "title": "Read the plaque before stepping through",
+          "source": "Ramazith%27s_Tower",
+          "text": [
+            "Rest outside and bring See Invisibility, a strong Arcana specialist and trap tools. Upstairs by the projection take the **pale blue portal at 13, −83** identifying the Nightsong as the daughter of a goddess. The wrong answers can throw a character out of the shop. See HiddenDragon’s exterior view of the Larian Studios game under Sources and illustrations.",
+            "At the summit talk to Lorroakan by the circle. If Aylin died in Act II, report it to end the interview peacefully. Otherwise hear him out and leave through the same portal if you want her present. Stay off red furniture while the wizard lives."
+          ],
+          "exit": "Return to the shop before trying to visit camp.",
+          "choices": [
+            [
+              "spire-aylin",
+              "Bring her back"
+            ],
+            [
+              "spire-w2",
+              "Attack without her"
+            ],
+            [
+              "sundries-w6",
+              "Find the portals"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "aylin",
+          "id": "spire-aylin",
+          "area": "Camp and summit",
+          "title": "Let Aylin confront the wizard",
+          "source": "Find_the_Nightsong",
+          "text": [
+            "Tell Aylin at camp what the wizard wants. Follow her back through the blue portal and defend her at the circle. Surrendering her instead means fighting her and her celestial defenders for a **5,000 gold** reward. You lose her support and risk Isobel’s life.",
+            "If you turn against Aylin, spread out to avoid clustered damage and draw her defenders away before focusing her. If defending Aylin, check Rolan’s allegiance before throwing an area spell. Both Cal and Lia saved means he can join you against his master. With one lost try Arcana 15, Persuasion 18 or Intimidation 20. With neither alive expect opposition."
+          ],
+          "exit": "Keep a healer within reach of friendly Rolan.",
+          "choices": [
+            [
+              "spire-w2",
+              "Defend Aylin"
+            ],
+            [
+              "sundries-w6",
+              "Withdraw before committing"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "spire-w2",
+          "area": "Binding circle",
+          "title": "Break the links before attacking the wizard",
+          "source": "Lorroakan/Combat",
+          "text": [
+            "Move away from the rim. Keep Krank, the animated armour, occupied with a frontliner and concentrate the others on **one myrmidon at a time**. A dead elemental removes its contribution to Elemental Retort and an immunity. Aim even harmless area effects clear of Lorroakan. He can retaliate several times per round.",
+            "For a quick kill use a sturdy attacker to knock him prone or stun him, then check the condition before committing your martial attacks. Silence alone leaves reactions available. Save Counterspell for dangerous casts. On Tactician and Honour his elemental feats can bypass resistance, so never test the reaction with a fragile caster."
+          ],
+          "exit": "Switch off Repelling Blast and finish him on solid flooring.",
+          "choices": [
+            [
+              "spire-spoils",
+              "Search the body"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "Four elemental currents converge around the binding circle."
+        },
+        {
+          "anchor": "spoils",
+          "id": "spire-spoils",
+          "area": "Summit",
+          "title": "Secure a second caster’s equipment",
+          "source": "Ramazith%27s_Tower",
+          "text": [
+            "Take **Despair of Athkatla** for better spell accuracy and **Shelter of Athkatla** for protection against spells. If you attacked alone, keep your speaker close for a possible confrontation with Rolan after the fight. Persuasion or Intimidation 18 can avert another battle.",
+            "If Rolan takes over, ask for his help against the Absolute and permission to search the tower. Speak to Aylin after her reckoning too."
+          ],
+          "exit": "Face the gap at the northeast edge of the study.",
+          "choices": [],
+          "stash": [
+            "Despair of Athkatla",
+            "Shelter of Athkatla"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "spire-w3",
+          "area": "Middle ring",
+          "title": "Land short of the trapped gallery",
+          "source": "Ramazith%27s_Tower",
+          "text": [
+            "Ungroup at **4980, 705**. Cast Feather Fall and jump down the suspended desks one at a time, or fly from a balcony to the outer ring. Stop the others before they follow a scout across the vents. Arcana 15 can expose the traps.",
+            "For the outside circuit break the barricade at **4962, 691**. Look on the ground beside it for the Snakeskin Hat, a cosmetic find. Follow the rim to the herbs at 4981, 686 and return through the opening."
+          ],
+          "exit": "Reveal the plates in front of the pillars with See Invisibility.",
+          "choices": [],
+          "stash": [
+            "Snakeskin Hat"
+          ],
+          "image": 2,
+          "caption": "A broken staircase of desks hangs over the gallery."
+        },
+        {
+          "anchor": "buttons",
+          "id": "spire-buttons",
+          "area": "Weave controls",
+          "title": "Separate the vault shortcut from the descent",
+          "source": "Ramazith%27s_Tower",
+          "text": [
+            "Leave **Cleanup** at 4954, 704 alone unless you want poison gas. Security at 4977, 719 wakes the cannons. Artillery on the outer ring fires a fireball.",
+            "Vault at 4979, 693 sends only the operator into the Sorcerous Vault. There is no matching button back. Finish the tower first or enter the vault together from the shop instead."
+          ],
+          "exit": "Regroup at the northwest pillar marked Below.",
+          "choices": [
+            [
+              "spire-w4",
+              "Descend together"
+            ],
+            [
+              "sundries-w2",
+              "Use the office route"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "id": "spire-w4",
+          "area": "Lowest tier",
+          "title": "Give each lever your best Arcana roll",
+          "source": "Ramazith%27s_Tower",
+          "text": [
+            "Use **Below at 4962, 718** to cross the invisible floor barrier. Renew See Invisibility and walk up to the front of each globe. Each has a separate lever and a separate **DC 20 Arcana** check.",
+            "Have different helpers concentrate on Fox’s Cunning and Guidance. Heal the operator first and keep Inspiration ready. Failure draws Disintegrate from the statue. Switch characters for that lever after a failed roll, since the same operator will trigger the trap again."
+          ],
+          "exit": "Take each prize as soon as its globe drops.",
+          "choices": [
+            [
+              "spire-gear",
+              "Compare rewards"
+            ],
+            [
+              "spire-w5",
+              "Leave the globes"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "Two spheres protect the staff and robe below the gallery."
+        },
+        {
+          "anchor": "gear",
+          "id": "spire-gear",
+          "area": "Pedestals",
+          "title": "Set up your next high-level cast",
+          "source": "Markoheshkir",
+          "text": [
+            "Equip Markoheshkir and select an element with Kereska’s Favour. Keep the staff equipped to retain the benefit. Toggle Arcane Battery immediately before an expensive spell so a stray cantrip cannot waste the free cast.",
+            "The Robe of the Weave improves spell attacks and save difficulty and heals 1d6 on successful saves against spells. Stack it with the staff on a controller or divide the bonuses between casters."
+          ],
+          "exit": "Find the display beside a gilded chest.",
+          "choices": [],
+          "stash": [
+            "Markoheshkir",
+            "Robe of the Weave"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "spire-w5",
+          "area": "Display cases",
+          "title": "Take the key for vault one",
+          "source": "Ramazith%27s_Tower",
+          "text": [
+            "Check the case for a trap with **Perception 13**, then disarm it with Sleight of Hand 15. The High Security Vault nº1 Key here fits **vault one**, despite the conflicting number in the original directions.",
+            "Search the adjacent gilded chest for the Sorcerous Sundries Mystery Door Key to the southern vault rooms. Cross to the opposite case for a Scroll of Circle of Death."
+          ],
+          "exit": "Use Above to return to the middle ring. Fly back up to the study and take the shop portal.",
+          "choices": [
+            [
+              "bank-w6",
+              "Use the bank key"
+            ],
+            [
+              "sundries-knight",
+              "Explore hidden rooms"
+            ],
+            [
+              "throne-w1",
+              "Plan the prison rescue"
+            ]
+          ],
+          "stash": [
+            "High Security Vault nº1 Key",
+            "Sorcerous Sundries Mystery Door Key",
+            "Scroll of Circle of Death"
+          ]
+        }
+      ],
+      "refs": [
+        "File:Ramazith%27s_Tower.jpg",
+        "Rolan",
+        "Despair_of_Athkatla",
+        "Shelter_of_Athkatla",
+        "Robe_of_the_Weave",
+        "Ramazith%27s_Tower",
+        "Find_the_Nightsong",
+        "Lorroakan/Combat",
+        "Markoheshkir"
+      ],
+      "chart": [
+        "Tower gallery",
+        [
+          4980,
+          705,
+          "Desks",
+          "w3"
+        ],
+        [
+          4962,
+          691,
+          "Barricade",
+          "w3"
+        ],
+        [
+          4979,
+          693,
+          "Vault",
+          "buttons"
+        ],
+        [
+          4954,
+          704,
+          "Cleanup",
+          "buttons"
+        ],
+        [
+          4962,
+          718,
+          "Below",
+          "w4"
+        ],
+        [
+          4977,
+          719,
+          "Security",
+          "buttons"
+        ]
+      ],
+      "reviewed": {
+        "w1": "16ebcf2a1a1a75b7cb1b5426dc69e05b305fe1339078289a7a9e1ddd1e49d7f2",
+        "w2": "4d88e07697633f867d3b4983162a86a98da0f1dcbda5b90d302a49422fa1b345",
+        "w3": "83805bec06836fe424f0ad62c40fd496f9f112136e3813fc7ad8e68f7002e9c1",
+        "w4": "60717351072a786fc23731a48e0388b3d3c47dfff6f88dbb7f8853a1aef28ca7",
+        "w5": "306b5611844022890718d22111229e1099b3c2f6675b481be439bde9e16d7da4"
+      }
+    },
+    {
+      "key": "throne",
+      "slug": "iron-throne",
+      "name": "Iron Throne",
+      "act": 3,
+      "intro": "Send runners west, east and south on the same turn. Read the three assignments before docking. The northern rooms hold loot and can wait until everyone has a path to the ladder.",
+      "jump": [
+        [
+          "throne-w1",
+          "Before docking"
+        ],
+        [
+          "throne-w2",
+          "Countdown"
+        ],
+        [
+          "throne-w3",
+          "Hub"
+        ],
+        [
+          "throne-west",
+          "Six in the west"
+        ],
+        [
+          "throne-w5",
+          "Duke"
+        ],
+        [
+          "throne-w6",
+          "South lab"
+        ],
+        [
+          "throne-mind",
+          "Omeluum"
+        ],
+        [
+          "throne-w4",
+          "Optional key"
+        ],
+        [
+          "throne-w7",
+          "Extraction"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "throne-w1",
+          "area": "Flymm Cargo",
+          "title": "Settle Wyll’s decision before sailing",
+          "source": "Flymm_Cargo",
+          "text": [
+            "Attend the coronation first. With Wyll recruited, speak to Mizora afterwards and rest for her camp offer. You can refuse her pact and still rescue his father. Arriving before that scene can leave him dead. Visit Allandra at the Water Queen’s House now if you want her hunt.",
+            "Keep Gortash alive and the Foundry intact. Pick the cargo doors at **−169, −150** (DC 20), clear the worgs and move crates in the northwest corner at −164, −141. Descend through the hatch, pass the empty cells and follow the passage to the floodgate. Ask Redhammer to pilot."
+          ],
+          "exit": "When Gortash calls, turn back to preserve his alliance or dock to break it and commit to the rescue.",
+          "choices": [
+            [
+              "rock-w3",
+              "Attend the coronation"
+            ],
+            [
+              "city-waves",
+              "Visit Allandra"
+            ],
+            [
+              "city-w6",
+              "Find Flymm Cargo"
+            ],
+            [
+              "throne-w2",
+              "Commit to docking"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "throne-w2",
+          "area": "Submersible",
+          "title": "Assign four jobs above the hatch",
+          "source": "Iron_Throne",
+          "text": [
+            "Apply Longstrider ahead of time. Bring a bow for distant switches, a healer with Dimension Door for the east, a fast helper for the south and a fourth character to protect the ladder. Give the west runner Misty Step. Check Arikel’s marked Larian Studios game map under Sources and illustrations.",
+            "Enter turn-based mode aboard for short buffs just before descending. Budget **8 rounds on Explorer, 6 on Balanced, 5 on Tactician or Honour**. Watch the actual counter as the arrival dialogue ends. Losing Haste costs a turn, so shelter its caster from nets and attacks."
+          ],
+          "exit": "Descend through the sluice chamber and take the next ladder down. Split immediately.",
+          "choices": [],
+          "stash": [],
+          "image": 1,
+          "caption": "The hatch above the sluice chamber is the way home."
+        },
+        {
+          "anchor": "w3",
+          "id": "throne-w3",
+          "area": "Central ladder",
+          "title": "Open both central cells on the first pass",
+          "source": "Iron_Throne",
+          "text": [
+            "Free one captive on each side and guard Obelia Toobin near the south passage. Pin down the central Sahuagin off the ladder square. Leave an action available to pull **cell levers** by hand, which normally costs no action. Shoot a distant handle or split Magic Missile between visible switches.",
+            "Avoid the tunnel levers. Fire or force damage to heat detectors can seal both ends, so aim at specific handles and keep explosions away from oil. Prisoners Dash on their own. Clear nets with Help and give the last group two or three turns to run."
+          ],
+          "exit": "Issue orders to all lanes this round. Skip the north unless a runner is free.",
+          "choices": [
+            [
+              "throne-west",
+              "West runner"
+            ],
+            [
+              "throne-w5",
+              "East escort"
+            ],
+            [
+              "throne-w6",
+              "South helper"
+            ],
+            [
+              "throne-w4",
+              "Spare runner"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "west",
+          "id": "throne-west",
+          "area": "Western cells",
+          "title": "Open both doors before duelling the guards",
+          "source": "Iron_Throne",
+          "text": [
+            "Blink past the two Sahuagin and trigger both cell switches. **Three people per cell** make this the busiest return lane. Position a summon between the guards and the slower group. Move the runner back toward the hub with them.",
+            "The side doors north and south require Knock or DC 25 tools. Avoid spending the evacuation window picking either unless you need the southwest shortcut and already have the captives moving."
+          ],
+          "exit": "Follow the last group east toward the ladder.",
+          "choices": [
+            [
+              "throne-w7",
+              "Cover the exit"
+            ],
+            [
+              "throne-w5",
+              "Check east"
+            ],
+            [
+              "throne-w6",
+              "Check south"
+            ]
+          ],
+          "stash": [],
+          "image": 2,
+          "caption": "Red lamps glow along the flooded cell block."
+        },
+        {
+          "anchor": "w4",
+          "id": "throne-w4",
+          "area": "Optional northern detour",
+          "title": "Search the staff rooms only with time in hand",
+          "source": "Iron_Throne",
+          "text": [
+            "No prisoners are waiting north. If the rescue lanes are safe, pass Waldemar Prinski at **−16, 96** and turn west to the living quarters and storage. Check the opulent chests at −33, 106 and −49, 100 for the High Security Vault nº6 Key and elixirs.",
+            "The key opens a Counting House vault. It cannot help with a cell. Drop the search if the return trip would consume your last turn."
+          ],
+          "exit": "Retrace the staff corridor south.",
+          "choices": [
+            [
+              "throne-w7",
+              "Retreat to the ladder"
+            ],
+            [
+              "bank-more",
+              "Spend the key later"
+            ]
+          ],
+          "stash": [
+            "High Security Vault nº6 Key"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "throne-w5",
+          "area": "Eastern cells",
+          "title": "Heal Ravengard inside his cell",
+          "source": "Rescue_the_Grand_Duke",
+          "text": [
+            "Release the pair of Gondians even if the Duke is absent. Check the middle cell for Ravengard. When freed alive he gains a controllable portrait, often beside the party leader. Heal him **before crossing the threshold** and check for Fiendish Obeisance.",
+            "If Wyll broke the pact, use Calm Emotions or Greater Restoration to remove the condition before Mizora can force him to kneel. Expect six exploding spiderlings. If he is immobilised, protect him with a Globe of Invulnerability until he can move. Killing spiders at his feet can set them off."
+          ],
+          "exit": "Dimension Door him west once mobile and select his portrait to finish the climb.",
+          "choices": [
+            [
+              "throne-w7",
+              "Escort the Duke"
+            ],
+            [
+              "throne-w6",
+              "Check the lab"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "id": "throne-w6",
+          "area": "Southern lab",
+          "title": "Save an action for Santoria",
+          "source": "Iron_Throne",
+          "text": [
+            "Pass Obelia and shoot the cell switch from the approach. **Santoria is tied to the cot outside** and needs Help. Use Scratch if available so the runner can carry on southwest.",
+            "Two Sahuagin surface on round two. Interpose a summon while both captives Dash north. Only close the tunnel behind them once the lab team is clear or has its own way home."
+          ],
+          "exit": "If Omeluum contacted you on arrival, follow the passage southwest. Otherwise turn back.",
+          "choices": [
+            [
+              "throne-mind",
+              "Reach Omeluum"
+            ],
+            [
+              "throne-w7",
+              "Return north"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "Water pours into the laboratory beside the treatment beds."
+        },
+        {
+          "anchor": "mind",
+          "id": "throne-mind",
+          "area": "Southwest laboratory",
+          "title": "Bring the rescuer back with Omeluum",
+          "source": "Iron_Throne",
+          "text": [
+            "Giving the githyanki egg to Lady Esther can remove this rescue entirely. If Omeluum is present, pass the bubbling water and **Help** it off the far cot. Watch for another ambush in the corridor.",
+            "If movement permits, take the Mind Flayer Parasite Specimen from the table for illithid powers and Omeluum’s backpack from the cupboard. Leave the chest by the door if time is short."
+          ],
+          "exit": "Select Omeluum and use Teleport to Submersible on the rescuer. Both travel together.",
+          "choices": [],
+          "stash": [
+            "Mind Flayer Parasite Specimen",
+            "Omeluum’s backpack"
+          ]
+        },
+        {
+          "anchor": "w7",
+          "id": "throne-w7",
+          "area": "Extraction",
+          "title": "Keep the ladder clear for the last prisoner",
+          "source": "Iron_Throne",
+          "text": [
+            "Move anyone standing at the foot of the ladder. Check each controlled portrait and climb into the sluice chamber, then board. A Gondian disappearing from initiative upstairs can mean a successful escape. Decline early departure while anyone can still climb.",
+            "The full Gondian count is **13**, separate from the Duke and Omeluum. Partial rescues can still help at the Foundry. Captives left below die when time expires. Surviving companions can revive fallen party members, but that will not restore the prisoners."
+          ],
+          "exit": "Back at the dock resolve Allandra’s demand if active. Speak to the Duke at camp if saved, then reach the Foundry.",
+          "choices": [
+            [
+              "city-w7",
+              "Decide Redhammer’s fate"
+            ],
+            [
+              "foundry-w1",
+              "Help the workers"
+            ]
+          ],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "File:IronThrone_Map_main.png",
+        "Save_the_Gondians",
+        "Avenge_the_Drowned",
+        "Flymm_Cargo",
+        "Iron_Throne",
+        "Rescue_the_Grand_Duke"
+      ],
+      "chart": [
+        "Northern staff quarters",
+        [
+          -16,
+          96,
+          "Prinski",
+          "w4"
+        ],
+        [
+          -33,
+          106,
+          "First chest",
+          "w4"
+        ],
+        [
+          -49,
+          100,
+          "Second chest",
+          "w4"
+        ]
+      ],
+      "reviewed": {
+        "w1": "fb3cd74f1ca40503c5699c889f3def836652f46eb594d363453e76a1c0d4d052",
+        "w2": "4938fd99627d6afa5ba8b43ae0c038ae77485883e3123227c872de9b854ebfe7",
+        "w3": "7865a78c6ac9a2ac74581505ae444cce8f5db3d732ac13d95f0cc6910a9d522f",
+        "w4": "e93e894481c1e381fed02ca67b51f8d0cec2f6798fd8c45daabdf2264f9f91ea",
+        "w5": "420138600b5db0256f814fc520e093be2b20289e535fb1dce8fddca6f741d951",
+        "w6": "870ee031d65826cc2b7c2e35266c35d51e90addc933dfd2ff680279da401e7f8",
+        "w7": "305c76ea34711dfeb1ed92bbed25f30d92aae5c291230162d12f3ae72e950d47"
+      }
+    },
+    {
+      "key": "foundry",
+      "slug": "steel-watch-foundry",
+      "name": "Steel Watch Foundry",
+      "act": 3,
+      "intro": "Rescue the families first, build a crossbow from the exhibition pieces and keep a second way to disable the Watch. Leave the switchboard alone until the Titan has given up its bow.",
+      "jump": [
+        [
+          "foundry-w1",
+          "Enter the works"
+        ],
+        [
+          "foundry-office",
+          "Find Toobin"
+        ],
+        [
+          "foundry-forge",
+          "Build the crossbow"
+        ],
+        [
+          "foundry-w2",
+          "Lab battle"
+        ],
+        [
+          "foundry-code",
+          "Backup code"
+        ],
+        [
+          "foundry-w4",
+          "Titan"
+        ],
+        [
+          "foundry-w5",
+          "Switchboard"
+        ],
+        [
+          "foundry-peace",
+          "Barcus"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "foundry-w1",
+          "area": "Grey Harbour Docks",
+          "title": "Approach ready for a revolt",
+          "source": "Steel_Watch_Foundry",
+          "text": [
+            "Head west from Grey Harbour Docks to the gate at **−260, −150**. Slip past the patrol or fly to the open skylight at −300, −136. A Small or Tiny scout can spot the vent at −247, −126 and emerge behind the entrance. See HiddenDragon’s Larian Studios floor view under Sources and illustrations.",
+            "If the prison rescue came first, expect the workers to fight immediately. Otherwise try Persuasion or Intimidation 18 to rally them against Tamia Holzt. A passive Religion 7 success opens a Deception 15 route to get the device peacefully. If talks fail, target Holzt and spare frightened workers until she falls."
+          ],
+          "exit": "Keep a mobile character’s action free beside the overseer.",
+          "choices": [
+            [
+              "foundry-alarm",
+              "Stop the collars"
+            ],
+            [
+              "foundry-office",
+              "Got the device peacefully"
+            ],
+            [
+              "throne-w1",
+              "Save the families first"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "alarm",
+          "id": "foundry-alarm",
+          "area": "Assembly hall",
+          "title": "Deactivate each dropped Motivator",
+          "source": "Save_the_Gondians",
+          "text": [
+            "Watch the initiative bar whenever a Black Gauntlet dies. Move a party member to the **Motivator** on the floor immediately and interact before its turn. Roll Intelligence 5. A failed check risks an explosion and an active device can kill the collared workers.",
+            "Keep a second responder nearby for simultaneous drops. Never assign this job to attached Toobin, whose action can be spent without disabling the device. Take the Security Office Key from Holzt after combat."
+          ],
+          "exit": "Follow the conveyor west to the double doors.",
+          "choices": [],
+          "stash": [
+            "Security Office Key"
+          ],
+          "image": 1,
+          "caption": "A fallen gauntlet beside a collar control on the factory floor."
+        },
+        {
+          "anchor": "office",
+          "id": "foundry-office",
+          "area": "Security office",
+          "title": "Tell Toobin what happened to Obelia",
+          "source": "Save_the_Gondians",
+          "text": [
+            "Use Holzt’s key or pick the lock at **−316, −163** (DC 15). Speak with Zanner Toobin. If his family is still captive, leave for Flymm Cargo. Destroying the works cuts off the prison rescue. If Obelia died, tell him the truth. Lying can turn the survivors against you outside.",
+            "If Toobin agrees to help, keep him behind the party and apart from exploding machines. Bring the Ironhands’ Runepowder Bomb as insurance if you already accepted it."
+          ],
+          "exit": "Check the desk and workbench before descending.",
+          "choices": [
+            [
+              "throne-w1",
+              "Return to the prison route"
+            ],
+            [
+              "riv-w5",
+              "Check the bomb offer"
+            ],
+            [
+              "foundry-forge",
+              "Make the weapon"
+            ],
+            [
+              "foundry-w2",
+              "Skip crafting"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "forge",
+          "id": "foundry-forge",
+          "area": "Exhibition floor",
+          "title": "Fit the arm and targeting module",
+          "source": "Steel_Watch_Foundry",
+          "text": [
+            "Take the **Watcher Crossbow Blueprint** from the office desk at −331, −156. Walk east to the Targeting Module at −307, −157, then southeast to the Steel Watcher Arm at −280, −165. Check the other side of the hall at −275, −135 for the Steel Watcher Helmet for advantage on Constitution saves if proficient in medium armour.",
+            "Back in the office use the workbench at −325, −134 to combine the plan, module and arm into the Hellfire Engine Crossbow. Its Reposition Malefactor can pull a guard away from civilians. Keep Lightning Arrow clear of them."
+          ],
+          "exit": "Take the office stairs at −327, −149 or use the gallery lever at −318, −149 to call the lift.",
+          "choices": [],
+          "stash": [
+            "Watcher Crossbow Blueprint",
+            "Targeting Module",
+            "Steel Watcher Arm",
+            "Steel Watcher Helmet",
+            "Hellfire Engine Crossbow"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "foundry-w2",
+          "area": "Laboratory",
+          "title": "Cover both groups from the pipes",
+          "source": "Steel_Watch_Foundry",
+          "text": [
+            "The lift puts you on the southern belt. The stairs give a northern landing near **−1969, 420**. Jump or teleport a ranged attacker to the overhead pipes. If families are still hostage, retreat before fighting the workers. Otherwise isolate the Banites and save actions for every dropped device.",
+            "Focus one Hellfire Watcher at a time. Move allies out of its detonation circle with Dimension Door before a killing blow can explode it. Inspect resistances before spending lightning spells. Protect the surgery bookshelves from blasts and take the Control Level Key from Hahns Rives."
+          ],
+          "exit": "Search the raised study beside the operating beds before opening the blast doors.",
+          "choices": [
+            [
+              "foundry-alarm",
+              "Review collar controls"
+            ],
+            [
+              "foundry-code",
+              "Secure the password"
+            ],
+            [
+              "foundry-w4",
+              "Go to the Titan"
+            ]
+          ],
+          "stash": [
+            "Control Level Key"
+          ],
+          "image": 2,
+          "caption": "Steel frames hang above the lower assembly belt."
+        },
+        {
+          "anchor": "code",
+          "id": "foundry-code",
+          "area": "Surgery",
+          "title": "Recover the shutdown instructions",
+          "source": "Disable_the_Steel_Watch",
+          "text": [
+            "If Toobin fell, cast **Speak with Dead** and ask how to destroy the Watch. If the body is unusable, read both Property of Zanner Toobin from his belongings and The Many Faces of Gond in the surgery bookcase. Together they establish **Nebelun** as Gond’s gnomish name. Knowing the word as a player is insufficient.",
+            "Read the notes by the headless bodies to trace the brains behind the Watch. Take the Mind Flayer Parasite Specimen at −1941, 442 for illithid powers. Check the crate at −1972, 445 with Indora Ralston’s key or DC 18 tools for a Potion of Supreme Healing."
+          ],
+          "exit": "If the books are gone and Toobin cannot help, secure the bomb before committing.",
+          "choices": [
+            [
+              "riv-w5",
+              "Seek Wulbren"
+            ],
+            [
+              "foundry-w4",
+              "Open the blast doors"
+            ]
+          ],
+          "stash": [
+            "Property of Zanner Toobin",
+            "The Many Faces of Gond",
+            "Mind Flayer Parasite Specimen",
+            "Potion of Supreme Healing"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "foundry-w4",
+          "area": "Control Centre",
+          "title": "Keep the escorts away from the platform",
+          "source": "Steel_Watcher_Titan/Combat",
+          "text": [
+            "Use Rives’s key or pick the **DC 30** doors at −1960, 461. Leave Toobin back. Approach the barrel platform with one durable character while the others spread around the edges. Control the emerging Titan with Command: Halt or a Flashblinder from Bumpnagel in Rivington.",
+            "Concentrate on the three Hellfire escorts in succession. Finish each from outside its blast radius. On lower difficulties exploit lightning weakness. On Tactician and Honour the Titan loses that vulnerability and Wet does not restore it."
+          ],
+          "exit": "Keep a Flashblinder ready as the Titan approaches three quarters health.",
+          "choices": [
+            [
+              "foundry-shield",
+              "Break Bulwark"
+            ],
+            [
+              "foundry-w5",
+              "Already looted the room"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "shield",
+          "id": "foundry-shield",
+          "area": "Defensive Protocol",
+          "title": "Interrupt the missiles or clear their landing zone",
+          "source": "Steel_Watcher_Titan/Combat",
+          "text": [
+            "Expect Bulwark below **75% and 50%**. A Flashblinder removes the defence and stuns. Otherwise strip the temporary health before the next turn to stop the missiles. When that is out of reach, move everyone outside the marked areas immediately.",
+            "On Honour the Titan has AC 21, **200 temporary HP** in Bulwark and ignores hits below 40 during that defence. Save large individual hits and accuracy boosts for this window. Back away before its final self-detonation. Avoid killing it through Atrophied if you want the bow."
+          ],
+          "exit": "Return to the wreckage once the blast clears.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "bow",
+          "id": "foundry-bow",
+          "area": "Titan wreck",
+          "title": "Loot before using the console",
+          "source": "Gontr_Mael",
+          "text": [
+            "Search the Titan for **Gontr Mael** and Enriched Infernal Iron. The legendary longbow can mark a target with Guiding Bolt, setting up advantage for the next attacker. Save Celestial Haste for a fight where the archer can protect concentration.",
+            "If you slipped past the platform, decide now whether to fight for the bow. Return upstairs for any missing crafting pieces before destroying the building."
+          ],
+          "exit": "Walk to the Neural Switchboard at the back of the room.",
+          "choices": [
+            [
+              "foundry-forge",
+              "Finish crafting"
+            ],
+            [
+              "foundry-w5",
+              "Disable the Watch"
+            ]
+          ],
+          "stash": [
+            "Gontr Mael",
+            "Enriched Infernal Iron"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "foundry-w5",
+          "area": "Neurocitor",
+          "title": "Choose one shutdown method",
+          "source": "Disable_the_Steel_Watch",
+          "text": [
+            "Interact at **−1929, 206**. Let Toobin handle the shutdown if available. Otherwise supply the learned code or have the character carrying the Runepowder Bomb place it through the dialogue. Keep the bomb unused if another solution works.",
+            "If no option appears, back out and recover the instructions. Confirming destroys the Foundry and disables the city’s Watchers. The interior and anything left in it are lost."
+          ],
+          "exit": "After the evacuation stay with the survivors for the confrontation.",
+          "choices": [
+            [
+              "foundry-code",
+              "Recover the code"
+            ],
+            [
+              "foundry-peace",
+              "Resolve the dispute"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The control station glows beneath a web of conduits."
+        },
+        {
+          "anchor": "peace",
+          "id": "foundry-peace",
+          "area": "Dockyard",
+          "title": "Give Barcus a chance to lead",
+          "source": "Avenge_the_Ironhands",
+          "text": [
+            "If Wulbren demands the survivors’ deaths and Barcus is present, propose Barcus as leader. **Persuasion 15** is the general route. Bard, Rogue and Deep Gnome speakers can get DC 10 alternatives. A peaceful change can preserve support from both factions for Gather Your Allies.",
+            "If Barcus is missing or persuasion fails, defend the Gondians against the Ironhands to keep the workers alive. Siding with Wulbren sacrifices their support."
+          ],
+          "exit": "When ready to face Gortash, return to Wyrm’s Rock with the Watch disabled.",
+          "choices": [
+            [
+              "rock-roof",
+              "Plan the rooftop fight"
+            ]
+          ],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "File:Steel_Watch_Foundry_Main_Floor.jpg",
+        "Motivator",
+        "Hellfire_Watcher",
+        "Hellfire_Engine_Crossbow",
+        "Zanner_Toobin",
+        "Steel_Watcher_Titan",
+        "Runepowder_Bomb",
+        "Control_Level_Key",
+        "Steelwatcher_Helmet",
+        "Flashblinder",
+        "Steel_Watch_Foundry",
+        "Save_the_Gondians",
+        "Disable_the_Steel_Watch",
+        "Steel_Watcher_Titan/Combat",
+        "Gontr_Mael",
+        "Avenge_the_Ironhands"
+      ],
+      "chart": [
+        "Production floor",
+        [
+          -260,
+          -150,
+          "Main gate",
+          "w1"
+        ],
+        [
+          -247,
+          -126,
+          "Vent",
+          "w1"
+        ],
+        [
+          -300,
+          -136,
+          "Skylight",
+          "w1"
+        ],
+        [
+          -280,
+          -165,
+          "Arm",
+          "forge"
+        ],
+        [
+          -307,
+          -157,
+          "Module",
+          "forge"
+        ],
+        [
+          -331,
+          -156,
+          "Blueprint",
+          "forge"
+        ],
+        [
+          -325,
+          -134,
+          "Workbench",
+          "forge"
+        ]
+      ],
+      "reviewed": {
+        "w1": "e372d8291b189ae091a73c3e54f1aedcc72a65d320035272d25cd380a7888e5c",
+        "w2": "cc25b1413f83e466edd6f3b7576bdd2850209665f23c3990a984bb66513ea62e",
+        "w4": "475b554e83b7cde3bc671262a7bcc49053ae0acd5670a1c0ea58c48de4128898",
+        "w5": "06d5f112af5f635d54aefdbce8fe424e5e8cf37aa23153f31ff05e758bed6945"
+      }
     }
   ],
   "aliases": {
