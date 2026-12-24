@@ -16239,6 +16239,1031 @@
         "w4": "475b554e83b7cde3bc671262a7bcc49053ae0acd5670a1c0ea58c48de4128898",
         "w5": "06d5f112af5f635d54aefdbce8fe424e5e8cf37aa23153f31ff05e758bed6945"
       }
+    },
+    {
+      "key": "hope",
+      "slug": "house-of-hope",
+      "name": "House of Hope",
+      "act": 3,
+      "intro": "Scout the House disguised, read the password and decide what to steal before the alarm. The route through Hope’s prison works whether you accepted Raphael’s bargain or refused it.",
+      "jump": [
+        [
+          "hope-ritual",
+          "Open the portal"
+        ],
+        [
+          "hope-w1",
+          "Disguises"
+        ],
+        [
+          "hope-w2",
+          "Hidden vault"
+        ],
+        [
+          "hope-w3",
+          "Invitation"
+        ],
+        [
+          "hope-w4",
+          "Haarlep"
+        ],
+        [
+          "hope-w5",
+          "Archive theft"
+        ],
+        [
+          "hope-w6",
+          "Free Hope"
+        ],
+        [
+          "hope-w7",
+          "Face Raphael"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "ritual",
+          "id": "hope-ritual",
+          "area": "Devil’s Fee",
+          "title": "Lay out the five offerings",
+          "source": "House_of_Hope",
+          "text": [
+            "Visit Helsik at **−39, −13** in the Lower City. Examine the infernal merchandise and ask about passage to the Hells. Pay her fee or offer the giant strength gauntlets from the Archive. Bring trap tools, force spells, bludgeoning weapons and the Orphic Hammer if you already made the deal.",
+            "Upstairs face the altar from the middle of the star. Place the skull at the point nearest the altar, the Coin of Mammon one point right, skip one point, place the diamond and then incense on the next. Put Infernal Marble in the centre."
+          ],
+          "exit": "Step into the portal together. For the layout see Arikel’s map from the Larian Studios game under Sources and illustrations.",
+          "choices": [],
+          "stash": [
+            "Coin of Mammon",
+            "Infernal Marble"
+          ]
+        },
+        {
+          "anchor": "w1",
+          "id": "hope-w1",
+          "area": "Foyer",
+          "title": "Keep the household quiet",
+          "source": "Save_Hope",
+          "text": [
+            "Stay calm with Hope’s projection and agree to help. Check that everyone wears **Debtor’s Attire**. Keep it on, avoid attacking residents and pass Korrilla in the feast hall. Remember this portal for the return fight.",
+            "If Raphael gave you the hammer, the Archive holds your contract. If you refused, you need the hammer itself. Before any theft locate the eastern prison hatch and north bath. The portals in the Chamber of Egress offer no escape."
+          ],
+          "exit": "Circle north and face the wall opposite the Boudoir curtain.",
+          "choices": [
+            [
+              "hope-w2",
+              "Open the vault"
+            ],
+            [
+              "hope-w3",
+              "Head west"
+            ]
+          ],
+          "stash": [
+            "Debtor’s Attire"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "hope-w2",
+          "area": "Hidden vault",
+          "title": "Open the gem wall with your specialist",
+          "source": "House_of_Hope",
+          "text": [
+            "At **−6481, 2942**, spot the Infernal Gem with Perception 10. Separate the speaker to avoid pushing the group back on failure. Add Guidance, pass Wisdom 10 and then Arcana 20. If repelled, try another specialist or continue west.",
+            "Check the crates for **Helldusk Helmet** and 666 gold. Take the Staff of Spellpower for a free high-level cast via Arcane Battery. Look on the other pedestal for Mol’s Contract if she survived. Bring it to her in the Guildhall."
+          ],
+          "exit": "Leave the vault and turn west along the outer corridor.",
+          "choices": [],
+          "stash": [
+            "Helldusk Helmet",
+            "Staff of Spellpower",
+            "Mol’s Contract"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "hope-w3",
+          "area": "West Archive",
+          "title": "Borrow an inspector’s identity",
+          "source": "Save_Hope",
+          "text": [
+            "At **−6520, 2920** keep Hope talking with Charisma, Intelligence or Wisdom 15. Ask about authority and pass Persuasion 20 for the name Verillius Receptor. If you missed it, try Detect Thoughts 10 on the Archivist. Pose as the inquisitor to obtain the Boudoir Invitation. Karlach can instead present herself as Zariel’s envoy.",
+            "If refused, leave the collection untouched. Go to the broken railing at −6447, 2936 on the east balcony and fly or jump around the outside to the Boudoir balcony."
+          ],
+          "exit": "With the invitation, go directly through the north curtain at −6481, 2956.",
+          "choices": [],
+          "stash": [
+            "Boudoir Invitation"
+          ],
+          "image": 1,
+          "caption": "The central display behind its magical shield."
+        },
+        {
+          "anchor": "w4",
+          "id": "hope-w4",
+          "area": "Boudoir",
+          "title": "Get the safe key or slip past the bed",
+          "source": "Haarlep",
+          "text": [
+            "Refuse Haarlep’s game to fight. Keep casters clear of the edge, eliminate the imps and switch targets when Haarlep phases out. Search the body for **Helldusk Gloves** and Raphael’s Safe Key. Surrendering body and mind ends the run. Giving up only your form still leaves lasting consequences.",
+            "For a quiet approach, sneak west of the bed under invisibility. Check the portrait for a trap before pressing anything. A missed trap can start the fight."
+          ],
+          "exit": "Examine the button below Raphael’s portrait.",
+          "choices": [],
+          "stash": [
+            "Helldusk Gloves",
+            "Raphael’s Safe Key"
+          ]
+        },
+        {
+          "anchor": "safe",
+          "id": "hope-safe",
+          "area": "West portrait",
+          "title": "Read the note before leaving",
+          "source": "House_of_Hope",
+          "text": [
+            "Spot the trap with Perception 18 and disarm with Sleight of Hand 20. Press the button, use the key or pick the safe at DC 25. Take the five Soul Coins for Karlach and **read the note** for the phrase “Give me my heart’s desire”.",
+            "Stand everyone in the pool and turn a Restoration Faucet. Only those in the water benefit. It replenishes spell slots repeatedly, even on Honour, but stops working during and after the final battle."
+          ],
+          "exit": "Return west to the pedestals. Leave the central one until last.",
+          "choices": [],
+          "stash": [
+            "Soul Coins"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "hope-w5",
+          "area": "Archive pedestals",
+          "title": "Disarm both plates before lifting the prizes",
+          "source": "House_of_Hope",
+          "text": [
+            "Check each side pedestal with Perception 15 and disarm each pressure plate with Sleight of Hand 20. Stay out of sight while taking the **Gauntlets of Hill Giant Strength** in the north and the **Amulet of Greater Health** in the south. They set Strength and Constitution respectively to 23. Reserve the gloves if you promised them to Helsik.",
+            "Speak the phrase at the middle shield. Take the Orphic Hammer or tear up the Soul-Sworn Contract. This raises the alarm. If an earlier theft alerted the House, get the note and finish here before trying to leave."
+          ],
+          "exit": "Move east in short groups, avoiding the rolling hellspheres. Take the hammer with you.",
+          "choices": [
+            [
+              "hope-safe",
+              "Missing the phrase"
+            ],
+            [
+              "hope-w6",
+              "Save Hope"
+            ],
+            [
+              "hope-w7",
+              "Leave without her"
+            ]
+          ],
+          "stash": [
+            "Gauntlets of Hill Giant Strength",
+            "Amulet of Greater Health",
+            "Orphic Hammer",
+            "Soul-Sworn Contract"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "id": "hope-w6",
+          "area": "Prison",
+          "title": "Break both crystal anchors",
+          "source": "Save_Hope",
+          "text": [
+            "Descend the eastern hatch at **−6450, 2910** and press the antechamber button. Move away from exposed edges. Silence or eliminate the blasting imps first while your ranged attackers focus one Spectator at a time. Search the Spectators for the Burnished Ring and its paralysis ray.",
+            "Fly or jump to each crystal. Equip the Orphic Hammer and use **Unshackling Strike** on both anchors. If you brought the hammer from home, confirm it is on the wielder. Keep Hope behind your frontline once she joins."
+          ],
+          "exit": "Return upstairs and refill at the bath before touching the exit portal.",
+          "choices": [],
+          "stash": [
+            "Burnished Ring"
+          ],
+          "image": 2,
+          "caption": "Two suspended crystals bind Hope above the abyss."
+        },
+        {
+          "anchor": "w7",
+          "id": "hope-w7",
+          "area": "Return portal",
+          "title": "Separate Korrilla from the cambions",
+          "source": "Save_Hope",
+          "text": [
+            "Buff fire resistance and start the conversation with your best speaker. Yurgir can join automatically if he helped you find the House. Otherwise try **Persuasion 30**. If he refuses, use See Invisibility and move clear of his explosives.",
+            "To spare Hope’s sister, reach Korrilla before allied attacks do. Toggle non-lethal attacks for the finishing melee blow. Keep spells, splash damage and Yurgir away from her unconscious body."
+          ],
+          "exit": "Spread your party toward the four corners. Keep Hope safe near cover.",
+          "choices": [
+            [
+              "hope-pillars",
+              "Fight for the exit"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "Four burning pillars flank the portal chamber."
+        },
+        {
+          "anchor": "pillars",
+          "id": "hope-pillars",
+          "area": "Soul pillars",
+          "title": "Starve Raphael of soul charges",
+          "source": "Raphael/Combat",
+          "text": [
+            "Split force blasts and hammer blows between the four pillars. Each is vulnerable to force and bludgeoning. Have Hope use Revoke Guest Status on dangerous guests, then heal. Avoid radiant bursts and radiant smites while reflection is active. Save Divine Intervention for recovery.",
+            "On Honour, **Beguiling Rebuke** can charm nearby allies after an attack. Lead with an isolated attacker and keep the rest spaced out. Pin Raphael inside Silence to limit spell use while you finish the pillars. Once they fall, concentrate physical damage on him."
+          ],
+          "exit": "Loot Raphael before leaving. Speak to Hope if she survived.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "return",
+          "id": "hope-return",
+          "area": "Foyer",
+          "title": "Collect the armour and settle your debt",
+          "source": "Save_Hope",
+          "text": [
+            "Claim **Helldusk Armour** from Raphael for flight and heavy protection. A surviving Hope rewards you with Gloves of Soul Catching, ideal for an unarmed fighter. Take the portal back to the shop and resolve any promise to Helsik.",
+            "Keep the hammer accessible for the Astral Prism. If Voss is waiting below the city, show it to him before the final voyage."
+          ],
+          "exit": "Head into the Lower City sewers and locate the central waypoint.",
+          "choices": [
+            [
+              "drains-w1",
+              "Reach the waypoint"
+            ],
+            [
+              "drains-voss",
+              "Show the hammer"
+            ]
+          ],
+          "stash": [
+            "Helldusk Armour",
+            "Gloves of Soul Catching"
+          ]
+        }
+      ],
+      "refs": [
+        "File:HouseofHopeMap.png",
+        "Devil%27s_Fee",
+        "Haarlep",
+        "Hope",
+        "Free_Orpheus",
+        "House_of_Hope",
+        "Save_Hope",
+        "Raphael/Combat"
+      ],
+      "chart": [
+        "House of Hope",
+        [
+          -6450,
+          2910,
+          "Prison hatch",
+          "w6"
+        ],
+        [
+          -6447,
+          2936,
+          "Balcony",
+          "w3"
+        ],
+        [
+          -6481,
+          2956,
+          "Boudoir",
+          "w4"
+        ],
+        [
+          -6481,
+          2942,
+          "Gem",
+          "w2"
+        ],
+        [
+          -6520,
+          2920,
+          "Archive",
+          "w5"
+        ]
+      ],
+      "reviewed": {
+        "w1": "61b4624a5ae924fab1feab1e835cddaf8e53099818f9decd3410b434d2303169",
+        "w2": "6f421d3c71fb7a863d895db46fa725090ea30f1520ea5fde6001dc75485a59f0",
+        "w3": "3792070166eb179eaa77c8e6b0f762e69feffcf0120f9fe0597b9399b392ff29",
+        "w4": "2c289bc86c9242b140b6a2b98e5f1b4e7cb1720e0814b6bb4ac10976aaed52a8",
+        "w5": "3b44369b1c5b2d608d7ecc747e1a3ddba0188868c71ef1ad4dada9ac8b006938",
+        "w6": "3abebdffa0006f3ebe8147fbfb51c35c5f37169e6828ea856780fb5c26c9b208",
+        "w7": "c51a8a1acb509320e0deb4a01005a5b598c8aa4fe281d86b942754b8d9c0bebb"
+      }
+    },
+    {
+      "key": "drains",
+      "slug": "sewers",
+      "name": "Sewers",
+      "act": 3,
+      "intro": "Come in from Basilisk Gate to protect the refugees, then use the waypoint as a hub. Bring Jaheira for the western cistern and collect Sarin’s skull on a separate northern trip.",
+      "jump": [
+        [
+          "drains-w1",
+          "Eastern hazards"
+        ],
+        [
+          "drains-w2",
+          "Arabella"
+        ],
+        [
+          "drains-voss",
+          "Voss"
+        ],
+        [
+          "drains-w3",
+          "Aelis"
+        ],
+        [
+          "drains-sarin",
+          "Restore Sarin"
+        ],
+        [
+          "drains-w4",
+          "Raft and cache"
+        ],
+        [
+          "drains-w5",
+          "Sluice gate"
+        ],
+        [
+          "drains-minsc",
+          "Recruit Minsc"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "drains-w1",
+          "area": "Eastern tunnels",
+          "title": "Clear the escape route before freeing anyone",
+          "source": "Lower_City_Sewers",
+          "text": [
+            "Use the manhole north of Basilisk Gate at **127, −30**. Head west past the breakable wall at 38, 784 toward the room at 6, 800. If coming from the central waypoint instead, approach its southwest doors first. See Yuvixadun’s map of the Larian Studios game under Sources and illustrations.",
+            "Scout ahead unseen. Jump over the rock at −22, 805 to avoid triggering fumes. Pull the lever at −35, 805. Before attacking the cultists, disarm **three tripwires** by the doors at −42, 789 (Perception 17, Sleight of Hand 15). The refugees run this way and can die after you win."
+          ],
+          "exit": "Engage the archers away from the captives. Continue west through the locked door with DC 15 tools.",
+          "choices": [
+            [
+              "drains-w2",
+              "Find the waypoint"
+            ],
+            [
+              "drains-north",
+              "Check Orin’s ambush"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "drains-w2",
+          "area": "City Sewers waypoint",
+          "title": "Cross the planks to Arabella",
+          "source": "Lower_City_Sewers",
+          "text": [
+            "Activate **City Sewers at −98, 779**. Take the makeshift bridge west toward the natural cave. Near −127, 772 a Survival 15 check marks a buried chest. Dig here for valuables and a scroll.",
+            "If Arabella survived, talk beside the stone near −133, 773. Try Arcana 15 or read her thoughts to hear the city’s stored memories. Ask about the bodies and let her explain what she is learning. Missing the check does not block the route."
+          ],
+          "exit": "Double back to the waypoint for Voss or take the oily passage north.",
+          "choices": [
+            [
+              "drains-voss",
+              "Meet Voss"
+            ],
+            [
+              "drains-w3",
+              "Follow the grease"
+            ],
+            [
+              "drains-w4",
+              "Avoid the sorcerer"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "A strange stone catches the light beyond the channel."
+        },
+        {
+          "anchor": "voss",
+          "id": "drains-voss",
+          "area": "Northeast side chamber",
+          "title": "Bring the hammer to Voss",
+          "source": "Kith%27rak_Voss",
+          "text": [
+            "If you refused Raphael at Sharess’ Caress, check just north and slightly east of the waypoint for Voss and Qudenos in dragonborn form. Without the hammer, make the House of Hope trip first.",
+            "Show the **Orphic Hammer** to receive the Silver Sword of the Astral Plane if still owed. Give it to Lae’zel for its githyanki benefits. If you took the deal and received it upstairs, there is no second sword to collect."
+          ],
+          "exit": "Return west toward the cave and turn north before the grease.",
+          "choices": [
+            [
+              "hope-ritual",
+              "Retrieve the hammer"
+            ],
+            [
+              "drains-w3",
+              "Find Sarin"
+            ]
+          ],
+          "stash": [
+            "Silver Sword of the Astral Plane"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "drains-w3",
+          "area": "Grease chamber",
+          "title": "Get permission to pass Aelis",
+          "source": "Sarin",
+          "text": [
+            "Stop at the edge of the oil near **−125, 829**. Send your speaker forward and use Persuasion, Intimidation or Deception 18. If he stands down, leave the coffin undisturbed until you have the skull.",
+            "If he attacks, retreat to dry stone. Shoot approaching mephits before they reach the group. Keep fire away from the oil under your feet and interrupt Aelis while the elementals close in. Loot the Cindermoth Cloak after combat. You can finish Sarin’s funeral peacefully without it."
+          ],
+          "exit": "Check your bags before approaching the headless remains.",
+          "choices": [
+            [
+              "chasm-w2",
+              "Retrieve the skull"
+            ],
+            [
+              "drains-sarin",
+              "Already carrying it"
+            ],
+            [
+              "drains-w4",
+              "Leave the coffin"
+            ]
+          ],
+          "stash": [
+            "Cindermoth Cloak"
+          ]
+        },
+        {
+          "anchor": "sarin",
+          "id": "drains-sarin",
+          "area": "Coffin",
+          "title": "Let the ghost find her body",
+          "source": "Sarin",
+          "text": [
+            "Bring Sarin’s Skull back from behind Bareki. The headless apparition follows the carrier. Select **Sarin’s Skeleton** beside Aelis, insert the skull into the combination slot and confirm. Reattaching it does not require killing him.",
+            "Wait for the ghost to bow. Equip Chancer’s Carcanet and set its reaction to ask so you can reserve advantage for a crucial attack or saving throw once per long rest."
+          ],
+          "exit": "Head west to the island with sleeping potions.",
+          "choices": [],
+          "stash": [
+            "Chancer’s Carcanet"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "drains-w4",
+          "area": "Piers and pipes",
+          "title": "Use the raft to bypass the grease",
+          "source": "Lower_City_Sewers",
+          "text": [
+            "For the bypass, start opposite the hidden Guildhall wall at **−60, 784**. That wall opens only from Keene’s side. Put everyone aboard before using the north lever. At −78, 827 talk to Lorna about her date. The nearby dungeon shortcut also opens from the far side.",
+            "To explore west, cross back toward the greasy junction. Dairow Vin lies in deep sleep near −155, 846. Read the note in his pack for his story. Across the pipe at −171, 854 search the Kobold Thief and read the map of the sewers to mark a cache. Dig at the marker, spot the blast trap with Perception 25 and disarm with Sleight of Hand 15. Keep the group clear in case the trap throws you backwards."
+          ],
+          "exit": "Take the northwest path and clear the Bhaalists before touching the controls.",
+          "choices": [
+            [
+              "drains-w5",
+              "Open the cistern"
+            ],
+            [
+              "drains-north",
+              "Go to the ruins"
+            ]
+          ],
+          "stash": [
+            "map of the sewers"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "drains-w5",
+          "area": "Abandoned Cistern",
+          "title": "Synchronise water and heat",
+          "source": "Abandoned_Cistern",
+          "text": [
+            "For the Stone Lord, visit the Counting House vault first and bring Jaheira. At **−197, 867** try the separate Sluice Valve with Athletics 25. If it sticks, read the sanitation note at −212, 867. Lockpicks cannot open the gate.",
+            "In real time start Water Level first, wait about five seconds and turn Temperature. Hover to check for **Perfect Water Level** and **Perfect Warmth** together. If the heat overshoots, step aside to avoid the fire cone. Pull Emergency Release, let both gauges fall and start again."
+          ],
+          "exit": "Walk through the open pipe and regroup before approaching Minsc.",
+          "choices": [
+            [
+              "bank-w5",
+              "See the bank robbery"
+            ],
+            [
+              "drains-gold",
+              "Recover the gold"
+            ],
+            [
+              "drains-minsc",
+              "Protect Minsc"
+            ]
+          ],
+          "stash": [],
+          "image": 2,
+          "caption": "The cistern gauges rise at different rates."
+        },
+        {
+          "anchor": "gold",
+          "id": "drains-gold",
+          "area": "Stone Lord’s hideout",
+          "title": "Watch who takes the money",
+          "source": "Return_Rakath%27s_Gold",
+          "text": [
+            "Let the exchange play out. Block the escape passage and stop **Roah Moonglow**, or Friol if Roah died. Use control or a single-target attack before the courier runs. If you interrupted the exchange early, search the false Jaheira instead.",
+            "Recover the stolen gold for Rakath. If the courier escaped, continue to the Guildhall and settle the Zhentarim confrontation there. Leave Minsc out of damaging area spells throughout."
+          ],
+          "exit": "Turn off persistent damage before closing with the ranger.",
+          "choices": [
+            [
+              "drains-minsc",
+              "Save the ranger"
+            ],
+            [
+              "bank-repay",
+              "Repay Rakath later"
+            ]
+          ],
+          "stash": [
+            "stolen gold"
+          ],
+          "image": 3,
+          "caption": "A waterside landing in the smugglers’ hideout."
+        },
+        {
+          "anchor": "minsc",
+          "id": "drains-minsc",
+          "area": "Inner cistern",
+          "title": "Make the last hit a plain melee strike",
+          "source": "The_High_Harper",
+          "text": [
+            "Deal with the impostor and cultists while controlling Minsc. Cancel burning surfaces and damaging riders. Enable **Non-Lethal Attacks** and finish him with an ordinary melee weapon or unarmed strike. Arrows and spells can still kill him and cost you Jaheira.",
+            "Insist that the Emperor extend protection to him. Let Jaheira intervene and stand your ground if refused. Once Minsc wakes, follow him through the walls until he finds Boo. Speak again to recruit him and restore lethal attacks for later fights."
+          ],
+          "exit": "Return to the waypoint for the northern tunnels or follow the stolen money.",
+          "choices": [
+            [
+              "bank-repay",
+              "Finish the bank job"
+            ],
+            [
+              "drains-north",
+              "Continue north"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "north",
+          "id": "drains-north",
+          "area": "Northern arch",
+          "title": "Recognise the false companion",
+          "source": "Lower_City_Sewers",
+          "text": [
+            "If the kidnapping has not played at camp, expect an injured-looking companion near **−141, 923** or on the approach from the Knights of the Shield hideout. This is Orin in disguise. Listen for the identity of her captive and check Rescue Orin’s Victim afterwards.",
+            "The conversation does not free the hostage. Prepare for the Murder Tribunal and temple route. If you need Sarin’s skull first, stop at the trader before opening the ritual door."
+          ],
+          "exit": "Pass under the stone arch to the Undercity Ruins waypoint.",
+          "choices": [
+            [
+              "chasm-w1",
+              "Visit Bareki"
+            ],
+            [
+              "chasm-w3",
+              "Approach the first seal"
+            ]
+          ],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "File:Lower_City_Sewers_Map.jpg",
+        "Aelis_Siryasius",
+        "Magic_Amulet",
+        "Arabella",
+        "Rescue_Orin%27s_Victim",
+        "Minsc",
+        "Aid_the_Underduke",
+        "Lower_City_Sewers",
+        "Kith%27rak_Voss",
+        "Sarin",
+        "Abandoned_Cistern",
+        "Return_Rakath%27s_Gold",
+        "The_High_Harper"
+      ],
+      "chart": [
+        "Sewer junctions",
+        [
+          6,
+          800,
+          "Refugee room",
+          "w1"
+        ],
+        [
+          -42,
+          789,
+          "Tripwires",
+          "w1"
+        ],
+        [
+          -98,
+          779,
+          "Waypoint",
+          "w2"
+        ],
+        [
+          -127,
+          772,
+          "Buried chest",
+          "w2"
+        ],
+        [
+          -78,
+          827,
+          "North pier",
+          "w4"
+        ],
+        [
+          -125,
+          829,
+          "Aelis",
+          "w3"
+        ],
+        [
+          -197,
+          867,
+          "Sluice",
+          "w5"
+        ],
+        [
+          -141,
+          923,
+          "North exit",
+          "north"
+        ]
+      ],
+      "reviewed": {
+        "w1": "aaa8a1cb3bc881be69e69e82e4601cf19a555529bbca0c3613476c3b54fe9eb8",
+        "w2": "46cec0479657c105d57afacbca1a00c91310734a4e2fbd3d9e8f92d17bc36c95",
+        "w3": "4036b8b190572095bc754a63c909cc4d18ec35bdb22b138b2172c950910161be",
+        "w4": "311503ce28cd2f9b5587cdb3996cf701c93a482bedc17ada447036717fd75451",
+        "w5": "f2422a64c9f26616ac513d5732dd89d37a5cd05c171d450cb4fc8e29ce5053f9"
+      }
+    },
+    {
+      "key": "chasm",
+      "slug": "undercity-ruins",
+      "name": "Undercity Ruins",
+      "act": 3,
+      "intro": "Shop and return Sarin’s skull before opening the blood seal. Across the chasm, interrupt the chant early but leave the caster alive long enough to claim a rare pair of gloves.",
+      "jump": [
+        [
+          "chasm-w1",
+          "Shop first"
+        ],
+        [
+          "chasm-w2",
+          "Sarin’s pouch"
+        ],
+        [
+          "chasm-tomb",
+          "Ancient Lair"
+        ],
+        [
+          "chasm-w3",
+          "Blood seal"
+        ],
+        [
+          "chasm-w4",
+          "Stop the chant"
+        ],
+        [
+          "chasm-w5",
+          "Gloves"
+        ],
+        [
+          "chasm-w6",
+          "Clown’s head"
+        ],
+        [
+          "chasm-temple",
+          "Inner doors"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "chasm-w1",
+          "area": "Rune circle",
+          "title": "Trade before approaching the pouch",
+          "source": "Voiceless_Penitent_Bareki",
+          "text": [
+            "Take the northern arch from the sewers and activate the waypoint near **−140, 940**. Walk west to Bareki at −156, 940. The passage farther west leads to the Ancient Lair. The silent trader is beside the steps, before the passage.",
+            "Open trade and buy Armour of Moonbasking for a Wild Shape druid or the Bonespike Helmet for a raging barbarian. Finish shopping before risking a theft and keep everyone else by the waypoint."
+          ],
+          "exit": "Look behind Bareki on the steps, or leave his belongings alone.",
+          "choices": [
+            [
+              "chasm-w2",
+              "Find Sarin’s skull"
+            ],
+            [
+              "chasm-tomb",
+              "Explore the lair"
+            ],
+            [
+              "chasm-w3",
+              "Go east"
+            ]
+          ],
+          "stash": [
+            "Armour of Moonbasking",
+            "Bonespike Helmet"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "chasm-w2",
+          "area": "Trader’s steps",
+          "title": "Give the headless ghost a guide",
+          "source": "Sarin",
+          "text": [
+            "Hide one character outside the sight cones and enter turn-based mode. The pouch at **−156, 946** holds Sarin’s Skull. Taking it counts as theft. If challenged, return the property to avoid a fight and wait for another opportunity.",
+            "The apparition follows whoever holds the skull. Bring that character back to the coffin in the grease chamber. After the combination, fast travel here to continue."
+          ],
+          "exit": "Return to the rune circle before approaching the stone door.",
+          "choices": [
+            [
+              "drains-sarin",
+              "Finish the funeral"
+            ],
+            [
+              "chasm-tomb",
+              "Take the west passage"
+            ],
+            [
+              "chasm-w3",
+              "Continue east"
+            ]
+          ],
+          "stash": [
+            "Sarin’s Skull"
+          ]
+        },
+        {
+          "anchor": "tomb",
+          "id": "chasm-tomb",
+          "area": "Ancient Lair",
+          "title": "Prepare for Spell Rot before opening a chest",
+          "source": "Ancient_Lair",
+          "text": [
+            "Enter at **−180, 935**. Loose corpses come to life if you loot them, open a chest or disturb the workshop door. Buff outside. Keep a martial character in front and group enemies for Turn Undead. Spell Rot punishes spells that spend slots with 2d6 necrotic damage per spell level. Use cantrips and weapons.",
+            "Astarion is immune to the curse. Otherwise climb onto the broken northwest pillar to cast safely or leave the lair to clear the effect. Remove Curse inside gives only a short reprieve."
+          ],
+          "exit": "Inspect the wall at −1389, 72 with Perception 10. Pick the hidden panel with Sleight of Hand 20.",
+          "choices": [
+            [
+              "chasm-jars",
+              "Investigate Carrion"
+            ],
+            [
+              "chasm-w3",
+              "Return to the waypoint"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "Sealed jars among the stone coffins of the lair."
+        },
+        {
+          "anchor": "jars",
+          "id": "chasm-jars",
+          "area": "Concealed workshop",
+          "title": "Learn where Carrion hid his heart",
+          "source": "Thrumbo",
+          "text": [
+            "Search the dissecting table for the Jar of Mystic Carrion’s Brain. Pick the gilded chest with DC 20 tools for the Jar of Mystic Carrion’s Liver. Read **Funerary Jar Form and Function** on the nearby table before leaving.",
+            "Find Thrumbo in the wardrobe at 56, −120 in the beach house east of Philgrave’s Mansion. Tell him what you learned so he can give up the Jar of Mystic Carrion’s Heart without dying. Set the jars well away from allies and break them from range. Destroying the heart prevents Carrion’s return. Go back to Philgrave’s Mansion to finish the job."
+          ],
+          "exit": "When ready, retrace the west passage to the rune circle.",
+          "choices": [],
+          "stash": [
+            "Jar of Mystic Carrion’s Brain",
+            "Jar of Mystic Carrion’s Liver",
+            "Funerary Jar Form and Function",
+            "Jar of Mystic Carrion’s Heart"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "chasm-w3",
+          "area": "First seal",
+          "title": "Spill blood without harming a companion",
+          "source": "Undercity_Ruins",
+          "text": [
+            "East of the waypoint, examine the door near **−135, 934**. Show the Amulet of Bhaal from the Murder Tribunal or cast Knock. For a free solution, aim a bow at one of the bodies hanging over the circle at −142, 934. Hit the body so blood lands on the floor seal.",
+            "Wait for the slab to move. This bypass opens only the first seal. The temple across the chasm has a separate requirement. See Yuvixadun’s Larian Studios door image under Sources and illustrations."
+          ],
+          "exit": "Stop at the warning before the bend. Prepare Silence, Magic Missile and mobility before moving on.",
+          "choices": [
+            [
+              "chasm-w4",
+              "Attempt the trial"
+            ],
+            [
+              "chasm-temple",
+              "Check the final requirement"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "id": "chasm-w4",
+          "area": "Manslaughter Chasm",
+          "title": "Break concentration before racing the bridge",
+          "source": "Farslayer_of_Bhaal_Ghislev",
+          "text": [
+            "At **−115, 958** a passive Perception 30 check can reveal the ambush. Expect surprise and hidden attackers. Check Bhaalist Ritual Target immediately. Budget seven rounds on Explorer, six on Balanced and five on Tactician. On Honour plan for five or fewer and follow the displayed counter.",
+            "Move a caster into range and drop **Silence** on Ghislev. The chant uses concentration even when the icon is unclear. Check that it stopped. If it continues, focus every available attack on him. Crossing the red boundary only protects the characters outside it."
+          ],
+          "exit": "Send a mobile looter to the ruined rooftop only if the party is safe.",
+          "choices": [
+            [
+              "chasm-w5",
+              "Take Luke’s gloves"
+            ],
+            [
+              "chasm-finish",
+              "Finish Ghislev immediately"
+            ]
+          ],
+          "stash": [],
+          "image": 2,
+          "caption": "A narrow crossing offers little protection from the ledges."
+        },
+        {
+          "anchor": "w5",
+          "id": "chasm-w5",
+          "area": "Ruined rooftop",
+          "title": "Loot Luke while Ghislev still lives",
+          "source": "Strangler_Luke",
+          "text": [
+            "Fly or Misty Step onto the ruined roof near **−138, 995**. Approach to draw Strangler Luke out of hiding. Pin him on the roof, avoid knockback and concentrate melee attacks. Keep the rest of the party controlling Ghislev.",
+            "Take the **Bonespike Gloves** off Luke immediately. His body can disappear when the trial ends. The wearer’s attacks ignore resistance to slashing, piercing and bludgeoning. If the chant is about to finish, sacrifice the gloves and save the party."
+          ],
+          "exit": "Turn back toward the chanting caster.",
+          "choices": [],
+          "stash": [
+            "Bonespike Gloves"
+          ]
+        },
+        {
+          "anchor": "finish",
+          "id": "chasm-finish",
+          "area": "Far ruins",
+          "title": "Strip Unstoppable one hit at a time",
+          "source": "Farslayer_of_Bhaal_Ghislev",
+          "text": [
+            "Count the remaining stacks on Ghislev. A third-level Magic Missile sends five darts, enough for five stacks. Keep a second attacker ready to deliver heavy hits once the protection drops. Follow with a teleport if he relocates. Avoid relying on a shove.",
+            "The trial ends when he dies. Check for remaining hostiles before exploring. If you want the side rooms, pick the gate at −147, 981 with Sleight of Hand 15. Otherwise go directly to the metal door at **−100, 1020**."
+          ],
+          "exit": "If the door is magically blocked, check for an active ritual. Pass through and take the descending stairs.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "id": "chasm-w6",
+          "area": "Whispering statues",
+          "title": "Check Wilting Alex before crossing the bridge",
+          "source": "Find_Dribbles_the_Clown",
+          "text": [
+            "At **−97, 1044** leave the northern route toward the Morphic Pool for the finale. Descend toward the temple. Stop short of the corpse display by the statue at −67, 1042. Separate a trap specialist and disarm the mines before anyone else approaches.",
+            "Search Wilting Alex for the Clown’s Severed Head. Return all seven pieces to Lucretious at the circus for Spellmight Gloves if you have not already taken them. Check the shelves at −63, 1038 for a Potion of Superior Healing."
+          ],
+          "exit": "Continue downhill to the Temple of Bhaal waypoint.",
+          "choices": [
+            [
+              "fair-w6",
+              "Check the remaining pieces"
+            ],
+            [
+              "chasm-temple",
+              "Cross the bridge"
+            ]
+          ],
+          "stash": [
+            "Clown’s Severed Head",
+            "Potion of Superior Healing"
+          ],
+          "image": 3,
+          "caption": "Torchlight marks the descent toward Bhaal’s sanctuary."
+        },
+        {
+          "anchor": "temple",
+          "id": "chasm-temple",
+          "area": "Temple bridge",
+          "title": "Check the second seal before entering",
+          "source": "Undercity_Ruins",
+          "text": [
+            "Rest and regroup before crossing east to **0, 1005**. Send one scout ahead. Perception 15 reveals marble plates and vents that spill Unstable Blood. Extinguish the candles before crossing or fly past the traps. If fast travel is blocked, retreat west past −40, 1005.",
+            "Defeat Ghislev and bring the Amulet of Bhaal. At the Murder Tribunal you can obtain it from Sarevok by defeating him or accepting initiation. The Dark Urge can instead meet Sceleritas Fel here for passage.",
+            "If the doors stay shut, check the trial and the amulet carrier. Shooting the hanging bodies again will not help. Review the abducted companion’s quest and prepare your best speaker for Orin."
+          ],
+          "exit": "Open the solid doors and stop on the upper approach before descending to the altar.",
+          "choices": [
+            [
+              "chasm-w4",
+              "Resolve the trial"
+            ],
+            [
+              "drains-north",
+              "Review the kidnapping"
+            ]
+          ],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "File:Undercity_Ruins_Stone_Door.png",
+        "Impress_the_Murder_Tribunal",
+        "Bonespike_Gloves",
+        "Defeat_Mystic_Carrion",
+        "Voiceless_Penitent_Bareki",
+        "Sarin",
+        "Ancient_Lair",
+        "Thrumbo",
+        "Undercity_Ruins",
+        "Farslayer_of_Bhaal_Ghislev",
+        "Strangler_Luke",
+        "Find_Dribbles_the_Clown"
+      ],
+      "chart": [
+        "Undercity Ruins",
+        [
+          -180,
+          935,
+          "Ancient Lair",
+          "tomb"
+        ],
+        [
+          -156,
+          940,
+          "Bareki",
+          "w1"
+        ],
+        [
+          -115,
+          958,
+          "Ambush",
+          "w4"
+        ],
+        [
+          -138,
+          995,
+          "Luke",
+          "w5"
+        ],
+        [
+          -100,
+          1020,
+          "Exit",
+          "finish"
+        ],
+        [
+          -67,
+          1042,
+          "Wilting Alex",
+          "w6"
+        ],
+        [
+          0,
+          1005,
+          "Temple",
+          "temple"
+        ]
+      ],
+      "reviewed": {
+        "w1": "56f28cedfc2f7319ac67c2bbecb79a420e02cdf9a4f6a6c2d9e2f80eb39cd5ee",
+        "w2": "4f36fdd768eab1cb80b0074b2f0d242f69251bbfd671f5df96dc8ff9f197b1be",
+        "w3": "14129de9c3744d3ba5538ca75fb95853b05b9fd6d7f90be2bee0a88ac68a148e",
+        "w4": "ea6bd8694db7b4b854fe05b40ad2e6f8a9be3a37a57816d207eccccd694d7660",
+        "w5": "0aee8a79193750fabd694958cf596e6d9af03acc47fa72829a9465a1f22bdb08",
+        "w6": "1fb83c8a7f60c4b5d1010e9de1a964a1439b026306c4a4b508f30be69e557264"
+      }
     }
   ],
   "aliases": {
