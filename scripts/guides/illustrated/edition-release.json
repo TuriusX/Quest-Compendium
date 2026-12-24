@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "7670996f8ce270719008ae9af1eb496620375d8b",
+  "commit": "53281d09389b9506b73bf9494d51354175a56abc",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "4c84f87a78bf430c4d1891fbf8ab34c1843243a9099ac7786791a0e36f8d12b4",
+  "catalog": "a556d48cfabff1a4d4feaf51aed0484cd25feb849c2d0233363608bd61f4cd66",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -229,6 +229,18 @@
     "assets/act1/steel-watch-foundry/hero.webp": "77e4ee505bd3a07c4f5621b26f1bb3784cb1e1f36c4d89adaf14b10f0d317c18",
     "assets/act1/steel-watch-foundry/1.webp": "d45813bf7abe77ab96454d7f9915360925e2ee3b914c0e8e17e9be91b54efe1c",
     "assets/act1/steel-watch-foundry/2.webp": "a87145ce55539ed55ad80e0f74ad69f1a323076472e263f0a46f397218ac2689",
-    "assets/act1/steel-watch-foundry/3.webp": "8f1c7a74ad1a51452ee069bcce317e236f9de3f69b7449152d0ca9fa059c16a1"
+    "assets/act1/steel-watch-foundry/3.webp": "8f1c7a74ad1a51452ee069bcce317e236f9de3f69b7449152d0ca9fa059c16a1",
+    "assets/act1/house-of-hope/hero.webp": "91f6ad94eb521e4bac388b947e524ace12b59d596a8d164e708b788a239fc9e8",
+    "assets/act1/house-of-hope/1.webp": "683181ea899cbc73282e68e743cd4376233672d72e295444233ac78cc22184b8",
+    "assets/act1/house-of-hope/2.webp": "0e4278b7e548f04b8b32a75740a30a1e50bfa3b9153284dac299dec0ca1270e0",
+    "assets/act1/house-of-hope/3.webp": "270cd549975f1afb40311e3a8388f25818bf5151c3f422d1175198a4cdfac492",
+    "assets/act1/sewers/hero.webp": "c9efecabfefe2fde440e471050c4ac2be0ce07e261ad42216e36cf3e492620d4",
+    "assets/act1/sewers/1.webp": "5e54d8369a0ee63a60ff637a86de309615c4481981d08e3e23d7d84e7b47f5f9",
+    "assets/act1/sewers/2.webp": "fb1b23b213e912769ea8adf58959af05214d4d1e510fefea5dbc4925ddc861fc",
+    "assets/act1/sewers/3.webp": "a0753c3170df536dc1e7a4bbbd9f33b2d8a2c935e2019886fe73a38c0b5bfbb9",
+    "assets/act1/undercity-ruins/hero.webp": "f206b3ee74c8d94ede6cdacfb6bbf36fd11bacd79174b1ebd99232d9b50ddb5f",
+    "assets/act1/undercity-ruins/1.webp": "e112018d044a27cbb8e9799e1b9269ea40233f1ba4d74325bcd2f1ed388ce729",
+    "assets/act1/undercity-ruins/2.webp": "ba1d9fdebab3c17fea7159f6b6d7079ac405f09b547430fb3a4fbf451e2f0eb9",
+    "assets/act1/undercity-ruins/3.webp": "2970ed4cca51d742a352f060a823480b49b83bf7949d5b167cf803863e184238"
   }
 }
