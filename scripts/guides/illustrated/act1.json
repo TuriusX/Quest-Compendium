@@ -17264,6 +17264,1061 @@
         "w5": "0aee8a79193750fabd694958cf596e6d9af03acc47fa72829a9465a1f22bdb08",
         "w6": "1fb83c8a7f60c4b5d1010e9de1a964a1439b026306c4a4b508f30be69e557264"
       }
+    },
+    {
+      "key": "bhaal",
+      "slug": "temple-of-bhaal",
+      "name": "Temple of Bhaal",
+      "act": 3,
+      "intro": "Stay on the upper rim to question Orin’s mother before she can threaten the captive. Choose the group battle or the Dark Urge duel before preparing your spells.",
+      "jump": [
+        [
+          "bhaal-w1",
+          "Bridge"
+        ],
+        [
+          "bhaal-w2",
+          "Library"
+        ],
+        [
+          "bhaal-w3",
+          "Helena"
+        ],
+        [
+          "bhaal-w4",
+          "Save the hostage"
+        ],
+        [
+          "bhaal-reapers",
+          "Break the chant"
+        ],
+        [
+          "bhaal-duel",
+          "Dark Urge"
+        ],
+        [
+          "bhaal-w5",
+          "Recover the stone"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "bhaal-w1",
+          "area": "Temple bridge",
+          "title": "Send one scout past the candles",
+          "source": "Bhaal_Temple",
+          "text": [
+            "Rest at **−60, 1007** and prepare Speak with Dead, Knock and multi-hit spells. Head east, leaving the group behind the first plates near −40, 1005. Perception 15 reveals marble plates and vents. Extinguish candles before jumping or disarming the traps. A flame can ignite the released blood and knock people over the edge.",
+            "At **0, 1005** show the Amulet of Bhaal after beating Ghislev. The Dark Urge can let Sceleritas Fel admit them. The blood trick at the previous seal will not open these doors. See Yuvixadun’s entrance view from the Larian Studios game under Sources and illustrations."
+          ],
+          "exit": "Once inside, stay high. Do not descend toward the altar yet.",
+          "choices": [
+            [
+              "chasm-temple",
+              "Check the seal"
+            ],
+            [
+              "bhaal-w2",
+              "Take the northern rim"
+            ],
+            [
+              "bhaal-w4",
+              "Approach directly"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "bhaal-w2",
+          "area": "Outer perch",
+          "title": "Follow the library ledge into the private rooms",
+          "source": "Bhaal_Temple",
+          "text": [
+            "Turn north along the fork above the arena. Inspect the alcove with Manip Antyra Thorpe’s remains, then read the plaque at **43, 1032**. The scroll stack holds The Ecstasy of Murder, a glimpse of the cult’s teachings.",
+            "Continue east on the high ground to **75, 1032**. Slip through the narrow rock passage with your speaker and a caster. Hide or use invisibility to avoid the guards on the altar side. If the path is blocked, retreat along the rim instead of dropping into the circle."
+          ],
+          "exit": "Follow the passage south to the display case behind the desk.",
+          "choices": [],
+          "stash": [
+            "The Ecstasy of Murder"
+          ],
+          "image": 1,
+          "caption": "The library above the sacrificial arena."
+        },
+        {
+          "anchor": "w3",
+          "id": "bhaal-w3",
+          "area": "Chosen’s Room",
+          "title": "Ask Helena who gave the order",
+          "source": "Get_Orin%27s_Netherstone",
+          "text": [
+            "At **96, 991** cast Speak with Dead on Helena Anchev. Start with a question about identity, ask why she tried to kill her daughter, then ask whether Orin knew Sarevok ordered it. Stop only after that last answer. Reading Sarevok’s page at the Tribunal supplies further family context.",
+            "Check the desk at 96, 997 for Orin’s Chest Key and Manifesto: 13 Uktar 1482. Use the key on the wooden chest for coatings. Read Sceleritas’s note in the vase. Outside a Dark Urge run, look beside the bed for the fallen white dragonborn."
+          ],
+          "exit": "Return by the crag to regroup. Put the person who questioned Helena in front.",
+          "choices": [],
+          "stash": [
+            "Orin’s Chest Key",
+            "Manifesto: 13 Uktar 1482"
+          ],
+          "image": 2,
+          "caption": "A private chamber hidden behind the temple rim."
+        },
+        {
+          "anchor": "w4",
+          "id": "bhaal-w4",
+          "area": "Altar of Bhaal",
+          "title": "Keep Orin’s attention on you",
+          "source": "Rescue_Orin%27s_Victim",
+          "text": [
+            "At **59, 1007** check who is on the altar. If speaking, bring up her mother’s attack and Sarevok’s orders. Follow the available challenge with your strongest skill. Without that evidence try Religion or Intimidation 25, or Deception 25 about Gortash. Even if he is dead, the demand to honour the bargain can require Persuasion 25.",
+            "A failed appeal can kill the captive immediately. In a standard party run you can instead attack from hiding before conversation. Keep area spells off the altar. Knock or Sleight of Hand 25 can release the hostage during the fight, but exposes them to danger."
+          ],
+          "exit": "Check whether you are in a duel before ordering companions forward.",
+          "choices": [
+            [
+              "bhaal-reapers",
+              "Party battle"
+            ],
+            [
+              "bhaal-duel",
+              "Solo challenge"
+            ],
+            [
+              "bhaal-w5",
+              "Free a survivor after combat"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The central altar is exposed to attacks from the surrounding steps."
+        },
+        {
+          "anchor": "reapers",
+          "id": "bhaal-reapers",
+          "area": "Party battle",
+          "title": "Time the finishing blows between chants",
+          "source": "Orin/Combat",
+          "text": [
+            "Inspect **Unstoppable**. Expect seven charges on Balanced and twelve on Tactician. Use a fourth-level Magic Missile for six hits and follow with more darts as needed. Have a weapon attacker act immediately after the final charge falls. Save heavy single hits until then.",
+            "If you cannot finish in one round, target the floor beside the chanting Reapers with area attacks. Sanctuary blocks direct targeting. Even one surviving chanter can restore the protection at round end. Keep Orin on the platform so her weapons remain accessible."
+          ],
+          "exit": "Check for a red death mark on Honour before ending anyone’s turn.",
+          "choices": [
+            [
+              "bhaal-honour",
+              "Respond to the Edict"
+            ],
+            [
+              "bhaal-w5",
+              "Collect the weapons"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "honour",
+          "id": "bhaal-honour",
+          "area": "Honour Mode",
+          "title": "Give the marked character a kill",
+          "source": "Orin/Combat",
+          "text": [
+            "Have a durable melee fighter attack with solid floor behind them to draw Sanguine Lash. Spread the others out. If the reaction goes unused, Bhaal’s Edict can mark a party member.",
+            "Check the marked portrait. Weaken a cultist and let **that character** finish the target before ending their turn. Use an area hit against Sanctuary. Death Ward is insurance if there is no kill available."
+          ],
+          "exit": "Finish the chanting circle and return to Orin.",
+          "choices": [
+            [
+              "bhaal-w5",
+              "Search the altar"
+            ]
+          ],
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "duel",
+          "id": "bhaal-duel",
+          "area": "Dark Urge",
+          "title": "Win without breaking the duel",
+          "source": "Orin/Combat",
+          "text": [
+            "Buff the duellist before descending. Keep companions out. In the solo challenge there is no renewing Unstoppable shield. If you already earned Slayer form, expect humanoid Orin. Raise Armour Class and deny her strings of hits. Five successful strikes can set up a seven-hit Deathbringer Assault.",
+            "Against the Slayer keep clear of the edge and recover before you are low enough for a finishing combination. Companion interference can turn the duel into a group battle. A party victory after losing the duel does not restore a clean rejection of Bhaal."
+          ],
+          "exit": "If you win, decide whether to accept your inheritance.",
+          "choices": [
+            [
+              "bhaal-legacy",
+              "Decide your fate"
+            ],
+            [
+              "bhaal-reapers",
+              "Duel interrupted"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "legacy",
+          "id": "bhaal-legacy",
+          "area": "Dark Urge victory",
+          "title": "Choose before leaving the sanctuary",
+          "source": "The_Dark_Urge",
+          "text": [
+            "Rejecting Bhaal costs your life briefly. Let the scene continue for Withers to restore you free of the Urge. Accepting binds you to Bhaal’s plans for the brain and can turn Jaheira and Minsc against you on the way out."
+          ],
+          "exit": "Recover the stone and check the restraints before departing.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "id": "bhaal-w5",
+          "area": "Altar remains",
+          "title": "Separate the Netherstone and unlock the chains",
+          "source": "Get_Orin%27s_Netherstone",
+          "text": [
+            "Take **Netherstone-Pommelled Bloodthirst** and confirm Orin’s Netherstone separates from the dagger. Check the remains for Crimson Mischief, Mutilated Carapace and the Altar Key. Use Bloodthirst in the main hand to expose targets to piercing damage or exploit advantage with Crimson Mischief.",
+            "Open the chains with the key, Knock or Sleight of Hand 25. Speak to the survivor and check camp. If this was your last stone, finish companion and faction business before sailing to the Morphic Pool."
+          ],
+          "exit": "Backtrack west across the bridge to regain travel.",
+          "choices": [
+            [
+              "den-w1",
+              "Visit the Guildhall"
+            ],
+            [
+              "rock-roof",
+              "Pursue Gortash"
+            ]
+          ],
+          "stash": [
+            "Netherstone-Pommelled Bloodthirst",
+            "Orin’s Netherstone",
+            "Crimson Mischief",
+            "Mutilated Carapace",
+            "Altar Key"
+          ]
+        }
+      ],
+      "refs": [
+        "File:Bhaal_Temple_Entrance.png",
+        "Undercity_Ruins",
+        "Helena_Anchev",
+        "Orin",
+        "Bloodthirst",
+        "Crimson_Mischief",
+        "Bhaal_Temple",
+        "Get_Orin%27s_Netherstone",
+        "Rescue_Orin%27s_Victim",
+        "Orin/Combat",
+        "The_Dark_Urge"
+      ],
+      "chart": [
+        "Temple approach",
+        [
+          -60,
+          1007,
+          "Waypoint",
+          "w1"
+        ],
+        [
+          0,
+          1005,
+          "Solid Doors",
+          "w1"
+        ],
+        [
+          43,
+          1032,
+          "Library",
+          "w2"
+        ],
+        [
+          75,
+          1032,
+          "Hidden path",
+          "w2"
+        ],
+        [
+          96,
+          991,
+          "Helena",
+          "w3"
+        ],
+        [
+          59,
+          1007,
+          "Altar",
+          "w4"
+        ]
+      ],
+      "reviewed": {
+        "w1": "595c39b3a3d2aac05144d951c1f8755ad995cfca36f349b39cdc74aaedcca510",
+        "w2": "eb08827cec3c4bca3215ed2b35388a2c3c130ddab085a180adc3aa009e4c1a41",
+        "w3": "d31057043062c897dc43d4cda98120ad6e2f1fe3de8f706ad95691ac4c1e04ab",
+        "w4": "f8674aa460b5f5334608ea163a52787515211ae0b3e8a9b9220c763d6bc9f3de",
+        "w5": "ed5c4dafb14eb31620f56ad3dec41a60f5c94b3b7b5fb07041ae31c56c3cfd2f"
+      }
+    },
+    {
+      "key": "den",
+      "slug": "guildhall",
+      "name": "Guildhall",
+      "act": 3,
+      "intro": "Visit the traders before following the Stone Lord. The bank and cistern change who meets you on the return trip, and a surviving leader matters more than the number of enemies defeated.",
+      "jump": [
+        [
+          "den-w1",
+          "Enter the hall"
+        ],
+        [
+          "den-w2",
+          "Buy the cloak"
+        ],
+        [
+          "den-mol",
+          "Help Mol"
+        ],
+        [
+          "den-w3",
+          "Find the bank lead"
+        ],
+        [
+          "den-w4",
+          "Private vault"
+        ],
+        [
+          "den-hunt",
+          "Track Minsc"
+        ],
+        [
+          "den-w5",
+          "Choose a side"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "den-w1",
+          "area": "Heapside Strand",
+          "title": "Bring Jaheira to the alley",
+          "source": "Aid_the_Underduke",
+          "text": [
+            "Walk northeast to Tusgront near **55, −102**. Mention Jaheira if she is with you or call in your help for Farlin on the Rivington shore. Otherwise try a DC 15 social option such as Intimidation. If refused, leave the guards alone.",
+            "Pick the DC 10 door of Bruc and Pishe’s Emporium at 56, −104 and search the locked wooden chest (DC 15) for a Guild Ring. Fit it in the wall at **59, −97**. From the sewers instead pick the No Entry – No Exit door at −14, 772 (DC 20) and come in behind the bar."
+          ],
+          "exit": "Go down to the wooden walkways. See HiddenDragon’s view of the Larian Studios game under Sources and illustrations.",
+          "choices": [
+            [
+              "den-w2",
+              "First visit"
+            ],
+            [
+              "den-w5",
+              "Returning after the cistern"
+            ]
+          ],
+          "stash": [
+            "Guild Ring"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "den-w2",
+          "area": "Northeast stalls",
+          "title": "Shop before the takeover",
+          "source": "Guildhall",
+          "text": [
+            "Head for the children’s stalls near **−15, 755**. Buy the Shade-Slayer Cloak from Sticky Dondo before the return battle puts vendors at risk. Give it to a character who can Hide before attacking. Its critical threshold bonus requires hiding.",
+            "If Doozy is searching the central pit, Perception 15 reveals his lost ring nearby. Return it for his story. This is separate from the ring used for the entrance."
+          ],
+          "exit": "Find Mol by the stalls or head west to the bar doorway.",
+          "choices": [
+            [
+              "den-mol",
+              "Return her contract"
+            ],
+            [
+              "den-stores",
+              "Check the balcony"
+            ],
+            [
+              "den-w3",
+              "See Keene"
+            ]
+          ],
+          "stash": [
+            "Shade-Slayer Cloak"
+          ],
+          "image": 1,
+          "caption": "A trader’s counter tucked beneath the wooden galleries."
+        },
+        {
+          "anchor": "mol",
+          "id": "den-mol",
+          "area": "Children’s stalls",
+          "title": "Ask Mol for help without losing her trust",
+          "source": "Mol",
+          "text": [
+            "Look near **−13, 751** if Mol survived. Trade before discussing her future. Retrieve Mol’s Contract from the House of Hope and give it back to learn what she bargained for.",
+            "Keep Raphael’s death to yourself. Revealing it angers her and can cost her support. Ask for help with Persuasion 15 or use the Warlock option to bypass the roll. Fetcher’s Favour is her contribution to the final fight."
+          ],
+          "exit": "Follow the scaffolds west to the office stairs.",
+          "choices": [
+            [
+              "hope-w2",
+              "Find the contract"
+            ],
+            [
+              "den-w3",
+              "Speak with Keene"
+            ]
+          ],
+          "stash": [
+            "Mol’s Contract"
+          ]
+        },
+        {
+          "anchor": "stores",
+          "id": "den-stores",
+          "area": "Western scaffolds",
+          "title": "Decide what to do with your vault keys",
+          "source": "Guildhall",
+          "text": [
+            "Look southwest toward the isolated balcony at **−51, 721**. Send one character across with Enhance Leap or Misty Step and reserve a return cast. Watch ownership markings before touching the stash.",
+            "After meeting Keene, find Uktar near −31, 753. He buys high security keys only while the corresponding bank vaults are untouched. Keep the keys for rooms you plan to loot yourself."
+          ],
+          "exit": "Head through the doorway at −28, 753 and pass the guards to the northwest.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "den-w3",
+          "area": "Guildmaster’s office",
+          "title": "Follow the ambush lead",
+          "source": "Guildhall",
+          "text": [
+            "Take Jaheira to Nine-Fingers Keene at **−36, 773** and ask about the Stone Lord. If Keene withholds the plan, listen to Tut and Phostlethwaite on the balcony at −15, 740 or read From the Desk of Rakath Glitterbeard by the bed at −37, 763. The ambush is at the Counting House.",
+            "For Helsik, read File Under Diabolist on the working desk or the Devil’s Fee Observer’s Report on the bedroom cabinet. Read in place where permitted. Avoid picking up red documents."
+          ],
+          "exit": "Take the bank lead straight outside unless you want to risk the private vault.",
+          "choices": [
+            [
+              "den-hunt",
+              "Follow the Stone Lord"
+            ],
+            [
+              "den-w4",
+              "Investigate the bookcase"
+            ],
+            [
+              "hope-ritual",
+              "Visit Helsik"
+            ]
+          ],
+          "stash": [
+            "From the Desk of Rakath Glitterbeard",
+            "File Under Diabolist",
+            "Devil’s Fee Observer’s Report"
+          ],
+          "image": 2,
+          "caption": "The Guildmaster’s desk overlooking the hall."
+        },
+        {
+          "anchor": "w4",
+          "id": "den-w4",
+          "area": "Private bedchamber",
+          "title": "Distinguish the bank key from the safe keys",
+          "source": "Guildhall",
+          "text": [
+            "Keene carries the **High Security Vault nº7 Key** for the Counting House. Vault one is a separate key from Ramazith’s Tower. Her bedroom and safe keys look alike. Only risk pickpocketing if you can stay out of the patrol’s sight.",
+            "Split off your lockpicker and wait for Lady Ague to turn. Enter turn-based mode, hide and use the red bookcase at **−42, 765** with the appropriate key or Sleight of Hand 20. If spotted, back away and resolve the challenge before it becomes a hall-wide fight."
+          ],
+          "exit": "Leave a companion outside while the scout searches the landing.",
+          "choices": [
+            [
+              "den-vault",
+              "Open the safe"
+            ],
+            [
+              "spire-w5",
+              "Find vault one’s key"
+            ],
+            [
+              "den-hunt",
+              "Skip the theft"
+            ]
+          ],
+          "stash": [
+            "High Security Vault nº7 Key"
+          ]
+        },
+        {
+          "anchor": "vault",
+          "id": "den-vault",
+          "area": "Secret landing",
+          "title": "Open an exit before the inner doors",
+          "source": "Guildhall",
+          "text": [
+            "Take the small key on the crate for the unpickable Heavy Chest downstairs at −63, 760. Use the lever at **−64, 778** to open the stone wall to the sewer raft. It cannot initially be opened from the waterway.",
+            "The safe door takes the safe key or DC 30 tools. Search both opulent chests for valuables and potions. The inner double doors take DC 25 or the key. If the outer door shuts, press the hidden button behind the second room’s bookcase at **−73, 754**."
+          ],
+          "exit": "Return through the bookcase or use the opened sewer passage.",
+          "choices": [
+            [
+              "drains-w4",
+              "Reach the raft"
+            ],
+            [
+              "den-hunt",
+              "Resume the hunt"
+            ]
+          ],
+          "stash": [
+            "Heavy Chest"
+          ]
+        },
+        {
+          "anchor": "hunt",
+          "id": "den-hunt",
+          "area": "Counting House and cistern",
+          "title": "Keep the ranger alive before returning",
+          "source": "The_High_Harper",
+          "text": [
+            "Get a bank pass, reach the high security vaults and protect Rakath. Look for sewer traces after the Stone Lord escapes. Rest and take Jaheira to the western Abandoned Cistern before returning to the Guild.",
+            "Stop the gold courier if you can, but use a **non-lethal melee** finish on Minsc. Insist the Emperor protect him. Follow him to Boo before leaving. The surviving courier can move the fight and the gold back here."
+          ],
+          "exit": "Heal before re-entering the Guildhall and put a fast defender in front.",
+          "choices": [
+            [
+              "bank-w1",
+              "Enter the bank"
+            ],
+            [
+              "drains-w5",
+              "Open the cistern"
+            ],
+            [
+              "den-w5",
+              "Resolve the coup"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "id": "den-w5",
+          "area": "Guildhall return",
+          "title": "Choose who controls the galleries",
+          "source": "Aid_the_Underduke",
+          "text": [
+            "Roah Moonglow or Boss Friol may offer you the takeover. If the courier or Minsc died, prepare for immediate hostilities instead. Defending Keene offers **Guildmaster Keene’s Fixers**. Backing the Zhentarim offers **Black Fist Enforcers**. Keep your chosen leader alive. These allies are mutually exclusive.",
+            "Put a defender between the leader and nearby blades. Take the high walkways with ranged attackers and disable enemy archers first. Check allegiance before each shot and avoid area spells near children or traders. If backing the Zhentarim, demanding the hall for yourself can start a second fight."
+          ],
+          "exit": "Speak to the surviving leader before leaving. Keep a persuasive speaker ready if Minsc confronts Keene.",
+          "choices": [
+            [
+              "den-pay",
+              "Recover the bank money"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The upper rail gives archers a clear line into the hall."
+        },
+        {
+          "anchor": "pay",
+          "id": "den-pay",
+          "area": "After the coup",
+          "title": "Account for the stolen ten thousand",
+          "source": "Return_Rakath%27s_Gold",
+          "text": [
+            "If Minsc challenges Keene, talk him down to preserve the alliance. Check who actually carried the money. If Roah or Friol escaped the cistern with it, search the defeated courier for the **Stolen Gold Bag**. An allied courier can instead be pickpocketed at the risk of restarting hostilities.",
+            "If you interrupted the original exchange, check the false Jaheira back in the cistern. Keep the 10,000 gold separate until you have spoken with Rakath in the bank vaults."
+          ],
+          "exit": "Settle the account, then head to the Lower City Central Wall for Astarion’s quest.",
+          "choices": [
+            [
+              "bank-repay",
+              "Settle with Rakath"
+            ],
+            [
+              "drains-gold",
+              "Trace the handoff"
+            ],
+            [
+              "szarr-w1",
+              "Reach the palace"
+            ]
+          ],
+          "stash": [
+            "Stolen Gold Bag"
+          ]
+        }
+      ],
+      "refs": [
+        "File:Guildhall.jpg",
+        "Guild_Ring",
+        "Tusgront",
+        "Shade-Slayer_Cloak",
+        "Nine-Fingers_Keene",
+        "The_High_Harper",
+        "Gather_Your_Allies",
+        "Aid_the_Underduke",
+        "Guildhall",
+        "Mol",
+        "Return_Rakath%27s_Gold"
+      ],
+      "chart": [
+        "Guildhall",
+        [
+          -15,
+          755,
+          "Traders",
+          "w2"
+        ],
+        [
+          -15,
+          740,
+          "Balcony",
+          "w3"
+        ],
+        [
+          -36,
+          773,
+          "Office",
+          "w3"
+        ],
+        [
+          -42,
+          765,
+          "Bookcase",
+          "w4"
+        ],
+        [
+          -64,
+          778,
+          "Sewer lever",
+          "vault"
+        ],
+        [
+          -73,
+          754,
+          "Escape button",
+          "vault"
+        ],
+        [
+          -51,
+          721,
+          "Stash",
+          "stores"
+        ]
+      ],
+      "reviewed": {
+        "w1": "7fb41c2750dd9071091b0a2b3035df6233a1108b37ed127d26218466dc36d22f",
+        "w2": "f0bd68f4e16d8652ea78fb6947a83b861e9ee0d172e49f76a4d18e31c08ae4c0",
+        "w3": "a8409676712275c60cedda9e6b484c90180599ea49f6f8d18fbe08258ed33451",
+        "w4": "b24f5427796a4a4727f52a97bf58066b6a84e7eecbe7ecbcf51a39358f4d6970",
+        "w5": "2493c98ca7ff46b1378abbdd2357ae2bf515860895d3b68cadaaf6ce7303d9d8"
+      }
+    },
+    {
+      "key": "szarr",
+      "slug": "cazadors-palace",
+      "name": "Cazador's Palace",
+      "act": 3,
+      "intro": "Find the inscription and the ring downstairs, then take a detour under the crypt bridge for a radiant rapier. Save a fast rescuer for Astarion and your best speaker for the coffin.",
+      "jump": [
+        [
+          "szarr-w1",
+          "Ramparts"
+        ],
+        [
+          "szarr-w2",
+          "Dictionary"
+        ],
+        [
+          "szarr-w3",
+          "Family ring"
+        ],
+        [
+          "szarr-w4",
+          "Ballroom"
+        ],
+        [
+          "szarr-w5",
+          "Vellioth"
+        ],
+        [
+          "szarr-blade",
+          "Lower crypt"
+        ],
+        [
+          "szarr-w6",
+          "Prisoners"
+        ],
+        [
+          "szarr-w7",
+          "Three turns"
+        ],
+        [
+          "szarr-coffin",
+          "Ascension"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "szarr-w1",
+          "area": "South Tower",
+          "title": "Let Astarion speak at the ramparts",
+          "source": "Szarr_Palace",
+          "text": [
+            "From Lower City Central Wall climb the South Tower stairs. Have **Astarion** initiate conversation with Merony for passage. Otherwise talk through the guards or try Calm Emotions to break their enchantment. Follow the ramparts north to the palace. The sewer shortcut opens from inside later.",
+            "Rest before going deep. Pack Remove Curse, Daylight, a shovel and a way to fly back up. At the Sinister Door turn downstairs. For a clue, read the chamberlain’s desk in the east suite at −1267, 987. See Valk’s view of the Larian Studios game under Sources and illustrations."
+          ],
+          "exit": "Go south through the guest wing with a single scout.",
+          "choices": [
+            [
+              "szarr-w2",
+              "Find the dictionary"
+            ],
+            [
+              "szarr-w3",
+              "Get the ring first"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "szarr-w2",
+          "area": "Guest bedroom",
+          "title": "Stop Victoria’s curse before searching",
+          "source": "Szarr_Palace",
+          "text": [
+            "Pause in turn-based mode at the necrotic field. Cast **Remove Curse on Victoria’s body** from the doorway. Leave her in place. Without the spell, use necrotic resistance and Misty Step, then leave between searches instead of standing in the aura.",
+            "Open the mahogany wardrobe at **−1291, 957** and read the Kozakuran Dictionary now. Pick the DC 20 opulent chest for the Helmet of Grit. It gives an extra bonus action at half health or less."
+          ],
+          "exit": "Head north up the lower corridor to the concealed kennel.",
+          "choices": [
+            [
+              "szarr-w3",
+              "Find Godey"
+            ],
+            [
+              "szarr-w4",
+              "Already have the ring"
+            ]
+          ],
+          "stash": [
+            "Kozakuran Dictionary",
+            "Helmet of Grit"
+          ]
+        },
+        {
+          "anchor": "w3",
+          "id": "szarr-w3",
+          "area": "Kennel",
+          "title": "Light the brazier if the door stays hidden",
+          "source": "Godey",
+          "text": [
+            "Inspect **−1293, 986** with Astarion or pass Investigation 10. If you miss it, light the brazier immediately north at −1293, 989. Keep the group close in case Godey ambushes the speaker.",
+            "Try Deception or Intimidation 15, then Persuasion, Deception or Intimidation 20 for the **Szarr Family Ring**. If talks fail, kill Godey and loot it. Keep it through the dungeon."
+          ],
+          "exit": "Return upstairs with both the ring and the translation.",
+          "choices": [
+            [
+              "szarr-w2",
+              "Still missing the dictionary"
+            ],
+            [
+              "szarr-w4",
+              "Break the seal"
+            ]
+          ],
+          "stash": [
+            "Szarr Family Ring"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "szarr-w4",
+          "area": "Ballroom",
+          "title": "Hold the doorway against the pack",
+          "source": "Szarr_Palace",
+          "text": [
+            "Interact with the Sinister Door after reading the dictionary and fit the ring into the seal. Keep fragile characters in the foyer. Catch clustered wolves and werewolves with Hypnotic Pattern, avoid waking disabled enemies and clear the bats around your caster.",
+            "Watch for ranged threats behind the pack. Move through the ballroom only after the first wave thins. At **−1298, 995** enter the southwest Office Hall. The circular dais at −1305, 987 is the elevator."
+          ],
+          "exit": "Search upstairs first if you want a shortcut key. Otherwise take the dais down.",
+          "choices": [
+            [
+              "szarr-attic",
+              "Search the attic"
+            ],
+            [
+              "szarr-w5",
+              "Descend to the crypt"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "A golden seal bars the ballroom doors."
+        },
+        {
+          "anchor": "attic",
+          "id": "szarr-attic",
+          "area": "Optional palace circuit",
+          "title": "Take the silver key to the dining wing",
+          "source": "Szarr_Palace",
+          "text": [
+            "Each north alcove has a button that seals its own room and opens the other. Leave a helper outside. Climb the northeast ladder at **−1262, 1019**. Try the wall buttons as you move through the attic. Press the one at −750, 1079 twice for the northwest treasure room. Send one scout for the Key to Cazador’s Dungeon on the floor. If the door closes, break the crystal vase and press the button behind it. Take the far ladder to the scaffolds and check the chest pouch at −737, 1062 for a Silver Key.",
+            "Return to the ballroom. Use the northeast alcove button to open the northwest dining wing for your helper. Search the chest at −1308, 1020 for the Counting House Safe nº1 Key. This is a regular safe. Move the chest to uncover the hatch and use the silver key or DC 20 tools."
+          ],
+          "exit": "Backtrack to the southwest office and take the elevator.",
+          "choices": [],
+          "stash": [
+            "Silver Key",
+            "Counting House Safe nº1 Key"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "szarr-w5",
+          "area": "Private crypt",
+          "title": "Learn the ritual from Vellioth",
+          "source": "Cazador%27s_Dungeon",
+          "text": [
+            "Activate the dungeon waypoint at **−1928, 827**. Turn west over the narrow bridge and use the family ring at −1951, 854. Interact with Vellioth’s skull on the marble dais. The three Wisdom 15 checks reveal memories. Even failed rolls leave you with the Black Mass Scroll.",
+            "Read it before discussing the sacrifice with Astarion. Return to the bridge and look underneath. Keep a return teleport or flight charge before dropping."
+          ],
+          "exit": "For the direct route, go back to the gallery and open the northern Crypt Gate with the ring.",
+          "choices": [
+            [
+              "szarr-blade",
+              "Search below"
+            ],
+            [
+              "szarr-w6",
+              "Head to the cells"
+            ]
+          ],
+          "stash": [
+            "Black Mass Scroll"
+          ],
+          "image": 2,
+          "caption": "A candlelit crypt hides the history of the ritual."
+        },
+        {
+          "anchor": "blade",
+          "id": "szarr-blade",
+          "area": "Lower catwalks",
+          "title": "Dig for the Pelorsun Blade",
+          "source": "Cazador%27s_Dungeon",
+          "text": [
+            "Use Feather Fall or Fly from the west bridge. The button on the pillar at **−1964, 842** moves the chandelier. Shoot the button from the platform to change floors. East at −1926, 853 spot the mound with Perception 15 and dig.",
+            "Check the rosewood casket for a trap (Perception 15, Sleight of Hand 15). Give the Pelorsun Blade to a rapier user for radiant damage against undead. In the west, the gate at −1981, 843 opens with the Key to Cazador’s Dungeon from the attic or a charred goblin near the hearth. Otherwise use DC 30 tools."
+          ],
+          "exit": "Use the sewer exit to resupply or ride back up and return to the northern gallery.",
+          "choices": [
+            [
+              "drains-w4",
+              "Reach the sewers"
+            ],
+            [
+              "szarr-w6",
+              "Return to the prisoners"
+            ]
+          ],
+          "stash": [
+            "Pelorsun Blade",
+            "Key to Cazador’s Dungeon"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "id": "szarr-w6",
+          "area": "Prison gallery",
+          "title": "Speak to both cages before the dais",
+          "source": "Cazador%27s_Dungeon",
+          "text": [
+            "Use the ring at **−1926, 862** and head north. Let Astarion hear Sebastian in the right cell, then visit the Gur children opposite. These cells need the ritual staff. The family ring and thieves’ tools cannot open them.",
+            "Summon Scratch and prepare a mobile helper before the large doors. If Astarion stays at camp Cazador cannot seize him in the opening conversation, but you lose his personal confrontation. For the full scene take him along and prepare to break the ritual immediately."
+          ],
+          "exit": "Keep the party spread on the stairs. Give the rescuer Misty Step or Dimension Door.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w7",
+          "id": "szarr-w7",
+          "area": "Ritual platform",
+          "title": "Free Astarion on the first turn",
+          "source": "Cazador_Szarr/Combat",
+          "text": [
+            "If Cazador binds Astarion, you have **three turns** before the fourth begins. Teleport to his circle and use Help. Scratch can do it too. Do not wait to kill the boss. Killing another bound spawn breaks the ritual but also closes the ascension option.",
+            "If opening from hiding, keep Astarion behind the final steps. Crossing onto the platform can still trigger capture. Use summons to occupy glowing Ritual Sources and deny their benefits to Cazador. Standing on a glyph alone will not free Astarion."
+          ],
+          "exit": "Check that Astarion is controllable again before turning to the remaining threats.",
+          "choices": [
+            [
+              "szarr-battle",
+              "Defeat Cazador"
+            ],
+            [
+              "szarr-coffin",
+              "Already cleared the platform"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "Ritual light rises from the platforms around the coffin."
+        },
+        {
+          "anchor": "battle",
+          "id": "szarr-battle",
+          "area": "Grand Chamber",
+          "title": "Leave room behind every attacker",
+          "source": "Cazador_Szarr/Combat",
+          "text": [
+            "Put **Daylight** on a weapon near Cazador to suppress mist and regeneration. Keep the light moving with him. Disable Chatterteeth before his spells disrupt your formation. Funnel bats and werewolves toward the stairs and avoid standing together in the fallen Gur’s stench.",
+            "On Honour, Vampiric Swarm can push targets **seven metres**. Approach with a durable summon first, spread sideways and keep stone behind you. Strike from range if there is only a drop at your back. Once Cazador retreats to the coffin, clear every remaining hostile."
+          ],
+          "exit": "Heal, move active hazards away from the prisoners and bring your speaker to the sarcophagus.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "coffin",
+          "id": "szarr-coffin",
+          "area": "Sarcophagus",
+          "title": "Persuade Astarion before he begins",
+          "source": "The_Pale_Elf",
+          "text": [
+            "If all ritual spawn survived and Astarion asks for help, appeal to the cost in lives. Try **Persuasion 18** directly or read his fear with **Insight 20** to unlock Persuasion 15. A successful appeal keeps him with you as a spawn. A flat refusal or failed appeal can make him break the staff and leave.",
+            "Helping him ascend sacrifices the other spawn and seven thousand prisoners for new powers, including Ascendant Bite. Interrupting after you agree turns him hostile. If another required spawn died during combat, the rite is already impossible."
+          ],
+          "exit": "If the prisoners survived, resolve their fate before leaving the platform.",
+          "choices": [
+            [
+              "szarr-cells",
+              "Decide the prisoners’ fate"
+            ],
+            [
+              "szarr-loot",
+              "Check the rewards"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "cells",
+          "id": "szarr-cells",
+          "area": "Prison staff",
+          "title": "Decide whether to open the cells",
+          "source": "The_Pale_Elf",
+          "text": [
+            "With the staff intact, release the prisoners to the Underdark under the surviving spawn’s guidance, destroy them to prevent future attacks or leave them confined. Releasing them gives Sebastian and the Gur children a chance to live. Leaving them sealed costs you the staff.",
+            "Speak to Ulma and the Gur on the way out. Prepare for a confrontation if Astarion completed the rite."
+          ],
+          "exit": "Check the rewards before taking the elevator.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "loot",
+          "id": "szarr-loot",
+          "area": "Return gallery",
+          "title": "Check the dagger and staff",
+          "source": "Woe",
+          "text": [
+            "Recover Rhapsody for its stacking bonus from kills. Check for **Woe** if the staff survived. Give it to a caster for better spell attacks and save difficulty, with healing when enemies fail saves against their spells.",
+            "If the staff was broken in dialogue, searching the coffin again will not restore it. Return to camp and speak with Astarion if he remains with you."
+          ],
+          "exit": "Leave by the office elevator or the lower sewer gate. Finish companion quests before heading to the Morphic Pool.",
+          "choices": [
+            [
+              "szarr-blade",
+              "Find the shortcut"
+            ]
+          ],
+          "stash": [
+            "Rhapsody",
+            "Woe"
+          ]
+        }
+      ],
+      "refs": [
+        "File:Szarrs_Palace.jpg",
+        "Victoria",
+        "Helmet_of_Grit",
+        "Merony",
+        "Cazador_Szarr",
+        "Vampiric_Swarm",
+        "Rhapsody",
+        "Woe",
+        "Pelorsun_Blade",
+        "Astarion/Romance",
+        "Szarr_Palace",
+        "Godey",
+        "Cazador%27s_Dungeon",
+        "Cazador_Szarr/Combat",
+        "The_Pale_Elf"
+      ],
+      "chart": [
+        "Palace interior",
+        [
+          -1267,
+          987,
+          "Chamberlain",
+          "w1"
+        ],
+        [
+          -1291,
+          957,
+          "Wardrobe",
+          "w2"
+        ],
+        [
+          -1293,
+          986,
+          "Kennel",
+          "w3"
+        ],
+        [
+          -1262,
+          1019,
+          "Attic",
+          "attic"
+        ],
+        [
+          -1308,
+          1020,
+          "Dining room chest",
+          "attic"
+        ],
+        [
+          -1305,
+          987,
+          "Elevator",
+          "w4"
+        ]
+      ],
+      "reviewed": {
+        "w1": "f3bdf348c3a66a44acbb4e1b827edf0213c8f92fc63c7f26841d6fbeab623105",
+        "w2": "f40f70d72d8115f6a50fabc1b2763112cf1582ecabfa06e4225c7fc42ecd7891",
+        "w3": "f3cf6c671e4491a9098578eb3cee58544ae0d0c380f7ddf8943dd6a581009c3e",
+        "w4": "8099198d18df211028a8f06afb642b272df3e299a85d412b7f85d5179c728fc0",
+        "w5": "0c68f84e5ba789529f26b58db144daa6ee0a478051b10bdb5afdc62728b19d67",
+        "w6": "484bcbcf6e7ebbf18fb73b6fedd2730e246a2cbdb2e2d655a340482f03eec144",
+        "w7": "325dec3ea325ca13c3e2e8d28dd368eb13763363cfef70a3de93346b1a5b7092"
+      }
     }
   ],
   "aliases": {
