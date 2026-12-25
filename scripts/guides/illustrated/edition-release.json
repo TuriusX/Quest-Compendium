@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "53281d09389b9506b73bf9494d51354175a56abc",
+  "commit": "4d3d494f9fa33ad04bc6559d1813751e8d4e64f4",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "a556d48cfabff1a4d4feaf51aed0484cd25feb849c2d0233363608bd61f4cd66",
+  "catalog": "388e5feb26d78a952350bda178978dee03110792ad1a6f9e9cc8fb218a0670d1",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -241,6 +241,18 @@
     "assets/act1/undercity-ruins/hero.webp": "f206b3ee74c8d94ede6cdacfb6bbf36fd11bacd79174b1ebd99232d9b50ddb5f",
     "assets/act1/undercity-ruins/1.webp": "e112018d044a27cbb8e9799e1b9269ea40233f1ba4d74325bcd2f1ed388ce729",
     "assets/act1/undercity-ruins/2.webp": "ba1d9fdebab3c17fea7159f6b6d7079ac405f09b547430fb3a4fbf451e2f0eb9",
-    "assets/act1/undercity-ruins/3.webp": "2970ed4cca51d742a352f060a823480b49b83bf7949d5b167cf803863e184238"
+    "assets/act1/undercity-ruins/3.webp": "2970ed4cca51d742a352f060a823480b49b83bf7949d5b167cf803863e184238",
+    "assets/act1/temple-of-bhaal/hero.webp": "b4d6860a5e9e8f0a8183e0ca8db33807910f6d70c14afee7f8b9b73022a9d498",
+    "assets/act1/temple-of-bhaal/1.webp": "ac99f6dcf007f5bc43c340d37952aa5fe22ce284f81b2a97688f6dcf6a42dcfc",
+    "assets/act1/temple-of-bhaal/2.webp": "1a80f6b8d62cfee1cf72145708f2e9f89963be864c4bad3ffccc17d16b08cd38",
+    "assets/act1/temple-of-bhaal/3.webp": "0ba5d360d0c42f97b638e36ac210acd54f9b07e1bccfa6c94e86bba289469d0d",
+    "assets/act1/guildhall/hero.webp": "c89a5831371aebb51ec27a6d8f4ec57fa985b4a38d4174112df3cb4bbc6c1529",
+    "assets/act1/guildhall/1.webp": "e98edaed43d72327687bee5abb6f04169cebbc9b8eaa08b7319d5557248aeb08",
+    "assets/act1/guildhall/2.webp": "f1d7ca878fb3f7ab77d2cb01fe2bd551c5753dd68f60618b121821801fb41c49",
+    "assets/act1/guildhall/3.webp": "a2dc97abaaf8d0bb41b8e97aa614dd9a9961e3612db530d84c7d9089d939d54f",
+    "assets/act1/cazadors-palace/hero.webp": "5483c5ff68296f42cc921ffab618137a9319ee8f4092e66b21fe242b000e37f5",
+    "assets/act1/cazadors-palace/1.webp": "c8652df9c987aee2c1b6d532d965b7e1274f6a6b980bd03356f8908f067daa05",
+    "assets/act1/cazadors-palace/2.webp": "434bf89df37b8ac1084a72ed33f12387016c2ec16a0cade9bf22e3fd0150c961",
+    "assets/act1/cazadors-palace/3.webp": "da9227690ac0b5b0d7b8ebb9e63eb7a188623e2769ed181a069a015ad1a9f824"
   }
 }
