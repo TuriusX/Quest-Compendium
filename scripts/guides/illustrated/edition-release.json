@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "4d3d494f9fa33ad04bc6559d1813751e8d4e64f4",
+  "commit": "88b80e441b2101a773a70d1981df01febd38834e",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "388e5feb26d78a952350bda178978dee03110792ad1a6f9e9cc8fb218a0670d1",
+  "catalog": "228fc01942393f5eb015a7a94e63f5019a36a49d7b22e71c2fac9e8c99b0e42e",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -253,6 +253,18 @@
     "assets/act1/cazadors-palace/hero.webp": "5483c5ff68296f42cc921ffab618137a9319ee8f4092e66b21fe242b000e37f5",
     "assets/act1/cazadors-palace/1.webp": "c8652df9c987aee2c1b6d532d965b7e1274f6a6b980bd03356f8908f067daa05",
     "assets/act1/cazadors-palace/2.webp": "434bf89df37b8ac1084a72ed33f12387016c2ec16a0cade9bf22e3fd0150c961",
-    "assets/act1/cazadors-palace/3.webp": "da9227690ac0b5b0d7b8ebb9e63eb7a188623e2769ed181a069a015ad1a9f824"
+    "assets/act1/cazadors-palace/3.webp": "da9227690ac0b5b0d7b8ebb9e63eb7a188623e2769ed181a069a015ad1a9f824",
+    "assets/act1/house-of-grief/hero.webp": "6e2ed9019160846ad7e78d0654dfc2432ac6f33b7397e337ed6a85721151b0f3",
+    "assets/act1/house-of-grief/1.webp": "205f144d174f917cdde6d08122c3eee8b40383dbaa55fb6f8fe2d00f48ba3291",
+    "assets/act1/house-of-grief/2.webp": "456e33b8b26e0707ca226abd69f9a08c5835ce52fc3cf33f1638815f7ab6f9a8",
+    "assets/act1/house-of-grief/3.webp": "b0caafda14e2f447553757e74b957ca453d1bf2cfee8191442a08cc694567b10",
+    "assets/act1/high-hall/hero.webp": "2edc0651b6866244ed0a1688c6fbeefa3a84fa02b3880094d5fcadfd258dd7ed",
+    "assets/act1/high-hall/1.webp": "f985005f2e9e0335c9e6ab2b2f25a6b88a9969556492bc28b1ec3b9bd45b724b",
+    "assets/act1/high-hall/2.webp": "0b8807447b7fa44f63b72cf7b0c67c65c1d09905583dd2e9f6a512934bcc282b",
+    "assets/act1/high-hall/3.webp": "f89d221b1f4ddb31fbc683cae0beba3c60ea5ec6d5c3d9b681137fb2fec1cc64",
+    "assets/act1/astral-prism/hero.webp": "b3030bcf81239c36fe1f0a7f7e3ce260aea875f92462fe9b4b27efa0b86a52b1",
+    "assets/act1/astral-prism/1.webp": "f0b9362719f8c9a42771d0b1905734e73bed3488866e56a857f6b63285ccf557",
+    "assets/act1/astral-prism/2.webp": "5fe4cc9c55d0b739acacf89f0001b1870a9e265b0610a005a3f543a43664a2cc",
+    "assets/act1/astral-prism/3.webp": "9f59f2bab69c97dc33c3d18b9ad91277898ef911e62a6888986fd642172a9863"
   }
 }
