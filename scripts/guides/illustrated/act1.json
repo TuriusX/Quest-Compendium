@@ -18319,6 +18319,1051 @@
         "w6": "484bcbcf6e7ebbf18fb73b6fedd2730e246a2cbdb2e2d655a340482f03eec144",
         "w7": "325dec3ea325ca13c3e2e8d28dd368eb13763363cfef70a3de93346b1a5b7092"
       }
+    },
+    {
+      "key": "grief",
+      "slug": "house-of-grief",
+      "name": "House of Grief",
+      "act": 3,
+      "intro": "Bring Shadowheart across the bridge before the final voyage. Decide who will sit for the mapping, prepare for a fight in magical darkness and visit the dormitory before resting.",
+      "jump": [
+        [
+          "grief-w1",
+          "Approach"
+        ],
+        [
+          "grief-w2",
+          "Mirie"
+        ],
+        [
+          "grief-w4",
+          "Mapping"
+        ],
+        [
+          "grief-w6",
+          "Viconia"
+        ],
+        [
+          "grief-battle",
+          "Fight on the stairs"
+        ],
+        [
+          "grief-w7",
+          "Nocturne"
+        ],
+        [
+          "grief-parents",
+          "Family decision"
+        ],
+        [
+          "grief-w8",
+          "Mirror"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "grief-w1",
+          "area": "The Steeps",
+          "title": "Recover memories before crossing the bridge",
+          "source": "Daughter_of_Darkness",
+          "text": [
+            "If you want Shadowheart to choose her family unaided, bring her to Allister Marnley’s grave at **24, 14** and the graffiti behind the billboard near Baldur’s Gate at **−214, −32**. Listen to her recollections. The orchid cave below the House offers another opportunity.",
+            "In the northwest Lower City take the bridge between Elerrathin’s Home and Lady Jannath’s Estate. Pass Lug, speak to Arves about his missing memories and enter at −264, −10. See Arikel’s exterior view of the Larian Studios game under Sources and illustrations."
+          ],
+          "exit": "Keep Shadowheart with the speaker at reception.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w2",
+          "id": "grief-w2",
+          "area": "Reception",
+          "title": "Ask Mirie for admission",
+          "source": "House_of_Grief",
+          "text": [
+            "Trade for the heartform books first if you collect Sharran lore. With Shadowheart present, let Mirie recognise her for admission. Without her, paying **1,000 gold** buys the mapping and an escort through the double doors.",
+            "To bypass the fee, use a Grief Key or pick the doors unseen with Sleight of Hand 15. Attacking the staff can turn the entire cloister hostile and cut off negotiations."
+          ],
+          "exit": "Take the double doors or check the cupboard first.",
+          "choices": [
+            [
+              "grief-w3",
+              "Inspect the lockbox"
+            ],
+            [
+              "grief-w4",
+              "Go to the bench"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "grief-w3",
+          "area": "Reception cupboard",
+          "title": "Match the two keys to their locks",
+          "source": "House_of_Grief",
+          "text": [
+            "Mirie and Morann each carry a Grief Key for the inner doors. Only Mirie carries the **Lockbox Key** for the Collections Lockbox on the cupboard behind her. That box resists lockpicks. It holds valuables and gold, so skipping it costs no story progress.",
+            "If you take the key by stealth, hide out of sight of all three guards and leave if challenged. A Shadowheart who takes charge of the cloister can also ask Mirie for the key afterwards."
+          ],
+          "exit": "Leave the desk and go to the stone seat at the back.",
+          "choices": [],
+          "stash": [
+            "Grief Key",
+            "Lockbox Key",
+            "Collections Lockbox"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "grief-w4",
+          "area": "Mapping Room",
+          "title": "Decide whose heart to map",
+          "source": "House_of_Grief",
+          "text": [
+            "The bench is at **−272, 9**. Let Shadowheart go first for her exchange with the projection about the artefact mission. If you want Rites of Loss for an Acolyte, have that character complete the rite. Shadowheart can miss the inspiration when she takes over the conversation.",
+            "On Honour, remember who was mapped. Viconia can single that character out with Heartwrench. You can bypass the interview entirely if you find the wall control."
+          ],
+          "exit": "Face the wall opposite the bench.",
+          "choices": [
+            [
+              "grief-w5",
+              "Find the passage"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "The consultation bench faces a hidden entrance."
+        },
+        {
+          "anchor": "w5",
+          "id": "grief-w5",
+          "area": "Cellar entrance",
+          "title": "Find the button and prepare upstairs",
+          "source": "Cloister_of_Sombre_Embrace",
+          "text": [
+            "Approach the wall at **−272, 13** with Shadowheart. Otherwise bring your best investigator for passive Investigation 20. If nobody spots the button, return with Shadowheart. Paying for a solo interview does not bypass the check. Follow the moving wall downstairs.",
+            "Look in Infiltration Training for a desk note about entering the House of Hope. For locked training rooms, return later with the key carried by Sentinel Fredrichk. Equip blindness protection such as the Eversight Ring and prepare Daylight and non-radiant area damage."
+          ],
+          "exit": "Keep ranged characters high on the entry stairs while the speaker approaches Viconia.",
+          "choices": [
+            [
+              "grief-w6",
+              "Hear the demand"
+            ],
+            [
+              "hope-ritual",
+              "Follow the diabolist lead"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "id": "grief-w6",
+          "area": "Central chamber",
+          "title": "Decide who leaves with Shadowheart",
+          "source": "Daughter_of_Darkness",
+          "text": [
+            "If Shadowheart rejected Shar, defend her to keep her in the party. Surrendering her trades a companion and her family reunion for Viconia’s aid against the Absolute. If Shadowheart stayed loyal, let her challenge Viconia’s authority and appeal to the congregation before attacking.",
+            "Check allegiance when combat starts. A loyal Shadowheart can bring defectors to your side. Keep area effects away from them and leave the dormitory occupants alone."
+          ],
+          "exit": "If fighting, withdraw the speaker toward the stairs. If you surrendered Shadowheart, leave by reception after securing support.",
+          "choices": [
+            [
+              "grief-battle",
+              "Protect Shadowheart"
+            ],
+            [
+              "grief-w7",
+              "After the confrontation"
+            ],
+            [
+              "prism-pool",
+              "Prepare the final voyage"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "battle",
+          "id": "grief-battle",
+          "area": "Entry stairs",
+          "title": "Stop the six sources of Darkness",
+          "source": "Viconia_DeVir/Combat",
+          "text": [
+            "Have the speaker retreat or teleport uphill. Lay a slowing surface below the landing, then hit the clustered **Sharran Fidelians and Sentry Fredrichk**. Those five casters and the sentry can cover the stairs in Darkness. Break their concentration or clear your firing line with Daylight. Protect anyone affected by Bone Chill until healing works again.",
+            "Viconia begins under Sanctuary. Use cold or fire on the ground beside her and avoid radiant smites and radiant Spirit Guardians. Radiant Retort can send double damage back. On Honour, Sanctuary of Loss can protect a new target once per round. Switch targets and shield the mapped character against Heartwrench."
+          ],
+          "exit": "When the fighting ends, clear damaging surfaces before approaching Viconia.",
+          "choices": [],
+          "stash": [],
+          "image": 2,
+          "caption": "Broad steps funnel the congregation toward the entrance."
+        },
+        {
+          "anchor": "w7",
+          "id": "grief-w7",
+          "area": "Dormitory",
+          "title": "Settle Viconia’s fate and visit Nocturne",
+          "source": "Viconia_DeVir",
+          "text": [
+            "If Viconia is down but alive, loot her **before** the final conversation if you intend to spare her. Take Viconia’s Walking Fortress for a shield user, Handmaiden’s Mace for Strength and Viconia’s Priestess Robe. Once spared she leaves with anything still equipped.",
+            "Enter the north dormitory before a long rest. Speak with Nocturne alongside Shadowheart and trade before she departs. Check Viconia’s jewellery box at −398, −1591 with her Personal Chest Key for the High Security Vault nº8 Key. Read the records at −406, −1595."
+          ],
+          "exit": "Cross to the southeast armoury before going west.",
+          "choices": [
+            [
+              "grief-orchid",
+              "Recover another memory"
+            ],
+            [
+              "grief-gate",
+              "Open the threshold"
+            ],
+            [
+              "bank-more",
+              "Use the bank key"
+            ]
+          ],
+          "stash": [
+            "Viconia’s Walking Fortress",
+            "Handmaiden’s Mace",
+            "Viconia’s Priestess Robe",
+            "High Security Vault nº8 Key"
+          ]
+        },
+        {
+          "anchor": "orchid",
+          "id": "grief-orchid",
+          "area": "Armoury",
+          "title": "Break through to the lake",
+          "source": "Cloister_of_Sombre_Embrace",
+          "text": [
+            "Check behind the library column at −396, −1672 for a DC 20 chest with arrows and valuables. Continue to the back of the armoury. Perception 15 highlights a wooden barricade. Break it or fly over.",
+            "Take Shadowheart to the night orchids for a childhood memory. Read the Hastily Written Note to bypass the first mirror identification check. You still need to deal with the prayer separately."
+          ],
+          "exit": "Return through the armoury and go west across the main chamber.",
+          "choices": [],
+          "stash": [
+            "Hastily Written Note"
+          ]
+        },
+        {
+          "anchor": "gate",
+          "id": "grief-gate",
+          "area": "Threshold of Loss",
+          "title": "Choose a way through the sealed door",
+          "source": "Cloister_of_Sombre_Embrace",
+          "text": [
+            "At **−420, −1651** a loyal Shadowheart can open the way automatically. Otherwise use Knock or Sleight of Hand 30. If neither works, place valuables worth at least 1,000 gold on the offering scale and light the Pyre of Loss.",
+            "A Black Diamond is already there. The offering is consumed, so keep quest gear and unique equipment off the scale."
+          ],
+          "exit": "Approach the two prisoners with Shadowheart.",
+          "choices": [
+            [
+              "grief-parents",
+              "Speak to the Hallowleafs"
+            ],
+            [
+              "grief-w8",
+              "Visit the mirror"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "parents",
+          "id": "grief-parents",
+          "area": "Chamber of Loss",
+          "title": "Weigh the wound against a reunion",
+          "source": "Daughter_of_Darkness",
+          "text": [
+            "On the Selûnite path, honouring Arnell and Emmeline’s request releases them as moonmotes and frees Shadowheart of the curse. To bring them to camp instead, use **Persuasion or Religion 20**. The wound remains. If relying on her own choice, aim for at least 50 approval and two memories from the grave, graffiti and orchid cave.",
+            "On the Dark Justiciar path, Shar orders her to kill them. Obeying costs Shadowheart her memories again and completes her rise. Urge her to save them if you want her to break away. Letting her decide without the memories can end in their deaths."
+          ],
+          "exit": "After the scene, walk to the western end of the chamber.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w8",
+          "id": "grief-w8",
+          "area": "Mirror of Loss",
+          "title": "Choose which bonus to pursue first",
+          "source": "Mirror_of_Loss",
+          "text": [
+            "Check the southern ruins at −453, −1674 for a note on a skeleton. At **−474, −1650** use the orchid cave clue or identify the mirror with Religion 20 or Arcana 25. Buff each eligible character for the separate **Religion 25 prayer**. Shadowheart after rejecting Shar cannot benefit. As Shar’s Chosen she can get the reward directly.",
+            "For the best shot at +2, pray first. If chasing Patriar’s Memory for +1 Charisma as well, offer ordinary memories before praying. Stop when you see the memory about Gortash taking your support, or leave several attempts for the main bonus. Honour allows only six offers. Taking +2 ends that character’s attempts.",
+            "After praying, offer an ordinary memory. A hidden roll determines whether you can choose a permanent +2. If necessary try another ability. Remove Curse or a long rest clears the temporary −2 from Stolen Vigour. Surrendering Forbidden Knowledge can permanently cost Danse Macabre. Deception alone earns no bonus."
+          ],
+          "exit": "Check each character sheet, return to the city and finish outstanding quests before taking the boat.",
+          "choices": [
+            [
+              "prism-pool",
+              "Plan the endgame"
+            ],
+            [
+              "den-w1",
+              "Visit the Guildhall"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The dark glass stands beyond the family chamber."
+        }
+      ],
+      "refs": [
+        "File:HouseofGriefOverview.png",
+        "Nocturne",
+        "The_Chosen_of_Shar",
+        "A_Familiar_Face",
+        "Daughter_of_Darkness",
+        "House_of_Grief",
+        "Cloister_of_Sombre_Embrace",
+        "Viconia_DeVir/Combat",
+        "Viconia_DeVir",
+        "Mirror_of_Loss"
+      ],
+      "chart": [
+        "Cloister of Sombre Embrace",
+        [
+          -398,
+          -1591,
+          "Jewellery box",
+          "w7"
+        ],
+        [
+          -396,
+          -1672,
+          "Library",
+          "orchid"
+        ],
+        [
+          -420,
+          -1651,
+          "Threshold",
+          "gate"
+        ],
+        [
+          -453,
+          -1674,
+          "Southern ruins",
+          "w8"
+        ],
+        [
+          -474,
+          -1650,
+          "Mirror",
+          "w8"
+        ]
+      ],
+      "reviewed": {
+        "w1": "7be17bae9ee0fd2c991a62d7cd90c52bba4ce30657e76dd9c09e20583fd6db82",
+        "w2": "eef5c07696d397c1d7fc05fb6f31a3e464b46d1bc5b475fc989cee60292c2e6c",
+        "w3": "b49abcb340684788421f4cd85ad598b9833b6b681f715efa19d74053be818059",
+        "w4": "0e4b4fe522364ab347d7d9cea421f4904a392f46ac62bfcf2a8bb15dd64a77ec",
+        "w5": "d7ff4e40660c43ccef29d7b3482099670df0a8018bdd56b0cf9a96c9a6d10615",
+        "w6": "e05f9a0e74de0c3616ec8c43a8aa9d3adc7a13997a9ba168f758d33d1aad5a6c",
+        "w7": "41179f19e9258bd2dadc12708e337e1ac22eb11c4a60aa0e62a77bc1a0cb0d9c",
+        "w8": "b38e09621589413e7379a420e8bcdd913b16ff8d7a2259673862df4f21bebd3f"
+      }
+    },
+    {
+      "key": "hall",
+      "slug": "high-hall",
+      "name": "High Hall",
+      "act": 3,
+      "intro": "The final Astral Prism visit comes first in play. Once through the portal, shop before the gate, choose the sewers or the open courtyard and save one fast runner for the climb.",
+      "jump": [
+        [
+          "prism-pool",
+          "Before the portal"
+        ],
+        [
+          "hall-w1",
+          "Rally allies"
+        ],
+        [
+          "hall-w2",
+          "Watchmen"
+        ],
+        [
+          "hall-w3",
+          "Sewer entrances"
+        ],
+        [
+          "hall-w4",
+          "Courtyard"
+        ],
+        [
+          "hall-w5",
+          "Climb"
+        ],
+        [
+          "hall-w6",
+          "Restore"
+        ],
+        [
+          "hall-gale",
+          "Gale’s choice"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "hall-w1",
+          "area": "Upper City approach",
+          "title": "Get Voss past the fate of his prince",
+          "source": "Kith%27rak_Voss",
+          "text": [
+            "If you are still in the Lower City, complete the Morphic Pool and Prism decision first. The portal from the final audience puts you on the approach to the Watch Citadel. See Valk’s entrance view of the Larian Studios game under Sources and illustrations.",
+            "If Orpheus was consumed, prepare for **Persuasion or Deception 30** when Voss challenges you. If Orpheus survived, Voss offers help freely. If you personally transformed and consumed him, expect Persuasion or Intimidation 25 first. Spend Inspiration here to retain his support. On failure, spread out against the patrol and protect your stone carrier."
+          ],
+          "exit": "Enter the assembly room before heading toward the open gate.",
+          "choices": [
+            [
+              "prism-w6",
+              "Revisit the decision"
+            ],
+            [
+              "hall-shop",
+              "Gather the alliance"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "shop",
+          "id": "hall-shop",
+          "area": "Watch Citadel",
+          "title": "Trade before touching the supplies",
+          "source": "High_Hall",
+          "text": [
+            "Speak to Beorn Wunterbrood and address the allies. Check **Call Forth Allies** on a party member, since temporary followers cannot use it. Review which powers summon fighters and which provide a single strike. Save your strongest calls for the summit.",
+            "Buy a Potion of Angelic Slumber for a depleted caster and a Potion of Angelic Reprieve for shorter recovery if stocked. Split them between inventories. Taking goods off Koll the Red’s table counts as theft and can make him vanish with the stock. There is no return to camp."
+          ],
+          "exit": "Leave by the eastern hallway for the south drain or go up the main stairs for the watch patrol.",
+          "choices": [
+            [
+              "hall-w2",
+              "Rally the watch"
+            ],
+            [
+              "hall-w3",
+              "Take the southern drain"
+            ]
+          ],
+          "stash": [
+            "Potion of Angelic Slumber",
+            "Potion of Angelic Reprieve"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "hall-w2",
+          "area": "Gateway stairs",
+          "title": "Stop the fleeing watchmen",
+          "source": "Confront_the_Elder_Brain",
+          "text": [
+            "Meet Gyordi, Goodge, Fry and Ebber below the raised gate. A **passive Insight 20** opens a second DC 20 roll. Choose your strongest of Persuasion, Intimidation, Deception or Strength. Recruits stay for the courtyard only.",
+            "If the check fails, save resources by slipping underground. On Explorer or Balanced use the single-use restoration pod here if badly depleted. On Tactician and Honour budget your remaining slots for both the climb and the crown."
+          ],
+          "exit": "Choose before crossing the arch. The northern balcony starts to your left.",
+          "choices": [
+            [
+              "hall-balcony",
+              "Go north"
+            ],
+            [
+              "hall-w3",
+              "Go south"
+            ],
+            [
+              "hall-w4",
+              "Take the courtyard"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "hall-w3",
+          "area": "Southern drain",
+          "title": "Break the bars below the citadel",
+          "source": "High_Hall",
+          "text": [
+            "From the eastern exit jump south into the sewage stream. Break the rusty gate at **258, 33** and enter. Watch for two apparent civilians turning into mind flayers on the southern approach. Keep the party staggered to limit Mind Blast.",
+            "Search the Traveller’s Chest in the stream for a Potion of Angelic Reprieve. Perception 5 highlights the gate lever. Behind it clear the goblin boss and three cranium rats before moving through the east door."
+          ],
+          "exit": "Wait at the next door until everyone can act together.",
+          "choices": [
+            [
+              "hall-sewer",
+              "Enter the reservoir"
+            ],
+            [
+              "hall-balcony",
+              "Compare the northern entrance"
+            ]
+          ],
+          "stash": [
+            "Potion of Angelic Reprieve"
+          ],
+          "image": 1,
+          "caption": "A narrow drain offers shelter from the courtyard."
+        },
+        {
+          "anchor": "balcony",
+          "id": "hall-balcony",
+          "area": "Northern bypass",
+          "title": "Jump from the broken roadway",
+          "source": "High_Hall",
+          "text": [
+            "Before the raised gate turn left and leap to the broken section of road. Jump again toward the tower and drop to the balcony. Pick off patrolling Winged Horrors before bringing slower companions across.",
+            "In the metal-door room at **263, 126** pick the gilded chest with Sleight of Hand 15. Take Purple Worm Toxin for a weapon and an Elixir of Psychic Resistance for someone taking the lead against illithids. Check whether drinking it will replace a better elixir."
+          ],
+          "exit": "Enter the sewers through the metal door and move toward the reservoir.",
+          "choices": [],
+          "stash": [
+            "Purple Worm Toxin",
+            "Elixir of Psychic Resistance"
+          ]
+        },
+        {
+          "anchor": "sewer",
+          "id": "hall-sewer",
+          "area": "Upper City Sewers",
+          "title": "Take the key for the north stairs",
+          "source": "High_Hall",
+          "text": [
+            "Opening into the tentacle chamber commits you to battle. Silence or disable the Illithid Arcanist first. Keep Stalker Svignee away from the back line with a summon while area damage clears the goblins and necromites. Search Svignee for a Potion of Angelic Slumber.",
+            "Under the northern rubble at **−1477, 3160**, search Merug Dugald for the High Hall Key. Take the open southern hall. Pick the last wooden chest at DC 7 for a Scroll of Polymorph and Potion of Supreme Healing. Finish looting before the short stairs and metal exit."
+          ],
+          "exit": "You emerge at the rear of the courtyard. Approach the grand double doors without doubling back into the main fight.",
+          "choices": [
+            [
+              "hall-w5",
+              "Enter High Hall"
+            ]
+          ],
+          "stash": [
+            "Potion of Angelic Slumber",
+            "High Hall Key",
+            "Scroll of Polymorph",
+            "Potion of Supreme Healing"
+          ],
+          "branchOnly": true
+        },
+        {
+          "anchor": "w4",
+          "id": "hall-w4",
+          "area": "Open courtyard",
+          "title": "Control the first volley from above",
+          "source": "High_Hall",
+          "text": [
+            "Use the gatehouse room for elevation. Its lever toggles the main gate, so bring allies through before closing it. Separate casters, focus mind flayers before they stun the group and keep a defender near anyone threatened by intellect devourers. Use cover against the Spectator by the far stairs.",
+            "If the centre stalls, call a durable allied group onto the flank. Summoned allies can die here, so preserve anyone you need later. Fly or teleport past isolated enemies once the route to the far doors opens."
+          ],
+          "exit": "Take the stairs by the Spectator or check the northeast room while the route is clear.",
+          "choices": [
+            [
+              "hall-rescue",
+              "Speak through the door"
+            ],
+            [
+              "hall-w5",
+              "Enter the building"
+            ]
+          ],
+          "stash": [],
+          "image": 2,
+          "caption": "The ruined courtyard leaves little cover between the gates."
+        },
+        {
+          "anchor": "rescue",
+          "id": "hall-rescue",
+          "area": "Northeast refuge",
+          "title": "Get Robyn and Tilly moving",
+          "source": "High_Hall",
+          "text": [
+            "Speak through the locked northeast door and urge the civilians to leave. Clear the route before sending anyone into the street. If enemies still hold the stairs, return to the high ground and take out their ranged support first.",
+            "For a supply detour, the north bell tower has a Winged Horror and a DC 10 chest at the top. Skip it if you are low on flight or healing."
+          ],
+          "exit": "Regroup at the main double doors. Prepare movement spells before going farther.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w5",
+          "id": "hall-w5",
+          "area": "Lower hall",
+          "title": "Ignore the first stem and race the barrage",
+          "source": "High_Hall",
+          "text": [
+            "Do **not** touch the growth in the middle of the entry hall. It can inflict Mindbroken and force Constitution 20 saves against stun. The real climb starts beyond the side doors. Send a runner with flight, Dash or Dimension Door and keep the rest away from the same landing.",
+            "Check the markings every turn. Large glowing circles signal incoming airstrikes. Smaller pale ones bring a mind flayer and two Intellect Gluttons. Move off marked ground before ending a turn. Ignore reinforcements behind you unless they block the runner."
+          ],
+          "exit": "Choose the stairs by the key or mobility you have available.",
+          "choices": [
+            [
+              "hall-stairs",
+              "Compare both stairways"
+            ],
+            [
+              "hall-w6",
+              "Already through the top door"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "The bombardment follows the broken stairways up the tower."
+        },
+        {
+          "anchor": "stairs",
+          "id": "hall-stairs",
+          "area": "Split staircase",
+          "title": "Get one runner through the summit door",
+          "source": "High_Hall",
+          "text": [
+            "Left or north, use the High Hall Key or pick the oak door. Jump to the gilded chest for another Potion of Angelic Slumber if the landing is safe. Right or south, use Shove on the crumbling statue with Strength 20 to make a bridge.",
+            "If the statue holds, fly or teleport across. Keep a second mobile character in reserve if the lead runner is stunned. **Pass through** the upper door with one party member to end the climb encounter."
+          ],
+          "exit": "Check the whole party and your illithid ally before starting the final ascent.",
+          "choices": [],
+          "stash": [
+            "Potion of Angelic Slumber"
+          ]
+        },
+        {
+          "anchor": "w6",
+          "id": "hall-w6",
+          "area": "Summit landing",
+          "title": "Restore spell slots before climbing",
+          "source": "High_Hall",
+          "text": [
+            "Search the landing and use the restoration pod on Explorer or Balanced. On Tactician or Honour there is no summit pod. Have your caster drink Angelic Slumber out of combat and leave them undisturbed for two turns. Reprieve also needs two uninterrupted turns. It gives a short rest and restores first- and second-level slots.",
+            "Distribute healing, speed and flight supplies. Check who can use Karsus’ Compulsion and keep protective spells ready for the crown. Interacting with the **upper Brain Stem** commits you to the ending sequence."
+          ],
+          "exit": "If Gale came with you, consider his offer before committing. Otherwise climb together.",
+          "choices": [
+            [
+              "hall-gale",
+              "Weigh the orb"
+            ],
+            [
+              "prism-w6",
+              "Review who channels the stones"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "gale",
+          "id": "hall-gale",
+          "area": "Final decision",
+          "title": "Use the conversation for Gale’s sacrifice",
+          "source": "The_Wizard_of_Waterdeep",
+          "text": [
+            "If Gale volunteered during the Prism discussion, accept his offer here to skip the remaining battles at the cost of his life. Otherwise raising the orb option can require **Persuasion 30**. Use the scene at the stem. Manually detonating the orb in the party is fatal.",
+            "If the option is absent, you decline or the check fails, climb as a group. Save an ally call to divert enemies while your illithid reaches the crown."
+          ],
+          "exit": "Finish preparations before selecting the climb.",
+          "choices": [],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "File:High_Hall_Entrance.jpeg",
+        "Watch_Citadel",
+        "Call_Forth_Allies",
+        "Gather_Your_Allies",
+        "Stalker_Svignee",
+        "Potion_of_Angelic_Slumber",
+        "Potion_of_Angelic_Reprieve",
+        "Kith%27rak_Voss",
+        "High_Hall",
+        "Confront_the_Elder_Brain",
+        "The_Wizard_of_Waterdeep"
+      ],
+      "chart": [
+        "Two sewer entrances",
+        [
+          258,
+          33,
+          "Southern gate",
+          "w3"
+        ],
+        [
+          263,
+          126,
+          "Northern balcony",
+          "balcony"
+        ]
+      ],
+      "reviewed": {
+        "w1": "c156ec2879e18b652b4d8971c5dcdf2ee9ff27039cb281a197add465d7574279",
+        "w2": "6914ec3504bf1ad39495ac243fbcef54b32ef8c741aaa763a204a1c10d759c6f",
+        "w3": "ac715f9c3656aefbf0ccf6cca5430fdbbe4dc37ec2c384ddd1338aed47775b98",
+        "w4": "a1fad5fbe3844a36648a034fb1caae4e2ecd946c8ad12309e6911f7476162977",
+        "w5": "a33ad9ed7bbcb2d8c7b046b8c7f8bef65d881b91166fcc1f65721e8e757b97af",
+        "w6": "2bfa63f981638a6d4dbbc1d593bee310cefde96281b5f3fa08c88529fc52d9ac"
+      }
+    },
+    {
+      "key": "prism",
+      "slug": "astral-prism",
+      "name": "Astral Prism",
+      "act": 3,
+      "intro": "Choose your visit first. The crèche audience, the three-turn sprint at Wyrm’s Lookout and the final decision over Orpheus all take place here. Only the last exit leads to High Hall.",
+      "jump": [
+        [
+          "prism-w1",
+          "Crèche audience"
+        ],
+        [
+          "prism-w2",
+          "Camp attack"
+        ],
+        [
+          "prism-w3",
+          "Guard battle"
+        ],
+        [
+          "prism-w4",
+          "Monk boots"
+        ],
+        [
+          "prism-w5",
+          "Evolution"
+        ],
+        [
+          "prism-pool",
+          "Final voyage"
+        ],
+        [
+          "prism-w6",
+          "Choose a side"
+        ],
+        [
+          "prism-w7",
+          "Exit"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "prism-w1",
+          "area": "Act I · Crèche Y’llek",
+          "title": "Reach the Beckoning Cave",
+          "source": "Astral_Plane",
+          "text": [
+            "At the Inquisitor’s Chamber accept Vlaakith’s order to enter. Repeatedly challenging her power can end the game with Wish. Use the Planecaster, jump to the next floating island and follow the path into the Beckoning Cave. See HINK’s Larian Studios game map under Sources and illustrations.",
+            "Entering does not commit you to attacking the Dream Guardian. Spare the Guardian to keep their trust and receive Bless. An attempted stabbing will not kill them. Prepare for hostility when you step back into the crèche."
+          ],
+          "exit": "Before returning through the portal, search the first island chain.",
+          "choices": [
+            [
+              "prism-slate",
+              "Search Act I"
+            ],
+            [
+              "prism-w2",
+              "Skip to the camp attack"
+            ],
+            [
+              "prism-pool",
+              "Final Prism visit"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "slate",
+          "id": "prism-slate",
+          "area": "Act I · Outer rocks",
+          "title": "Read the slate before returning",
+          "source": "Astral_Plane",
+          "text": [
+            "Open the gilded chest at **1734, 328** for Divine Bone Shards. Search the dead githyanki at 1773, 317 for an Inscribed Githyanki Slate. Read it for another clue to the history of Prince Orpheus if you have begun investigating him.",
+            "Check that slower companions made the jump back. Use the portal to the Material Plane. The next visit comes after Ketheric, so finish the crèche and Act II first."
+          ],
+          "exit": "Set your active party before the overnight stop on the road to Baldur’s Gate.",
+          "choices": [],
+          "stash": [
+            "Divine Bone Shards",
+            "Inscribed Githyanki Slate"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "prism-w2",
+          "area": "Wyrm’s Lookout",
+          "title": "Send one character through in three turns",
+          "source": "Help_Your_Protector",
+          "text": [
+            "When the githyanki attack camp, select the fastest active character. **Interact with the portal within three turns**. Misty Step past the first attackers, Dash and click the opening. Reaching the edge without using it is not enough.",
+            "Use the others to clear a path or free a blocked runner. Another enemy arrives each round. Do not try to clear camp. One successful interaction brings the whole party inside. Failure lets the Absolute transform you."
+          ],
+          "exit": "Jump from rock to rock toward the skull and the Guardian’s voice.",
+          "choices": [],
+          "stash": [],
+          "image": 1,
+          "caption": "The opening above the tents is the immediate escape route."
+        },
+        {
+          "anchor": "w3",
+          "id": "prism-w3",
+          "area": "Shattered sphere",
+          "title": "Keep the Emperor alive",
+          "source": "Help_Your_Protector",
+          "text": [
+            "Move past the fights between the githyanki and intellect devourers. Jump inside the skull when the sphere breaks. The mind flayer is your protector. **Defend the Emperor now**, even if you plan to free Orpheus in the finale. Losing the shield here ends the game.",
+            "Focus the honour guards threatening the Emperor. Spread out on broad rock so one shove cannot send multiple companions over an edge. Disable Prelate Lir’i’c and finish one monk at a time. Keep healing and an escape jump ready for anyone pinned beside a fissure."
+          ],
+          "exit": "After combat check the Prelate’s body before walking away from the central platform.",
+          "choices": [],
+          "stash": []
+        },
+        {
+          "anchor": "w4",
+          "id": "prism-w4",
+          "area": "Skull platform",
+          "title": "Secure the unarmed damage bonus",
+          "source": "Boots_of_Uninhibited_Kushigo",
+          "text": [
+            "Search Prelate Lir’i’c near **−163, −1158** for Boots of Uninhibited Kushigo. Equip them on an unarmed attacker with high Wisdom. The modifier adds damage on each unarmed hit.",
+            "The Staff of the Emperor belongs to the living protector near −160, −1165. It is not a reward for defending him. Leave it alone rather than risking the party’s protection."
+          ],
+          "exit": "Speak with the Emperor and decide how to handle the specimen.",
+          "choices": [],
+          "stash": [
+            "Boots of Uninhibited Kushigo"
+          ]
+        },
+        {
+          "anchor": "w5",
+          "id": "prism-w5",
+          "area": "After the ambush",
+          "title": "Keep the specimen available to share",
+          "source": "Astral-Touched_Tadpole",
+          "text": [
+            "Communing with the Astral-Touched Tadpole grants partial evolution, including flight and visible changes, while leaving the specimen for willing companions. Eating it destroys that opportunity. This is distinct from the full transformation at the end.",
+            "If you previously consumed a parasite, be prepared for a **Wisdom 21** check to resist. Without that history you can decline more easily. Stow it if you want to decide later. Destroying it when offered closes the option."
+          ],
+          "exit": "Make your last circuit before returning to camp.",
+          "choices": [
+            [
+              "prism-rocks",
+              "Search the floating rocks"
+            ],
+            [
+              "prism-w7",
+              "Return to camp"
+            ],
+            [
+              "prism-pool",
+              "Skip to the finale"
+            ]
+          ],
+          "stash": [
+            "Astral-Touched Tadpole"
+          ]
+        },
+        {
+          "anchor": "rocks",
+          "id": "prism-rocks",
+          "area": "Outer islands",
+          "title": "Check both chests before the camp portal",
+          "source": "Astral_Plane",
+          "text": [
+            "Send a strong jumper or a flyer from the skull. Search the gilded chests at **−42, −1138** and **−87, −1219**. Reserve enough movement to come back. Collect Divine Bone Shards and check fallen intellect devourers for Intellect Devourer Cerebellum for alchemy.",
+            "Look for a Void Bulb among the grenades. Its pull can group enemies for an area spell, but keep friends outside the pull. There is no camp access here."
+          ],
+          "exit": "Regroup at the portal near Orpheus and return to Wyrm’s Lookout. Continue through Act III before the next visit.",
+          "choices": [
+            [
+              "prism-w7",
+              "Check the exit"
+            ],
+            [
+              "prism-pool",
+              "Prepare for the finale"
+            ]
+          ],
+          "stash": [
+            "Divine Bone Shards",
+            "Intellect Devourer Cerebellum",
+            "Void Bulb"
+          ]
+        },
+        {
+          "anchor": "pool",
+          "id": "prism-pool",
+          "area": "Act III · Morphic Pool",
+          "title": "Pack the hammer before boarding",
+          "source": "Confront_the_Elder_Brain",
+          "text": [
+            "At the Undercity stairway turn north toward the Morphic Pool docks. **Before taking the boat**, finish the Lower City, select the final party and put the Orphic Hammer in an active inventory if you want to free the prince. Bring Gale for the orb option or Karlach if you want to hear her offer.",
+            "Advance to the brain with the three Netherstones. Use your best available abilities during the domination attempt. Even a natural 20 on the last DC 99 roll leads back to the Prism, but the critical success cuts the final brain’s health by a fifth."
+          ],
+          "exit": "Ask the Emperor for time to consult the party. Speak to Gale now if you want him to volunteer later.",
+          "choices": [
+            [
+              "hope-w5",
+              "Retrieve the hammer first"
+            ],
+            [
+              "grief-w1",
+              "Finish Shadowheart’s quest"
+            ],
+            [
+              "prism-w6",
+              "Decide Orpheus’s fate"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w6",
+          "id": "prism-w6",
+          "area": "Final audience",
+          "title": "Decide before surrendering the stones",
+          "source": "Free_Orpheus",
+          "text": [
+            "If you trust the Emperor, handing over the stones lets him assimilate Orpheus and wield them. If you want Orpheus alive, refuse assimilation and confirm you have the hammer. Committing to the prince sends the Emperor back to the Netherbrain.",
+            "Orpheus wears the **Orphic Ring**, which grants Confusion. Treat it as equipped gear rather than a loose reward. Do not attack the prisoner for it. If you lack the hammer, a living Raphael may offer one last deal for the Crown. Without him or the hammer, rejecting your protector can end the run."
+          ],
+          "exit": "Choose one route. The two allies cannot be kept together.",
+          "choices": [
+            [
+              "prism-emperor",
+              "Trust the Emperor"
+            ],
+            [
+              "prism-prince",
+              "Break the bonds"
+            ]
+          ],
+          "stash": [],
+          "image": 2,
+          "caption": "The crystals hold the prince inside the skull."
+        },
+        {
+          "anchor": "emperor",
+          "id": "prism-emperor",
+          "area": "Emperor route",
+          "title": "Keep the party unchanged or volunteer",
+          "source": "Confront_the_Elder_Brain",
+          "text": [
+            "Let the Emperor wield the stones if nobody wants to change. You can instead offer to become illithid, or hear Karlach out if she volunteers. The Supreme Tadpole is a full transformation. On this route the chosen illithid consumes Orpheus’s power.",
+            "If Lae’zel turned against Vlaakith, consuming Orpheus can require **Persuasion 30** to stop her attacking. Voss may challenge you outside as well. Keep Inspiration for both conversations."
+          ],
+          "exit": "Confirm who has Karsus’ Compulsion before leaving.",
+          "choices": [
+            [
+              "prism-w7",
+              "Take the High Hall portal"
+            ]
+          ],
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "prince",
+          "id": "prism-prince",
+          "area": "Orpheus route",
+          "title": "Strike the two crystals directly",
+          "source": "Orphic_Hammer",
+          "text": [
+            "Equip the **Orphic Hammer** and use a regular weapon attack on each Infernal Crystal. Aim at the crystals, not the small domination orb. Unshackling Strike does not free Orpheus here. If Lae’zel still serves Vlaakith, persuade her to delay killing him.",
+            "Hear Orpheus out. For the conventional battle, volunteer to transform, let Karlach volunteer or ask Orpheus to become the mind flayer. Having him change preserves your party’s bodies but changes the future of his rebellion. Voss supports a liberated prince."
+          ],
+          "exit": "Check the attached follower and gather everyone beside the exit.",
+          "choices": [],
+          "stash": [
+            "Orphic Hammer"
+          ],
+          "image": 3,
+          "caption": "The hammer beside a broken chain at the last crossing."
+        },
+        {
+          "anchor": "w7",
+          "id": "prism-w7",
+          "area": "Return portal",
+          "title": "Identify the destination before stepping through",
+          "source": "Astral_Plane",
+          "text": [
+            "After the honour guard battle the portal by the prince returns you to camp. Check the Prelate for the boots and finish searching the outer rocks first. The early visit cannot take you directly into the Upper City.",
+            "After the Morphic Pool, the portal leads to **High Hall**. Check your chosen illithid’s powers, redistribute potions and leave together. You cannot return to the Lower City to change your party."
+          ],
+          "exit": "In the Upper City, look for Voss and then enter the Watch Citadel.",
+          "choices": [
+            [
+              "prism-w4",
+              "Check the boots"
+            ],
+            [
+              "prism-rocks",
+              "Finish the early search"
+            ],
+            [
+              "hall-w1",
+              "Enter High Hall"
+            ]
+          ],
+          "stash": []
+        }
+      ],
+      "refs": [
+        "File:Astral_Map_1.png",
+        "Discover_the_Artefact%27s_Secrets",
+        "Prelate_Lir%27i%27c",
+        "Boots_of_Uninhibited_Kushigo",
+        "Staff_of_the_Emperor",
+        "Orphic_Ring",
+        "Orphic_Hammer",
+        "Supreme_Tadpole",
+        "The_Githyanki_Warrior",
+        "The_Wizard_of_Waterdeep",
+        "Astral_Plane",
+        "Help_Your_Protector",
+        "Astral-Touched_Tadpole",
+        "Confront_the_Elder_Brain",
+        "Free_Orpheus"
+      ],
+      "chart": [
+        "Wyrm’s Lookout visit",
+        [
+          -163,
+          -1158,
+          "Prelate",
+          "w4"
+        ],
+        [
+          -42,
+          -1138,
+          "East chest",
+          "rocks"
+        ],
+        [
+          -87,
+          -1219,
+          "South chest",
+          "rocks"
+        ]
+      ],
+      "reviewed": {
+        "w1": "34b0ea7e5722002547a8a9742ad9b68548cb612313a21df3dfd9606daf6a2c64",
+        "w2": "e319098935e23eae5a8c659974fb1c54f63bd765807ad2b9602567d0a5e069e2",
+        "w3": "bfdce67132344be31be6958577a8a18f6771e2c1e5b456f474f511e4132417f7",
+        "w4": "a753eb1fce3a9923be03b669b97ae78fd51e5b1ea0380f46540f8094c635c1a0",
+        "w5": "65976bed04e7c973d0dd799082825eaa31aeda143c5082d0e5ed15b34bdfa47f",
+        "w6": "ee5d865c9368c89d37f47f3cf35ed1462b9b4eb082db446ab3704c4172c3ed85",
+        "w7": "9f8f824e40e3d79e76d3858bf224d6bf82712be0025e3478d82dced20f5fde4c"
+      }
     }
   ],
   "aliases": {
