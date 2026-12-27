@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "commit": "88b80e441b2101a773a70d1981df01febd38834e",
+  "commit": "c6bad74ec525d71291800da6b3f92694c9bd8bc8",
   "editions": {
     "elden-ring": {
       "catalog": "48aed2a714f74c026e9b8852b49fb5e7f2b8bbe069dbe92f62b2990bf529fbad",
@@ -11,7 +11,7 @@
       "files": {}
     }
   },
-  "catalog": "228fc01942393f5eb015a7a94e63f5019a36a49d7b22e71c2fac9e8c99b0e42e",
+  "catalog": "bc6979147c867c915caf6605390b19924fe51b619454c1856c48742b81613a18",
   "files": {
     "assets/act1/ravaged-beach/hero.webp": "3624d88da8f3cff0d99716e5297cc0ff2207f6667539bf36157e18175d1b1816",
     "assets/act1/ravaged-beach/1.webp": "7b5b81e1c08a5a93ff233f642870a844cb775dadef9f7d3a5947400b9a93f6d2",
@@ -265,6 +265,10 @@
     "assets/act1/astral-prism/hero.webp": "b3030bcf81239c36fe1f0a7f7e3ce260aea875f92462fe9b4b27efa0b86a52b1",
     "assets/act1/astral-prism/1.webp": "f0b9362719f8c9a42771d0b1905734e73bed3488866e56a857f6b63285ccf557",
     "assets/act1/astral-prism/2.webp": "5fe4cc9c55d0b739acacf89f0001b1870a9e265b0610a005a3f543a43664a2cc",
-    "assets/act1/astral-prism/3.webp": "9f59f2bab69c97dc33c3d18b9ad91277898ef911e62a6888986fd642172a9863"
+    "assets/act1/astral-prism/3.webp": "9f59f2bab69c97dc33c3d18b9ad91277898ef911e62a6888986fd642172a9863",
+    "assets/act1/brain-stem/hero.webp": "3979052f8b317bfe6bd1773da74e79ab1f7933caad854911f5e3d05df2868bd9",
+    "assets/act1/brain-stem/1.webp": "3e504666e98657b8814d96f2c07c8596587b937a235532bde5e6a6499a0aebfd",
+    "assets/act1/brain-stem/2.webp": "5abd184c68cc228807e51fef395ecbe01da98ffe809678c63e5f85d9fd6c35a2",
+    "assets/act1/brain-stem/3.webp": "e3926e7b2c81e7f566a89be11591b886184245c104507c841810c012a73df63f"
   }
 }
