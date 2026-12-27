@@ -19364,6 +19364,469 @@
         "w6": "ee5d865c9368c89d37f47f3cf35ed1462b9b4eb082db446ab3704c4172c3ed85",
         "w7": "9f8f824e40e3d79e76d3858bf224d6bf82712be0025e3478d82dced20f5fde4c"
       }
+    },
+    {
+      "key": "stem",
+      "slug": "brain-stem",
+      "name": "Brain Stem",
+      "act": 3,
+      "intro": "At the top of High Hall, decide whether Gale climbs alone. If you go together, keep the stone bearer moving along the rim and get everyone to the Crown before the first platform disappears.",
+      "jump": [
+        [
+          "stem-w1",
+          "Summit landing"
+        ],
+        [
+          "stem-w2",
+          "Recover spells"
+        ],
+        [
+          "stem-w4",
+          "Gale’s choice"
+        ],
+        [
+          "stem-w5",
+          "Start the battle"
+        ],
+        [
+          "stem-rim",
+          "Cross the ridge"
+        ],
+        [
+          "stem-crown",
+          "Channel the stones"
+        ],
+        [
+          "stem-mind",
+          "Enter the portal"
+        ],
+        [
+          "stem-honour",
+          "Honour damage plan"
+        ],
+        [
+          "stem-choice",
+          "Final command"
+        ]
+      ],
+      "steps": [
+        {
+          "anchor": "w1",
+          "id": "stem-w1",
+          "area": "High Hall summit",
+          "title": "Find the upper stem after the bombardment",
+          "source": "Confront_the_Elder_Brain",
+          "text": [
+            "If you still see airstrike markers, send one mobile character through the doors at the **top of either staircase**. The scene ends the fight and gathers the party. The growth in the lower entry hall can stun you. Leave that one alone.",
+            "Check each portrait, including your attached ally. Find the full illithid with **Karsus’ Compulsion** on the action bar. It may be you, Karlach, Orpheus or the Emperor. Partial evolution alone cannot wield the stones. You cannot return to camp for a replacement."
+          ],
+          "exit": "Already on the quiet landing? Skip the two supply detours and check the left side of the stem.",
+          "choices": [
+            [
+              "stem-w2",
+              "Restore at the summit"
+            ],
+            [
+              "stem-drain",
+              "Still approaching from the south"
+            ],
+            [
+              "stem-balcony",
+              "Still approaching from the north"
+            ],
+            [
+              "prism-w6",
+              "Review the stone bearer"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "drain",
+          "id": "stem-drain",
+          "area": "Earlier supply stop",
+          "title": "Pick up a short rest below the citadel",
+          "source": "High_Hall",
+          "text": [
+            "Only take this detour if you are still outside the Watch Citadel. Drop to the stream and break the iron gate at **258, 33**. The Traveller’s Chest in the water holds a Potion of Angelic Reprieve. Save it for a warlock or a caster short on lower-level slots.",
+            "In the reservoir look under the northern rubble for the High Hall Key. Search Stalker Svignee for a Potion of Angelic Slumber before taking the southern corridor out. The key saves time on the north stairs."
+          ],
+          "exit": "Use the rear exit to reach the courtyard and climb High Hall.",
+          "choices": [
+            [
+              "hall-sewer",
+              "Clear the reservoir"
+            ],
+            [
+              "hall-stairs",
+              "Reach the summit"
+            ],
+            [
+              "stem-w2",
+              "Use the potions"
+            ]
+          ],
+          "stash": [
+            "Potion of Angelic Reprieve",
+            "High Hall Key",
+            "Potion of Angelic Slumber"
+          ],
+          "branchOnly": true
+        },
+        {
+          "anchor": "balcony",
+          "id": "stem-balcony",
+          "area": "Earlier supply stop",
+          "title": "Collect psychic protection on the northern route",
+          "source": "High_Hall",
+          "text": [
+            "Before entering the courtyard gate, turn left, jump along the broken road and drop to the balcony at **263, 126**. Pick the gilded chest with Sleight of Hand 15. Keep the Elixir of Psychic Resistance for the character who will take the first hit inside the brain. It replaces another active elixir.",
+            "If you are already climbing inside High Hall, take the left stairs through the heavy oak door. Jump the gap for the gilded chest with a Potion of Angelic Slumber only if you can get clear of the bombardment."
+          ],
+          "exit": "Pass through the upper double doors and wait for combat to end.",
+          "choices": [
+            [
+              "hall-balcony",
+              "Follow the northern route"
+            ],
+            [
+              "stem-w2",
+              "Restore at the summit"
+            ]
+          ],
+          "stash": [
+            "Elixir of Psychic Resistance",
+            "Potion of Angelic Slumber"
+          ]
+        },
+        {
+          "anchor": "w2",
+          "id": "stem-w2",
+          "area": "Last recovery",
+          "title": "Choose the right restoration for your difficulty",
+          "source": "High_Hall",
+          "text": [
+            "On **Explorer or Balanced**, gather beside the pod to the left of the upper stem. Spend slots on long-duration protection such as Aid before using the pod, then check your health, prepared spells and remaining effects. **Tactician and Honour** omit this pod.",
+            "Drink Angelic Slumber for a long rest or Angelic Reprieve for a short rest plus first- and second-level slots. Give the drinker two uninterrupted turns asleep. If several people are depleted, a cleric with Divine Intervention unused can spend it on Opulent Revival. That costs their one use, so weigh it against keeping an emergency recovery for the fight."
+          ],
+          "exit": "Finish sleeping and regroup before applying any short-duration buffs.",
+          "choices": [
+            [
+              "stem-w3",
+              "Pack for the crossing"
+            ],
+            [
+              "hall-w6",
+              "Check the landing"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "w3",
+          "id": "stem-w3",
+          "area": "Party inventory",
+          "title": "Give each traveller a way across",
+          "source": "The_Netherbrain/Combat",
+          "text": [
+            "Put a **Potion of Speed** and a movement option on different characters. A scroll of Dimension Door can carry a slow companion. Save Misty Step or flight for collapsing platforms. Give revival supplies to someone other than the illithid. A throwing specialist should pack a spare weapon because returning weapons can fall into the void.",
+            "Assign one caster to protect the stone bearer and another to interrupt hostile spells. On Honour, prepare two groups of attacks with different damage types. Wait to drink speed potions until the extra actions matter. After three turns, lethargy can cost the bearer the channel."
+          ],
+          "exit": "Finish looting and equipping everyone now. The climb is one way.",
+          "choices": [
+            [
+              "stem-w4",
+              "Speak with Gale"
+            ],
+            [
+              "stem-w5",
+              "Climb without Gale"
+            ],
+            [
+              "stem-honour",
+              "Prepare damage types"
+            ]
+          ],
+          "stash": [
+            "Potion of Speed"
+          ]
+        },
+        {
+          "anchor": "w4",
+          "id": "stem-w4",
+          "area": "Gale’s decision",
+          "title": "Use the dialogue at the upper stem",
+          "source": "The_Wizard_of_Waterdeep",
+          "text": [
+            "With Gale present, interact with the stem. If he volunteered during the Prism discussion, you may accept his offer here. Otherwise, raising the orb option can require **Persuasion 30**. If it fails or the option never appears, prepare to climb together.",
+            "Accepting sends the others to safety. Gale dies destroying the brain and both combat phases are skipped. Use the scripted conversation for that ending. **Do not activate Netherese Orb Blast manually** with the party beside him."
+          ],
+          "exit": "If you accept, follow the ending scenes. To keep Gale alive, decline and take the group route.",
+          "choices": [
+            [
+              "stem-w5",
+              "Decline and climb"
+            ],
+            [
+              "prism-pool",
+              "Review the earlier conversation"
+            ]
+          ],
+          "stash": [],
+          "branchOnly": true
+        },
+        {
+          "anchor": "w5",
+          "id": "stem-w5",
+          "area": "Atop the Netherbrain",
+          "title": "Read the field before spending your first action",
+          "source": "Confront_the_Elder_Brain",
+          "text": [
+            "Select the group climb. At initiative locate the Crown across the arena, four Illithid Arcanists along the far side and the Dominated Red Dragon in the centre. The **four-turn countdown** brings a Nautiloid and bombardment. You can still win after it arrives. Keep moving off marked impact sites.",
+            "If you freed Orpheus, the Emperor and four Dream Guardians oppose you. If the Emperor stayed with you, examine the four Countermeasures tailored to your party. Prioritise enemies that can control your runner or counter your spells. See Capranaut’s two screenshots of the Larian Studios game under Sources and illustrations for the actual arenas."
+          ],
+          "exit": "Pick one outer ridge for the stone bearer and one escort. Send help ahead.",
+          "choices": [
+            [
+              "stem-rim",
+              "Cross under cover"
+            ],
+            [
+              "stem-dragon",
+              "Deal with the dragon"
+            ]
+          ],
+          "stash": [],
+          "image": 1,
+          "caption": "A curved ridge skirts the dragon’s position above the city."
+        },
+        {
+          "anchor": "rim",
+          "id": "stem-rim",
+          "area": "Outer ridge",
+          "title": "Clear the approach to the Crown",
+          "source": "The_Netherbrain/Combat",
+          "text": [
+            "Use **Call Forth Allies** to occupy enemies away from the bearer. Place mobile allies close to the far casters. Keep the party on the raised side paths or fly between safe landings. Walking across the soft centre brings hidden tentacles up around you.",
+            "Send a fast attacker after the nearest arcanist. Separate the escort from the bearer so one Mind Blast cannot stun both. The arcanists can Counterspell and dominate allies. Focus attacks on one until it falls. Shoving them off the edge wastes time because they reappear."
+          ],
+          "exit": "When the far ledge is clear, gather near the Crown. If the dragon blocks your route, draw its breath away first.",
+          "choices": [
+            [
+              "stem-crown",
+              "Start the channel"
+            ],
+            [
+              "stem-dragon",
+              "Clear the flank"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "dragon",
+          "id": "stem-dragon",
+          "area": "Central threat",
+          "title": "Draw fire away from the channel",
+          "source": "Dominated_Red_Dragon",
+          "text": [
+            "You do not need the dragon dead to enter the portal. Use an expendable summon on the opposite flank to keep its attacks away from the ridge. If you fight it, avoid fire damage and spread out before attacking.",
+            "On Honour, Draconic Fury can answer an attack with a breath weapon once per round. Make the first attack from a position that points the retaliation away from your party. Stop spending actions on the dragon once the bearer has a lane."
+          ],
+          "exit": "Move remaining party members close enough to use the portal on their next turn.",
+          "choices": [
+            [
+              "stem-crown",
+              "Protect the bearer"
+            ],
+            [
+              "stem-rim",
+              "Rejoin the ridge"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "crown",
+          "id": "stem-crown",
+          "area": "Crown of Karsus",
+          "title": "Channel for one uninterrupted turn",
+          "source": "Karsus%27_Compulsion",
+          "text": [
+            "Move the full illithid **within 6 metres of the Crown**. Finish movement and bonus actions first. Use Karsus’ Compulsion on the Crown itself. Starting the channel ends the caster’s turn. The portal opens when their next turn arrives if the effect holds.",
+            "Have a companion protect the caster with Globe of Invulnerability if available. The globe blocks damage, but a stun can still end the channel. Take out nearby mind flayers and keep a counterspell ready. If interrupted, clear the disabling effect and cast again. If the bearer dies, revive that character. The others cannot simply take over."
+          ],
+          "exit": "Move the party up before the channel completes. Cast Feather Fall for melee characters who will jump down inside.",
+          "choices": [
+            [
+              "stem-mind",
+              "Cross the portal"
+            ],
+            [
+              "stem-rim",
+              "Remove the arcanists"
+            ]
+          ],
+          "stash": [],
+          "image": 2,
+          "caption": "The stones focus on the Crown while the escort holds the ledge."
+        },
+        {
+          "anchor": "mind",
+          "id": "stem-mind",
+          "area": "Inside the portal",
+          "title": "Bring the whole party through",
+          "source": "Confront_the_Elder_Brain",
+          "text": [
+            "The channel brings the illithid inside and the brain joins initiative. **Select each remaining portrait and interact with the portal**. Do not stay outside to finish the dragon. The outer battle ends when no living party member is left out there. Do not rely on summoned troops following you.",
+            "Check where each character lands. Early arrivals can be far above the target. Move ranged attackers into line of sight and jump melee fighters down toward the brain. If you scored the critical success on the DC 99 roll at the pool, Against All Odds reduces its starting health by 20%."
+          ],
+          "exit": "Check the brain’s reaction and the turn order before your first attack.",
+          "choices": [
+            [
+              "stem-quake",
+              "Draw the reaction"
+            ],
+            [
+              "stem-orbs",
+              "A platform is marked"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "quake",
+          "id": "stem-quake",
+          "area": "Opening hit",
+          "title": "Keep the first attacker apart",
+          "source": "Retributive_Brainquake",
+          "text": [
+            "The first damaging hit can trigger **Retributive Brainquake** for 10d6 psychic damage and a slowing effect around the attacker. An Intelligence save halves the damage. Let a protected character hit first while the group is separated, ideally before everyone else arrives if initiative permits.",
+            "Lead with a single hit. The reaction can interrupt a multi-hit spell. Once it is spent, commit your strongest attacks before the brain refreshes its reaction. Save movement to leave threatened ground."
+          ],
+          "exit": "On Honour inspect immunities before committing a second volley.",
+          "choices": [
+            [
+              "stem-honour",
+              "Rotate damage types"
+            ],
+            [
+              "stem-orbs",
+              "Watch the platforms"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "honour",
+          "id": "stem-honour",
+          "area": "Honour Mode",
+          "title": "Reserve a second set of damage types",
+          "source": "Aegis_of_the_Absolute",
+          "text": [
+            "Aegis of the Absolute grants immunity to damage types the brain took in the previous round. Check **Examine** after its turn. Coordinate the whole party. A small elemental rider can lock out a large spell of that type on the next volley.",
+            "For example, start with piercing arrows and force spells. If those types become immune, switch to a bludgeoning weapon and lightning spells. Check weapon coatings, passives and bonus damage first. If your best attack is blocked, reposition or help a stranded ally instead of spending the slot."
+          ],
+          "exit": "Check the orb portraits before ending each turn.",
+          "choices": [
+            [
+              "stem-orbs",
+              "Move off marked ground"
+            ],
+            [
+              "stem-w3",
+              "Review supplies before climbing"
+            ]
+          ],
+          "stash": []
+        },
+        {
+          "anchor": "orbs",
+          "id": "stem-orbs",
+          "area": "Orb of Negation",
+          "title": "Move before the orb acts",
+          "source": "Orb_of_Negation",
+          "text": [
+            "Inspect **Marked for Negation** and find the corresponding orb in initiative. When it acts, the platforms inside its aura disappear. Step onto a different, unmarked platform even if the edge of your current one looks safe. Healing through the blast will not replace the floor.",
+            "Use flight, a jump or Misty Step to escape. If a companion has already spent their movement, have a nearby ally carry them with Dimension Door before the orb acts. Keep one safe destination in view. Aim remaining damage at the brain instead of trying to outlast the orbs."
+          ],
+          "exit": "When its health reaches zero, pause before choosing the command.",
+          "choices": [
+            [
+              "stem-choice",
+              "Decide the outcome"
+            ],
+            [
+              "stem-honour",
+              "Check Aegis again"
+            ]
+          ],
+          "stash": [],
+          "image": 3,
+          "caption": "Negation orbs hang above the broken rings of the inner arena."
+        },
+        {
+          "anchor": "choice",
+          "id": "stem-choice",
+          "area": "Final command",
+          "title": "Decide who controls the ending",
+          "source": "Control_the_Elder_Brain",
+          "text": [
+            "To end the Absolute, order the destruction of the tadpoles and the brain itself, or instruct the ally in control to do so. This leads into the aftermath and companion decisions. Read the subject of the command carefully if someone else holds the stones.",
+            "Taking control for yourself can require betraying the Emperor, Orpheus or Karlach. Persuading the Emperor to dominate is a separate path that leaves him in control. A Dark Urge sworn to Bhaal can also claim victory in his name. These choices change the ending after the same battle."
+          ],
+          "exit": "Choose the outcome you want, then follow the remaining scenes. The summit has no return route to the city.",
+          "choices": [],
+          "stash": [],
+          "branchOnly": true
+        }
+      ],
+      "refs": [
+        "File:Atop_the_Netherbrain.png",
+        "File:Mind_of_the_Netherbrain.png",
+        "Potion_of_Angelic_Slumber",
+        "Potion_of_Angelic_Reprieve",
+        "Potion_of_Speed",
+        "Gather_Your_Allies",
+        "Illithid_Arcanist",
+        "Orb_of_Negation",
+        "Globe_of_Invulnerability",
+        "Destroy_the_Elder_Brain",
+        "Confront_the_Elder_Brain",
+        "High_Hall",
+        "The_Netherbrain/Combat",
+        "The_Wizard_of_Waterdeep",
+        "Dominated_Red_Dragon",
+        "Karsus%27_Compulsion",
+        "Retributive_Brainquake",
+        "Aegis_of_the_Absolute",
+        "Control_the_Elder_Brain",
+        "Divine_Intervention:_Opulent_Revival",
+        "Triune_Netherstone",
+        "The_Netherbrain"
+      ],
+      "chart": [
+        "High Hall supply routes before the climb",
+        [
+          258,
+          33,
+          "South drain",
+          "drain"
+        ],
+        [
+          263,
+          126,
+          "North balcony",
+          "balcony"
+        ]
+      ],
+      "reviewed": {
+        "w1": "ef441883c28431335fe81463c10b90696f2c72b77a20f6449fbb7d9ebe9ddd17",
+        "w2": "20b249e7b86f18de0c65c3b8801dd540689b009e6fc38f2fe2540d10b5a23ca1",
+        "w3": "8a3b80c4e6f085b127befa6260aab94830fe0e6a7fbcd707e64095072a92dc97",
+        "w4": "d7e275fd8964fb3dbb821efba46e117b127d148cc0adb7ed447f5a6f28f7f849",
+        "w5": "568e748077bc49bd5eeffa972f842ac1dc6d3d6223bc55e656a6e913c9443ac5"
+      }
     }
   ],
   "aliases": {
