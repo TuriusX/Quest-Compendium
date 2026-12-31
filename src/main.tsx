@@ -1,7 +1,12 @@
 import { captureSource } from './utils/source';
 import { reloadOnNewVersion } from './utils/newVersionReload';
+import { startAsGuest } from './utils/guestStart';
+import { isCompanion } from './utils/companion';
 
 captureSource(); // ?from= on links into the app (website, stores, Discord)
+try {
+  startAsGuest(localStorage, { desktop: !!(window as any).electronAPI, companion: isCompanion() }); // before the app reads who's here
+} catch { /* no storage */ }
 reloadOnNewVersion(); // a new web app version: reload once, before anything is asked on this page
 // The offline helper (service worker), on the website only: in the desktop app (files, no server) it only failed to
 // fetch on every start (Nov 24 2026 audit).
