@@ -2,7 +2,7 @@
 // From install to first question: the request check, the install key, the counts, and the app side's state.
 import assert from 'node:assert/strict';
 import { parseFunnel, installKey, funnelCounts, type FunnelInstall } from '../funnel';
-import { loadFunnel, stepsOnOpen } from '../src/utils/funnel';
+import { hasAccount, loadFunnel, stepsOnOpen } from '../src/utils/funnel';
 
 const ID = '3f2b8c1e-9a4d-4c7e-8b1a-0d2e3f4a5b6c';
 // A good request; anything else is refused.
@@ -54,4 +54,7 @@ assert.deepEqual(funnelCounts(rows, '2026-12-01', '2026-12-07', true), { desktop
   const old = new Map<string, string>([['quest_compendium_settings', '{}']]);
   assert.equal(loadFunnel({ getItem: (k) => old.get(k) ?? null, setItem: (k, v) => void old.set(k, v) }).state.existing, true);
 }
+// A guest (the desktop app's, or an anonymous one) isn't a sign-in.
+assert.equal(hasAccount({ uid: 'u1' } as any), true);
+for (const who of [null, undefined, { isGuest: true }, { isAnonymous: true }]) assert.equal(hasAccount(who), false);
 console.log('funnel: all passed');

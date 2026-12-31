@@ -53,6 +53,10 @@ export function stepsOnOpen(state: State, day = today()): FunnelStep[] {
   return out;
 }
 
+/** Signed in to an account. A guest isn't: each desktop guest was counted as a sign-in until Dec 31 2026. */
+export const hasAccount = (user: { isGuest?: boolean; isAnonymous?: boolean } | null | undefined): boolean =>
+  !!user && !user.isGuest && !user.isAnonymous;
+
 let cached: State | null = null;
 const sending = new Set<FunnelStep>();
 

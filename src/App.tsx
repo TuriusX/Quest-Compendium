@@ -39,7 +39,7 @@ import { actionContext, actionGear, actionVisual, besideVideo, type ActionContex
 import { useStepIcon } from './useStepIcon';
 import { getApiBaseUrl, DEFAULT_CLOUD_URL } from './utils/api';
 import { markAsked } from './utils/newVersionReload';
-import { funnelOpened, funnelStep } from './utils/funnel';
+import { funnelOpened, funnelStep, hasAccount } from './utils/funnel';
 import { settleCheck, type CheckFound } from './utils/markerCheck';
 declare const __APP_BUILD__: { version: string } | undefined;
 const APP_VERSION = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__.version : 'dev';
@@ -488,7 +488,7 @@ export default function App() {
   const { user, subscriptionStatus, userData, isInitializing, isOutdated, syncDiagnostics } = useCloudSync(settings, legacyTabs, setSettings, setLegacyTabs);
   // From install to first question (utils/funnel.ts): opened, signed in; the game and the question are counted below.
   useEffect(() => { funnelOpened(); }, []);
-  useEffect(() => { if (user && !(user as any).isAnonymous) funnelStep('signin'); }, [user?.uid]);
+  useEffect(() => { if (hasAccount(user)) funnelStep('signin'); }, [user?.uid]);
 
   // A streaming app whose title names no game (owner, Dec 3 2026): the server names the game from a quiet screenshot
   // (streamingApps.ts), then every minute until it can (a library or menu shows no game), and every 5 minutes after
