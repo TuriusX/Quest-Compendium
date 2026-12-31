@@ -1,0 +1,90 @@
+name: Windows release
+# Builds the Windows installer and the Store package on GitHub's own Windows machine, installs it there, opens it, and
+# updates the current public version to it (scripts/windows/smoke.mjs). For releasing without the owner's PC.
+#
+# Run it from the Actions tab (Run workflow). "publish" off: builds and tests only; the files are under Artifacts.
+# "publish" on, from main: also makes the GitHub release, which every installed app then updates to. Before that:
+# "version" in package.json and docs/release-notes/<version>.md. The rest of the routine is in docs/RELEASING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the release (every installed app updates to it)"
+        type: boolean
+        default: false
+  push:
+    branches: ["claude/blissful-clarke-ku6igx"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Version and its release notes
+        id: version
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          test -s "docs/release-notes/$V.md"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run desktop:build
+      - name: The four release files
+        shell: bash
+        run: |
+          V=${{ steps.version.outputs.version }}
+          mkdir out && cd release
+          cp "Quest-Compendium-Setup-$V.exe" "Quest-Compendium-Setup-$V.exe.blockmap" latest.yml ../out/
+          cp "Quest-Compendium-Setup-$V.exe" ../out/Quest-Compendium-Setup.exe
+          ls -l ../out && cat latest.yml && grep -q "^version: $V$" latest.yml
+      # Before the test, so a failing one can be looked into.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: out/*
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-package
+          path: release/*.appx
+          retention-days: 30
+      - name: Install it, open it, and update the public version to it
+        run: node scripts/windows/smoke.mjs ${{ steps.version.outputs.version }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshots
+          path: smoke/*
+          retention-days: 14
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: out
+      - name: Make the release, with its files, in one go
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.build.outputs.version }}
+        run: gh release create "v$V" out/* --target "$GITHUB_SHA" --title "Quest Compendium v$V" --notes-file "docs/release-notes/$V.md" --latest

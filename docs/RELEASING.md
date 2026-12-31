@@ -38,6 +38,14 @@ the Store and skips all of this. Releases go to everyone at once (no staged roll
 9. **Microsoft Store.** Submit `Quest Compendium 0.5.N.appx` in Partner Center. Raise `config/desktop_client.minVersion`
    only after Noah confirms the Store version is live.
 
+## Without the owner's PC
+
+GitHub can do steps 3 and 4 (`.github/workflows/windows-release.yml`). With the version and
+`docs/release-notes/<version>.md` on `main`, open the Actions tab, **Windows release**, **Run workflow**. With "publish"
+off it builds the same files, installs them on GitHub's Windows machine, opens the app and updates the public version to
+it (`scripts/windows/smoke.mjs`). With "publish" on it then makes the release, files included, so every installed app
+updates. The Store package is under the run's Artifacts. Steps 5 to 9 stay as they are.
+
 ## Rollback: pulling a bad release
 
 Installed apps update to the newest published release, so pulling one stops any more installs from picking it up:
