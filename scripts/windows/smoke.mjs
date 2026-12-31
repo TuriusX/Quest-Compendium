@@ -39,11 +39,13 @@ const findExe = () => {
 const installed = () => { const f = findExe(); return f ? execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Item '${f}').VersionInfo.ProductVersion`]).toString().trim() : ''; };
 const stop = async () => { spawnSync('taskkill', ['/F', '/T', '/IM', EXE]); await sleep(2000); };
 const install = (file) => { const r = spawnSync(file, ['/S', '/currentuser'], { timeout: 180000 }); if (r.status !== 0) throw new Error(`${file} ended with ${r.status} ${r.error || ''}`); };
+// (Windows holds on to a folder for a few seconds after what ran in it has ended.)
+const GONE = { recursive: true, force: true, maxRetries: 20, retryDelay: 500 };
 const wipe = async () => {
   await stop();
   const f = findExe();
-  if (f) { spawnSync(path.join(path.dirname(f), 'Uninstall Quest Compendium.exe'), ['/S', '/currentuser', `_?=${path.dirname(f)}`], { timeout: 120000 }); rmSync(path.dirname(f), { recursive: true, force: true }); }
-  for (const d of readdirSync(process.env.APPDATA)) if (/^quest.compendium$/i.test(d)) rmSync(path.join(process.env.APPDATA, d), { recursive: true, force: true });
+  if (f) { spawnSync(path.join(path.dirname(f), 'Uninstall Quest Compendium.exe'), ['/S', '/currentuser', `_?=${path.dirname(f)}`], { timeout: 120000 }); rmSync(path.dirname(f), GONE); }
+  for (const d of readdirSync(process.env.APPDATA)) if (/^quest.compendium$/i.test(d)) rmSync(path.join(process.env.APPDATA, d), GONE);
 };
 
 /** Opens the app and connects to its panel. */
