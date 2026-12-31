@@ -12,8 +12,6 @@ on:
         description: "Publish the release (every installed app updates to it)"
         type: boolean
         default: false
-  push:
-    branches: ["claude/blissful-clarke-ku6igx"]
 
 permissions:
   contents: read
